@@ -168,7 +168,19 @@ func _seek(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	var over: float = clampf((-p.dot(n)) - sqrt(maxf(0.0, pow(ln * REACH.x * 0.98, 2.0) - (p - n * p.dot(n)).length_squared())), low, OVER_SOFT.y if gives else OVER.y); p += n * over
 	var r := p.length() / ln
 	if back > 0.5 and under_ > 0.5 and (p - n * p.dot(n)).length() < BACK_ROOM * (1.0 if s == hand else 1.35): return []      # (risen so far that her arm hangs straight down on it there is nothing left to trail: her fingers swung round to the front)
-	return [p, n, along, over, it[0], it[2]] if r < most and r > NEAREST and p.dot(out) > -0.06 * ln else []
+	if r >= most or r <= NEAREST or p.dot(out) <= -0.06 * ln: return []
+	# (a rock's nearest knob beside her shoulder says nothing of what is beside her hand, as far back as it trails: there her palm lay on open water)
+	if not gives and n.y < 0.7:
+		if s == hand:
+			_misses(s, n)
+			if _gone > GONE: return []
+		elif (query.call(sh + p - n * maxf(over - 0.06, 0.0), THERE, null) as Dictionary).is_empty(): return []
+	return [p, n, along, over, it[0], it[2]]
+
+## her fingers lie there and find nothing (what lies beside them, the edge where a rock ends, is none under them)
+func _misses(s: String, n: Vector3, far := false) -> void:
+	var o: Vector3 = off.get(s, Vector3.ZERO)
+	_gone = _gone + _dt if far or (float(palm[s]) > 0.9 and (not o.is_finite() or o.length() > BRIDGES + 0.05 or (o.length() > 0.05 and o.dot(-n) < 0.6 * o.length()))) else 0.0
 
 ## a roof: [.. as _seek, how far she rolls to it]. x: so far before her shoulder her hand lies (an edge), or NAN
 func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, most: float, later := 0.0, x := NAN) -> Array:
@@ -200,8 +212,7 @@ func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 		if not there.is_empty():
 			var ev := _even.step(at, there.point, (there.normal as Vector3).normalized() if there.has("normal") else n, spd_ * _dt, _dt, under.get(s, Vector3.INF), maxf(EvenRock.IN, INTO * spd_))
 			top = ev[0]; if (ev[1] as Vector3).dot(b0) < -0.5: n = ev[1]
-		var o: Vector3 = off.get(s, Vector3.ZERO); var high_ := o.dot(-n)      # (what lies beside her fingers, the edge where the roof ends, is no roof over them)
-		_gone = _gone + _dt if there.is_empty() or ((there.point as Vector3) - top).dot(-n) > BRIDGES or (float(palm[s]) > 0.9 and (not o.is_finite() or o.length() > BRIDGES + 0.05 or (o.length() > 0.05 and high_ < 0.6 * o.length()))) else 0.0
+		_misses(s, n, there.is_empty() or ((there.point as Vector3) - top).dot(-n) > BRIDGES)
 		if _gone > GONE: return []
 		if there.is_empty(): break
 	return [p, n, to.slerp(-along, 0.6 * back) if back > 0.0 else to, over, top, 0.0, -roll * sg, rise]
@@ -265,7 +276,7 @@ func feel(own: Dictionary, query, ok: bool, travel: Vector3, spd: float, ln: flo
 		if hand != "":
 			found[hand] = _again(hand, own, query, travel, ln, REACH.y, spd)
 			if not (found[hand] as Array).is_empty(): _gap = 0.0; _kept = {"f": found[hand], "sh": own["shoulder" + hand]}
-			elif _gap < (SLIPS if kind[hand] == "edge" else ((0.0 if _gone > GONE else GONE) if kind[hand] == "roof" else GAP)) and not _kept.is_empty() and spd > SLOW.y: _gap += dt; var f: Array = (_kept.f as Array).duplicate(); f[4] = (f[4] as Vector3) + (own["shoulder" + hand] as Vector3) - (_kept.sh as Vector3); found[hand] = f
+			elif _gap < (SLIPS if kind[hand] == "edge" else (0.0 if _gone > GONE else (GONE if kind[hand] == "roof" else GAP))) and not _kept.is_empty() and spd > SLOW.y: _gap += dt; var f: Array = (_kept.f as Array).duplicate(); f[4] = (f[4] as Vector3) + (own["shoulder" + hand] as Vector3) - (_kept.sh as Vector3); found[hand] = f
 		elif spd < FAST.x and left <= 0.0:
 			for s: String in ["L", "R"]:
 				if kind[s] != "side" and _g[s] > 0.0: continue      # (that hand is still on its way back from a roof or an edge)
