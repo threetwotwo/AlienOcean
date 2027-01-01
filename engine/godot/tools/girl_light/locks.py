@@ -21,7 +21,7 @@ def cr(P,n):
 R,S=20,8      # rings along a lock, points round it
 FREE={1:.24,2:.30,3:.38,4:.24,5:.75,6:.42,7:.10,8:.97}; NJ=4      # from where along a lock it is free of her head, and how many joints it has from there
 CURLS=[(0,.0085,.034,1.0),(2.1,.0095,.031,.93),(4.2,.0085,.030,.87),(1.2,.0115,.017,.74),(3.4,.0115,.015,.97),(5.2,.011,.014,.80)]      # the curl's strands: where round its middle, how far out, how broad, how much of its length
-STIFF={1:1.9,2:1.35,3:.95,4:.90,5:6.,6:3.2,7:2.0,8:9.}      # the fringe lies in the still air of her helmet, the curl holds its shape; the two rows underneath give less than those over them, or their ends came through as she set off
+STIFF={1:1.9,2:1.35,3:.95,4:.75,5:6.,6:3.2,7:2.0,8:9.}      # the fringe lies in the still air of her helmet, the curl holds its shape; the two rows underneath give less than those over them, or their ends came through as she set off
 class Lock:
     def __init__(s,**k): s.__dict__.update(dict(w=.034,th=.42,d=.0,flick=0.,wave=.0,sweep=0.,root=.55,tip=1.0,tw=0.,kind=0,free=.4,tone=0.,lay=0.,rise=0.,full=0.),**k)
 CROWN=[.30,.55,.85,1.05,1.0]      # how thick a hank is on its way from the whorl
@@ -46,7 +46,7 @@ def off_face(P,h,B=None,w=0.,lay=0.):
 FULLER={2:.14,3:.30,4:.16}      # at FULL = 1: how much broader the locks at the back and beside her ears are
 RISE={1:.20,2:.28,4:.34}      # over which share of its length
 GEAR=None; EASE=.030; OVER=.012      # m: an end that is this near the outside of a cup goes over it
-def reach(P): under(a([[0,.1,1.40],[0,.1,1.41]]),.01,.01); q=P[:,:2]-a([0,Y0]); return GEAR[0](np.c_[P[:,2],np.arctan2(q[:,0],q[:,1])])
+def reach(P): under(P[:2],.01,.01); q=P[:,:2]-a([0,Y0]); return GEAR[0](np.c_[P[:,2],np.arctan2(q[:,0],q[:,1])])
 def under(P,h,w,B=None,ease=.024):
     """what the headphones cover goes under them, as hair does under a pad, and an end that turns out over a cup lies on it: never into the cup or the band (head_gear.npz: where they begin and end, by angle and height). Until 28 Dec four broad hanks ran straight into the cups and ended there like a sawn plank"""
     global GEAR
@@ -104,8 +104,7 @@ def body(L,g,most=9):
         if L.kind==6: P=off_face(under(P,h,w,B),h,B,w,L.lay)
         if L.kind in (1,2,3,4): P=under(P,h,w,B)
         if L.kind==7: k=1-RUN*ss(.52,1.,t); w=w*k; h=h*k      # the curl runs out in one clean point
-        X=P[:,None]+(w/2)[:,None,None]*x[None,:,None]*B[:,None]+(h/2)[:,None,None]*y[None,:,None]*N[:,None]; hi=(h/2)[:,None]*(y+.55)[None]; X=lies(X,hi,np.repeat(t[:,None],Sn,1)) if L.kind<7 else X
-        hd=np.broadcast_to((h/2)[:,None]*(1-y)[None],hi.shape); LA.append(np.c_[np.r_[hi.ravel(),0,0],np.r_[hd.ravel(),0,0]]); V.append(np.vstack([X.reshape(-1,3),P[0]-T[0]*.004,X[-1].mean(0)+T[-1]*.0012])); m=Rn*Sn; f_=[]
+        X=P[:,None]+(w/2)[:,None,None]*x[None,:,None]*B[:,None]+(h/2)[:,None,None]*y[None,:,None]*N[:,None]; hi=(h/2)[:,None]*(y+.55)[None]; X=lies(X,hi,np.repeat(t[:,None],Sn,1)) if L.kind<7 else X; LA.append(np.r_[hi.ravel(),0,0]); V.append(np.vstack([X.reshape(-1,3),P[0]-T[0]*.004,X[-1].mean(0)+T[-1]*.0012])); m=Rn*Sn; f_=[]
         for i in range(Rn-1):
             for j in range(Sn): p,r=i*Sn+j,i*Sn+(j+1)%Sn; f_+=[(p,r,p+Sn),(r,r+Sn,p+Sn)]
         f_+=[(m,(j+1)%Sn,j) for j in range(Sn)]+[(m+1,(Rn-1)*Sn+j,(Rn-1)*Sn+(j+1)%Sn) for j in range(Sn)]; F.append(a(f_)+n); n+=m+2
@@ -149,7 +148,7 @@ def fringe(x0,z0,x1,z1,d=.004,bow=.0,n=8):
 CURL=a([[-.006,.058,1.600],[-.016,.053,1.632],[-.023,.049,1.660],[-.022,.046,1.688],[-.012,.046,1.716],[.006,.049,1.741],[.030,.053,1.757],[.056,.057,1.754],[.074,.061,1.734],[.078,.064,1.708],[.066,.066,1.690]])
 def grow(seed=7,**K):
     g=np.random.default_rng(seed); LK=[]; D=np.pi/180
-    def one(az,zr,ze,d,w,whorl=False,kind=2,sweep=0.,flick=0.,wave=0.,tone=0.,tw=0.,th=.40,**k): P=path(az*D,zr,ze,d,g,whorl,sweep=sweep,flick=flick,wave=wave,sink=0. if whorl else .026 if kind==4 else .024 if kind==2 else 0.,back=kind in (1,2,3,4)); LK.append(Lock(P=under(cr(P,25),.012,w) if kind in (1,2,3,4) else P,rise=k.pop('rise',0. if whorl or kind not in RISE else RISE[kind]),full=FULL*FULLER.get(kind,0.),w=w*(BIG if kind!=6 else 1.08),th=th,kind=kind,tone=tone,tw=tw,az=az*D,**k))
+    def one(az,zr,ze,d,w,whorl=False,kind=2,sweep=0.,flick=0.,wave=0.,tone=0.,tw=0.,th=.40,**k): P=path(az*D,zr,ze,d,g,whorl,sweep=sweep,flick=flick,wave=wave,sink=0. if whorl else .026 if kind==4 else .024 if kind==2 else 0.,back=kind in (1,2,3,4)); LK.append(Lock(P=under(cr(P,25),.012,w) if kind in (1,2,3,4) else P,rise=0. if whorl or kind not in RISE else RISE[kind],full=FULL*FULLER.get(kind,0.),w=w*(BIG if kind!=6 else 1.08),th=th,kind=kind,tone=tone,tw=tw,az=az*D,**k))
     def row(az0,az1,n,zr,ze,d,w,whorl=False,kind=0,fl=(-.006,.016),tone=0.,wv=.008,sw=.16,lean=0.,zv=.014,vee=0.):
         br=np.tile([1.32,.72,1.1,.62,1.22,.85],3)[:n]; br=br[g.permutation(n)] if n>6 else br; br=br/br.sum()*(az1-az0); c=az0+np.cumsum(br)-br/2      # broad and narrow in turn
         for i in range(n):
@@ -202,53 +201,37 @@ def shut(V,N,F,own,t,n=40,far=.034):
             if h is not None: s+=(1-h/far)**.6*(.30 if own[F[f,0]]==own[i] and own[i]>=0 else 1.)      # the strands of one hank shade each other little: it is one chunk
         o[i]=1-s/n
     return 1-(1-np.clip(o,SHUT,1))*np.where(own<0,.45,ss(.10,.60,t))      # where it leaves the crown it is still part of it
-AIR=.0025      # m: and this much more for each lock under it, so that two never share one place
-def out(X):
-    """straight away from her neck, and from 1.46 m up away from one middle"""
-    o=np.zeros_like(X); o[:,1]=Y0; o[:,2]=np.minimum(X[:,2],1.46); d=X-o; return d/np.maximum(np.linalg.norm(d,axis=1),1e-6)[:,None]
-def beneath(V,F,own,U,way=-1):
-    """how much hair of other locks lies between each point and her, m: pressed on neck, collar or shoulder it still lies over that and not in it (girl_hair.gd over, look/girl_hair.gdshader touched). way 1: how much lies on it, for an arm that presses from outside"""
-    from mathutils.bvhtree import BVHTree; b=BVHTree.FromPolygons(V.tolist(),F.tolist()); d=way*out(V); o=np.zeros(len(V)); far=.045
-    for i in np.nonzero((own>=0)&(V[:,2]<1.46))[0]:
-        w=d[i].tolist(); h=0.; way=[]
-        while len(way)<24:
-            _,m,f,l=b.ray_cast((V[i]+d[i]*(h+1e-4)).tolist(),w,far-h)
-            if f is None: break
-            h+=l+1e-4; c=own[F[f,0]]
-            if c<0: break
-            way.append((h,0 if c==own[i] else -1 if m.dot(d[i].tolist())>0 else 1,c))
-        if way: h_,e,c_=map(a,zip(*way)); e=np.r_[0,np.cumsum(e)]; e-=min(e.min(),0); o[i]=(np.diff(np.r_[0,h_])*(e[:-1]>0)).sum()+AIR*(len(set(c_[c_!=own[i]])))
-    for i in np.unique(own[own>=0]): q=np.nonzero(own==i)[0]; t=U[q,1]/.05; x=(U[q,0]-37.*i-500.)/10.; k=np.exp(-.5*((t[:,None]-t[None])**2+(x[:,None]-x[None])**2)); o[q]=(k@o[q])/k.sum(1)
-    return o
 def export(LK,g0,out):
     """the raw file the game's builder script reads (tools/girl_hair_build.gd): Godot's axes, every point with its joints"""
-    import json,struct,guides; global R,S; root,mid,tip=[a(c) for c in ((.0190,.0095,.0062),(.040,.0205,.0135),(.066,.0355,.0235))]; meshes=[]; js=[]
+    import json,struct; global R,S; root,mid,tip=[a(c) for c in ((.0190,.0095,.0062),(.040,.0205,.0135),(.066,.0355,.0235))]; meshes=[]; js=[]
+    for i,L in enumerate(LK):
+        P=cr(L.P,65); t0=FREE[L.kind]; q=np.linspace(t0,1,NJ+1)*64; J=np.stack([np.interp(q,np.arange(65),P[:,k]) for k in range(3)],1); js.append(dict(kind=L.kind,stiff=STIFF[L.kind],w=round(float(L.w),4),j=[[round(float(x),5) for x in v] for v in g3(J)]))
     for lod,(r,s,most) in enumerate(((15,8,9),(8,6,2),(6,5,1))):
-        R,S=r,s; A=dict(V=[],N=[],F=[],C=[],T=[],U=[],U2=[],Y=[]); own=[]; n=0; rg=np.random.default_rng(11)
-        def put(v,f,c,tg,u,u2,outw=None,y=None,la=None):
+        R,S=r,s; A=dict(V=[],N=[],F=[],C=[],T=[],U=[],U2=[],B=[],W=[],Y=[]); own=[]; n=0; rg=np.random.default_rng(11)
+        def put(v,f,c,tg,u,u2,b,w,outw=None,y=None,la=None):
             nonlocal n
             fn=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); nn=np.zeros_like(v); [np.add.at(nn,f[:,k],fn) for k in range(3)]; nn=nm(nn); 
             if (nn*(v-v.mean(0))).sum()<0: nn=-nn; f=f[:,[0,2,1]]
             if outw is not None: k=(SMOOTH*ss(-.35,.15,y))[:,None]; nn=nm(nn*(1-k)+outw*k)      # one broad band of light over a hank instead of a dark seam at every strand
-            own.append(np.full(len(v),i if outw is not None else -1)); A['V'].append(v);A['N'].append(nn);A['F'].append(f+n);A['C'].append(c);A['T'].append(tg);A['U'].append(u);A['U2'].append(u2); A['Y'].append(np.zeros((len(v),2)) if la is None else la); n+=len(v)
+            for k,x in zip('VNFCTUUBW',(v,nn,f+n,c,tg,u,u2,b,w)): pass
+            own.append(np.full(len(v),i if outw is not None else -1)); A['V'].append(v);A['N'].append(nn);A['F'].append(f+n);A['C'].append(c);A['T'].append(tg);A['U'].append(u);A['U2'].append(u2);A['B'].append(b);A['W'].append(w); A['Y'].append(np.zeros(len(v)) if la is None else la); n+=len(v)
         for i,L in enumerate(LK):
             v,f,t,x,y,tg,tn,ux,no,la=body(L,np.random.default_rng(100+i),most); tt=np.clip(t,0,1); k=tt[:,None]; c=along(L,k,root,mid,tip); c=c*(1+L.tone+tn)[:,None]*(1-.08*np.abs(x)**2)[:,None]
+            # each point leans on three joints with a soft hand-over (a quadratic B-spline), so a lock bends as one curve. (Two joints in a straight hand-over bent it like a hinged stick: four elbows you could count.)
+            u=np.clip((tt-FREE[L.kind])/(1-FREE[L.kind])*NJ,-1,NJ-1e-6); lo=np.floor(u); fr=u-lo; jb=lambda k:np.where(k<0,0,1+i*NJ+np.clip(k,0,NJ-1)); b3=np.c_[jb(lo-1),jb(lo),jb(lo+1)].astype(int); w3=np.c_[.5*(1-fr)**2,.75-(fr-.5)**2,.5*fr**2]
             cc=np.random.default_rng(300+i).uniform(0,1,2)
-            put(v,f,c,tg,np.c_[ux+37.*i,tt],np.tile([cc[0],1. if L.kind==6 else 0.],(len(v),1)),no,y,la)
-        v,t,f,k,u=cap(); c=root*(1-ss(0,.5,k))[:,None]+mid*ss(0,.5,k)[:,None]; put(v,f,c,t,np.c_[u*620.,k*.30],np.tile([.5,0.],(len(v),1)))
-        M={k:np.concatenate(x) for k,x in A.items()}; own=np.concatenate(own); js=guides.make(M['V'],M['F'],own,LK) if lod==0 else js; M['B'],M['W']=guides.skin(M['V'],own,M['U'][:,1],LK,js); M['O']=shut(M['V'],M['N'],M['F'],own,M['U'][:,1]); M['Z']=PRESS*(M['Y']+np.c_[beneath(M['V'],M['F'],own,M['U']),beneath(M['V'],M['F'],own,M['U'],1)]); M['V'],M['N'],M['T']=g3(M['V']),g3(M['N']),g3(M['T']); M['F']=M['F'] if True else 0; meshes.append(M); print('lod',lod,'points',len(M['V']),'triangles',len(M['F']))
-        if lod==0:
-            for i,l in enumerate(js): l['over']=[round(float(np.average(M['Z'][:,0],weights=1e-9+(M['W']*(M['B']==1+i*NJ+k)).sum(1))),4) for k in range(NJ)]
+            put(v,f,c,tg,np.c_[ux+37.*i,tt],np.tile([cc[0],1. if L.kind==6 else 0.],(len(v),1)),np.c_[b3,0*b3[:,0]],np.c_[w3,0*w3[:,0]],no,y,la)
+        v,t,f,k,u=cap(); c=root*(1-ss(0,.5,k))[:,None]+mid*ss(0,.5,k)[:,None]; put(v,f,c,t,np.c_[u*620.,k*.30],np.tile([.5,0.],(len(v),1)),np.zeros((len(v),4),int),np.tile([1.,0,0,0],(len(v),1)))
+        M={k:np.concatenate(x) for k,x in A.items()}; M['O']=shut(M['V'],M['N'],M['F'],np.concatenate(own),np.concatenate(A['U'])[:,1]); M['V'],M['N'],M['T']=g3(M['V']),g3(M['N']),g3(M['T']); M['F']=M['F'] if True else 0; meshes.append(M); print('lod',lod,'points',len(M['V']),'triangles',len(M['F']))
     # how each point lies as it was made: from her head, from collar and jacket, and how high in its own lock (thirds of a byte each, 32 mm = all): look/girl_hair.gdshader touch() never lets it deeper
     by=lambda d:np.clip(np.round(d*255),0,255).astype('u1'); E=rooms()
-    for M in meshes: v_=M['V'].astype(float); a_,b_,c_,d_=[r.read(v_)[0] for r in E]; d_=np.minimum(d_,E[3].read(v_*a([-1.,1,1]))[0]); M['Q']=np.stack([by(a_/.064+.5),by(np.minimum(np.minimum(b_,c_),d_)/.064+.5),by(M['Z'][:,0]/.032),by(M['Z'][:,1]/.032)],1)
+    for M in meshes: v_=M['V'].astype(float); a_,b_,c_,d_=[r.read(v_)[0] for r in E]; d_=np.minimum(d_,E[3].read(v_*a([-1.,1,1]))[0]); M['Q']=np.stack([by(a_/.064+.5),by(np.minimum(np.minimum(b_,c_),d_)/.064+.5),by(M['Y']/.032),by(0*a_)],1)
     tch=[dict(name=k,n=list(r.d.shape),at=[float(x) for x in r.at],size=[float(x) for x in r.size]) for k,r in zip(('head','chest','neck','arm'),E)]
-    head=[dict(n=len(M['V']),t=len(M['F'])) for M in meshes]; js=[dict(l,j=[[round(float(x),5) for x in v] for v in g3(a(l['j']))]) for l in js]; j=json.dumps(dict(meshes=head,locks=js,touch=tch,kinds=[k.kind for k in LK])).encode(); f=open(out,'wb'); f.write(struct.pack('<I',len(j))+j)
+    head=[dict(n=len(M['V']),t=len(M['F'])) for M in meshes]; j=json.dumps(dict(meshes=head,locks=js,touch=tch)).encode(); f=open(out,'wb'); f.write(struct.pack('<I',len(j))+j)
     for M in meshes:
         f.write(M['V'].astype('<f4').tobytes()+M['N'].astype('<f4').tobytes()+np.c_[M['T'],np.ones(len(M['V']))].astype('<f4').tobytes()+np.c_[np.sqrt(np.clip(M['C'],0,1)),M['O']].astype('<f4').tobytes()+M['U'].astype('<f4').tobytes()+M['U2'].astype('<f4').tobytes()+M['B'].astype('<i4').tobytes()+M['W'].astype('<f4').tobytes()+M['F'].astype('<i4').tobytes()+M['Q'].tobytes())
     for r in E: f.write(np.concatenate([by(r.g*.5+.5),by(r.d/.064+.5)[...,None]],-1).transpose(2,1,0,3).tobytes())      # x runs first, then y, then z
     f.close()
 if __name__=='__main__':
-    import locks as M      # by its own name, so that guides.py and this file share one set of rings
-    LK,g=M.grow(); M.pack(LK,g,sys.argv[1])
-    if len(sys.argv)>2: M.export(LK,g,sys.argv[2])
+    LK,g=grow(); pack(LK,g,sys.argv[1])
+    if len(sys.argv)>2: export(LK,g,sys.argv[2])

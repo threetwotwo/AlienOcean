@@ -20,9 +20,9 @@ func run(at: Callable, secs: float, fps: float, ride := false) -> Dictionary:
 		var m := Vector3.ZERO; var n := 0; var inv := r.affine_inverse(); var e := []
 		for i in h.n:
 			var q: int = i * 5 + 4
-			if kinds[i] <= FULL: var d: Vector3 = inv * h.drawn(q) - h.rest[q]; m += d; n += 1; e.append(d)
+			if kinds[i] <= FULL: var d: Vector3 = inv * h.p[q] - h.rest[q]; m += d; n += 1; e.append(d)
 			for j in range(1, 5):
-				var p: Vector3 = h.drawn(i * 5 + j); var c: Vector3 = Geometry3D.get_closest_point_to_segment(p, neck[0], neck[1]); dn = maxf(dn, (0.060 - p.distance_to(c)) * 1000.0)
+				var p: Vector3 = h.p[i * 5 + j]; var c: Vector3 = Geometry3D.get_closest_point_to_segment(p, neck[0], neck[1]); dn = maxf(dn, (0.060 - p.distance_to(c)) * 1000.0)
 				var l: float = ((inv * p - Hair.HEAD_C) / Hair.HEAD_R).length(); if h.low[i * 5 + j] >= 1.0: dh = maxf(dh, (1.0 - l) * 140.0)
 		out.append(m / n * 100.0); ends.append(e)
 	h.queue_free(); return {"way": out, "deep": maxf(dn, dh), "why": [snappedf(dn, 0.1), snappedf(dh, 0.1)], "ends": ends}
@@ -35,17 +35,31 @@ func folded(ways: Array) -> Array:
 		var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse()
 		for i in h.n:
 			for q in range(i * 5 + 1, i * 5 + 4):
-				var now: float = (inv.basis * (h.drawn(q) - h.drawn(q - 1))).angle_to(inv.basis * (h.drawn(q + 1) - h.drawn(q))); var made: float = (h.rest[q] - h.rest[q - 1]).angle_to(h.rest[q + 1] - h.rest[q]); var d := rad_to_deg(now - made)
+				var now: float = (inv.basis * (h.p[q] - h.p[q - 1])).angle_to(inv.basis * (h.p[q + 1] - h.p[q])); var made: float = (h.rest[q] - h.rest[q - 1]).angle_to(h.rest[q + 1] - h.rest[q]); var d := rad_to_deg(now - made)
 				if d > worst: worst = d; who = i
+		h.queue_free()
+	return [worst, who]
+## she swims at 1.2 m/s, her head tipped and turned a little: how much an end's step changes from tick to tick, on the whole, for the bundle that trembles most (mm)
+func trembles() -> Array:
+	var worst := 0.0; var who := -1
+	for c in [[20.0, 0.0], [50.0, 0.0], [50.0, 25.0], [50.0, -25.0], [75.0, 15.0], [75.0, -15.0]]:
+		var h := make(); var sum := PackedFloat32Array(); sum.resize(h.n); var was := PackedVector3Array(); var step_ := PackedVector3Array()
+		for k in 240:
+			var x := Transform3D(Basis(Vector3.UP, deg_to_rad(c[1])) * Basis(Vector3.RIGHT, deg_to_rad(-c[0])), Vector3(0, -6, -1.2 * k / 60.0)); h.step(x, [], 1.0 / 60.0); var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse(); var e := PackedVector3Array(); var s := PackedVector3Array()
+			for i in h.n: e.append(inv * h.p[i * 5 + 4] * 1000.0)
+			if k > 0: for i in h.n: s.append(e[i] - was[i])
+			if k > 120: for i in h.n: sum[i] += (s[i] - step_[i]).length() / 119.0
+			was = e; step_ = s
+		for i in h.n: if sum[i] > worst: worst = sum[i]; who = i
 		h.queue_free()
 	return [worst, who]
 func feels_her() -> void:
 	# every drawn point feels her (look/girl_hair.gdshader touched), and may lie as deep as it was made: so none may be made in her. The rooms it feels her by must be there and know in from out
 	var deep := []; var J: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json"))
 	for i in 3:
-		var ar: Array = (load(Hair.DIR + "girl_hair_%d.res" % i) as Mesh).surface_get_arrays(0); var Q: PackedByteArray = ar[Mesh.ARRAY_CUSTOM0]; var U: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]; var L2: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV2]; var n := 0
+		var ar: Array = (load(Hair.DIR + "girl_hair_%d.res" % i) as Mesh).surface_get_arrays(0); var Q: PackedByteArray = ar[Mesh.ARRAY_CUSTOM0]; var U: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]; var B: PackedInt32Array = ar[Mesh.ARRAY_BONES]; var n := 0
 		for k in U.size():
-			if U[k].y > 0.35 and absf(L2[k].x - 0.5) > 1e-6 and mini(Q[4 * k], Q[4 * k + 1]) < (124 if not fault else 140): n += 1      # (0.5 = the cap on her crown) 128 = on her skin or cloth, 4 = 1 mm
+			if U[k].y > 0.35 and maxi(B[4 * k], B[4 * k + 1]) > 0 and mini(Q[4 * k], Q[4 * k + 1]) < (124 if not fault else 140): n += 1      # 128 = on her skin or cloth, 4 = 1 mm
 		deep.append(n)
 	ok("H11 no lock is made in her head, headphones, collar or jacket: points deeper than 1 mm", deep == [0, 0, 0], deep)
 	var data := FileAccess.get_file_as_bytes(Hair.DIR + "girl_touch.bin"); var o := 0; var knows := []
@@ -62,8 +76,9 @@ func feels_her() -> void:
 	for k in 240:
 		way += (2.0 if k < 120 else maxf(0.0, 2.0 - (k - 120) * 0.1)) / 60.0; var x := Transform3D(Basis(), Vector3(0, -6, -way)); h.step(x, [], 1.0 / 60.0); var inv := (x * Transform3D(Basis(), Vector3(0, -1.31, 0))).affine_inverse()
 		if fault: h.grip.fill(0.0)
-		for q in under: most = maxf(most, (inv * h.drawn(q) - h.rest[q]).length() * 1000.0)
+		for q in under: most = maxf(most, (inv * h.p[q] - h.rest[q]).length() * 1000.0)
 	h.queue_free(); ok("H13 as she brakes hard, what lies under an ear cup stays there, under 5 mm", under.size() > 8 and most < 5.0, "%.1f mm, %d joints" % [most, under.size()])
+	var tr := trembles(); ok("H14 in a swim no bundle trembles: its end changes its step by less than 1.5 mm a tick (until 2 Jan 2027 7.3)", tr[0] < 1.5, "%.2f mm, lock %d" % tr)
 func _initialize() -> void:
 	fault = OS.get_cmdline_user_args().has("--fault")
 	if not FileAccess.file_exists(Hair.DIR + "girl_hair.json"): print("FAIL no girl_hair.json"); quit(1); return
@@ -102,10 +117,7 @@ func _initialize() -> void:
 		for k in V.size():
 			var q := V[k]; if fault: q.x *= 1.12
 			if absf(q.x) > 0.150 and absf(q.x) < 0.203 and Vector2(q.y - 1.400, q.z + 0.008).length() < 0.055: n += 1
-			if U[k].y > 0.5:
-				var all := 0.0; var most := 0.0
-				for q2 in range(8 * k, 8 * k + 8): if B[q2] > 0: all += W[q2]; most = maxf(most, W[q2])
-				if all > 0.9: free += 1; hard += 1 if most > 0.8 else 0
+			if B[4 * k + 1] > 0 and U[k].y > 0.5: free += 1; hard += 1 if maxf(W[4 * k], maxf(W[4 * k + 1], W[4 * k + 2])) > 0.8 else 0
 		into.append(n); one_joint.append(snappedf(float(hard) / maxi(free, 1), 0.01))
 	ok("H9 no lock runs into an ear cup: points inside, near 0, middle 0, far (from 11 m) under 3", into[0] == 0 and into[1] == 0 and into[2] < 3, into)
 	ok("H10 a lock bends as one curve: no point hangs on one joint alone", one_joint == [0.0, 0.0, 0.0], one_joint)

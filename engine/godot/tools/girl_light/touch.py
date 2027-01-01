@@ -52,10 +52,9 @@ def bake(V,T,k):
     c=V[T].mean(1); nn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-12; u=((c+nn*s*1.3-lo)/s); ok=((u>=-1)&(u<=n)).all(1); near=nd.map_coordinates(full.astype(float),u.T,order=1,mode='nearest'); o=BVHTree.FromPolygons(V.tolist(),T[ok&(near<.5)].tolist()); d=np.zeros(n)
     for i in np.ndindex(*n): r=o.find_nearest(tuple(X[i]),FAR)[3]; d[i]=(-1 if full[i] else 1)*(FAR if r is None else r)
     return dict(at=lo,size=hi-lo,d=(np.round(d*2e4)/2e4).astype('f2'))
-WIDE=dict(chest=.016,neck=.016)      # m: how wide a look at her tells which way is out. Close up it turns from one cell to the next over the collar's rim: half the points of a lock's end went up, half went back, and the ends at the base of her neck looked torn (1 Jan 2027)
 class Touch:
     """locks.py and the clip checks read the rooms with this, as the shader does"""
-    def __init__(s,z,k): s.at,s.size,s.d=[z[k+'_'+q].astype(float) for q in ('at','size','d')]; c=s.size/(np.array(s.d.shape)-1); g=np.stack(np.gradient(nd.gaussian_filter(s.d,WIDE[k]/c if k in WIDE else .8),*c),-1); s.g=g/(np.linalg.norm(g,axis=-1,keepdims=True)+1e-9)
+    def __init__(s,z,k): s.at,s.size,s.d=[z[k+'_'+q].astype(float) for q in ('at','size','d')]; g=np.stack(np.gradient(nd.gaussian_filter(s.d,.8),*(s.size/(np.array(s.d.shape)-1))),-1); s.g=g/(np.linalg.norm(g,axis=-1,keepdims=True)+1e-9)
     def read(s,P):
         u=(P-s.at)/s.size; ok=((u>=0)&(u<=1)).all(-1); c=(np.clip(u,0,1)*(np.array(s.d.shape)-1)).T; d=nd.map_coordinates(s.d,c,order=1); g=np.stack([nd.map_coordinates(s.g[...,i],c,order=1) for i in range(3)],-1); return np.where(ok,d,FAR),g/(np.linalg.norm(g,axis=-1,keepdims=True)+1e-9)
     def off(s,P,lim,n=3):
