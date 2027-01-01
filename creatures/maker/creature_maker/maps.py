@@ -620,6 +620,11 @@ def bake_body(B, uvr, res, out, fins=None):
         size_ = sp0; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
         bare_ = np.clip(1 - sn - (wc / max(rh * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
         gr[on_] = skin.grain(P[on_], size_, shown=lambda q: np.clip((q * per_[on_] - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)); relief = relief + nk.get('grain', 0.0) * float((rec.get('style') or {}).get('grain', 1.0)) * 0.55 * bare_ * gr      # (record.style grain, a share: a clownfish under its thick slime is smooth as velvet)
+        if SC.get('granules'):
+            from .face import Face, tube
+            G_ = SC['granules']; up_, tip_ = np.zeros(len(x)), np.zeros(len(x)); up_[on_], tip_[on_] = skin.granules(P[on_], G_['size']); shown_ = np.clip((G_['size'] * per_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1) * bare_
+            fc_ = Face(form); wide_ = max(float(fc_.M[:, 2].max()), 1e-6); m_ = np.nonzero(x < fc_.M[:, 0].max() + 2 * wide_)[0]; shown_[m_] *= skin.smooth(*skin.GRANULES_OFF_LIPS, tube(P[m_] * [1, 1, 0] + np.abs(P[m_]) * [0, 0, 1], fc_.M, np.zeros(len(fc_.M)))[0] / wide_)
+            shown_ = shown_ * (1 - skin.smooth(1.03, 1.15, np.abs(plates.height(form, P)))); relief = relief + G_.get('high', 1.0) * 0.55 * shown_ * up_; tone = tone + G_.get('pale', 0.0) * shown_ * (tip_ - skin.TIPS)
         if SC.get('scutes'):
             sc_, st_ = scutes(SC['scutes'], x, arc - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1)) * cap, texel_grad(x, M)); relief = relief * (1 - st_) + sc_ * st_; tone = tone * (1 - st_) + nk['pocket'] * 1.5 * (sc_ - 0.5) * st_; ll_ = ll_ * (1 - st_)
         # ... and every scale leans its own way, neighbours a little together (coat/skin.lean): a flat plate needs far fewer texels than its relief does. The

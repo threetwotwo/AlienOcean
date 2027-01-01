@@ -200,7 +200,7 @@
     "rays": {"hz": [4.3, 0.6, 7.0], "deg": 46, "waves": 0.7, "until": [2.8, 4.0], "back": [0.4, 1.1, 0.3]},
     "fold": {"soft": 0.0, "belly": 0.0, "tail": 0.95, "fast": [0.9, 0.9], "open": 0.1}}},
   "lactoria_cornuta": {
-   "breath": {"is": "slow puffs of a small pursed mouth, the throat's soft floor rises and falls", "hz": 1.5, "jaw": 0.55, "throat": 1.0, "cover": 0.3, "lag": 0.4, "work": 0.65},
+   "breath": {"is": "slow puffs of a small round mouth that is never quite shut, the throat's soft floor rises and falls", "hz": 1.5, "jaw": 0.7, "throat": 1.0, "cover": 0.3, "lag": 0.4, "work": 0.65, "rest": 0.42},
    "is": "hangs over the sand as if on a thread, creeps on, swings round slowly like a ship; tips on to its nose and blows the sand away; now and then three beats of its broad tail and a long glide",
    "goes": {"rate": 60, "keeps": 0.8, "up": 0.6, "down": 0.75, "noise": 0.1, "tip_s": 0.5, "acts": {
     "hang": {"w": 3, "s": [1.4, 2.8], "v": [-0.14, 0.06], "turn": [0, 20]},

@@ -452,6 +452,15 @@ def dome_mesh(e, loop, rise):
     return dict(V=np.array(V).tolist(), F=F, UV=np.array(UV).tolist(), N=np.array(N).tolist(), rings=[m] * DOME_RINGS)
 
 
+def redome(e, rise):
+    """the same eye with its clear ball `rise` high (eye radii), for an export of a body that stands: the foot stays under the skin's edge."""
+    m = e['shells']['dome']; n = np.asarray(e['n'], float); n = n / np.linalg.norm(n); X = np.asarray(m['V'], float); N = np.asarray(m['N'], float); t = np.minimum(2 * np.hypot(*(np.asarray(m['UV'], float) - 0.5).T), 1.0) * IRIS_OVER
+    old = float((X[-1] - np.asarray(e['c'], float)) @ n - e['optics']['iris_seat']) / e['r']      # (its top)
+    if abs(old - rise) < 1e-6: return
+    (z0, _), (z1, out) = cap(t, old), cap(t, rise); X = X + np.outer(e['r'] * (z1 - z0), n); out = np.minimum(out, 1.0)[:, None]; side = N - np.outer(N @ n, n); side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-9)
+    N = n * np.sqrt(1 - out ** 2) + side * out; m['V'], m['N'] = X.tolist(), (N / np.linalg.norm(N, axis=1, keepdims=True)).tolist()
+
+
 def eye_row(V, rim, outer, n, side, EY, dome=None):
     """one eye from its rim ring as built (outer = the patch ring outside it): placement, optics, shells and map radii."""
     c, r, r_side = opening(V, rim, n)

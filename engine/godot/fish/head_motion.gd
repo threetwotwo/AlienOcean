@@ -116,7 +116,7 @@ var hush := 0.0                       # 0 = calm: every fish shines and blinks; 
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
 var breath_hz := 1.2
-var air := {"jaw": BREATH_JAW, "throat": BREATH_THROAT, "cover": BREATH_COVER, "lag": BREATH_LAG, "work": 0.5, "ram": [INF, INF], "ajar": 0.0}      # how this species breathes (gaits.json `breath`, breathes())
+var air := {"jaw": BREATH_JAW, "throat": BREATH_THROAT, "cover": BREATH_COVER, "lag": BREATH_LAG, "work": 0.5, "ram": [INF, INF], "ajar": 0.0, "rest": JAW_REST}      # how this species breathes (gaits.json `breath`, breathes())
 var _img: Image
 var _buf := PackedFloat32Array()
 var _n := 0
@@ -207,7 +207,8 @@ static func ease_(t: float) -> float:
 	t = clampf(t, 0.0, 1.0); return t * t * t * (10.0 - 15.0 * t + 6.0 * t * t)
 
 ## This species' own breath in place of the one all share: hz; jaw, throat, cover = shares of its reach; lag = how far the covers follow the mouth, breaths; work = the share of a breath that is
-## movement, the rest is stillness; ram = [from, whole] body lengths a second: so fast it no longer pumps, it swims with its mouth `ajar` and the water runs through (a trevally).
+## movement, the rest is stillness; ram = [from, whole] body lengths a second: so fast it no longer pumps, it swims with its mouth `ajar` and the water runs through (a trevally); rest = how far
+## open the mouth stands between breaths (unsaid JAW_REST; a cowfish's small round mouth is hardly ever shut).
 func breathes(r: Dictionary) -> void:
 	if data.is_empty() or r.is_empty(): return
 	breath_hz = float(r.get("hz", breath_hz)); air = air.merged(r, true)
@@ -516,7 +517,7 @@ func wish(i: int) -> Color:
 	var c := Color(air.jaw * a, air.throat * m, air.cover * b, 0.0) * (clampf(pow(mood.ch(i, Acting.BREATH), -0.6), 0.7, 1.3) if mood.feels(i) != "" else 1.0)      # (slow breaths are deep, quick ones shallow)
 	_own = Color(0, 0, 0, 0)
 	if air.ram[0] < INF: var run := smoothstep(air.ram[0], air.ram[1], _go[i]); c = c.lerp(Color(air.ajar, 0.25 * air.throat, 0.5 * air.cover, 0.0), run)
-	c.r = maxf(c.r, JAW_REST * (1.0 + REST_OWN * (2.0 * fposmod(i * 0.618, 1.0) - 1.0)))
+	c.r = maxf(c.r, air.rest * (1.0 + REST_OWN * (2.0 * fposmod(i * 0.618, 1.0) - 1.0)))
 	if _clip[i] != "":
 		var d := drives(_clip[i], _t[i])
 		for j in 4: _own[j] = c[j] * (1.0 - ease_(d[j] * 3.0)); c[j] = _own[j] + d[j] * _far[i]       # the act takes the breath's place
