@@ -1,6 +1,6 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## The ship's scrapes are a few long gouges, cut through the layers of its coat (2 Jan, ships thread; NOT in the main game until Gary's yes)
+## The ship's scrapes are a few long gouges, cut through the layers of its coat (2 Jan, ships thread; in the main game on Gary's words of 06:24 Bangkok, "They look perfect now")
 - What you will see: where the ship dragged along rock there are two to four long thin gouges that run one way. Each is a round groove: round it the paint is worn thin and deep in colour, then a pale strip of primer, a dark seam of undercoat, and brushed metal only along the bottom of the deepest. A light scrape only wears the paint. Before: a field of fine lines that knotted like wood grain wherever two marks met. Blows and dents stay as they were.
 - WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary, 2 Jan 06:13 Bangkok, on the first version: "Yes, but fainter" (card) and "Right direction. But may need layers and refinement".
 - ROOT CAUSE of the tangle: every scratch took its lines from one grain laid through the whole ship, along a direction read from the coarse box of marks. Between two marks that direction turns a little, and two metres from the middle of the ship a small turn moves the lines by centimetres.
