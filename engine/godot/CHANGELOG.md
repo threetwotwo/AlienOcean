@@ -1,5 +1,19 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, ships thread): clear glass, a hull with seams and shade, and three mends (NOT in the main game until Gary's yes)
+- What you will see: the glass ball is clear to its foot, so her shoes and the cabin's floor show; the hull is made of plates with soft seams, darker where engines, arch and feet meet it; the sky stands in the lacquer as a small bright window instead of a pale wash; at dusk there is light on her face.
+- GLASS, `look/ship_ball.gdshader`. Two blind judges: "a thick, milky green rim and a foggy fade that cuts off the cabin floor". Cause: low in the ball the mirror shows nothing but sand, which reads as fog, and the rim was bent by the full 1.49 into a pane of blue and green. Now the low mirror begins nearer the edge (`from_low`, `mirror_low`) and the rim bends little (`clear_k`). Same weight for an M1 (4,798 instructions, was 4,770).
+- PAINT, `tools/small_sub/paint.py`: seams 10 mm wide (they were 6, finer than a dot of the screen from where one sees the ship, and broke up); a joint each side of the arch's windows and one under the engine's number; `contact`: the shade where two forms meet, asked of the whole ship at four heights over the skin; `tex_mark` b = how deep the coat's own colour stands there. A little more wear on edges. New sheets `assets/vessel/r36`; the models are the same.
+- `tools/small_sub/repaint.py` (new): paints a finished model anew in a minute instead of a five minute build.
+- LACQUER, `look/painted_shell.gdshader` `lac_k`, `lac_at`, `lac_r`, `lac_w`; only the ship's hull asks for it. 17,177 instructions, was 16,818 (2 percent).
+- LIGHT: `vessel_rig.gd` DASH_SEEN 34 to 90 lm: what the displays throw on her face.
+- MENDED, orange teeth along the arch at dusk: the cabin's lamp throws no shadow, so it shone through the arch into the handholds and along its lips, wherever a triangle leaned its way. The arch now keeps its light off itself (`v_core`).
+- MENDED, a small blue ship beside the dash, seen from outside: the hologram's points were drawn towards the eye even when the eye was not before its glass (`small_sea_lens.gdshaderinc` into_case, `small_sea_toy.gdshader`).
+- MENDED, the ship did not go dark after she left it in 5 m of water (8 checks failed): it pushed up for ever to make room under its door while the water's top held it down (`vessel_rig.gd` drive).
+- `tools/ship_studio.gd` (new): one start, then five seconds a picture.
+- Tests: test_ship_body 13, test_ship_start 10, test_ship_lamps 21, test_ship_scars 22, test_sub_model 32, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2; test_sub_play: boarding from every side and in 5 m of water. Not timed on the Mac.
+- Still rough: at blue hour the orange hull turns grey brown.
+
 ## 0.6.0-dev (1 Jan 2027, grass thread): a patch of grass at the garden's way out (OFF until Gary's yes)
 - `tools/lagoon_dress/grow_kinds.py` 0.4.0 `--patch`: one meadow of its own on open sand, noodle in the middle, paddle round it, low at its front, loose tufts ahead. `world_dress/garden_seagrass.json` at (26, -27.5), 24,924 leaves.
 - `GrassField.plant_file()`; `kit_play.gd` plants the file named by `"grass"` in a level's record, or by `AO_GRASS_GARDEN`. No record names one yet. `tools/lagoon_dress/garden_patch_film.gd` films a thinned corner of a place.

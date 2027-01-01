@@ -34653,31 +34653,31 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
-   "md5": "b25f02f22d4840d86011477d44f3809b",
-   "bytes": 1380207,
-   "store": "project files assets/vessel/r32/",
-   "built_by": "engine/godot/tools/small_sub/build.py"
+   "md5": "811d104927a62ad45e37e5ebb1b31246",
+   "bytes": 1923185,
+   "store": "project files assets/vessel/r36/",
+   "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
-   "md5": "4f2647c058c09cd3167ad1d1ad7ccd3c",
-   "bytes": 3751440,
-   "store": "project files assets/vessel/r32/",
-   "built_by": "engine/godot/tools/small_sub/build.py"
+   "md5": "fd83a26b9c11bab3f6860c1010f141d8",
+   "bytes": 3775581,
+   "store": "project files assets/vessel/r36/",
+   "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
-   "md5": "448c7794d08743d85294565713643db7",
-   "bytes": 481871,
-   "store": "project files assets/vessel/r32/",
-   "built_by": "engine/godot/tools/small_sub/build.py"
+   "md5": "c44d32acd3865f96b85d707d2a5a2d85",
+   "bytes": 663973,
+   "store": "project files assets/vessel/r36/",
+   "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
-   "md5": "ab64397e3fd0acc6f991961cf59ad3cc",
-   "bytes": 1204475,
-   "store": "project files assets/vessel/r32/",
-   "built_by": "engine/godot/tools/small_sub/build.py"
+   "md5": "89ef08af984a058cfc2d5447ea87bb8c",
+   "bytes": 1211631,
+   "store": "project files assets/vessel/r36/",
+   "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
