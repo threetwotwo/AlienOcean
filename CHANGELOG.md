@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The grey storm's clouds have depth too (2 Jan 2027, sky thread; PR 1037, on Gary's card of 00:18 Bangkok, "Yes, use it")
+- What you will see: the grey storm's sky is as closed and as grey as before, and its clouds are bodies that hang down and cover one another, where one blurred sheet hung.
+- HOW: the ceiling of the storm with low sun (below, `look/sky_map.glsl` deep()) for mood `storm`: only its numbers in `world_dress/sky/moods.json` change ("hang_m" 420, "torn", "skin_m", rain curtains nearer and denser).
+- Still rough: its rain is hardly visible. Not checked: speed on the Mac.
+
+
 ## Dark night: no burning chips in the corals, no white balls, no white film, slimmer comet trails (1 Jan 2027, night glitches thread)
 - Gary, 30 Dec, on three pictures of the moonless night: "yes the burning patches within coral. and white orbs when she swims. also the white film over her and atlas in second pic. comet trails of her and atlas might need to be even tighter so they do not hog the screen/view, when observing other animals." The darkness stays as it was ("the darkness is ok").
 - BURNING PATCHES, root: one mint plate coral on the teal mound has 74 corners painted with no red at all. The corals raise their paint to a power, which is nought where the paint is in full light, and nought to the power nought is no number on a chip that goes by the logarithm, as the Mac's quick way does (in the cloud it is one, so no picture from there showed it; worked out from the source, not yet seen on the Mac). A coral some metres off is painted at its corners, so one broken corner broke whole triangles: a black chip by day, and burning white, with a red glow round it, once the Mac had enlarged the night. Drawn in the cloud the way the Mac works it out, the same coral breaks at the same spot in the same shape. Now no paint is ever wholly without a colour (`look/seabed_surface.gdshader` PAINT_LEAST), and the stones' powers are guarded too. New check `tests/test_no_nought_power.gd`.
