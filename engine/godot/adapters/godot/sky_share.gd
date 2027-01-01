@@ -58,6 +58,7 @@ func plug_tick(dt: float, services) -> void:
 	var soft := 1.0 - exp(-3.0 * dt)
 	seen = lerpf(seen, n[0] * SEE[0] + n[1] * SEE[1] + n[2] * SEE[2], soft)
 	var wr = g.world_root
+	wr.sky_seen = seen
 	var left := dark
 	for q in pools:
 		if q.has("fill"):

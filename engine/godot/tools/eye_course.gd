@@ -14,7 +14,7 @@ const CASES := {
 	"sun": {"deep": 16.0, "secs": 8.0, "way": [[0, 0, 8, 0, "away", 0], [1.5, 0, 8, 0, "away", 0], [4, 0, 8, 0, "sun", 38], [5.5, 0, 8, 0, "sun", 38], [8, 0, 8, 0, "away", -10]], "box": [[-6, 1, -9, 5, 3, 4], [7, 1.4, 10, 5, 4, 5]], "rooms": []},
 	"surface": {"deep": 10.0, "secs": 8.0, "way": [[0, 0, 4, 0, 0, 12], [3, 0, 9.2, -5, 0, 8], [3.6, 0, 10.7, -6, 0, 2], [5.4, 0, 10.9, -7, 0, 0], [6, 0, 9.3, -8, 0, -6], [8, 0, 6, -12, 0, -8]], "box": [[-6, 1, -16, 5, 3, 4], [7, 1.4, -20, 5, 4, 5]], "rooms": []},
 	"deep": {"deep": 90.0, "secs": 9.0, "way": [[0, 0, 84, 0, 0, -12], [7, 0, 34, -16, 0, -22], [9, 0, 30, -20, 0, 30]], "box": [[-9, 50, -24, 8, 50, 8], [10, 26, -34, 9, 52, 9]], "rooms": []},
-	"lamp": {"deep": 10.0, "secs": 9.0, "mood": "moon_night", "way": [[0, 0, 2.4, 4, 0, 0], [4, 0, 2.2, -11, 0, 0], [5.5, .5, 2.2, -12, 0, 0], [7, .8, 2.4, -12, 120, 0], [9, 2, 2.6, -4, 180, 0]], "box": [[-5, 1, -17, 5, 3, 4], [6, 1.4, -16, 4, 4, 4]], "lamps": [[0, 2.6, -16.5, 2500.0, 9.0]], "rooms": []},
+	"lamp": {"deep": 10.0, "secs": 9.0, "mood": "moon_night", "way": [[0, 0, 2.4, 4, 0, 0], [4, 0, 2.2, -11, 0, 0], [5.5, .5, 2.2, -12, 0, 0], [7, .8, 2.4, -12, 120, 0], [9, 2, 2.6, -4, 180, 0]], "box": [[-5, 1, -17, 5, 3, 4], [6, 1.4, -16, 4, 4, 4]], "lamps": [[0, 2.6, -16.5, 40.0, 9.0]], "rooms": []},
 	"cabin": {"deep": 10.0, "dark": SHUT, "secs": 9.0, "way": [[0, 0, 2.2, 1.6, 0, 0], [2.5, 0, 2.2, 1.2, 0, 0], [4, 0, 2.2, -1, 0, 0], [6, 0, 2.3, -9, 0, 0], [7.2, 0, 2.3, -10, 170, 0], [9, 0, 2.3, -6, 180, 0]], "lamps": [[0, 3.1, 2.4, 60.0, 4.0]], "rooms": [],
 		"box": [[-2.2, 2, 1, .4, 4, 6], [2.2, 2, 1, .4, 4, 6], [0, 4, 1, 4.8, .4, 6], [0, .1, 1, 4.8, .3, 6], [0, 2, 4, 4.8, 4, .4], [-1.6, 2, -2, 1.2, 4, .3], [1.6, 2, -2, 1.2, 4, .3], [-7, 1, -16, 5, 3, 4], [6, 1.4, -18, 5, 4, 5]]}}
 class Stage extends Node:      # what SkyShare asks of a game: the world, the eye, and rays against what is solid
@@ -26,7 +26,7 @@ class Stage extends Node:      # what SkyShare asks of a game: the world, the ey
 		if b.y < sand and a.y > sand and (a.y - sand) / (a.y - b.y) < best: best = (a.y - sand) / (a.y - b.y); hit = a.lerp(b, best)
 		return {} if best > 1.0 else {"position": hit}
 var st := Stage.new(); var wr: WorldRoot; var cam := Camera3D.new(); var share := SkyShare.new(); var she: Node3D; var C: Dictionary; var ways: PackedStringArray; var w := -1; var n := 0; var fps := 24.0
-const SETTLE := 30; var FROM := float(_env("FROM", "0")); var GARDEN_EV: float = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")).water.ev
+const SETTLE := 48; var FROM := float(_env("FROM", "0")); var GARDEN_EV: float = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")).water.ev
 func _initialize() -> void:
 	C = CASES[_env("CASE", "cave")]; ways = _env("WAYS", "off,out,both,meter" if not (C.rooms as Array).is_empty() else "off,meter").split(",")      # (a place without rooms of its own looks the same in the first three)
 	fps = float(_env("FPS", "24")); DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/course"))
@@ -68,10 +68,14 @@ func _process(d: float) -> bool:
 	cam.rotation = Vector3(deg_to_rad(lerpf(a[5], b[5], soft)), lerp_angle(deg_to_rad(_turn(a[4])), deg_to_rad(_turn(b[4])), soft), 0.0); cam.global_position = at; cam.fov = 62.0; wr.set_fov(62.0)
 	she.global_transform = Transform3D(Basis.from_euler(Vector3(0.25 * cam.rotation.x, cam.rotation.y, 0)), at + cam.global_basis * Vector3(0.0, -0.75, -2.6)); she.visible = _env("CASE", "") != "cabin" or t > 99.0
 	var k60 := maxi(roundi(60.0 * d), 1); for i60 in k60: share.plug_tick(d / k60, st)      # (the game asks sixty times a second)
+	if wr.reef_light and not wr._rl_s.is_empty(): for i60 in k60 - 1: wr.reef_light.step(wr._surface.floor_map, at, wr._rl_s)      # (the bounced light works a little each picture, at sixty a second: at twelve it came five times too late, and the walls stayed lit)
 	var wave: float = (sea as SeaSurface).fft.height_at(at.x, at.z) if sea is SeaSurface else 0.0; wr.set_eye_wave(wave); var eye_y := at.y - wave      # the eye is under water when it is under the wave over it
 	var under := eye_y < wr.water.level; var deep := floori(maxf(wr.water.level - eye_y - WorldRoot.light_neutral_z, 0.0))      # as GameRoot does it
 	if n == 1 or under != _under or deep != _deep or absf(wr.roof_light - _roof) > 0.015 or WorldRoot.room_step(at): wr.apply(eye_y); _under = under; _deep = deep; _roof = wr.roof_light
 	wr.view_adapt(-cam.global_basis.z.y, d, wr.water.level - eye_y, float(C.deep) if under else -1.0, -cam.global_basis.z)
+	if OS.has_environment("DUMP") and absf(t - float(OS.get_environment("DUMP"))) < 0.5 / fps:      # every light number as it stands, to compare two ways or two moments
+		for g in RenderingServer.global_shader_parameter_get_list(): var gv: Variant = RenderingServer.global_shader_parameter_get(g); if not gv is Object: print("NUM %d.%s %s %s" % [w, ways[w], g, gv])
+		print("NUM %d.%s energy %s ambient %s bg %s" % [w, ways[w], wr.light.light_energy, wr.env.ambient_light_energy if "env" in wr and wr.env else 0, wr.exposure])
 	if n > SETTLE + 1:      # the picture drawn for the step before
 		var im := root.get_texture().get_image(); im.save_jpg("%s/%s_%04d.jpg" % [_env("OUT", "/tmp/course"), ways[w], n - SETTLE - 2], 0.92)
 		print("EYE %s %d %.3f %.3f %.4f %.3f" % [ways[w], n - SETTLE - 2, t, wr._adapt, wr.meter_sees, wr.roof_light])

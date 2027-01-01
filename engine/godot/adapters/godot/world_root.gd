@@ -839,19 +839,27 @@ static var METER_UP := _envf("AO_METER_UP", 1.5)
 static var METER_DOWN := _envf("AO_METER_DOWN", 1.0)
 static var METER_OPEN := _envf("AO_METER_OPEN", 1.6)
 static var METER_SHUT := _envf("AO_METER_SHUT", 0.9)
-var meter: EyeMeter = null; var _meter_ev := 0.0; var meter_sees := 0.0      # what she sees in the camera's units, without the meter's own part
-## It opens for shade by day, not for a dark that is the place's own: the night's moods and the deep blue are set as dark as they are meant to be (Gary 5 Dec: "the blue water should get darker with depth"), so by night, and from 20 to 50 m down, it opens no further. And only with something over her (roof_light): an open view stays as it was approved
-func meter_opens(deep: float) -> float: return METER_UP * _day_eye * (1.0 - smoothstep(20.0, 50.0, deep)) * (1.0 - smoothstep(0.6, 0.95, roof_light))
+var meter: EyeMeter = null; var _meter_new := 1.0; var _meter_at := Vector3.ZERO; var _meter_ev := 0.0; var meter_sees := 0.0      # what she sees in the camera's units, without the meter's own part
+## It opens for shade by day, not for a dark that is the place's own: the night's moods and the deep blue are set as dark as they are meant to be (Gary 5 Dec: "the blue water should get darker with depth"), so by night, and from 20 to 50 m down, it opens no further. And only with something over her (sky_seen): an open view stays as it was approved
+## A room with an "ev" of its own (the First Cave) says how far an eye opens there: the meter opens up to that, at its own pace and by what she sees, and no further, in place of the room opening it by where she is
+var sky_seen := 1.0      # the share of the open sky over what she looks at (SkyShare), also where a light grid knows the dark of each spot and roof_light stays 1
+static func room_ev() -> float:      # the stops the rooms add to the level's own where she is now
+	var e := 0.0
+	for i in _room_share.size(): var w: Variant = (_rooms[i][3] as Dictionary).get("ev"); if w != null: e += (w[1] - w[0]) * _room_share[i]
+	return e
+static func rooms_say_ev() -> bool: return _rooms.any(func(r: Array) -> bool: return (r[3] as Dictionary).has("ev"))      # (then the level is lit by hand throughout: outside its rooms the eye opens no further either, a bay between high walls is no cave)
+func meter_opens(deep: float, room: float) -> float: return room if rooms_say_ev() else METER_UP * _day_eye * (1.0 - smoothstep(20.0, 50.0, deep)) * (1.0 - smoothstep(0.6, 0.95, sky_seen))
 func meter_lag(dt: float, others: float, deep := 0.0) -> float:
 	if not METER: _meter_ev = 0.0; return 0.0
 	if meter == null:
 		meter = EyeMeter.new(); if _comp: _comp.compositor_effects = [meter] + _comp.compositor_effects
-	meter.buf_scale = exposure
-	var nits := EyeMeter.seen(meter.lum); if nits <= 0.0: return _meter_ev
-	meter_sees = nits * _exp0 * pow(2.0, others); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
-	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN, meter_opens(deep))
+	meter.buf_scale = exposure; var room := maxf(room_ev(), 0.0)
+	var nits := EyeMeter.seen(meter.lum); if nits <= 0.0: return _meter_ev - room
+	meter_sees = nits * _exp0 * pow(2.0, others - room); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
+	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN * (1.0 - smoothstep(0.0, 0.3, -others)), meter_opens(deep, room))      # (toward the sun or the window overhead it closes already, as picked: nothing on top)
+	_meter_new = maxf(_meter_new - dt, 0.0) if _meter_at.distance_to(_eye_at) < ROOM_LEAP else 1.0; _meter_at = _eye_at; if _meter_new > 0.0: _meter_ev = to      # put somewhere else (a new start, a cut): an eye that has long been there
 	_meter_ev += (to - _meter_ev) * (1.0 - exp(-dt / (METER_OPEN if to > _meter_ev else METER_SHUT)))
-	return _meter_ev
+	return _meter_ev - room
 
 ## the eye is used to the light on its level's own sand: a garden under 9 m of water has lost 1.2 stops of the lagoon's sun on the way down, and an
 ## eye that lives there opens by as much (the lagoon: 0). Down to 12 m of water (neutral_for); a deeper floor is the dark deep
