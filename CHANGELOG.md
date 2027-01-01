@@ -4,13 +4,6 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The ship's scrapes are a few thin gouges, cut through the layers of its coat (2 Jan 2027, ships thread; in the game on Gary's words, 06:24 Bangkok, "They look perfect now")
-- What you will see: where the ship dragged along rock there are two to four long thin gouges that run one way. Round each groove the paint is worn thin and deep orange, then comes a pale strip of primer, a dark seam, and metal only at the bottom of the deepest. A light scrape only wears the paint. Before, fine lines knotted like wood grain wherever two marks met.
-- WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary on the first version: "Yes, but fainter", "Right direction. But may need layers and refinement".
-- HOW: what runs the same way on the same side is one scrape with its own straight frame (`ship_scars.gd gouges()`); how deep the groove is says which layer lies bare (`look/ship_scars.gdshaderinc scar_gouges()`). Details: engine/godot/CHANGELOG.md.
-- Tests: test_ship_scars 23 (one new, with a planted fault), test_sub_model 34, ship body 13, thrift 8, programs 3, shader places 2.
-- Still rough: dents and torn patches do not have these layers yet. Not timed on the Mac (the hull's paint weighs 3 % more).
-
 ## Moon wrasse's blue and red side fin, trevally's finer blue spots, one belly fin (2 Jan 2027, close fish thread; Gary 1 Jan 23:18Z "All three" on "Put the new moon wrasse, trevally and cleaner silver in the game?")
 - Moon wrasse (r15_fins_jan2, before r14): the side fin is a blue paddle with a red heart along its rays, the yellow of the tail lies in its hollow, toward the rear edge. New in the maker for any fin: `paint.fins.<fin>.heart` (another pigment along the rays, from one ray to another, over part of their length).
 - Trevally (r26_spots_jan2, before r25): blue scales smaller, paler and apart; the brow's colour runs down to the mouth where a white smear lay on the lip (`paint.ground.to_mouth`, `maps.over_mouth`); the side fin's yellow comes in ray by ray out of a silver root.
