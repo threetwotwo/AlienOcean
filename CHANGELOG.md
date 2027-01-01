@@ -11,6 +11,12 @@ day the milestone was reached.
 - Checked: same picture in the small grey place (three views: 2 dots of 691,200 differ, by 14 of 255 at most). Not checked: the whole garden's picture (too big for the cloud), the Mac. The fullest is now the place's own last picture, 45.8 KB (animal stories thread splits it).
 
 
+
+## The first tall rock on her way out is pale layered stone (2 Jan 2027, rock thread)
+
+- Same place, same outline (v8_head_tall_c for v8_head_isle_s2, in the calm garden only; the Canyons and the coral trees keep the old one). Slanted layers are cut along the rock's own ribs; its coat is "shell" instead of "earth", and so are the 27 small stones round it. Its moss was grown again.
+- Tools: a rock that lies on its side in the game now knows the sea's up (`up`, `foot` in bed_cut.py, read by stone_skin.py): light tops, silt and growth sit on the right side.
+- Store: assets/world/rocks_tall_r1. No longer used by the garden: film_0_v286, kf_kit_creeper_moss_tower_v286.
 ## The water in a cave's door stays as clear as it is (1 Jan 2027, light thread)
 - What you will see: where a cave's light meets the day's, the water no longer turns pale from one picture to the next.
 - Her eye that adjusts by what she sees is ready but off; Gary picks between it, by place, and as today.
