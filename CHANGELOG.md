@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her eye adjusts to the dark and back, by what she sees (1 Jan 2027, light thread; Gary's pick, 18:29Z)
+- What you will see: swimming into the First Cave it is dim at first, then opens up to the brightness you know in about three seconds. Coming out, the day is a little too bright for a moment, then settles. Open water, the sun, the night and the deep blue stay as they were.
+- Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
+
+
+
 ## Sand close to her has form: ripples after photos of real ones (2 Jan 2027, sand thread; on Gary's card of 01:22 Bangkok, "Yes, the calmer one"; AO_SAND_CLOSE=0 = off)
 - What you will see: within 5 m about half the sand has ripples a hand apart with thin sharp crests and wide round hollows, here and there faint rungs across the hollows; the other half stays smooth. Further off it is as calm as before
 - ROOT CAUSE of the flat look: between the grain (17 mm) and the built ripples (16 cm and up) the sand had no form. Now one grown tile for every place's sand (`tools/floor/sand_close.py`, `look/sand_close.gdshaderinc`), shaped after photos of shallow Bahamas sand (project files plans/sand/close_jan1/PHOTOS.md)
