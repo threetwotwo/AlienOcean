@@ -153,6 +153,7 @@ class Place:
     def life(s, pt, out):                         # animals and things to take, as the level knows them, but with their places on this place's own line. "face" of a dwell: the rock face it lives on (tools/blockout/couple_place.gd finds its cracks afterwards)
         o = {k: s.q[k] for k in ("companion",) if k in s.q}
         if "items" in s.q: o["items"] = [dict(q, at=pt(q["at"])) for q in s.q["items"]]
+        if "schools" in s.q: o["schools"] = [dict(q, at=pt(q["at"]), **({"way": [pt(e) for e in q["way"]]} if "way" in q else {})) for q in s.q["schools"]]      # fish that pass: "way" = the round they swim, a closed line
         if "dwell" in s.q:
             o["dwell"] = []
             for i, q in enumerate(s.q["dwell"]):

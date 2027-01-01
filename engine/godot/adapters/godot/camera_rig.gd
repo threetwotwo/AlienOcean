@@ -49,6 +49,9 @@ var _fo_room := 1.0
 ## comes to her shoulder and narrows, and the look turns gently to it. It only offers: the player's stick takes the look back at once (HANDS_OFF s), her raised camera is never touched. INF = no such moment.
 var lean_at := Vector3.INF
 const LEAN := {"dist": 1.12, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.02, "shoulder_y": 0.50, "ots_fov": 35.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
+## A QUIET PLACE (29 Dec, Gary: "rest areas where one could just watch the ocean/fish"): the same moment at rest: the lens stays wide and a little off her shoulder, so she sits at the side of the picture and the sea has the middle.
+const QUIET := {"dist": 1.90, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 1.15, "shoulder_y": 0.60, "ots_fov": 62.0, "ots_fov_speed_add": 0.0, "over_pack": 0.0, "steep_shoulder": 1.0}
+var lean_as: Dictionary = LEAN      # which of the two
 const LEAN_HL := 0.70           # s
 const HANDS_OFF := 1.6          # s without the stick before the look turns by itself again
 const LEAN_TURN := 0.60         # rad/s at most
@@ -146,7 +149,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	var near: float = clampf(_lean.step(1.0 if lean_at.is_finite() else 0.0, LEAN_HL, dt), 0.0, 1.0) * hers
 	if near > 1e-3:
 		var np: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); np.merge(last_frame.get("camera_profile", {}), true)
-		for k in LEAN: np[k] = lerpf(float(np[k]), float(LEAN[k]), near)
+		for k in lean_as: np[k] = lerpf(float(np[k]), float(lean_as[k]), near)
 		np.look_ahead = lerpf(float(np.look_ahead), clampf(_lean_p.distance_to(last_frame.pos), 0.9, 6.0), near); last_frame["camera_profile"] = np
 	else: _lean_p = Vector3.INF
 	if over > 1e-3 and lie_line.size() == 2: last_frame["line_at"] = lie_line[0]; last_frame["line_dir"] = lie_line[1]

@@ -12,7 +12,7 @@ func _p(t: float, n: float, z: float) -> Vector3:          # the place's own lin
 	var m0 := Vector2(_q.map_middle[0], _q.map_middle[1]); var a := Vector2(_q.from[0], _q.from[1]) - m0; var u := (Vector2(_q.to[0], _q.to[1]) - m0 - a).normalized(); var p := a + u * (t + _off) + Vector2(u.y, -u.x) * n; return w(p.x, p.y, z)
 func _sw(t: float, n: float, z: float, push := 2.0, near := 1.2) -> Array: return ["go", _p(t, n, z), push, near]
 func _lull() -> Array: return ["until", func() -> bool: var r: Dictionary = _puz().rivers.filter(func(q): return q.id == "breathing")[0]; return r.gain < 0.6 and BlockoutPuzzle.breath(r, _puz().t + 2.2) < 0.6, _p(41, -6, -7)]
-func _plan() -> Array: return _steps(_place() + " " + who)
+func _plan() -> Array: return _steps({"ride_river": "puzzle_crossing", "ride_lift": "puzzle_stone"}.get(_place(), _place()) + " " + who)
 func _steps(k: String) -> Array:
 	match k:
 		"puzzle_crossing drift": return [_sw(3.5, -8.5, -7.5, 0.8, 0.9), _sw(19, 14, -7.5, 0.8, 5.0), ["mark", "lets go"], ["look", _p(19, 60, -7.5), 8.0], ["end"]]

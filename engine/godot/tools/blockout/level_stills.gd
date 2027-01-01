@@ -50,6 +50,7 @@ func _process(_d: float) -> bool:
 	if S.get("eye", false) and not P[0] in S.get("with_her", []):      # seen by her own eye from that very place, for close looks: she stands still and isn't drawn
 		var b = g.girl.body; g.cam.request("first_person"); b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; g.girl.mq.visible = false
 	elif n == 0 and not g.girl.mq.visible: g.cam.request("swim"); g.girl.mq.visible = true      # after such a look she is seen from behind again
+	if S.get("quiet", false): g.cam.lean_as = g.cam.QUIET; g.cam.lean_at = at + to      # "quiet": true = as from a quiet place: she sits at the side, the sea has the middle
 	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
 	if n == 0: root.scaling_3d_scale = 0.25 if _rest() > 0 else 1.0
