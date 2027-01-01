@@ -1244,6 +1244,7 @@ func apply(cam_y: float) -> Dictionary:
 		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - of_level("night_desat", night_desat) * (_under("dull", 1.0) if under else float(sky_mood.get("dull", 1.0))) * nw * (1.0 - 0.7 * lamp_eye))
 	_veil0 = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0; agx_fx.veil = _veil0 + (room_dazzle() if under else 0.0); agx_fx.far_soft = Vector2(deg_to_rad(of_level("far_soft", 0.0)), of_level("far_soft_from", 9.0))
 	RenderingServer.global_shader_parameter_set("moon_rim", _under("rim", 0.0) * nw if under else 0.0)
+	RenderingServer.global_shader_parameter_set("sky_mirror", lerpf(1.0, _under("mirror", 1.0), nw) if under else 1.0)
 	agx_fx.rods = _under("rods", 0.0) * nw * (1.0 - 0.7 * lamp_eye); agx_fx.rods_half = _under("rods_half", AgxEffect.ROD_HALF); var rb: Array = sky_mood.get("under", {}).get("rods_blue", [AgxEffect.ROD_BLUE.x, AgxEffect.ROD_BLUE.y, AgxEffect.ROD_BLUE.z]); agx_fx.rods_blue = Vector3(rb[0], rb[1], rb[2])   # what the night eye makes of the look's film
 	var share := of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0
 	_film_share = share; _film_now()
@@ -1261,6 +1262,7 @@ func apply(cam_y: float) -> Dictionary:
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	elif not under and interior_lux <= 0.0: bias += float(sky_mood.get("ev", 0.0))      # and seen from over the water, stops (1 Jan: a golden hour as bright as noon bleaches its own gold)
 	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
@@ -1554,7 +1556,7 @@ static func declare_globals() -> void:
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)], "water_net_far": [V, Vector3(4.0, 24.0, 0.3)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
-		"moon_rim": [F, 0.0],      # look/girl_light, girl_hair
+		"moon_rim": [F, 0.0], "sky_mirror": [F, 1.0],      # look/girl_light, girl_hair; look/painted_shell
 		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "moon_eye_to": [V, Vector3.ZERO], "sea_here": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_here_tilt": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_rim": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)], "reef_light_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 1, 1, -1)], "place_glow_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()],   # adapters/godot/reef_light.gd
@@ -1568,7 +1570,7 @@ static func declare_globals() -> void:
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:
 		RenderingServer.global_shader_parameter_add(k, defs[k][0], defs[k][1]); global_start[k] = defs[k][1]
-	ShaderNumbers.start(global_start)      # what stands still in play is written into the programs
+	ShaderNumbers.start(global_start); ShaderNumbers.start(global_start, ShaderNumbers.UNDER)      # what stands still in play is written into the programs
 	SkyMap.declare()
 	RenderingServer.global_shader_parameter_add("water_light_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID())
 	RenderingServer.global_shader_parameter_add("water_sway_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()); RenderingServer.global_shader_parameter_add("water_sway_at", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
@@ -1784,7 +1786,7 @@ func _push_sky(st: Dictionary) -> void:
 	var s: Vector3 = to_godot(st.sun.dir)
 	mat.set_shader_parameter("sun_dir", s)
 	mat.set_shader_parameter("sun_toa", st.sun.toa)
-	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K)
+	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K); mat.set_shader_parameter("sun_in_air", float(sky_mood.get("sun_in_air", 0.0)))
 	mat.set_shader_parameter("corona", SkyClock.CORONA)
 	mat.set_shader_parameter("moon_a_dir", to_godot(st.A.dir))
 	mat.set_shader_parameter("moon_b_dir", to_godot(st.B.dir))

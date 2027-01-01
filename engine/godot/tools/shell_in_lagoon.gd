@@ -2,7 +2,7 @@
 ##   SHELLS=file.json, read again before every order of LIVE:
 ##     {"stand": [{"kind": script in fish/, "at": [x, z] in the world, "from": height the ray falls from (3), "yaw": degrees, "size": 1, "mood": "calm", "walk": {"r": .12, "w": .28} round and round or {"side": .05}}, ...],
 ##      "cams": {"name": {"on": number of the animal or [x, y, z], "way": [x, y, z] to the eye, "m": metres off, "up": metres over its feet, "fov": 26, "follow": 1.2 (how fast the camera goes after it)}}, "clip": seconds of film from every camera of this order (0)}      ask for them in CAMS beside the lagoon's own
-##   "ways": true = it lives by its own movement (fish/shell_mind.gd) from there, "roam": m, "rush": [s, s] = she darts at it then, "near": s = she has come near from then on;   "today": true = as the game's levels move it without that (blockout/blockout_shells.gd)
+##   "ways": true = it lives by its own movement (fish/shell_mind.gd) from there, "roam": m, "rush": [s, s] = she darts at it then, "near": s = she has come near from then on, "acts": [[s, "groom"], ...] = it does that then;   "today": true = as the game's levels move it without that (blockout/blockout_shells.gd)
 ##   SCAN=1: says every place within 4 m flatter than 20 degrees for five feet round, highest first, and leaves (works with --headless)
 ## Run: STAGE=key R=13 REEF=1 CAMS=... SHELLS=... OUT=dir xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/shell_in_lagoon.gd
 extends "res://tools/stage.gd"
@@ -60,6 +60,7 @@ func _pose(q: Array, dt: float) -> void:
 	q[2] += dt; var s: Dictionary = q[1]
 	if q[3] != null:
 		var m = q[3]; var on: float = q[2]; var darts: bool = s.has("rush") and on > float(s.rush[0]) and on < float(s.rush[1]); var eye := cam.global_position if s.has("near") and on > float(s.near) or darts else Vector3(0, 1e6, 0); var v := 3.0 if darts else 0.0
+		if m is ShellMind: for w in s.get("acts", []): if on >= float(w[0]) and on - dt < float(w[0]): m._next(w[1])
 		for i in 3:
 			if m is ShellMind: m.her = eye; m.her_v = v; m.step(dt / 3.0); m.pose(dt / 3.0)
 			else: m.think(dt / 3.0, eye, v); m.body.pose(m.pos, m.way(m.face), m.relief.at(m.pos).n, dt / 3.0)      # (springs and tail flips need small steps)

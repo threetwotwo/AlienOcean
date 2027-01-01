@@ -45,7 +45,7 @@ var _placed := false
 var dim := 0.06                          # glow: how bright a point is before it knows her
 var late := 0.0                          # glow: trust at which the first point comes up (0 = at once)
 var throw := 0.0                         # glow: light it throws on things (0 = none), against the eye's exposure in the dark
-var _lamp: OmniLight3D
+var _lamp: RoundLamp
 var known := 0.0                         # glow: trust, eased
 var _ph := PackedFloat32Array()
 
@@ -80,7 +80,7 @@ func _ready() -> void:
 	mi.custom_aabb = box.grow(2.0)
 	add_child(mi)
 	if kind == "glow" and throw > 0.0:
-		_lamp = OmniLight3D.new(); _lamp.light_color = Color(0.45, 0.90, 1.0); _lamp.omni_range = 9.0; _lamp.light_specular = 0.2; _lamp.light_intensity_lumens = 0.0; _lamp.shadow_enabled = false; _lamp.top_level = true; add_child(_lamp); _lamp.global_position = sim.middle + Vector3.UP * 0.3
+		_lamp = RoundLamp.new(); _lamp.light_color = Color(0.45, 0.90, 1.0); _lamp.omni_range = 9.0; _lamp.light_specular = 0.2; _lamp.light_intensity_lumens = 0.0; _lamp.top_level = true; add_child(_lamp); _lamp.global_position = sim.middle + Vector3.UP * 0.3
 	_draw_all()
 
 func plug_tick(dt: float, services) -> void:

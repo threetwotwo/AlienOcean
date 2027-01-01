@@ -14,7 +14,7 @@ const NEAR := 4.0               # m: what stands so close gives way last when al
 const MOVED := 0.35; const TURNED := 4.0; const MARGIN := 8.0      # m, degrees from the last choice to the next; degrees round the picture that are given too
 
 var cell: ReefCell; var given := 0; var rounds := 0; var triangles := 0      # corals in the last choice, how often it was made coarser, their triangles
-var _mm: Array[MultiMesh] = []; var _rid: Array[RID] = []; var _tris := PackedInt32Array(); var _task := -1; var _fresh := []; var _sent: Array = []; var _at := Vector3.INF; var _way := Vector3.ZERO; var _tall := 0.0; var _open := false
+var _mm: Array[MultiMesh] = []; var _rid: Array[RID] = []; var _tris := PackedInt32Array(); var _task := -1; var _fresh := []; var _sent: Array[PackedInt32Array] = []; var _at := Vector3.INF; var _way := Vector3.ZERO; var _tall := 0.0; var _open := false
 
 func _init(c: ReefCell) -> void: cell = c
 
@@ -57,7 +57,7 @@ func _choose(e: Transform3D, th: float, tv: float, fpx: float) -> void:      # w
 		var sum := 0
 		for m in _mm.size():
 			keeps[m] = PackedInt32Array()
-			if _mm[m] == null: continue
+			if not is_instance_valid(_mm[m]): continue
 			var ids: PackedInt32Array = cell.draw_ids[m]; var w0 := window(m, fpx0); var w1 := window(m, fpx); var keep := PackedInt32Array()
 			for j in ids.size():
 				var r := cell.radius[ids[j]]; var l := d[ids[j]]; var w := w0 if l < NEAR else w1
@@ -67,7 +67,7 @@ func _choose(e: Transform3D, th: float, tv: float, fpx: float) -> void:      # w
 		if sum <= MOST: break
 		fpx *= 0.6; fpx0 *= 0.93; least *= 1.3
 	var out := []; out.resize(_mm.size())
-	for m in _mm.size(): if _mm[m] != null and keeps[m] != _sent[m]: out[m] = [keeps[m]] + (cell._packed(m, keeps[m]) if not keeps[m].is_empty() else [])
+	for m in _mm.size(): if is_instance_valid(_mm[m]) and keeps[m] != _sent[m]: out[m] = [keeps[m]] + (cell._packed(m, keeps[m]) if not keeps[m].is_empty() else [])
 	_fresh = out
 
 ## An entry's distances per metre of radius for a picture with so many pixels a radian: her own rule (ReefCell.shade_win), at his size

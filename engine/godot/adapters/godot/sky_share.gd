@@ -24,8 +24,9 @@ var _far := 0.0
 var _left := -1.0
 var _eye := Vector3.INF
 var _open_scat := -1.0
-var _lamps: Array[OmniLight3D] = []
+var _lamps: Array[RoundLamp] = []
 var _open := [PackedByteArray(), PackedByteArray(), PackedByteArray()]
+var _sum := [RAYS, RAYS, RAYS]       # how many of each are open, kept as they change: adding all 96 up each tick was two fifths of this
 var _k := 0
 
 func _init() -> void:
@@ -49,18 +50,16 @@ func plug_tick(dt: float, services) -> void:
 	for s in 3:
 		var p := eye + ahead * minf(AT[s], _far)
 		var up: float = services.water_y(p.x, p.z) - p.y
-		if up <= 0.0: _open[s].fill(1)
-		else: _open[s][_k] = 1 if d.y < 0.08 or services.world.ray(p, p + d * minf(up / maxf(d.y, 0.08), 160.0)).is_empty() else 0
+		if up <= 0.0: _open[s].fill(1); _sum[s] = RAYS
+		else:
+			var was: int = _open[s][_k]; _open[s][_k] = 1 if d.y < 0.08 or services.world.ray(p, p + d * minf(up / maxf(d.y, 0.08), 160.0)).is_empty() else 0; _sum[s] += _open[s][_k] - was
 	_k = (_k * 5 + 7) % RAYS                               # every direction once in 32 ticks, neighbours far apart
-	var n := [0.0, 0.0, 0.0]
-	for s in 3:
-		for o in _open[s]: n[s] += float(o) / RAYS
 	var soft := 1.0 - exp(-3.0 * dt)
-	seen = lerpf(seen, n[0] * SEE[0] + n[1] * SEE[1] + n[2] * SEE[2], soft)
+	seen = lerpf(seen, (_sum[0] * SEE[0] + _sum[1] * SEE[1] + _sum[2] * SEE[2]) / RAYS, soft)
 	var wr = g.world_root
 	wr.sky_seen = seen
 	var left := dark
-	for q in pools:
+	for q in (pools if wr.place_light == null else []):      # (a place with its own light grid does not ask)
 		if q.has("fill"):
 			var c := Vector3(q.at[0], q.at[2] + LagoonWaterField.SURFACE_Y, -q.at[1])
 			for s in 3: left += float(q.fill) * SEE[s] * exp(-pow((eye + ahead * minf(AT[s], _far)).distance_to(c) / float(q.get("fill_m", 25.0)), 2.0))
@@ -83,7 +82,7 @@ func plug_tick(dt: float, services) -> void:
 	for k in pools.size() if wr.place_light == null else 0:
 		var q: Dictionary = pools[k]
 		if k >= _lamps.size():
-			var o := OmniLight3D.new(); o.name = "PoolBounce%d" % k; o.shadow_enabled = false; o.light_specular = 0.0; g.add_child(o); _lamps.append(o)
+			var o := RoundLamp.new(); o.name = "PoolBounce%d" % k; o.light_specular = 0.0; g.add_child(o); _lamps.append(o)
 		var lamp := _lamps[k]; var at: Array = q.at; lamp.global_position = Vector3(at[0], at[2] + LagoonWaterField.SURFACE_Y, -at[1])
 		lamp.omni_range = q.get("reach", 60.0); lamp.omni_attenuation = q.get("fall", 1.0)
 		lamp.light_color = Color(0.55, 0.85, 1.0); lamp.light_intensity_lumens = wr.light.light_intensity_lux * wr.light.light_energy * PI * pow(float(q.get("r", 16.0)), 2.0) * float(q.get("k", 0.05))      # k = what the water left of the sun on the way down x the sand's albedo
