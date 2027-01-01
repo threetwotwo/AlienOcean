@@ -1250,6 +1250,7 @@ func apply(cam_y: float) -> Dictionary:
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	elif not under and interior_lux <= 0.0: bias += float(sky_mood.get("ev", 0.0))      # and seen from over the water, stops (1 Jan: a golden hour as bright as noon bleaches its own gold)
 	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
@@ -1773,7 +1774,7 @@ func _push_sky(st: Dictionary) -> void:
 	var s: Vector3 = to_godot(st.sun.dir)
 	mat.set_shader_parameter("sun_dir", s)
 	mat.set_shader_parameter("sun_toa", st.sun.toa)
-	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K)
+	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K); mat.set_shader_parameter("sun_in_air", float(sky_mood.get("sun_in_air", 0.0)))
 	mat.set_shader_parameter("corona", SkyClock.CORONA)
 	mat.set_shader_parameter("moon_a_dir", to_godot(st.A.dir))
 	mat.set_shader_parameter("moon_b_dir", to_godot(st.B.dir))

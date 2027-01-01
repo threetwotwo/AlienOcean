@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Golden hour: gold clouds, sweeping veils, deep blue above (1 Jan 2027, sky thread; PR 1023, on Gary's card of 23:16 Bangkok, "Yes, put it in")
+- What you will see: the clouds are gold where they were beige, fine high veils sweep from the sun to the tall cloud where one big slab hung, the sky above is deep blue, and the sun's side glows without burning to white. Under water the light stays as it was.
+- ROOT CAUSE: the picture was as bright as at noon, and so bright a gold bleaches. A mood can now say how bright it looks from over the water too ("ev", stops, `adapters/godot/world_root.gd`; only golden hour does, -0.95), as it could from below.
+- The low sun itself glows in the air: its rim goes over into its own warm light. It was a white cut-out with a hard edge, the same fault as the moons' of 30 Dec (`look/sky.gdshader` sun_glow, mood number "sun_in_air"; only golden hour, and a passing's low sun).
+- The sun stays at today's height: lower, its colours came more easily, but no light was left in the water.
+- While the sky passes over her as she sleeps (`adapters/godot/sky_pass.gd`), three faults of a dusk seen from over the water are mended: the new number runs along with the others; a dusk that begins with a low sun starts at its beginning (it had a third of the night in its first picture); the high veils and the closed layer thin away and gather like the low clouds do (they changed from one picture to the next, a flicker). New check: test_sky_pass CASE=3, dusk over the water; before, 2.2 stops back and forth.
+- Still rough: the middle of the sea is a little dark. Not checked: speed on the Mac.
+
 ## Moon wrasse with a fuller body, trevally with a silver side (1 Jan 2027, close fish thread; Gary's card, 1 Jan 23:18 Bangkok, "Both")
 - Moon wrasse (r14_body_jan1, before r13): a deeper breast and a slimmer stalk instead of an even tube; fine dark red lines over a calm clean green; the brown band before the tail is gone. ROOT CAUSE of the tube: our own style's push (`style.shape`) took 5 % off its body; the record now says how deep a living one is. Its lines are its rows of scales (`coats.rows`).
 - Trevally (r25_silver_jan1, before r24): a silver side and cheek where it was green, a tail blue to its edges, fewer and finer black specks. ROOT CAUSE of the green: the colours of its head and gill cover ran on far below the mouth's line; `silver_below` in the record (paint.ground.regions) lets the silver begin where it begins on a living one.
