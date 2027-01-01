@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, caves thread): the sand at the First Cave's way out has form
+- What you will see: where she swims out of the cave the floor is no longer a smooth empty bowl. Low drifts lean on the rocks, soft dunes and real ripples run across her way, and a few flat fallen stones lie half sunk at the walls' feet.
+- Root: the ground there is a one-metre grid, sloped as evenly as sand can lie. `tools/rock_cast/sand_waves.py` builds the form itself: drifts from `sand_bank.py`, dunes, and ripples grown by a simulation (Swift-Hohenberg), so that they fork and fade. The paint is the same sand as before, no lighter.
+- Four blind judges in two rounds, both orders: 6.5 to 5.8, 5.8 to 5.0, 6.3 to 5.5, 6.0 to 5.0.
+- The Canyons' own work a tick, 1.11 ms after the last merges (limit 1.0), is .87: air under a roof of rock remembers where each way up ends and keeps its waiting bubbles in order (`roof_air.gd`); a new bubble finds a free place without a search (`bubbles.gd`); a visitor she cannot see does not stroke (`blockout_visitor.gd`, 90 m); `sky_share.gd` keeps its sum.
+- Checks: run_canyons C1 to C10, run_cave_noon 12 of 12, test_level_light, test_roof_air. Mac speed not checked.
+
 ## 0.6.0-dev (29 Dec 2026, coral trees thread): the kept sun shade is really there when a place opens
 - What you will see: things more than about 30 m away get their sun again. Since the kept shade was switched on (29 Dec) part of them stood in full shade. In play it is small, for most places begin far from their level's middle: at the coral trees .8 % of the first view and 1.5 % of the arrival view were darker by more than 12 of 255. A tool that jumps its camera about the middle of a level saw far more (18 %), with straight edges and a fine hatching.
 - Root: the 256 tiles that `KeptShade.at_once` asks for while a place loads were never drawn. Their cameras were children of the window's viewport, `FirstPicture.rest` switches that off, and Godot draws no child of a viewport that is off (`renderer_viewport.cpp`, `_sort_active_viewports`). They counted as ready when asked for, and 0 in the picture reads as "something stands right at the sun".
