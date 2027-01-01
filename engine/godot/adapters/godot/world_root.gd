@@ -1250,6 +1250,7 @@ func apply(cam_y: float) -> Dictionary:
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	elif not under and interior_lux <= 0.0: bias += float(sky_mood.get("ev", 0.0))      # and seen from over the water, stops (1 Jan: a golden hour as bright as noon bleaches its own gold)
 	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
