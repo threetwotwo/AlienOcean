@@ -10,11 +10,11 @@ const float SC_M = 1.6, SC_SLOPE = 0.6, SC_NEAR = 1.6, SC_FAR = 5.5;      // the
 vec4 sand_close_at(vec2 p, vec2 dx, vec2 dy, float l) {
 	float k = sand_close * (1.0 - smoothstep(SC_NEAR, SC_FAR, l));
 	if (k <= 0.001) return vec4(0.0, 0.0, 1.0, 0.0);
-	vec2 o = p * 1.9; float other = smoothstep(-0.35, 0.35, sin(o.x + 1.9 * sin(o.y * 0.61)) + sin(o.y * 0.83 + 1.7 * sin(o.x * 0.47 + 1.0))), calm = mix(0.25, 1.0, smoothstep(-0.9, 0.5, sin(o.x * 0.71 + 2.1 * sin(o.y * 0.37 + 2.0)) + sin(o.y * 0.57 + 1.8 * sin(o.x * 0.29))));      // which patch lies here, and how calm it is: slow waves that bend each other, metres wide
+	vec2 o = p * 1.9; float other = smoothstep(-0.35, 0.35, sin(o.x + 1.9 * sin(o.y * 0.61)) + sin(o.y * 0.83 + 1.7 * sin(o.x * 0.47 + 1.0))), calm = mix(0.06, 0.85, smoothstep(-0.25, 1.15, sin(o.x * 0.71 + 2.1 * sin(o.y * 0.37 + 2.0)) + sin(o.y * 0.57 + 1.8 * sin(o.x * 0.29))));      // which patch lies here, and how calm it is: slow waves that bend each other, metres wide
 	vec4 s = vec4(0.0); float a = sand_close_form.w;
-	for (int i = 0; i < 2; i++) {      // laid twice, a third of a right angle apart and not of one size, each where the other is not: no spot is met again
+	for (int i = 0; i < 2; i++) {      // laid twice, a little turned and not of one size, each where the other is not: no spot is met again
 		float w = i == 0 ? 1.0 - other : other; if (w < 0.01) continue;
-		float t = i == 0 ? a : a + 0.45, m = SC_M * (i == 0 ? 1.0 : 1.27); vec2 c = vec2(cos(t), sin(t)); mat2 r = mat2(vec2(c.x, -c.y), vec2(c.y, c.x));      // world to tile
+		float t = i == 0 ? a : a + 0.14, m = SC_M * (i == 0 ? 1.0 : 1.27); vec2 c = vec2(cos(t), sin(t)); mat2 r = mat2(vec2(c.x, -c.y), vec2(c.y, c.x));      // world to tile
 		vec4 q = textureGrad(sand_close_tile, r * p / m + float(i) * 0.43, r * dx / m, r * dy / m);
 		vec2 g = (q.rg * 2.0 - 1.0) * SC_SLOPE; s += w * vec4(g * r, q.b, q.a); }      // (g * r = the slope turned back)
 	k *= calm;

@@ -58,11 +58,11 @@ def grow(seed=7, n=N, size=SIZE):
     for a, b in [(own[0], own[-1]), (own[:, 0], own[:, -1])]:      # a trough that leaves at one edge comes in at the other
         for i, j in set(zip(a[(a > 0) & (b > 0)], b[(a > 0) & (b > 0)])): own[own == j] = i
     p2 = np.angle(np.exp(1j * (p2 + r.uniform(0, 2 * np.pi, many + 1)[own] + 0.7 * field(0.05))))      # each trough has rungs of its own
-    down = np.clip(1 - (np.abs(p) / np.pi / 0.72) ** 2, 0, 1) * whole; rung = 1 / (1 + np.exp(-3.0 * (field(0.15) + 0.2)))
-    h = h * (1 - 0.65 * stand) + 0.0115 * stand * up + 0.0036 * crested(p2, whole2, 0.5) * down * rung
+    down = np.clip(1 - (np.abs(p) / np.pi / 0.72) ** 2, 0, 1) * whole; rung = 1 / (1 + np.exp(-3.0 * (field(0.15) - 0.75)))
+    h = h * (1 - 0.65 * stand) + 0.0115 * stand * up + 0.0026 * crested(p2, whole2, 0.5) * down * rung
     h = soft(h, 0.0016) + 0.00030 * field(0.007) + 0.0008 * field(0.055)      # the unevenness of sand that has been moved by hand-wide eddies
     # 4. coarse bits: on the crests, few elsewhere
-    top = np.clip((np.abs(p) / np.pi - 0.55) / 0.35, 0, 1) * whole * stand; much = np.clip(0.10 + 0.9 * top + 0.12 * field(0.03), 0, 1); g = field(0.0016)
+    top = np.clip((np.abs(p) / np.pi - 0.55) / 0.35, 0, 1) * whole * stand; much = np.clip(0.04 + 0.7 * top + 0.12 * field(0.03), 0, 1); g = field(0.0016)
     bits = np.clip((g - 2.1 + 1.9 * much) / 0.5, 0, 1)      # single bits, 3 to 6 mm, as many as the swell left there; from afar they are a tint
     h += 0.0005 * soft(bits, 0.0012)
     fine = field(0.0017); h += 0.00013 * fine      # what single grains leave, so that the nearest sand is not wax
