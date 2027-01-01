@@ -63,6 +63,12 @@ func _aside(f: One) -> Vector3:
 	var o := _flat(_her - spots[f.spot].p); var a := Vector3(-o.z, 0, o.x); var way_ := f.dir
 	if f.far < 4.0 and _still > 1.0: var side: float = (spots[f.spot].p - _her).dot(_right()); way_ = _right() * (1.0 if side >= 0.0 else -1.0)      # beside her it blows outward: toward the middle of her view the cloud stood behind her own head (film of 1 Jan)
 	return a if a.dot(way_) >= 0.0 else -a
+## How far it lies over (rad, its back to its left when over 0), once a fish: while it digs beside her it leans its back away from her, and she sees its flank and its eye, not the edge of its back (fresh eyes on the film of 1 Jan: "a grey scrap, edge-on").
+func leans(_i: int) -> float:
+	var f: One = fish[0]
+	if not f.sees or f.far > 5.0 or not f.state in [State.BLOW, State.PICK]: return 0.0
+	var left := Vector3.UP.cross(f.face); return -LEAN * clampf(left.dot((_her - f.pos).normalized()) * 2.0, -1.0, 1.0)
+const LEAN := 0.6
 static func _flat(o: Vector3) -> Vector3: o.y = 0.0; return o.normalized() if o.length() > 0.02 else Vector3.RIGHT
 
 func step(dt: float, her: Vector3, her_v: float) -> void:

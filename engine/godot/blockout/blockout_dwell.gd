@@ -44,7 +44,7 @@ func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z
 
 func _make_silt() -> void:                    # a jet of water lifts a handful of sand
 	silt = Silt.new(); silt.life = 7.0; silt.k = 0.015; silt.s0 = 0.13; silt.every = 0.06
-	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 1.0); sm.set_shader_parameter("lit", Vector2(0.42, 1.02)); var g: Array = rec.get("grain", [1.0, 1.0, 1.0]); sm.set_shader_parameter("grain", Vector3(g[0], g[1], g[2]) * SILT_PALE); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
+	var sm := ShaderMaterial.new(); sm.shader = load("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2; sm.set_shader_parameter("full", 1.0); sm.set_shader_parameter("lit", Vector2(0.42, 1.02)); sm.set_shader_parameter("rough", 1.0); var g: Array = rec.get("grain", [1.0, 1.0, 1.0]); sm.set_shader_parameter("grain", Vector3(g[0], g[1], g[2]) * SILT_PALE); var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
 	_fog = MultiMesh.new(); _fog.transform_format = MultiMesh.TRANSFORM_3D; _fog.use_custom_data = true; _fog.mesh = ball; _fog.instance_count = Silt.MOST; _fog.visible_instance_count = 0
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
 
@@ -69,6 +69,8 @@ func plug_tick(dt: float, services) -> void:
 	_t += dt; if _sand != null and _game.get("cam") != null: mind.gaze = -(_game.cam as Camera3D).global_basis.z      # (what she looks at: it comes into her picture)
 	if far(): return
 	school.advance(dt, false); if mind.has_method("spines"): for i in mind.fish.size(): school.gait.raise[i] = int(mind.spines(i))
+	if mind.has_method("leans"):
+		school.rolls.resize(mind.fish.size()); for i in mind.fish.size(): school.rolls[i] = mind.leans(i)
 	for q in s.felt:
 		var at: Vector3 = q[3]; took[q[1]] = took.get(q[1], 0) + 1
 		if q[1] == "blow":                    # the jet throws the sand on ahead of its snout, never over the fish
