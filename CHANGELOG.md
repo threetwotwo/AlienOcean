@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No white film on her or Atlas under a roof (1 Jan 2027, night glitches thread)
+- Gary, 1 Jan: "Check in other lighting conditions if such film exists". Drawn in all nine skies and in the First Cave, each with and without her edge and the mirrored sky (`tools/pale_edge.gd`, new). Open water: no film by day, golden hour, blue hour, rain, storm. Found in the dark of caves.
+- CAVES, root: her pale edge, the shine on her hair, the wet film on her skin, her visor, and the sky mirrored in Atlas and her pack took the open water's light without asking the place's light grid, and their shaded sides always kept a fixed share of the sun. Both go by the spot now: `w_sheen_here` and `w_sea_round` in `look/reef_light.gdshaderinc`, used by `girl_light`, `girl_hair`, `girl_light_glass`, `painted_shell`. In open water both are 1.
+- MOONLIT NIGHT: a pale edge half as strong was tried and not taken (Gary's card, 1 Jan: "Only the cave mend"); moon_night "rim" stays 8.
+- Test: `tests/test_sheen_under_roof.gd` (nightly). Supersedes: nothing.
 ## Her hair: every bundle swings on its own, and the base of her neck is covered (2 Jan 2027, girl model thread)
 - Gary, 1 Jan: "I think my no clipping rule might be ruining the direction. In motion there be one looks very bad, all the hair is stuck together and moving as one. No more hair stand bundle physics"; 29 Dec: "At the base of the neck add more locks to cover the sparse area a bit more". Card, 2 Jan 00:44 Bangkok: "Yes, put it in".
 - What you will see: the same hair as before when she hangs still. In a swim each bundle sets off and comes to rest in its own time and its soft end curls and trails. At the base of her neck eight soft pointed locks more.
