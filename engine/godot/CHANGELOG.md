@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, grass thread): the long grass up close, no two blades alike
+- What you will see: deep shade at the feet and light ends, so the bed has depth; blades that differ in width, reach, lean and curl; a soft pale vein; a few older, yellower ends. Root: every blade was grown at nearly one width and length and bowed the same way (`grow_meadow.py` 0.7.0).
+- `tools/lagoon_dress/grow_meadow.py` 0.8.0: a blade's own length, lean across and roll vary two to three times as much; same places, same number. `look/ribbon_leaf.gdshaderinc` `vary`: its own width and curl (corners only). `look/ribbon_grass.gdshader`: new greens, `canopy_k`, `fold`, `through_k`, `rib`, `body_mix`. No texture read and no light more per pixel.
+- Paddle and noodle grass keep their look (`GrassField.KINDS`). The outer meadows and the garden's plants take the new light and colours, their blades are not regrown yet.
+- Two blind judges picked it over the old one in all three views (1 Jan).
+
 ## 0.6.0-dev (1 Jan 2027, grass thread): her push little wider than herself
 - Gary asked for "Smaller still" (29 Dec 08:15Z); in on his card of 1 Jan 14:35Z ("Yes, put it in"). `look/leaf_chain.glsl` WEAK: water drags at a blade by its speed squared, so faint water beside her leaves the grass standing; `GrassField` WIDE .14, LEAD_M .25, WASH .4, `WaterSheet.spread` .1.
 - Median movement of the tips with them at 2.4 m/s, a band of 30 cm each from her middle outward (cm): was 67 76 69 59 61 59 52 47 42, now about 75 25 18 11 8 6 4 3 3.

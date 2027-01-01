@@ -327,8 +327,8 @@ func _lay(mi: MeshInstance3D, leaves: Array, blades: Array, mat: Material, reach
 ##   paddle  Halophila ovalis: small round leaves on stalks, in pairs, a low soft carpet      noodle  Syringodium isoetifolium: thin round strands, very close
 ## (a third, fern  Halophila spinulosa, was shown rough and dropped by Gary, 29 Dec)
 const KINDS := {
-	"paddle": {"par": {"col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
-	"noodle": {"par": {"col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
+	"paddle": {"par": {"vary": 0.0, "through_k": 1.0, "col_through": Color(0.40, 0.60, 0.33), "col_root": Color(0.16, 0.30, 0.18), "col_mid": Color(0.22, 0.41, 0.22), "col_tip": Color(0.30, 0.51, 0.26), "col_old": Color(0.50, 0.52, 0.27), "thin_start": 5.0, "thin_end": 18.0, "twist": 0.25, "fold": 0.22, "rib": 0.55, "canopy_k": 1.5, "body_mix": 0.35}},
+	"noodle": {"par": {"rib": 0.0, "vary": 0.0, "through_k": 1.0, "col_through": Color(0.40, 0.60, 0.33), "twist": 0.45, "body_mix": 0.45, "col_root": Color(0.17, 0.32, 0.25), "col_mid": Color(0.27, 0.46, 0.30), "col_tip": Color(0.41, 0.62, 0.40), "col_old": Color(0.45, 0.52, 0.30), "thin_start": 4.0, "thin_end": 18.0, "edge_share": 1.0, "fold": 0.5, "min_px": 1.3, "canopy_k": 2.0}},
 }
 const KINDS_FILE := "res://world_dress/seagrass_kinds.json"      # grow_kinds.py --edge
 static var kinds_on := OS.get_environment("AO_GRASS_KINDS") != "0"      # noodle and paddle grass round the meadows (Gary, 29 Dec: "Yes, put them in"); 0 = the long grass alone
