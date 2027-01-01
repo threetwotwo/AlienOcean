@@ -1774,7 +1774,7 @@ func _push_sky(st: Dictionary) -> void:
 	var s: Vector3 = to_godot(st.sun.dir)
 	mat.set_shader_parameter("sun_dir", s)
 	mat.set_shader_parameter("sun_toa", st.sun.toa)
-	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K)
+	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K); mat.set_shader_parameter("sun_in_air", float(sky_mood.get("sun_in_air", 0.0)))
 	mat.set_shader_parameter("corona", SkyClock.CORONA)
 	mat.set_shader_parameter("moon_a_dir", to_godot(st.A.dir))
 	mat.set_shader_parameter("moon_b_dir", to_godot(st.B.dir))

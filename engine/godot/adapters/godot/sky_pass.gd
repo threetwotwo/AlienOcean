@@ -12,7 +12,7 @@ const PASS_S := 9.0          # s
 ## [the sun's height, degrees, stops over the water, stops under it]
 const LOW := [[-15.0, 0.0, 0.0], [-13.0, -0.26, 0.55], [-11.0, -1.19, 0.53], [-9.5, -2.3, -0.17], [-8.0, -2.54, -1.01], [-6.8, -2.18, -1.01], [-5.6, -1.14, -0.12], [-4.6, 0.02, 0.81], [-3.7, 0.64, 1.41], [-2.9, 0.67, 1.25], [-2.1, 0.66, 0.98], [-1.3, 0.55, 0.62], [-0.6, 0.33, 0.25], [0.1, -0.82, -1.0], [0.8, -1.27, -1.17], [1.5, -1.37, -1.16], [2.2, -1.15, -1.12], [3.0, -0.77, -1.02], [4.4, -0.48, -0.99], [6.0, -0.17, -0.84], [8.0, 0.06, -0.6], [10.0, 0.14, -0.47], [13.0, 0.16, -0.26], [17.0, 0.07, -0.12], [21.0, 0.0, 0.0]]
 const WIND := 260.0          # how many times as fast as in play the clouds go by at the fastest
-const OWN := {"cover": 0.0, "ev": 0.0, "dull": 1.0, "true_air": 1.0, "rainbow": 0.0, "under": {"ev": 0.0, "dim": 1.0, "dull": 1.0, "glow": 1.0, "sun": 1.0, "top": 0.0, "sky": [1.0, 1.0, 1.0], "side": [0.0, 0.0, 0.0], "rods": 0.0, "rim": 0.0},
+const OWN := {"cover": 0.0, "ev": 0.0, "sun_in_air": 0.0, "dull": 1.0, "true_air": 1.0, "rainbow": 0.0, "under": {"ev": 0.0, "dim": 1.0, "dull": 1.0, "glow": 1.0, "sun": 1.0, "top": 0.0, "sky": [1.0, 1.0, 1.0], "side": [0.0, 0.0, 0.0], "rods": 0.0, "rim": 0.0},
 	"stars": StarField.WAYS, "moons": StarField.FACE,
 	"air": {"haze": 1.0, "ozone": 1.0, "vivid": 1.0, "sight_km": 30.0, "no_green": 0.6, "light": 1.0, "tint": [1.0, 1.0, 1.0]}}      # what a mood that does not name them means
 var game: Object; var a := {}; var b := {}; var h0 := 0.0; var h1 := 0.0; var p := 0.0; var w := 0.0; var t := 0.0; var late := false
@@ -66,7 +66,7 @@ func _mixed() -> Dictionary:
 			if not m.has(q): m[q] = {}
 			for z in OWN[q]: m[q][z] = blend(a.get(q, {}).get(z, OWN[q][z]), b.get(q, {}).get(z, OWN[q][z]), w)
 			for z in OWN[q]: m[q][z] = blend(blend(m[q][z], _dusk.get(q, {}).get(z, OWN[q][z]), gb * low if q == "under" else gb), _low.get(q, {}).get(z, OWN[q][z]), maxf(g, gb * (1.0 - low)) if q == "under" else g)
-		else: m[q] = blend(blend(a.get(q, OWN[q]), b.get(q, OWN[q]), w), _low.get(q, OWN[q]), g if q == "ev" else maxf(g, gb))      # (the golden hour's own brightness ends with the sun: below the sea the blue hour's holds)
+		else: m[q] = blend(blend(a.get(q, OWN[q]), b.get(q, OWN[q]), w), _low.get(q, OWN[q]), 0.0 if q == "ev" else maxf(g, gb))      # (how bright a low sun is seen on the way is LOW's to say: the golden hour's own "ev" on top of it made a dawn fall back by a stop)
 	m.erase("open_sea"); m.erase("sea")
 	if _seas[0].hash() != _seas[1].hash():
 		m["sea"] = {}
