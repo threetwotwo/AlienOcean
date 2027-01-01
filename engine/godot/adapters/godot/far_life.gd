@@ -80,7 +80,7 @@ func _dress(g: Group, bodies: Dictionary) -> void:
 		g.own.append(c); g.slots.append(School.Slots.new(g.n, m))
 
 ## How a school's fish takes the light (look/creature_light): the small body takes it by the same numbers.
-const LIGHT := ["cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_f0", "cl_spec_own", "cl_spec_rough_min", "cl_bands", "cl_flat", "cl_shade", "caustic_strength"]
+const LIGHT := ["cl_small_thing", "cl_own_fill", "cl_veil_bounce", "cl_shadow", "cl_f0", "cl_spec_own", "cl_spec_rough_min", "cl_bands", "cl_flat", "cl_shade", "caustic_strength"]
 static func _skin(m: Mesh) -> ShaderMaterial:
 	var big := 0; for k in m.get_surface_count(): if m.surface_get_array_index_len(k) > m.surface_get_array_index_len(big): big = k
 	return m.surface_get_material(big)

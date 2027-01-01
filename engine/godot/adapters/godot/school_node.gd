@@ -84,7 +84,8 @@ var _maps: Array[MultiMeshInstance3D] = []     # [the last level, FarFish]
 ## What the eye itself sees of a fish shorter than this on screen (rendered px; 23 Dec 2026): a simple fish made from the last level, about 250 triangles
 ## under x, 109 under y. In the lagoon's key view all 236 fish are 5 to 40 pixels long and had 694 triangles each, several to a pixel, and a pixel's
 ## painting is paid once for every triangle in it: 11 of 68 ms on the Mac. AO_FISH_FAR=0 or lever "fish_far" off = the last level however small.
-static var FAR_PX := Vector2(70.0, 24.0) if OS.get_environment("AO_FISH_FAR") != "0" else Vector2.ZERO
+const FAR_PX_ON := Vector2(70.0, 24.0)
+static var FAR_PX := FAR_PX_ON if OS.get_environment("AO_FISH_FAR") != "0" else Vector2.ZERO
 var _far: Array[MultiMeshInstance3D] = []      # the two of them, levels 4 and 5 of _place
 var _place: Array[Slots] = []                  # one for each level (the 4 of _mm, the 2 of _far)
 var _shown := PackedInt32Array()               # the level each fish was drawn from last frame, -1 = not drawn

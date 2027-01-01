@@ -14,6 +14,8 @@ const FLAT := 0.5
 const BETTER := 0.1                 # an edge is turned when the worse of its two faces then looks this much (a cosine) more the way the skin looks
 const OFF := 0.1                    # of its size a body may come out smaller; else it gets half as many triangles more (a cowfish's horns, which carry little of its form)
 
+static var turns := true; static var shuts := true      # (for the test's planted faults: tests/test_far_mesh.gd)
+
 static func of(m: ArrayMesh, tris := FEW) -> ArrayMesh:
 	var out := ArrayMesh.new(); var body := 0; var most := -1.0
 	for s in m.get_surface_count(): var holds := _holds(m.surface_get_arrays(s)); if holds > most: most = holds; body = s      # (not the one with most triangles: a Moorish idol's banner has more than the idol)
@@ -47,7 +49,8 @@ static func _skin(p: PackedVector3Array, w: PackedInt32Array, tris: int) -> Pack
 		less = tool.generate_lod(1e6, 3 * tris); if less.is_empty(): return w      # (the count decides; what matters least to the form goes first)
 		var left := _size(p, less) / whole; if left[left.min_axis_index()] > 1.0 - OFF: break
 		tris = tris * 3 / 2
-	_turn(p, w, less); _fill_out(p, w, less)
+	if turns: _turn(p, w, less)
+	_fill_out(p, w, less)
 	return less
 ## An edge may cut across a fold of the skin (under the belly: a thin face that hangs there and looks sideways, which the sun made a white line). Of the two ways to lay the edge between four corners
 ## the one stays whose faces look the way the whole skin looks at those corners.
@@ -79,6 +82,7 @@ static func _fill_out(p: PackedVector3Array, w: PackedInt32Array, less: PackedIn
 	for q in out: p[q] += out[q].normalized() * far
 ## The open mouth, the gill slits and the eye sockets are closed (their dark inside is gone). Else half the triangles go to the lips, whose edge the simplifier may not touch.
 static func _shut(p: PackedVector3Array, w: PackedInt32Array) -> PackedInt32Array:
+	if not shuts: return w
 	for ring: Array in _rings(w): var lid := _fill(p, ring); for k in range(lid.size() - 1, -1, -1): w.append(lid[k])
 	return w
 ## Every ring of open edges once (where two meet in one corner, each is its own).
@@ -181,6 +185,8 @@ static func _fewer(a: Array, tris: int, fins: bool) -> Array:
 				var near := 1e9; for j in v.size(): if _root(patch, j) == best and v[j].distance_squared_to(p[q]) < near: near = v[j].distance_squared_to(p[q]); who = j
 			var k := Vector2i(q, who); if not new.has(k): new[k] = from.size(); from.append(who); stand.append(q); lean.append(Vector3.ZERO); lies.append(0.0)
 			idx.append(new[k]); mean += nrm[who] / 3.0
+		# (where the gill cover lies over the body the skin goes back under itself, and what is left of that fold may lie on top, its inside out: it is drawn from both sides, so it takes the side its corners look to)
+		if not fins and way.dot(mean) < 0.0: way = -way; var l := idx.size() - 1; var x := idx[l]; idx[l] = idx[l - 1]; idx[l - 1] = x
 		for c in range(idx.size() - 3, idx.size()): lean[idx[c]] += (way - mean) * large; lies[idx[c]] += large
 	var b := []; b.resize(Mesh.ARRAY_MAX)
 	for k in Mesh.ARRAY_MAX:
