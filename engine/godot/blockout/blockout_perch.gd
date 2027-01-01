@@ -8,7 +8,7 @@ const FAR := 9.0           # m from her eye: under ten pixels there: not drawn, 
 const HALF := 5.0
 const OFTEN := 0.030; const SELDOM := 0.060      # s from one step of it to the next, nearer and farther than HALF (the body itself poses less often with every metre, ShellAnimal.EVERY: a slower step here would make its fans stutter at 3 m)
 const ROAM := 0.010        # m it shuffles on its seat: its feet keep to the arms they have pressed down
-const PEEK := 0.65         # units it stands up on its toes to look out over the shut arms
+const PEEK := 0.50         # units it stands up on its toes to look out over the shut arms
 const SCARE := 1.5         # s the fright lasts when the anemone draws in under it (then `hides` of its own, shell_ways.json)
 const DUCK := 0.28         # units it lets itself down when frightened, its feet still on the arms
 var rec: Array = []; var host: Node = null; var ones: Array = []; var tick_ms := 0.0; var ticks := 0; var _any := true; var _idle := 0.0; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var who := ""
