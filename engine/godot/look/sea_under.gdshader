@@ -19,7 +19,7 @@
 // transparent pass after the underwater view's quad, so it adds the eye's own water path itself (as the quad does
 // for a ray that ends on geometry; keep the two in step) and writes depth for what draws after it.
 shader_type spatial;
-// SEA_FROM (24 Dec, 60 fps thread): where the mirror's picture comes from. 1 = the mirror camera's, 2 = the floor map alone, not defined = whichever is there. The game keeps
+// SEA_FROM (24 Dec, 60 fps thread): where the mirror's picture comes from. 1 = the mirror camera's, 2 = the floor map alone, 3 = neither (a storm), not defined = whichever is there. The game keeps
 // one program for each (SeaSurface.under_program): what is never needed together is not carried together, and the one that swims along is a quarter lighter
 render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_disabled, depth_draw_always;
 #include "res://look/water_physics.gdshaderinc"
@@ -286,7 +286,7 @@ void fragment() {
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #endif
 #if defined(WAKE_HERE) || defined(SEA_BOIL)
-	boil_foam(fo, still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)), 0.9, far_);
+	boil_foam(fo, still, length(wi - cam) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))), 0.9, far_);
 #endif
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
@@ -316,7 +316,7 @@ void fragment() {
 #ifndef SEA_FROM
 #define SEA_FROM 0
 #endif
-#if SEA_FROM != 2
+#if SEA_FROM != 2 && SEA_FROM != 3      // 3 = no picture in the mirror at all: a storm's sea, whose floor lies 60 m down or deeper (WorldRoot.OPEN_M) and whose waves break every image
 	if (water_mirror_on > 0.5 && R > 0.06 && (sea_prof & 4096) == 0) {   // profiling 4096: no reef image in the mirror
 		// THE TRUE MIRROR (look thread 14 Dec; water and light thread 22 Dec, Gary: "do they reflect what's underneath"): a camera at the eye mirrored in the
 		// level looks down into the water, with the fish and the girl (adapters/godot/sea_mirror.gd). A facet's ray from here, pg + Rr t, is found in that
@@ -370,7 +370,7 @@ void fragment() {
 		f_on = cov;
 	}
 #endif
-#if SEA_FROM != 1
+#if SEA_FROM != 1 && SEA_FROM != 3
 	if (water_mirror_on <= 0.5 && water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
 		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
 		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off

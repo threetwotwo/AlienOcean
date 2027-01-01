@@ -55,9 +55,12 @@ static func coat(what: String, of: Shader = null) -> Shader:
 	return _made[key]
 ## A storm's waves are steep and short: 40 m from the eye the calm sea's net has squares of 2 m, and their crests were rows of teeth. This one is NET times as fine
 static var net := int(OS.get_environment("AO_STORM_NET")) if OS.has_environment("AO_STORM_NET") else 4
+static var blocks := OS.get_environment("AO_SEA_BLOCKS") != "0"      # only the net's blocks that the eye can see (SeaNet); 0 = the whole net, as until 30 Dec
 static func finer(sea: SeaSurface) -> void:
 	var n := SeaSurface.NQ * net; if net == 1: return
-	sea.mesh_instance.mesh = SeaSurface.ring_mesh(n, SeaSurface.LEVELS - int(log(net) / log(2.0)), SeaSurface.D0)
+	var levels := SeaSurface.LEVELS - int(log(net) / log(2.0))
+	if blocks: sea.net = SeaNet.new(n, levels, SeaSurface.D0); sea.mesh_instance.mesh = null; sea.add_child(sea.net); sea._dress_net()
+	else: sea.mesh_instance.mesh = SeaSurface.ring_mesh(n, levels, SeaSurface.D0)
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("nq", float(n))
 ## Which hand draws the foam: "foam_veil" (grown: folds the water stirs) or "foam_paint" (laid with a brush, as Sea of Thieves does it). Where foam lies and how it moves is the same with both
 static var tile := OS.get_environment("AO_FOAM_TILE") if OS.has_environment("AO_FOAM_TILE") else "foam_cloud"
@@ -69,15 +72,20 @@ func join(sea: SeaSurface) -> Shader:
 	var sh := coat("WHITE_HOLE"); like.shader = SeaTouch.coat(sh);      # (and once more with the touched water in it, for as long as something breaks the surface: without that a ship left no wake in a storm)
 	like.set_shader_parameter("ww_skin", skin("foam_skin")); finer(sea)
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(like)
-	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = SeaTouch.coat(coat("WHITE_HOLE", SeaTouch._dry.get(m.shader, m.shader)))
+	# from below: no picture of the floor or of a fish in the mirror, a storm's waves break every image and its floor lies 60 m down or deeper (1 Jan 2027: 164 texture reads at every pixel, most of them for that)
+	for m: ShaderMaterial in [sea.under_mat, sea.under_map_mat]: m.shader = SeaTouch.coat(coat("WHITE_HOLE", SeaSurface.under_program(3)))
+	SeaMirror.rough = true
 	draw_with(sea, tile); _wind_sprites(sea, false)
 	return sh
 func _exit_tree() -> void:
+	SeaMirror.rough = false
 	if water: water.leave(); water = null
 ## and back to the everyday sea: its programs, its net, its wind spray
 func leave(sea: SeaSurface) -> void:
 	if water: water.leave(); water = null
 	sea.top_mat.shader = SeaTouch.coat(load("res://look/sea_top.gdshader")); sea.under_mat.shader = SeaTouch.coat(SeaSurface.under_program(1, sea._open)); sea.under_map_mat.shader = SeaTouch.coat(SeaSurface.under_program(2, sea._open))
+	SeaMirror.rough = false
+	if sea.net: sea.net.queue_free(); sea.net = null
 	sea.mesh_instance.mesh = SeaSurface.ring_mesh(SeaSurface.NQ, SeaSurface.LEVELS, SeaSurface.D0)
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("nq", float(SeaSurface.NQ))
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(null)

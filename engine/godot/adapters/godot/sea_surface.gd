@@ -26,6 +26,10 @@ static var level := NAN
 ## reaches 1.25 Hs above the still level (rogue waves); 2 Hs + 1 m also covers the lens and the waterline band
 const SIDE_HS := 2.0
 const SIDE_PAD := 1.0
+## In a storm that clearance is 19 m, so an eye 12 m down had both sides drawn, each with its 1.3 million triangles (1 Jan 2027, the Mac's 61 ms). What counts is the water right over or under the eye: the sea is a height field, so a ray from an eye under it meets an
+## underside first, whatever the crests round it do, and from over it a top side. BY_M (m) is for the water line at the lens and for the heights the processor knows, which are some pictures old
+const BY_M := 4.0
+var net: SeaNet                    # a storm's finer net, in blocks (WhiteWater.finer); null = the calm sea's one mesh
 ## out_of_view's slab: no wave leaves the still level by more than OUT_HS x Hs + OUT_PAD (m); the pad covers the lens's near plane
 const OUT_HS := 2.0
 const OUT_PAD := 0.25
@@ -118,21 +122,27 @@ func _pick_sides() -> void:
 		out = cull_out and hs > 0.0 and out_of_view(cam, level, OUT_HS * hs + OUT_PAD)
 		var clear := SIDE_HS * hs + SIDE_PAD
 		var dy := cam.global_position.y - level
+		if white != null and hs > 0.0 and fft._hb_t >= 0.0: dy -= fft.height_at(cam.global_position.x, cam.global_position.z); clear = BY_M      # (a storm's waves: see BY_M)
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
+		if net != null and not out: net.see(cam, level, OUT_HS * hs + OUT_PAD, fft.lift_at(Vector2(cam.global_position.x, -cam.global_position.z)))
 	if mesh_instance.visible == out: mesh_instance.visible = not out
+	if net != null and net.visible == out: net.visible = not out
 	var early := FirstPicture.resting and WARM > 0 and _drawn == 0      # (a picture of the loading: it builds a program, but only the eye's own give it its last touch, so they go through all of them again)
 	if early or _drawn < 2 * WARM:      # first with touched water (SeaTouch), then as the game wears them; each time the whole program, then the short one
 		var step := FirstPicture.rests % (2 * WARM) if early else _drawn
 		if not early: _drawn += 1
 		SeaTouch.wear(step < WARM); _wear(step % WARM >= WARM / 2)
-		if early or _drawn < 2 * WARM: return
+		if early or _drawn < 2 * WARM: _dress_net(); return
 	_wear(HazeProgram.open_water(level, cam, _open))
 	var under := under_mat if mirror != null and SeaMirror.shown else under_map_mat
 	if want == _side and under == _under: return
 	_side = want; _under = under
 	for m: ShaderMaterial in [under_mat, under_map_mat]: m.next_pass = top_mat if want == 0 else null
 	mesh_instance.material_override = top_mat if want == 1 else under
+	_dress_net()
+func _dress_net() -> void:
+	if net: net.material_override = mesh_instance.material_override; net.layers = mesh_instance.layers
 
 ## the underside's program: 1 = mirrors the mirror camera's picture, 2 = the floor map alone
 ## 28 Dec 2026: each of the two also without the deep's unified water and without a place's light grid, where neither is needed (HazeProgram.open_water: the garden, the lagoon)

@@ -36,7 +36,7 @@ vec3 tap(int c, vec2 X) {
 	return mix(mix(imageLoad(disp[c], a).xyz, imageLoad(disp[c], ivec2(b.x, a.y)).xyz, f.x), mix(imageLoad(disp[c], ivec2(a.x, b.y)).xyz, imageLoad(disp[c], b).xyz, f.x), f.y);
 }
 vec3 push(vec2 X) { return tap(0, X) + tap(1, X) + tap(2, X); }
-float level(vec2 x) { vec2 X = x; vec3 d = vec3(0.0); for (int i = 0; i < 2; i++) { d = tap(0, X) + tap(1, X); X = x - d.xy; } return d.z; }      // the sea's height over a place in the world
+float sea_height(vec2 x) { vec2 X = x; vec3 d = vec3(0.0); for (int i = 0; i < 2; i++) { d = tap(0, X) + tap(1, X); X = x - d.xy; } return d.z; }      // the sea's height over a place in the world
 float hash3(ivec3 i) { uint h = pcg(uint(i.x + 8192) * 1597334677u ^ uint(i.y + 8192) * 3812015801u ^ uint(i.z + 8192) * 2798796415u); return float(h & 0xFFFFu) / 32767.5 - 1.0; }
 float noise(vec3 p) {
 	ivec3 i = ivec3(floor(p)); vec3 f = p - vec3(i); f = f * f * (3.0 - 2.0 * f); float r = 0.0;
@@ -53,14 +53,14 @@ void main() {
 	if (a.w >= 0.0) {
 		int kd = clamp(int(abs(b.w) / 50.0), 0, 2); float far50 = 50.0 * float(kd), sz = KIND[kd]; b.w -= sign(b.w) * far50;
 		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > (0.12 + 0.5 * rnd(who)) * sqrt(sz)) { lump = false; b.w = rnd(who) < 0.62 ? -2.4 : (rnd(who) < 0.5 ? 8.1 + 1.85 * rnd(who) * rnd(who) : 1.0 + 6.0 * rnd(who) * rnd(who)); }      // (torn)
-		vec3 p = a.xyz, v = b.xyz; float vt = abs(b.w); if (b.w > 8.05 && !lump) vt = 13.0 + 7.0 * (b.w - 8.05); if (b.w < 0.0) { vt = max(vt * exp(-dt / 0.35), min(vt, 0.18 + 0.37 * float(own & 255u) / 255.0)); b.w = -vt; } float here = level(p.xy), lee = here;
-		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); lee = max(lee, level(p.xy - wd * up) - up / 6.0); }      // the line that sinks from the crest upwind
+		vec3 p = a.xyz, v = b.xyz; float vt = abs(b.w); if (b.w > 8.05 && !lump) vt = 13.0 + 7.0 * (b.w - 8.05); if (b.w < 0.0) { vt = max(vt * exp(-dt / 0.35), min(vt, 0.18 + 0.37 * float(own & 255u) / 255.0)); b.w = -vt; } float here = sea_height(p.xy), lee = here;
+		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); lee = max(lee, sea_height(p.xy - wd * up) - up / 6.0); }      // the line that sinks from the crest upwind
 		float z = p.z - lee, U = P.Wind.z * (z > 0.0 ? 0.10 + 0.90 * clamp(log(max(z, 0.004) / 0.003) / 8.11, 0.0, 1.2) : 0.10);
 		vec3 q = vec3((p.xy - wd * 0.75 * P.Wind.z * P.Wind.w), p.z * 1.6), w = vec3(wd * U, 0.0) + (0.65 * gust(q / 9.0) + 0.45 * gust(q / 2.7 + 3.3)) * vec3(1.0, 1.0, 0.55) * 0.24 * (0.35 * P.Wind.z + 0.65 * U);
 		w += (vec3(rnd(own), rnd(own), rnd(own)) + vec3(rnd(own), rnd(own), rnd(own)) - 1.0) * vec3(1.0, 1.0, 0.6) * 0.13 * (0.3 * P.Wind.z + 0.7 * U);      // (the eddies smaller than a puff pull its drops apart, some twentieth of the wind each its own way: without them one gust's spray stayed together as a ball)
 		float r = G / vt * max(1.0, vt > 1.0 ? length(w - v) / vt : 1.0);
 		v = (v + (w * r - vec3(0.0, 0.0, G)) * dt) / (1.0 + r * dt); p += v * dt; a.w += dt;
-		if (p.z < level(p.xy) - 0.10 * sz && !(lump && v.z > 0.0) || a.w > 7.0 || length(p.xy - P.Eye.xy) > P.Eye.z * 1.4) a.w = -1.0;
+		if (p.z < sea_height(p.xy) - 0.10 * sz && !(lump && v.z > 0.0) || a.w > 7.0 || length(p.xy - P.Eye.xy) > P.Eye.z * 1.4) a.w = -1.0;
 		imageStore(A, at, vec4(p, a.w)); imageStore(B, at, vec4(v, b.w + (b.w < 0.0 ? -far50 : far50))); return;
 	}
 	// not in the air. Has a body thrown water up since the last step? Then some go up there

@@ -177,7 +177,7 @@ void fragment() {
 	touch_foam(fo, wi.xy, tfp);
 #endif
 #if defined(WAKE_HERE) || defined(SEA_BOIL)
-	boil_foam(fo, still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)), 5.5, far_);
+	boil_foam(fo, still, length(wi - cam) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))), 5.5, far_);
 #endif
 #ifndef WHITE_VEIL
 	N = sea_foam_bump(N, fo.foam, still);

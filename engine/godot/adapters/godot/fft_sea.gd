@@ -312,6 +312,12 @@ func _disp_tap(c: int, X: Vector2) -> Vector3:
 		out += w * Vector3(b.decode_half(o), b.decode_half(o + 2), b.decode_half(o + 4))
 	return out
 
+func lift_at(X: Vector2) -> Vector3:
+	## where the waves carry the water that rests at island point X: sideways x, y and up (m), the two long cascades as last read back; 0 before the first
+	_hb_mutex.lock(); var o := Vector3.ZERO
+	if _hb_t >= 0.0 and _hb[0].size() >= NS * NS * 8 and _hb[1].size() >= NS * NS * 8: o = _disp_tap(0, X) + _disp_tap(1, X)
+	_hb_mutex.unlock(); return o
+
 func height_at(gx: float, gz: float) -> float:
 	## the sea's height (m, about the still level) at Godot (x, z): the crest or trough that is drawn there, found by
 	## undoing the sideways push (three fixed-point steps: X = x - D(X)), as the vertex shader places it. Cascades 2
