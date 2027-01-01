@@ -704,6 +704,7 @@ for lod, ratio, budget in [(c['lod'], 0.4 if c['lod'] == 1 else 0.14, c['tris'])
     lod_obs[lod] = [far]
 # ---------------------------------------------------------------- the near level (cage/near.py): the head's form as geometry, for the fish within an arm's length
 from creature_maker.cage import near as NEARL
+from creature_maker.cage.small import pits as NOSTRIL_PITS
 from creature_maker.face import Face
 from creature_maker.form import Form
 _t = _t_mod.time(); _uvl = body.data.uv_layers['UV0'].data
@@ -751,7 +752,7 @@ _ek = {}
 for p_ in near_ob.data.polygons:
     for _k in p_.edge_keys: _ek.setdefault(_k, set()).add(1 if p_.material_index else 2 if NR['up'][p_.index] in _ln_all else 0)
 for _e in near_ob.data.edges: _e.use_edge_sharp = len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2
-colour0(near_ob, 1 - NR['lip_in'], sway=NR['lip_shut'], tight=NEARL.film_tight(NR['V'], NR['VN'], NR['faces'], NR['tags'], per=C['xend'], pits=[n_ for n_ in C.get('nostrils') or [] if n_.get('laid')])); rigging.bind_groups(near_ob, rig, {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()})
+colour0(near_ob, 1 - NR['lip_in'], sway=NR['lip_shut'], tight=NEARL.film_tight(NR['V'], NR['VN'], NR['faces'], NR['tags'], per=C['xend'], pits=NOSTRIL_PITS(C.get('nostrils'), V))); rigging.bind_groups(near_ob, rig, {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()})
 _bm = bmesh.new(); _bm.from_mesh(near_ob.data); bmesh.ops.triangulate(_bm, faces=[f_ for f_ in _bm.faces if len(f_.verts) > 4]); _bm.to_mesh(near_ob.data); _bm.free()     # (the faces that took in a finer neighbour's points: tangents need triangles)
 NR['stats']['light_off_deg'] = lights.given(near_ob.data, [B(q_) for q_ in NR['VN']], NR['lit'], lambda p_: p_.material_index == 0)
 _teeth = []; _g = NR['grown']

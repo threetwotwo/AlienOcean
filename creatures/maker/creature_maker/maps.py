@@ -15,6 +15,7 @@ from .coat import grown as grown_coat, pigment, plates, skin, stack
 from .form import TAIL_TIP
 from .fins import ATLAS
 from . import ao_style, horns
+from .cage.small import pits
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
 
@@ -189,8 +190,8 @@ def face_height(hs, x, gill, face, snout=1.0, snout_x=SNOUT_X):
     return np.where(hs > 0, hs * (1 - (1 - face) * w * w * (3 - 2 * w)) * (1 - (1 - snout) * u * u * (3 - 2 * u)), hs)
 
 
-NARE = (0.9, 1.5, 0.4)      # DEFAULT: a nostril's dusky inside: whole to this many of its radii, gone by this many, and how much of the skin's light is left there
-LIP_TOP, LIP_IN, LIP_PAST = 0.2, 0.016, (0.3, 0.03)      # DEFAULT: the height the skin over the mouth counts as, how far over the lips' line it does so whole (body lengths), and where that runs out toward the cheek: from this share of the mouth's length to so far past its corner
+NARE = (0.8, 1.3, 0.45)      # DEFAULT: a nostril's dusky inside: whole to this many of its radii, gone by this many, and how much of the skin's light is left there
+LIP_TOP, LIP_IN, LIP_PAST = 0.2, 0.016, (0.5, 0.06)      # DEFAULT: the height the skin over the mouth counts as, how far over the lips' line it does so whole (body lengths), and where that runs out toward the cheek: from this share of the mouth's length to so far past its corner
 
 
 def over_mouth(hd, P, line, much):
@@ -883,8 +884,8 @@ def bake_body(B, uvr, res, out, fins=None):
         at_ = os.path.join(out, 'near_skin.npy'); NS = np.load(at_); q_ = NS[M]; q_[:, 2:] *= skin.lean_share(metal, float((rec.get('style') or {}).get('lean', 1.0)))[:, None]
         for i_, (w_, on_, ids_, size_, bare_) in enumerate(OWN): q_[on_, 1] += w_ * skin.own_tone(P[on_], skin.cell_ids(ids_, P[on_]), size_, metal[on_], seed=i_, silvery=bool(PA.get('silvery')), bare=bare_, light=(own_c[on_] @ np.array([0.2126, 0.7152, 0.0722])))
         NS[M] = lay(q_) if lay else q_; np.save(at_, NS.astype(np.float32))
-    for n_ in [q for q in getattr(B, 'nostrils', []) if q.get('laid')]:      # (a nostril's inside is bare dusky skin with no silver on it: the lower wall of each pit, turned to the sun, was a white crumb on a dark brow)
-        in_ = 1 - skin.smooth(NARE[0] * n_['r'], NARE[1] * n_['r'], np.hypot(P[:, 0] - n_['x'], P[:, 1] - n_['y'])); col, own_c, metal = [q * (1 - (1 - k_) * (in_[:, None] if q.ndim > 1 else in_)) for q, k_ in ((col, NARE[2]), (own_c, NARE[2]), (metal, 0.2))]
+    for n_ in pits(getattr(B, 'nostrils', []), V):      # (a nostril's inside is bare dusky skin with no silver on it: the lower wall of each pit, turned to the sun, was a white crumb on a dark brow)
+        in_ = 1 - skin.smooth(NARE[0] * n_['r'], NARE[1] * n_['r'], np.where(P[:, 2] * n_['side'] > 0, np.hypot(P[:, 0] - n_['x'], P[:, 1] - n_['y']), 1.0)); col, own_c, metal = [q * (1 - (1 - k_) * (in_[:, None] if q.ndim > 1 else in_)) for q, k_ in ((col, NARE[2]), (own_c, NARE[2]), (metal, 0.2))]
     own = (own_c if LK and LK.get('near_skin') else col, metal, rough)      # (the coat before the tail's colour runs forward into the stalk: up close the tail stands in a foot of the stalk's own skin, cage/fin_foot.py, and that tint stood on it as a blue corner, 24 Dec)
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)
     if LK: ys_, xs_ = np.nonzero(M); COAT_STATS['own'] = skin.own_range(col, P, np.c_[xs_ + 0.5, res - ys_ - 0.5] / res, G if PA.get('grown') else None, len(P), XEND)
