@@ -15,11 +15,13 @@ static var kept := 0; static var made := 0
 
 static func file_of(name: String) -> String: return DIR.path_join(name.md5_text())
 
+static var _age := {}
 static func stamp_of(files: Array) -> String:
 	var s := "%d %s" % [MAKE, Engine.get_version_info().hash]
 	if not OS.has_feature("editor"): files = files + [OS.get_executable_path(), OS.get_executable_path().get_basename() + ".pck"]      # (a finished game packs its files: a new build is a new answer)
 	for p: String in files:
-		var f := FileAccess.open(p, FileAccess.READ); s += "|%s %d %d" % [p.get_file(), FileAccess.get_modified_time(p) if f != null else 0, f.get_length() if f != null else -1]
+		if not _age.has(p) or not p.ends_with(".gd"): var f := FileAccess.open(p, FileAccess.READ); _age[p] = "|%s %d %d" % [p.get_file(), FileAccess.get_modified_time(p) if f != null else 0, f.get_length() if f != null else -1]
+		s += _age[p]      # (a script is asked about once: it does not change while the game runs, and every answer names five of them)
 	return s
 
 ## A picture with its smaller copies (mips), packed (pack; normal = two channels, for a surface's slopes, their smaller copies brought back to length one: unit). null = there is no such picture
@@ -94,6 +96,24 @@ static func thing(what: String, files: Array, make: Callable) -> Variant:
 		if r != null and r.get_meta("stamp", "") == stamp: kept += 1; return _nameless(r.get_meta("it"))
 	var it: Variant = make.call(); made += 1; var box := Resource.new(); box.set_meta("stamp", stamp); box.set_meta("it", it)
 	DirAccess.make_dir_recursive_absolute(DIR); var side := at.get_basename() + ".%d.res" % OS.get_process_id(); _move(side, at, ResourceSaver.save(box, side, ResourceSaver.FLAG_COMPRESS) == OK); return it
+
+## An answer of a few numbers (a coral's area, the corners of a hull): all of them in one table, read once at the start and written once, at the end of a frame that made some. thing() has a file for each, and opening 1,500 of them
+## costs more than such an answer is worth. what, files, make: as in thing(). No meshes, no pictures: anything var_to_bytes can hold
+const TABLE := DIR + "/small.bin"
+static var _small := {}; static var _read := false; static var _new := false
+static func small(what: String, files: Array, make: Callable) -> Variant:
+	if not on: return make.call()
+	if not _read:
+		_read = true; var f := FileAccess.open(TABLE, FileAccess.READ) if FileAccess.file_exists(TABLE) else null
+		if f != null: var had = bytes_to_var(f.get_buffer(f.get_length())); if had is Dictionary: _small = had      # (half a file, or none: all is made anew)
+	var stamp := stamp_of(files); var q = _small.get(what)
+	if q is Array and q.size() == 2 and q[0] == stamp: kept += 1; return q[1]
+	var it: Variant = make.call(); made += 1; _small[what] = [stamp, it]
+	if not _new: _new = true; _store.call_deferred()
+	return it
+static func _store() -> void:
+	_new = false; DirAccess.make_dir_recursive_absolute(DIR); var side := TABLE + ".%d" % OS.get_process_id(); var o := FileAccess.open(side, FileAccess.WRITE); if o == null: return
+	o.store_buffer(var_to_bytes(_small)); var ok := o.get_error() == OK; o.close(); _move(side, TABLE, ok)
 
 ## What is read out of a kept file has that file for its path ("user://kept/ab12.res::ArrayMesh_x"), a made one has none; and the reef knows a coral's skin, shade and sway by its mesh's path, or by its name
 ## where it has no path (ReefCell._file). So from the second start on every coral was of no kind: sea fans dull, no slime on the soft ones (27 Dec). The path goes, the name stays.

@@ -1,5 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, speed thread): nightfall no longer builds the whole place anew
+- What you will see: no long stop when a night begins, and fewer short ones on the swim after it. In the Mac's night swim of 30 Dec the picture stood for 2.8 s (Performance 2.5) at its start and .87 s (.74) about 73 m along.
+- ROOT: settings that stand still are written into the programs as numbers (24 Dec, `ShaderNumbers`), and another number means another program. Nine of those that change at nightfall (how the surface looks from below) stood in the file that nearly every program under water reads: 119 programs were built a second time in the night's second picture, and what was not in view just then was built later, in mid-swim. They are read by the sea's underside alone, so they now stand in a file of their own (`look/shader_numbers_under.gdshaderinc`). In the small grey place 119 programs in one picture became 8 and 4.
+- Rule: a number that hangs on the hour, the depth or the mood never goes into the common file. No picture changes: `test_shader_numbers.gd` N4; N8 is the nightfall itself.
+- Not timed on the Mac yet. `tools/perf_runner/night_programs.gd` says which picture of a night swim builds programs, and what was worn there for the first time.
+
+## 0.6.0-dev (1 Jan 2027, speed thread): a place loads faster
+- Gary, 30 Dec: "Godot game still loading. Fix loading times". What you will see: the same garden, sooner. His Mac needed 548 s for the first start of a new build on 29 Dec and 905 s on 30 Dec, and about 55 s for every later one.
+- FIRST START. Cause: on a Mac Godot builds every kind of every `Shader` object before the first picture, and two of our own changes of 29 Dec (the corals' pictures of bumps, our own sunlight) made a new `Shader` for each coral: 245 objects for 96 different texts. Now one text is one program (`look/program_of.gd`, `ProgramOf.text`): 96 for 96. A `Shader` from there is shared: never write its code, ask for another text. `AO_ONE_PROGRAM=0` = as before.
+- EVERY LATER START. What is worked out from our own files and never changes is kept on disk (`Kept.small`, one table; `Kept` for the larger ones): the hulls of fallen stones, the corals' skin areas, their cups, the corals' own shape for their pictures. Without a card in the cloud 43.9 to 30.7 s. It is made anew when the file or the code that made it changes.
+- Not timed on the Mac yet. Tried and left out: reading the fish's files ahead on other threads (it hung for good as soon as there was a graphics card).
+- Test: `test_place_speed.gd` PS20 (fault `AO_ONE_PROGRAM=0`).
+
 ## 0.6.0-dev (1 Jan 2027, crustacean thread): a crab at home on an anemone
 - In on Gary's card of 29 Dec 08:17Z ("Yes, put it in"): the porcelain crab on the clownfish family's anemone in the calm garden (profile.json "perch": round 8, rise 13, turned 35).
 - `adapters/godot/soft_perch.gd`: a seat for any shell animal on any soft one: the arms under it are pressed down, those beside it lie against shell and claws and keep out of its sight, its feet hold arms, it rides with them and sinks when they fold in. `blockout/blockout_perch.gd` puts it in a level from a record.
