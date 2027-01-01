@@ -4,6 +4,22 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan 2027, ships thread; in the game on Gary's card, 05:37 Bangkok, "Yes, put it in")
+- What you will see: in shallow water the night round the ship is darker and the lamps draw a clear pool of light on the sand. The two displays are 40 % dimmer in the dark. The hull is orange at dusk and by night, where it was grey brown or pale brick. By day nothing changes.
+- WHY: Gary, 2 Jan 01:16 Bangkok, on a night picture: "Why is night so bright". Since 28 Dec her eye opened to the dark while she sat in the ship, in shallow water too. And from dusk on the light has too little red for orange paint.
+- HOW: her eye opens in the ship only in the deep, under a roof of rock and in the quiet watch (`VesselRig.eye_most`); coloured paint keeps its own hue, and takes the less help the more red the light still has (`look/painted_shell.gdshader` `hue_k`). Details: engine/godot/CHANGELOG.md.
+- Tests: test_sub_model 34 (two new, each with a planted fault), ship body 13, thrift 8 (now says at once when it is run in real time), programs 3, shader places 2.
+- Still rough: not looked at far down, not timed on the Mac (the hull's paint weighs about 5 % more).
+
+## The great anemone anew (1 Jan 2027, crustacean thread; Gary's card 22:35Z "Yes, put it in")
+- What you will see: every great anemone in the calm garden, and the clownfish family's home, is a full crown of long soft lilac arms with pale ends on a broad, folded plum body that grips the rock. The arms bend together with the water. Touch it, and the body draws shut like a purse with a tuft of arms on top. Before, it was a flat rosette of thick white-tipped fingers with no body to be seen, and shut it was a heap of stubs.
+- The clownfish swim and bathe higher up, in the taller arms; the porcelain crab sits on the bright lip in front of them.
+- HOW: creatures/soft/soft_life.py 0.6.0 (`crown`, `purse`), look/soft_life.gdshader CROWN. Supersedes store life/soft/anemone_magnifica/soft_v4_dec23.
+
+## Moss on sunny rock no longer breaks into dots (2 Jan 2027, caves thread)
+- What you will see: from 2 to 9 metres the moss on a sunlit rock is one soft coat. Before, it broke into light and dark dots as she came near.
+- Root: its tufts stand up from the rock down to 1.4 cm, finer than one dot of the picture covers from a few metres, so the slope from dot to dot was chance. Each size of tuft now leaves before that (`look/rock_surface.gdshader`, `moss_fine` 0 = as before). Dot-to-dot jump on the rock at the way out: 16.9 to 3.3.
+
 ## The new sand at the First Cave's way out runs out under the ground (2 Jan 2027, caves thread)
 - After the bend its edge stood 10 to 30 cm in the air, cut like saw teeth (in the game since 2 Jan 01:00 Bangkok, PR 1021). Root: it lies on a slightly raised copy of the ground and ended there. `sand_waves.py` 0.2.0 lets it dive under the drawn ground where it ends, and stops when an edge hangs.
 
