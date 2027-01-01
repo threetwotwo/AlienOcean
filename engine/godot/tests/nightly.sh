@@ -54,6 +54,8 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
 suite sky_map $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_map.gd
 suite star_field $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_star_field.gd
+suite no_nought_power "$G" --headless --path . --script res://tests/test_no_nought_power.gd
+suite sheen_under_roof "$G" --headless --path . --script res://tests/test_sheen_under_roof.gd
 suite plankton $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_plankton.gd
 suite plankton_numb $XVFB bash -c '"$0" --path . --rendering-driver vulkan --script res://tests/test_plankton.gd -- numb | tee /dev/stderr | grep -q "FAIL P2"' "$G"
 suite sleep_fade $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_sleep_fade.gd
