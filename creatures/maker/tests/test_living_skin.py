@@ -70,6 +70,16 @@ def test_a_bar_with_step_is_toothed_by_whole_scales():
     assert cut(0.0)[0] > k + 0.15
 
 
+def test_a_bar_that_melts_runs_out_over_a_scale():
+    """record `melt`: the scales that lie across the bar's side wear tones in between, inside and outside it nothing changes, and the bar keeps its breadth. Planted: melt 0 (the cut edge, "stamped on")."""
+    P, mid, SID, shp = scaled(); d = 0.06 - np.abs(P[:, 0] - 0.21 + 0.05 * P[:, 1]); c = np.clip(d / 0.004 + 0.5, 0, 1); one = np.ones(len(P)); i = np.unique(SID, return_inverse=True)[1]; n = np.bincount(i)
+    share = np.bincount(i, c) / n; across = (n > 0.8 * np.median(n)) & (share > 0.12) & (share < 0.88)
+    def off(melt):
+        a, _ = skin.lace(P, c, None, mid, one, 0.03, K, step=0.75, SIDS=[SID], melt=melt); return np.abs((np.bincount(i, a) / n - share)[across]).mean(), a
+    e, a = off(0.9); assert e < 0.05 and abs(a.mean() / c.mean() - 1) < 0.06 and a[d > 0.03].min() > 0.95 and a[d < -0.03].max() < 0.05, e      # (a scale's tone is as dark as the bar covers it)
+    assert off(0.0)[0] > 0.12
+
+
 def test_a_mark_that_runs_out_is_a_net_all_the_way():
     P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); a, _ = skin.lace(P, c, None, mid, np.ones(len(P)), 0.03, K, fade=0.04); half = (c > 0.35) & (c < 0.65)
     assert a[half & (mid > 0.7)].mean() < 0.1 and a[half & (mid < 0.05)].mean() > 0.9
