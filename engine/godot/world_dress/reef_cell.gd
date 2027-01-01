@@ -57,7 +57,7 @@ static var behind := OS.get_environment("AO_REEF_BEHIND") != "0"
 var _alone := PackedByteArray()                      # per entry: only the eye sees its batch (its shadow and the mirror's picture come from copies), so rows may be left out
 var _hid := PackedByteArray()                        # per colony: 1 = behind a stone. The picks read it, so it is only changed while none runs
 var _aside := PackedByteArray()                      # worker only: per colony 1 = beside the picture, 3 = its shadow too (_set_aside)
-var _no_glass := PackedByteArray(); var _glass_rows := []      # the same for the picture the water's mirror takes, and what it was given
+var _no_glass := PackedByteArray(); var _glass_rows: Array[PackedInt32Array] = []      # the same for the picture the water's mirror takes, and what it was given
 var _eye_rows: Array[PackedInt32Array] = []          # worker only: per entry the rows the eye was given
 var _lit_rows: Array[PackedInt32Array] = []          # worker only: per entry the rows whose light copies throw a shadow
 var _look_task := -1; var _look_parts := []; var _look_us := []; var _look_eye := Vector3(1e9, 1e9, 1e9); var _look_fwd := Vector3.ZERO; var _hid_eye := Vector3(1e9, 1e9, 1e9)
@@ -68,7 +68,7 @@ var behind_ms := 0.0      # what the last job took on all its threads together (
 func _is_behind(i: int, eye: Vector3, right: Vector3, up: Vector3) -> bool:
 	var a := i * 8; var lo := corners[a]; var hi := corners[a + 7]; if lo == hi: return false
 	var mid := (lo + hi) * 0.5; if mid.distance_to(eye) < 2.0 * BEHIND_M + lo.distance_to(hi) * 0.5: return false
-	for k in [7, 3, 6, 2, 5, 1, 4, 0]: if screen.intersect_segment(eye, corners[a + k]).is_empty(): return false      # (the upper ones first: they are seen most often)
+	for k: int in [7, 3, 6, 2, 5, 1, 4, 0]: if screen.intersect_segment(eye, corners[a + k]).is_empty(): return false      # (the upper ones first: they are seen most often)
 	if screen.intersect_segment(eye, mid).is_empty() or screen.intersect_segment(eye, (corners[a + 2] + corners[a + 7]) * 0.5).is_empty(): return false
 	for way: Vector3 in [up, right, -right, -up, (up + right) * 0.7071, (up - right) * 0.7071, (right - up) * 0.7071, (-up - right) * 0.7071]:      # the box's outermost corner to each side, from an eye gone that way and the other
 		var c := lo; var most := -1e9
@@ -421,7 +421,7 @@ static func window(win: Vector3, r: float) -> Vector2:
 ## Which of the 24 sides (cube faces in quarters, the grower's axes x east, y north, z up) a direction from the colony to the eye lies in.
 static func side_of(g: Vector3) -> int:
 	var w := Vector3(g.x, -g.z, g.y); var a := w.abs().max_axis_index()
-	return (a * 2 + int(w[a] < 0.0)) * 4 + int(w[(a + 1) % 3] < 0.0) + 2 * int(w[(a + 2) % 3] < 0.0)
+	return (a * 2 + int(w[a] < 0.0)) * 4 + int(w[posmod(a + 1, 3)] < 0.0) + 2 * int(w[posmod(a + 2, 3)] < 0.0)
 
 func _pick(eye: Vector3, view := [], slack := FINE_M + FINE_SLACK) -> void:      # worker thread: reads only this cell's own arrays, writes _fresh
 	var n := seat.size()
@@ -776,7 +776,7 @@ const SMALL_SHADOW := 3
 func _casts(i: int) -> bool:
 	if draw_win[i].z > 0.5: return false
 	var me: Mesh = (draw_mm[i] as MultiMesh).mesh
-	return draw_tier[i] < SMALL_SHADOW or me == null or not ("_c0_v" in me.resource_path.get_file())
+	return draw_tier[i] < SMALL_SHADOW or not is_instance_valid(me) or not ("_c0_v" in me.resource_path.get_file())
 
 ## Close up, the finest levels were drawn again in every shadow split: 5.5 M triangles with the eye half a metre from the reef (22 Dec), more than the picture itself.
 ## A shadow does not show polyps or rims, so levels 0 and 1 throw the shadow of level SHADOW_FROM, a small colony (class 0) at levels 0 to 2 that of level SMALL_SHADOW (same places, same window). Same idea as ShadowCopy for the rocks.
