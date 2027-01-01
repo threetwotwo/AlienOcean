@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The ship stays orange at dusk and by night (2 Jan, ships thread; NOT in the main game until Gary's yes)
+- What you will see: from dusk on the hull is copper to orange again. It was grey brown, like tin. By day nothing changes: the setting is 0.000 there.
+- WHY: from dusk on the light in the water has no red left, so orange paint had nothing to show, and the sea's blue shine on the lacquer lay on top as grey.
+- HOW: `look/painted_shell.gdshader`: `hue_k`, `own_light()`. Coloured paint is lit by as much light as there is, in a light that still has its red (the same idea as `skin_hue` for her skin). White, black and bare metal stay in the sea's own light, and the sky's bright window in the lacquer keeps 40 % of it. `adapters/godot/vessel_rig.gd` `own_hue()` sets it by `gloom()`, how dark it is round the ship: dusk, night, the deep, under rock.
+- FOUND on the way: the evening's film itself takes 60 to 70 % of the colour of anything warm (a plain orange read as 171, 121, 0 by day and 197, 176, 139 at 18:30). That is the light thread's film and is not touched here; told them. Her suit turns olive from the front by the same cause; told the girl's thread.
+- TESTS: test_sub_model 33 (new SM20, planted fault `grey` fails it), test_ship_body 13, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2. Weight on the M1: 17,138 to 17,755 instructions (+3.6 %).
+- NOT checked: the whole garden at dusk, the ship far down, time on the Mac.
+
 ## 0.6.0-dev (1 Jan 2027, ships thread): clear glass, a hull with seams and shade, and three mends (in the game on Gary's card, 2 Jan, 00:37 Bangkok, "Yes, put it in")
 - What you will see: the glass ball is clear to its foot, so her shoes and the cabin's floor show; the hull is made of plates with soft seams, darker where engines, arch and feet meet it; the sky stands in the lacquer as a small bright window instead of a pale wash; at dusk there is light on her face.
 - GLASS, `look/ship_ball.gdshader`. Two blind judges: "a thick, milky green rim and a foggy fade that cuts off the cabin floor". Cause: low in the ball the mirror shows nothing but sand, which reads as fog, and the rim was bent by the full 1.49 into a pane of blue and green. Now the low mirror begins nearer the edge (`from_low`, `mirror_low`) and the rim bends little (`clear_k`). Same weight for an M1 (4,798 instructions, was 4,770).

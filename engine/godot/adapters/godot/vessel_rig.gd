@@ -450,6 +450,7 @@ func _shine() -> void:
 	if same: return
 	_shone = by
 	if mats.has("glass"): ((mats.glass as ShaderMaterial).next_pass as ShaderMaterial).set_shader_parameter("made", 0.55 * lerpf(1.0, 0.35, dark) * lerpf(1.0, 0.4, watch))      # from her seat the joint of the ball's halves is all but gone by day; before a dark sea the same light would draw a pale bow through the middle of her view
+	for k: String in COATS: if mats.has(k): (mats[k] as ShaderMaterial).set_shader_parameter("hue_k", own_hue(dark))      # by day the paint is as it was
 	if mats.has("lamp"): for q in [["lit", _lit], ["heat", optics.heat], ["focus", optics.focus]]: (mats.lamp as ShaderMaterial).set_shader_parameter(q[0], q[1])
 	var used := maxf(LIT_COLOUR * _lit, watch) * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it, and the quiet watch's low warm light keeps its colour
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
@@ -692,6 +693,9 @@ static func _grain() -> ImageTexture:      # the lacquer's own grain, without a 
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
 const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0, "lac_k": 1.6}
+## her orange from dusk on: in the sea's blue light alone it was grey brown (look/painted_shell.gdshader hue_k)
+const HUE := 0.95; const COATS := ["hull", "hull1", "hull2", "shell", "way"]
+static func own_hue(dark: float) -> float: return HUE * dark
 static func _skin(m: ShaderMaterial, lod: int) -> void:
 	for k: String in SHINE: m.set_shader_parameter(k, SHINE[k])
 	var p := (DIR % lod).get_basename()

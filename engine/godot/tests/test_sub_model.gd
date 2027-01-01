@@ -12,6 +12,7 @@
 ## SM17 near, middle and far model wear one coat, the builder's own (tools/small_sub/sub_b.py coat: the dye of her suit), and no other strong colour covers more of the hull (fault yellow: as until 29 Dec 2026)
 ## SM18 each sign lies clear of its control and nearer to it than to any other: at least 8 mm and 1.8 times as far (Gary, 29 Dec 2026: "Need better spacing"; fault crowd: one pair moved 14 mm towards the next)
 ## SM19 the hull's paint sheet lies nowhere on itself: until 29 Dec 2026 it did, and a piece of a gill slot's dark inside stood beside it like a crack (fault sheet: every hundredth triangle a little aside)
+## SM20 the orange coat keeps its own colour from dusk on, and by day it is left alone (fault grey: as until 2 Jan 2027)
 ## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow|brow|crowd|sheet]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd"); const Cockpit_ := preload("res://adapters/godot/cockpit.gd")
@@ -122,6 +123,10 @@ func _initialize() -> void:
 	# the lamps throw what a lamp can: little beside the sun, all of it at dusk, by night, in the deep and under rock (exposures as measured on the open sand at 11, 15, 18 and 21 o'clock)
 	var by := func(ex: float, deep: float, sky := 1.0) -> float: return lerpf(1.0 if fault == "noon" else VesselRig_.LAMP_DAY, 1.0, VesselRig_.gloom(ex, deep, sky))
 	ok(maxf(by.call(0.000146, 5.0), by.call(0.000211, 8.0)) < 0.022 and minf(minf(by.call(0.0116, 5.0), by.call(13.2, 5.0)), minf(by.call(0.000146, 50.0), by.call(0.000146, 8.0, 0.1))) > 0.99, "SM13 lamps: %.0f %% of their light by day over the reef, all of it at dusk, by night, 50 m down and in a cave" % (100.0 * by.call(0.000211, 8.0)))
+	# her orange stays orange when the light has lost its red, and by day the paint is left alone (2 Jan 2027: grey brown from dusk on)
+	var hue := func(ex: float, deep: float) -> float: return 0.0 if fault == "grey" else VesselRig_.own_hue(VesselRig_.gloom(ex, deep))
+	var knows := "uniform float hue_k" in FileAccess.get_file_as_string("res://look/painted_shell.gdshader")
+	ok(knows and maxf(hue.call(0.000146, 5.0), hue.call(0.000211, 8.0)) < 0.02 and minf(hue.call(0.0116, 5.0), hue.call(13.2, 5.0)) > 0.9, "SM20 the coat keeps its own colour at dusk and by night (%.2f, %.2f), and is left alone by day (%.3f)" % [hue.call(0.0116, 5.0), hue.call(13.2, 5.0), hue.call(0.000211, 8.0)])
 	var built := RegEx.create_from_string("(?m)^R=([.0-9]+); THICK=([.0-9]+)").search(FileAccess.get_file_as_string("res://tools/small_sub/chassis.py")); var wall: float = VesselRig_.WALL * (0.5 if fault == "bubble" else 1.0); var ball_ := 0.0
 	for k: String in pts: if k.get_slice("/", 1) == "glass": for v: Vector3 in pts[k]: ball_ = maxf(ball_, (v + at[k]).length())
 	ok(built != null and absf(float(built.get_string(2)) - wall) < 0.001 and absf(float(built.get_string(1)) - VesselRig_.WINDOW) < 0.001 and absf(ball_ - VesselRig_.WINDOW) < 0.004, "SM14 the glass is drawn %.0f mm thick on a ball of %.0f mm, the model's reaches %.0f; built %s" % [wall * 1000.0, VesselRig_.WINDOW * 1000.0, ball_ * 1000.0, built.get_string() if built else "?"])
