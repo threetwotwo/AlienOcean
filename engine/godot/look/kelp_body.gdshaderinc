@@ -23,6 +23,8 @@ uniform float seg_m = 3.0;
 uniform float clock = 0.0;            // game time, wrapped (s)
 uniform float leaf_wide = 0.31;
 uniform float stem_r = 0.009;
+uniform float wet_shine = 3.0;
+uniform float wet_glow = 0.0;      // 0: a near leaf as on 1 Jan; 1: light comes through it unevenly and its skin is wet
 uniform float bulb_r = 0.046;
 uniform sampler2D leaf_skin : filter_linear_mipmap_anisotropic, repeat_disable;      // four grown leaves (tools/kelp/grow_leaf.py): lean, thickness, edge
 uniform float ruffle = 0.045;         // m: how far the edges wave
@@ -134,6 +136,7 @@ float level_(vec3 now, vec3 low) { const vec3 W = vec3(0.2126, 0.7152, 0.0722); 
 
 uniform sampler2D leaf_in : filter_linear_mipmap_anisotropic, repeat_disable;      // what lies in a near leaf: how high its skin stands, its pigment, the crust on it
 uniform vec3 col_crust : source_color = vec3(0.50, 0.55, 0.42);
+float soft_(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); vec2 a = mod(i, 61.0), b = mod(i + 1.0, 61.0); return mix(mix(h11(a.x + a.y * 67.0), h11(b.x + a.y * 67.0), f.x), mix(h11(a.x + b.y * 67.0), h11(b.x + b.y * 67.0), f.x), f.y); }
 void fragment() {
 #ifdef NEAR
 	{ float to_lens = part > 0.25 && part < 0.75 ? near_ : length(VERTEX); if (to_lens < 0.24 && fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588238 * floor(mod(TIME * 60.0, 8.0)), vec2(0.06711056, 0.00583715)))) > smoothstep(0.10, 0.24, to_lens)) discard; }      // what all but touches the lens thins away: a leaf there is a flat yellow slab over half the picture
@@ -170,9 +173,27 @@ void fragment() {
 	vec3 look_ = normalize(wpos - CAMERA_POSITION_WORLD); float slant = 1.0 / (0.35 + 0.65 * abs(dot(look_, normalize(nrm)))), thick = (leaf ? mix(mix(0.50, 1.15, hill), 0.8, far_) * mix(1.5, 1.0, smoothstep(0.0, 0.35, along)) * mix(1.0, 0.75, rim) : part > 0.25 ? 0.5 : 1.5) * slant;
 	thick *= mix(0.55, 1.65, pigment) * (leaf ? mix(1.26, 0.88, smoothstep(0.15, 0.75, high)) : 1.0) * mix(1.0, 0.35, lip) + 2.5 * crust; thick *= 0.65 + 0.9 * h11(own * 37.0 + 3.0) + 0.5 * old; v_pass = exp(-drinks * thick) * (0.9 + 0.35 * tone);      // young leaves are thin and glow gold, old ones thick and go olive brown
 	float near_k = mix(leaf ? 0.45 : 0.30, leaf ? 1.0 : 0.6, smoothstep(0.5, 3.0, length(VERTEX)));      // a leaf that fills the picture shows its skin, not a sheet of light; a bulb has a thick wall
+	float skin_k = shade_k, lit_now = 1.0, near_w = 0.0;
+#ifdef NEAR
+	if (leaf) {
+		near_w = wet_glow * (1.0 - smoothstep(2.0, 4.5, length(VERTEX)));
+		// the leaves between it and the light lay their shadows on it. Which leaf is not known for the light of the whole water (the sun's own shade is): a stand-in, a slow pattern that stands in the water across the way to the sun, so it slides over a leaf that sways
+		vec3 su = normalize(water_sun_w), sx = normalize(cross(su, vec3(0.3, 0.1, 1.0))), sy = cross(su, sx); vec2 q_ = vec2(dot(wpos, sx), dot(wpos, sy)) + 0.03 * vec2(sin(TIME * 0.6 + wpos.y), cos(TIME * 0.5 + wpos.x));
+		float cover = 0.62 * soft_(q_ * vec2(4.5, 10.0) + 300.0) + 0.38 * soft_(q_.yx * vec2(9.0, 21.0) + 500.0); lit_now = mix(1.0, mix(0.16, 1.30, smoothstep(0.38, 0.66, cover)), near_w);
+		v_pass = mix(v_pass, pow(v_pass, vec3(1.30, 1.18, 1.3)) * 1.15, near_w);      // thin and thick further apart
+		near_k = mix(near_k, 1.05, near_w); skin_k = mix(shade_k, 0.50 * shade_k, near_w);      // its skin sends little back: what is bright in it comes through
+	}
+#endif
 	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
-	EMISSION += under_ * (c * shade_k * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * (mix(0.35, 1.0, behind) + sunward * pow(max(dot(look_, water_sun_w), 0.0), 2.0)));      // it has come through leaves above already: coloured twice
+	EMISSION += under_ * (c * skin_k * mix(1.0, lit_now, 0.35) * above * mix(vec3(1.0), v_pass, 0.5) + v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * lit_now * (mix(0.35, 1.0, behind) + sunward * pow(max(dot(look_, water_sun_w), 0.0), 2.0)));      // it has come through leaves above already: coloured twice
 	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.72)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }
+#ifdef NEAR
+	if (near_w > 0.0) {      // wet: the bright water overhead and the sun's side stand in every wrinkle that faces them, broken up by the waves
+		vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.25)); m *= dot(m, V) < 0.0 ? -1.0 : 1.0; vec3 rr = reflect(-V, m);
+		float wave_ = 0.35 + 1.3 * soft_(rr.xz * 7.0 + vec2(TIME * 0.35, -TIME * 0.27) + 200.0), sky_ = smoothstep(0.45, 0.95, rr.y), sunny = pow(max(dot(rr, normalize(water_sun_w)), 0.0), 18.0), fr_ = 0.06 + 0.34 * pow(1.0 - clamp(dot(V, m), 0.0, 1.0), 4.0);
+		EMISSION += back * near_w * wet_shine * wave_ * (sky_ * 0.8 + sunny * 2.2) * fr_ * mix(0.35, 1.0, lit_now * 0.6) * mix(vec3(0.8, 1.0, 0.9), c / max(c.g, 1e-3), 0.35);
+	}
+#endif
 	BACKLIGHT = vec3(through_k * near_k);
 }
 
