@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
+- `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
+- With an eye used to the dark (`dark_eye`, the ship's) the larger of the two counts, not their sum.
+- "Way out only" and "both ways by place" (`AO_ROOM_EYE`, `AO_ROOM_DARK`, `room_dazzle`) stay as switches, off.
+- Test T31. Films: project files plans/light/eye_course_jan1. Not timed on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden has a real low rock under her start, and the stone wave is broken stone (on Gary's card "Put the new start rock and the new stone wave in the game?": "Yes, both")
 - What you will see: at her start the corals stand on a low layered rock that lies in the sand, at different heights, where thin flat slabs lay. The stone wave is broken stone instead of smooth dough, its opening has two large broken faces instead of a rounded edge with something like a face in it, and its shaded side is lighter.
 - Sand lies higher against both rocks. Single flat scraps of stone that came through the sand there are covered.
