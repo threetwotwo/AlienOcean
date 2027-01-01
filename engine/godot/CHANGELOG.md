@@ -1,5 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, girl motion thread): her hands along ceilings, cave openings and rough walls
+Gary, 29 Dec 2026: "Now wall surfaces and cave openings ceilings".
+- What you will see: under a low roof she turns one shoulder up, floats a little nearer and lets that hand trail along the rock. Before a cave's opening she finishes her stroke, glides through, and her hand meets the rim, runs along it and slips off behind her. Along rough rock her hand is calm: it jumped up to 6 cm there.
+- Ceilings (`feel_along.gd` `_roof`): an arm does not go behind her back, so her whole body rolls up to 0.8 rad and rises up to 38 cm; she sees a roof from 95 cm over her shoulders. Under the same roof she uses the same hand again.
+- Openings (`_edge`): she sees an edge 1.3 s ahead. Before, it was past her before her hand had set out.
+- Rough rock (`even_rock.gd`, new): the nearest point of rough rock jumps from knob to knob, and so did her hand. Her hand feels an evened face, each finger the knob under its own tip, and the whole hand gives way where a finger cannot.
+- Camera (`camera_rig.gd` `UNDER_ROOF`, `_roof_swing`): under a low roof there is no room over her back, and the lens lay on top of her. While her hand is up there it glides beside her other shoulder, and the picture turns so that her hand is in it and her jacket's lower edge never is (T12).
+- Roots mended on the way: rock hanging over her hand was taken for the ground under it (turn_scull, skeleton, hand_rig); the older reflex flung her hand ahead onto a wall at full cruise, wrist bent 112 degrees (`limb_reflex.gd`, off while she trails); a finger bent by rock sprang back before its own aim had caught up (`hand_rig.gd` `TAKES_OVER`); a resting hand left rock through the next knob (`LEAVES`).
+- Tests: `test_girl_touch.gd` has eleven ways (roof, openings, rims, tunnel, rough rock twice are new). Clipping: `girl_clip_dump.gd COURSE=cave`.
+- Rough still: in a narrow opening the camera is close behind her head, as wanted in tight places, and one hardly sees her hand; a fingertip may dip up to 2 cm into a sharp knob for a moment. Not seen on the Mac.
+
 ## 0.6.0-dev (1 Jan 2027, girl model thread): her upper arms are whole again when she is a few metres away
 - What you will see: from about 3 m on she no longer swims with a torn hole where her shoulder and upper arm should be.
 - Root: Godot makes coarser copies of every mesh by itself when it imports it, and draws them once the mesh is small in the picture. Her suit is made with its sleeves hanging, crumpled in the armpits; the first of those copies lost a third of the cloth of each upper arm, the ones of her middle version up to two thirds. She has coarser copies of her own, made by hand, for 4.5 m and 13 m: her suit now uses only those (`OWN_STEPS` in `girl_model.gd`). Import settings could not carry it, for `.import` files are not in the repository.

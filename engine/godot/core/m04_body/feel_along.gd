@@ -72,6 +72,7 @@ const FLATTER := 0.090                   # m: her wrist under a roof, as it is m
 const LEANS_BACK := 0.14                 # m along the roof from over her shoulder to her hand, at least: an arm straight up has no side
 const ROLL_HL := 0.24                    # s half-life: so softly she turns
 const LEADS := 0.25                      # s before her hand leaves the stroke she begins to
+const PAST := 0.24                       # m behind her shoulder the nearest of the roof is once her hand has run off it
 const LOOKS_AHEAD := 0.9                 # m: and looks so much further along a roof than where her hand will lie: that spot is over her shoulder as she gets there
 const SEES := 1.30                       # s ahead she sees an edge come
 const ABREAST := -0.14                   # m before her shoulder her hand meets it: it trails from the first
@@ -169,6 +170,7 @@ func _roof(s: String, own: Dictionary, query: Callable, go: Vector3, ln: float, 
 	var hit: Dictionary = query.call(mid + b0 * OVERHEAD.x + out * 0.12 + go * (0.0 if is_nan(x) else x), OVERHEAD.y, null); if hit.is_empty() or not hit.has("normal"): return []
 	var n: Vector3 = (hit.normal as Vector3).normalized(); if not is_nan(x): n = n - go * n.dot(go); if n.length() < 0.35: return []
 	n = n.normalized(); if n.dot(b0) > -0.6: return []
+	if s == hand and is_nan(x) and ((hit.point as Vector3) - sh).dot(go) < -PAST: return []      # (the roof has ended and lies behind her fingers: she held her hand up in open water for half a second)
 	var up := ((hit.point as Vector3) - mid).dot(-n) + rises.dot(-n); var roll := 0.4; var v := 0.0
 	for i in 3: v = up - wide * sin(roll) - FLATTER; roll = clampf(asin(clampf(v / (ln * UPHELD), 0.0, 1.0)) - OPENS, ROLLS.x, ROLLS.y)
 	var rise := clampf(v - minf(ln * UPHELD * sin(roll + OPENS), sqrt(pow(ln * UPHELD, 2.0) - LEANS_BACK * LEANS_BACK)), 0.0, RISES); v -= rise

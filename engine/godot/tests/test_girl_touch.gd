@@ -14,6 +14,7 @@
 ##      cruising, her wrist is behind her shoulder and her fingertips behind her wrist in 95 of 100 moments her palm lies on something
 ##   T11 when the stick is let go and she comes near a stop (still gliding: once she hangs still and stands up in the water there is no ahead any more, her hand strays), it lies ahead of her shoulder, its fingers ahead of its wrist, in 80 of 100, and that for half a second at least
 ##   T6 at jet speed she touches nothing
+##   T12 under a roof, where over her back is no room, the lens glides beside her (camera_rig.gd UNDER_ROOF): never, not while it glides either, does more of her than her jacket stand in the picture
 ## Run: AO_GIRL_BODY=girl godot --headless --path . --fixed-fps 60 -s res://tests/test_girl_touch.gd      planted fault: AO_GIRL_TOUCH=0 (her hands know only the stroke, main of 28 Dec): T1 must fail
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -71,7 +72,7 @@ func _initialize() -> void:
 		if only != "" and not str(i) in only.split(","): continue
 		var g := ActorRig.new(); root.add_child(g)
 		if WAYS[i][4][0] == "grass": g.soft_top = func(_p: Vector3, _r: float) -> Dictionary: return {"y": FLOOR + GRASS, "share": 0.7}
-		g.spawn(WAYS[i][1], true); var c := Cam.new(); c.body = g.body; root.add_child(c); girls.append({"cam": c, "seen": 0, "cruise": Vector2.ZERO, "stop": Vector2.ZERO, "lay": 0, "tilts": 0.0, "edge": 9.0, "rig": g, "way": WAYS[i], "L": _hand(), "R": _hand(), "both": 0.0, "v": 0.0, "n": 0, "looks": [], "had": "", "l": {}, "tips": []})
+		g.spawn(WAYS[i][1], true); var c := Cam.new(); c.body = g.body; root.add_child(c); girls.append({"cam": c, "seen": 0, "cruise": Vector2.ZERO, "stop": Vector2.ZERO, "lay": 0, "tilts": 0.0, "edge": 9.0, "beside": 0, "below": 0, "rig": g, "way": WAYS[i], "L": _hand(), "R": _hand(), "both": 0.0, "v": 0.0, "n": 0, "looks": [], "had": "", "l": {}, "tips": []})
 func _hand() -> Dictionary: return {"at": [], "on": 0.0, "run": 0.0, "longest": 0.0, "three": 0.0, "palm": 0.0, "in": 0.0, "jerk": 0.0, "snap": 0.0, "deep": 0.0, "mcp": []}
 ## m from p out to what she passes (below 0: in it), and its way out
 func _off(p: Vector3, what: Array) -> float: return minf(p.y - FLOOR, (what[1] - p.x) * -what[2] if what[0] == "wall" else _solid(p) if what[0] == "rock" else INF)
@@ -88,6 +89,9 @@ func _physics_process(dt: float) -> bool:
 		if w[0] == "under a roof": k.cam_pitch = 0.25
 		g.tick(dt, k, water, t); g.draw(1.0)
 		var c: Cam = q.cam; var tl: float = c.tilt.x; c.lie = g.lie_share(); c.lie_line = g.lie_line(); c.stand = g.stand_share(); c.touch_at = g.touching(); c.overhead = g.overhead(); c.hem = g.jacket_hem(); c.yaw = k.cam_yaw; c.pitch = k.cam_pitch; c.tick(dt, g.eye_point(), Vector2.ZERO, 0.0); q.tilts = maxf(q.tilts, absf(c.tilt.x - tl) / dt)
+		if absf(c._aside.x) > 0.02:
+			var iv := c.global_transform.affine_inverse(); var hv := tan(deg_to_rad(c.fov) * 0.5); q.beside += 1
+			for je: Vector3 in c.hem: var b := iv * je; if b.z < -0.02 and absf(b.x / b.z) < hv * 16.0 / 9.0 and absf(b.y / b.z) < hv: q.below += 1; break
 		if c.tilt.x > 0.01:
 			for je: Vector3 in c.hem: if not c.is_position_behind(je): q.edge = minf(q.edge, c.unproject_position(je).y / root.size.y)
 		if t < FROM: continue
@@ -138,6 +142,7 @@ func _physics_process(dt: float) -> bool:
 				_say(q.tips.size() > 0 and wob <= 0.004, "T8 %s: fingertips %.0f mm off it, %.1f mm more or less (4)" % [n, m * 1000.0, wob * 1000.0])
 			_say(q.cruise.y > 1.0 and q.cruise.x >= 0.95 * q.cruise.y, "T10 %s: cruising, her hand trails behind her in %d %% of %.1f s it lies there (95)" % [n, roundi(100.0 * q.cruise.x / maxf(q.cruise.y, 0.01)), q.cruise.y])
 			if q.way[4][0] != "sand" and _asked(q.way, "T11"): _say(q.stop.y > 0.5 and q.stop.x >= 0.8 * q.stop.y, "T11 %s: near a stop it reaches ahead in %d %% of %.1f s (80)" % [n, roundi(100.0 * q.stop.x / maxf(q.stop.y, 0.01)), q.stop.y])
+			if n == "under a roof": _say(q.beside > 300 and q.below == 0, "T12 %s: the lens stands beside her for %.1f s, her jacket's lower edge is in the picture in %d of %d moments (0)" % [n, q.beside / 60.0, q.below, q.beside])
 			if q.way[4][0] != "sand" and _asked(q.way, "T9"): _say(q.lay > 0 and q.seen >= 0.8 * q.lay and q.tilts <= deg_to_rad(14.0) and q.edge >= 0.96, "T9 %s: her palm stands in the player's picture %d %% of the time it lies there (80), the picture tilts at most %.0f deg/s (14), her jacket's lower edge at %.2f of its height (0.96)" % [n, roundi(100.0 * q.seen / maxf(q.lay, 1)), rad_to_deg(q.tilts), q.edge])
 			_say(q.both <= 0.25, "T5 %s: both hands at once for %.2f s (0.25)" % [n, q.both])
 		var knobs: bool = n.begins_with("along rough rock"); var in_: float = minf(L["in"], R["in"])

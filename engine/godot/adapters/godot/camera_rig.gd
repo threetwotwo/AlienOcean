@@ -83,7 +83,7 @@ const SWING := 0.40             # rad sideways at most
 const SWING_UP := 0.42          # rad upward at most
 const SWING_HL := 0.11          # s
 const SWING_HAND := 0.74        # of the way from the middle of the picture to its edge: there her hand may stand
-const SWING_HEM := Vector2(1.90, 1.12)      # ... and no nearer than there her jacket's lower edge: while the lens still glides past her, and beside her
+const SWING_HEM := Vector2(2.40, 1.12)      # ... and no nearer than there her jacket's lower edge: while the lens still glides past her, and beside her
 const SWING_STEP := 0.03        # rad
 var swing = Cam.Spring1.new(); var swing_up = Cam.Spring1.new(); var _swing := Vector2.ZERO
 func _swing_cost(w: Vector2, hand: Vector3, edge: Array, half: Vector2, hold: float) -> float:
