@@ -29,9 +29,9 @@ vec3 mote_roll(vec3 p, float s, float churn) {
 	vec3 small = vec3(sin(dot(p, vec3(9.1, -2.2, 4.3)) + 0.55 * s), 0.7 * sin(dot(p, vec3(2.9, 7.7, -5.1)) + 0.61 * s + 2.1), sin(dot(p, vec3(-3.7, 3.1, 8.6)) + 0.43 * s + 1.3));
 	return churn * (0.045 * big + 0.013 * small);
 }
-// Thicker here, thinner there, in loose clouds 2 to 6 m wide with empty water between them (an even carpet of specks is snow, or dust on the lens); 0 to 2.6, mean about 1
+// Thicker here, thinner there, in loose clouds 2 to 6 m wide with nearly empty water between them (an even carpet of specks is snow, or dust on the lens); 0.25 to 2.6, mean about 1
 float mote_veil(vec3 p, float s) {
 	float n = sin(dot(p, vec3(0.9, 1.7, 0.31)) + 0.11 * s) + sin(dot(p, vec3(-1.3, 0.6, 1.5)) - 0.09 * s) + 0.6 * sin(dot(p, vec3(2.3, 0.8, -1.9)) + 0.07 * s);
 	n += 1.1 * sin(dot(p, vec3(0.43, 0.38, -0.57)) + 0.05 * s + 0.8);
-	float c = clamp(0.8 + 0.5 * n, 0.0, 1.7); return 0.9 * c * c;
+	float c = clamp(0.8 + 0.5 * n, 0.0, 1.7); return max(0.9 * c * c, 0.25);
 }
