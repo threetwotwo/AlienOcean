@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_waves.py 0.1.0 (caves thread, 29 Dec 2026): sand that water has worked on, for one stretch of a level: the drifts against its rocks (sand_bank.py), low dunes and real ripples, as one mesh.
+"""sand_waves.py 0.2.0 (caves thread, 29 Dec 2026): sand that water has worked on, for one stretch of a level: the drifts against its rocks (sand_bank.py), low dunes and real ripples, as one mesh.
 
 Why: a level's ground is a grid of one metre, sloped as evenly as sand can lie. Seen from close by it is a smooth bowl, and the ripples the shader paints are a hand wide and gone after a few metres (the First Cave's way out: four judges,
 unasked, missed ripples there). Here the form itself is built: water that surges along the way she swims raises crests across it, steep on the lee side, forked and broken, high in the open and gone beside a rock, where it eddies.
@@ -39,6 +39,8 @@ def main():
     x0, y0, x1, y1 = q['over']; X, Y = np.meshgrid(np.arange(x0, x1 + C / 2, C), np.arange(y0, y1 + C / 2, C))
     at = lambda F, ox, oy, c: ND.map_coordinates(F, [(Y - oy) / c, (X - ox) / c], order=1, mode='nearest')
     ground = at(G, g['x0'], g['y0'], g['cell'])
+    gx_, gy_ = (X - g['x0']) / g['cell'], (Y - g['y0']) / g['cell']; i_, j_ = np.floor(gx_).astype(int), np.floor(gy_).astype(int); u_, v_ = gx_ - i_, gy_ - j_; q0, q1, q2, q3 = G[j_, i_], G[j_, i_ + 1], G[j_ + 1, i_], G[j_ + 1, i_ + 1]      # the drawn ground is two flat triangles a metre: the lower of its two possible folds
+    low = np.minimum(np.where(u_ > v_, q0 + u_ * (q1 - q0) + v_ * (q3 - q1), q0 + v_ * (q2 - q0) + u_ * (q3 - q2)), np.where(u_ + v_ < 1, q0 + u_ * (q1 - q0) + v_ * (q2 - q0), q3 + (1 - u_) * (q2 - q3) + (1 - v_) * (q1 - q3)))
     twist = np.zeros(G.shape); tw = np.abs(G[:-1, :-1] - G[1:, :-1] - G[:-1, 1:] + G[1:, 1:]) / 4
     for j, i in ((0, 0), (0, 1), (1, 0), (1, 1)): twist[j:j + tw.shape[0], i:i + tw.shape[1]] = np.maximum(twist[j:j + tw.shape[0], i:i + tw.shape[1]], tw)
     ground = ground + np.minimum(at(twist, g['x0'], g['y0'], g['cell']), 0.3)      # the level draws two flat triangles a metre: between its corners they stand this much over the even curve, and came through as white slivers
@@ -61,7 +63,8 @@ def main():
     bare = np.ones(X.shape)
     for x, y, r in q.get('bare', []): bare = np.minimum(bare, np.clip((np.hypot(X - x, Y - y) - r) / 1.2, 0, 1))      # a low ledge that half goes under wears the sand's pale colour in flakes: there the ground stays as it is
     h = (rise + edge * (0.03 + free * (H * big + high * fine)) + edge * heap) * bare; V3 = ground + h - 0.02
-    on = h > 0.021; on = ND.binary_dilation(on); idx = np.full(X.shape, -1); idx[on] = np.arange(on.sum())
+    ease = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1)); w = ease(bare) * ease(np.minimum.reduce([X - x0, x1 - X, Y - y0, y1 - Y]) / 1.2); V3 = w * V3 + (1 - w) * np.minimum(low - 0.06, V3)      # where it ends it dives under the drawn ground. It ended on the raised ground, 10 to 30 cm in the air, cut along the grid like saw teeth (seen only when she swam past, 2 Jan 2027)
+    on = ND.binary_dilation(w > 0) | (w > 0); rim = on & ~ND.binary_erosion(on, np.ones((3, 3)), border_value=0); hang = (V3 - low)[rim].max(); assert hang < 0, 'the sand ends %.2f m over the ground' % hang; print('its edge lies at least %.2f m under the ground' % -hang); idx = np.full(X.shape, -1); idx[on] = np.arange(on.sum())
     V = np.c_[X[on], Y[on], V3[on]]; gy, gx = np.gradient(V3, C); N = np.stack([-gx, -gy, np.ones_like(gx)], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True)
     q00, q10, q01, q11 = idx[:-1, :-1], idx[:-1, 1:], idx[1:, :-1], idx[1:, 1:]; ok = (np.stack([q00, q10, q01, q11]) >= 0).all(0); F = np.concatenate([np.stack([q00, q10, q11], -1)[ok], np.stack([q00, q11, q01], -1)[ok]])
     hollow = np.clip((ND.gaussian_filter(V3, 0.2 / C) - V3) / 0.02, 0, 1); dark = (np.clip(light, 0, 1) * (1 - q.get('hollow', 0.3) * hollow))[on]      # a trough sees a little less of the sky
