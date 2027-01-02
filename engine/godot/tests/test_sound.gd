@@ -53,6 +53,11 @@ func _curves(v, at: String, wrong: Array) -> void:
 		if v.size() == 2 and v[0] is String and v[1] is Array:
 			for i in range(1, v[1].size()): if float(v[1][i][0]) <= float(v[1][i - 1][0]): wrong.append(at)
 		else: for q in v: _curves(q, at, wrong)
+## a line with waiting parts is played without them
+func _as_it_was(line: Dictionary, whole: Dictionary) -> bool:
+	if line.has("not_yet"): return false
+	if whole.get("not_yet") is Dictionary: for k: String in whole.not_yet: if str(line.get(k)) != str(whole.get(k)): return false
+	return true
 ## S15: what Gary has not said yes to stays out of the game
 func _waits(raw: Dictionary) -> void:
 	var mine := SoundMind.agreed(raw.duplicate(true), fault == "eager"); var m := SoundMind.new(mine.duplicate(true), bank, 29); var P := SoundMind.packs(mine); var heard := []; var mute := []; var held := 0; var odd := []
@@ -65,8 +70,8 @@ func _waits(raw: Dictionary) -> void:
 		for b: String in raw[part]:
 			if raw[part][b].get("not_yet") is bool:
 				held += 1; if mine[part].has(b): heard.append(b)
-			elif raw[part][b].has("not_yet") and str(mine[part][b].db) != str(raw[part][b].db): odd.append(b)
-	for k: String in ["cues", "buses"]: for c: String in mine[k]: if mine[k][c].has("not_yet") or (raw[k][c].get("not_yet") is Dictionary and mine[k][c].db_by != raw[k][c].db_by if k == "buses" else raw[k][c].get("not_yet") is Dictionary and mine[k][c].db != raw[k][c].db): odd.append(c)
+			elif not _as_it_was(mine[part][b], raw[part][b]): odd.append(b)
+	for k: String in ["cues", "buses"]: for c: String in mine[k]: if not _as_it_was(mine[k][c], raw[k][c]): odd.append(c)
 	for f: String in P: if not bank.grains.has(f): odd.append(f)
 	var few := bank.duplicate(); few.beds = bank.beds.duplicate(); few.beds.erase("ship_engine"); few.grains = bank.grains.duplicate(); few.grains.erase("ship_bell"); var old := mine.duplicate(true); var gone := SoundMind.known(old, few); if not gone.has("ship engine left") or not gone.has("ship ready") or gone.has("ship relay") or gone.has("breath in") or not SoundMind.known(mine.duplicate(true), bank).is_empty(): odd.append("older files: %s" % [gone])
 	var lot := SoundMind.agreed(raw.duplicate(true), false, "ship"); for b: String in raw.beds: if raw.beds[b].get("not_yet") is bool and lot.beds.has(b) != (raw.beds[b].get("lot", "") == "ship"): odd.append("lot " + b)

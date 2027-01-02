@@ -94,8 +94,10 @@ How to work on it
 
 Not there yet: caves (their echo), the storm's own wind and breaking waves, music itself, voices of the fish.
 
+The ship's film (2 Jan 2027, 46 s), a third critic beside the picture: spin-up, boost, astern, switches, dock and inside against outside all work. Its faults, mended before Gary saw it: the dive asked for 1.4 and was heard as less than cruising (+3 dB now, 26 against 29), Atlas lost 6 dB just as he flew over her head, a knock through the hull 9 dB over the rest, 22 bubbles in one second as she climbed out (14 in two now), a quiet watch only 2.4 dB under an ordinary drive (4.3 now). Left: 3.6 s of boost and dive stand as one wall (MX12 wants 3), and the slowed inner screw of a turn is hardly told.
+
 ## What is in, what waits (29 Dec 2026)
 - In: the second version (card of 05:53Z) and, since the card of 08:37Z "Put the ship's start-up, with its sound, in the main game?", every ship sound that plays in the film shown there (plans/ships/r34/startup_film.mp4): relay, engines, displays, lines, bars, ready, off, the lever, the lid, sitting down, going out, drips, and what goes on in the ship (engines, wash, hull, small motors, cabin).
-- Waits ("not_yet" in recipes.json, 36 whole sounds and 13 changed lines): what she touches, suit and bag, boost, sonar, lamps and the other keys, knocks, vents, how the ship greets her, Atlas's dock, Atlas's ears, lens and push, Atlas's voice inside the cabin, strokes heard a little sooner.
+- Waits ("not_yet" in recipes.json, 36 whole sounds and 22 changed lines, each with the "lot" it is shown in). Lot "ship": boost, sonar, lamps and the other keys, knocks, vents, how the ship greets her, Atlas's dock, ears, lens and push, his voice inside the cabin; engines that settle when the ship cruises and rise in a boost and a dive, a quieter quiet watch, Atlas heard as he flies by out of the picture ("atlas_by"), half the single bubbles when many come at once. Lot "touch": what she touches, suit and bag, strokes heard a little sooner.
 - In since 2 Jan 2027 (card of 00:47Z, "Put the sound of the rain in the game?" "Yes, put it in"): the rain over and under the sea, on her and on the ship, and the storm's own wind ("gale").
 - After a yes: take "not_yet": true out of that line (or put the lines of "not_yet": {...} in the place of the old ones), nothing else.
