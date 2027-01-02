@@ -18,6 +18,7 @@
   "cdom": 0.022,
   "tint_from": 17,
   "murk": 2.3, "ev_storm": 5.0, "silt": 1.5,
+  "motes": 2.0, "motes_n": 45, "motes_far": 1.5,
   "clear": 7,
   "eye": 0.95,
   "glow": 7.5,
