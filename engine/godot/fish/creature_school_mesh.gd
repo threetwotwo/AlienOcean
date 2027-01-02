@@ -97,7 +97,7 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     anywhere, a paper cut-out. Off on a small fish (cl_small): there the whole flank is one or two pixels' worth of edge.
 const SKIN_DEEP := 0.2
 ##   SMALL_THING (1 Jan 2027, Gary: "fish looks pasted"): the water takes a fish's colour as it takes a small thing's, not a wall's (look/creature_light cl_small_thing). Comes in with distance; the first metres stay clear.
-const SMALL_THING := 1.0
+const SMALL_THING := 2.0      # ART, by the same photo: 1 = what water's scattering alone takes
 const _NEMO_BODY := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
 	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.65, "mirror_lobe_small": 0.0, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0, "pale_fill": 1.0}
@@ -205,7 +205,7 @@ static func _gather(sc: Node, swim: Dictionary) -> Dictionary:
 ## {meshes: [ArrayMesh x3, and the near level when the export has one], swim: Dictionary, bl_m: float} or {} when the species has no export.
 static func load_species(species: String, look := {}) -> Dictionary:
 	if not available(species): return {}
-	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}; var flank := []; var belly := PackedVector3Array()
+	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}; var flank := []; var belly := PackedVector3Array(); var sink := {}
 	var mats := {}          # material name -> ShaderMaterial (shared by the three LODs; the near level's fins have their own)
 	for li in (4 if ResourceLoader.exists(dir_of(species) + NEAR_FILE) else 3):
 		var path: String = dir_of(species) + (NEAR_FILE if li == 3 else LOD_FILES[li])
@@ -287,8 +287,12 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				mats[mk].set_shader_parameter("seat_soft", soft)
 				mats[mk].set_shader_parameter("seat_free", 1.0 + EyeWays.FREER * float(out.swim.eye_ways.apart))
 		if hinge != Vector3.INF and groups.has("fins") and groups.has("body") and groups.fins.c2.size() > 0: belly = Kept.thing("belly fins %s" % path, [path, "res://fish/creature_school_mesh.gd"], belly_fins.bind(groups.fins, groups.body, bl, hinge)); out.swim["belly_fold"] = belly[3].x if belly.size() == 4 else 0.0
+		if belly.size() == 4: for key: String in groups.keys().filter(func(k): return String(k).begins_with("fins")):
+			var bodies: Array = groups.keys().filter(func(k): return String(k).begins_with("body")); var mk: String = key + "@near" if li == 3 else key
+			if not bodies.is_empty(): sink[mk] = maxf(sink.get(mk, 0.0), Kept.thing("belly sink %s %s" % [path, key], [path, dir_of(species) + LOD_FILES[0], "res://fish/creature_school_mesh.gd"], belly_sink.bind(groups[key], groups[bodies[0]], bl, belly)))
 		out.meshes.append(am)
-	if belly.size() == 4 and out.swim.has("head_motion"): for mk in mats: if String(mk).begins_with("fins"): belly_uniforms(mats[mk], belly)
+	if belly.size() == 4 and out.swim.has("head_motion"): for mk in mats: if String(mk).begins_with("fins"): belly_uniforms(mats[mk], PackedVector3Array([belly[0], belly[1], belly[2], Vector3(belly[3].x, belly[3].y, sink.get(mk, 0.0))]))
+	side_fins_clear(out.meshes, mats, species)
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
 	far_eye(out.meshes, mats)
@@ -614,9 +618,10 @@ static func fan_uniforms(sm: ShaderMaterial, st: Dictionary, rower := false) -> 
 ## THE PAIR OF BELLY FINS (pelvics) FOLDS (2 Jan 2027, silver schools). The packs say how the side fins turn (fan_strokes "pectoral") and nothing of these, so on every fish, at every speed, they stood down
 ## from the belly as built: under each small fish of a school hung two white threads, and seen close they were the deadest part of a fish (fin movement thread's critic). A living fish lays them back along its
 ## belly when it swims and lets them stand when it hangs, brakes or turns. Read off the fish itself, so that it holds for every species: its hinge (the bone's head), which way its rays
-## run and how it lies across them, and how far it must turn back, about a line across the fish, for its tip to lie on the belly behind it. [hinge, along, across, (that angle, its length, 0)], the fin at
+## run and how it lies across them, and how far it must turn back, about a line across the fish, for its tip to lie on the belly behind it. [hinge, along, across, (that angle, its length, how far it sinks in)], the fin at
 ## +z, in the school's frame; empty = no such fins. Shader fan_pose, how far: head_motion.gd belly.
 const BELLY_OFF := 0.003      # body lengths: a fin that is laid back lies this far under the skin
+const BELLY_PEEK := 0.008     # DEFAULT, body lengths: what shows of it under the belly's line when it is laid back whole
 const BELLY_IN := 0.7         # DEFAULT: laid back, the two come together under the middle of the belly (shader BELLY_IN)
 const BELLY_MOST := 1.35      # rad: no fin turns further back than this
 static func belly_fins(fins: Dictionary, body: Dictionary, bl: float, hinge: Vector3) -> PackedVector3Array:
@@ -624,9 +629,7 @@ static func belly_fins(fins: Dictionary, body: Dictionary, bl: float, hinge: Vec
 	var foot := to * hinge; foot.z = absf(foot.z); var tip := foot; var across := Vector3.ZERO
 	for k in fins.v.size(): if c2[4 * k + 2] + c2[4 * k + 3] > 0: var p: Vector3 = to * fins.v[k]; if p.z > 0.0: at.append(p); if p.distance_squared_to(foot) > tip.distance_squared_to(foot): tip = p
 	if at.size() < 4 or tip == foot: return PackedVector3Array()
-	var v: PackedVector3Array = to * body.v; var ix: PackedInt32Array = body.idx; var faces := PackedVector3Array(); faces.resize(ix.size())
-	for k in ix.size(): faces[k] = v[ix[k]] * 1000.0      # (the engine takes a face this small for none at all)
-	var skin := TriangleMesh.new(); if not skin.create_from_faces(faces): return PackedVector3Array()
+	var skin := _belly_skin(to * body.v, body.idx); if skin == null: return PackedVector3Array()
 	var along := (tip - foot).normalized()
 	for p in at: var d := p - foot; d -= along * d.dot(along); if d.length_squared() > across.length_squared(): across = d
 	var turn := 0.0
@@ -634,6 +637,21 @@ static func belly_fins(fins: Dictionary, body: Dictionary, bl: float, hinge: Vec
 		var q := foot + ((tip - foot) * Vector3(1.0, 1.0, 1.0 - BELLY_IN)).rotated(Vector3.BACK, -turn); if q.y >= _belly_y(skin, q.x, q.z) - BELLY_OFF: break
 		turn += 0.01
 	return PackedVector3Array([foot, along, across.normalized(), Vector3(turn, tip.distance_to(foot), 0.0)])
+
+## What still hangs under the skin of this level when they are laid back (a fin is wider than the line to its tip, and a simple body's belly is a straight line higher up) sinks into the belly: a trevally's
+## lie in a groove there. Left out, a torn white flake hung under every silver fish. Levels that share one skin sink as deep as the one that needs most.
+static func belly_sink(fins: Dictionary, body: Dictionary, bl: float, b: PackedVector3Array) -> float:
+	var to := Transform3D(Basis.from_scale(Vector3(-1.0, 1.0, -1.0) / bl), Vector3(0.5, 0, 0)); var c2: PackedByteArray = fins.c2; var low := 0.0; var flat := b.duplicate(); flat[3].z = 0.0
+	var skin := _belly_skin(to * body.v, body.idx); if skin == null or c2.size() < 4 * fins.v.size(): return 0.0
+	for k in fins.v.size():
+		var w := (c2[4 * k + 2] + c2[4 * k + 3]) / 255.0; if w <= 0.0: continue
+		var q := belly_posed(to * fins.v[k], w, 0.0, flat); var y := _belly_y(skin, q.x, q.z); if y < INF: low = maxf(low, (y - q.y - BELLY_PEEK) / maxf(minf(BELLY_ROOT * w, 1.0), 0.3))      # (its foot goes along by less)
+	return low
+
+static func _belly_skin(v: PackedVector3Array, ix: PackedInt32Array) -> TriangleMesh:
+	var faces := PackedVector3Array(); faces.resize(ix.size())
+	for k in ix.size(): faces[k] = v[ix[k]] * 1000.0      # (the engine takes a face this small for none at all)
+	var skin := TriangleMesh.new(); return skin if skin.create_from_faces(faces) else null
 
 static func _belly_y(skin: TriangleMesh, x: float, z: float) -> float:      # how low the skin lies there, looked at from below; nearer the middle where the fish is narrower than that
 	for k in 5:
@@ -644,7 +662,27 @@ static func _belly_y(skin: TriangleMesh, x: float, z: float) -> float:      # ho
 const BELLY_ROOT := 4.0; const BELLY_SHUT := 0.7
 static func belly_posed(v: Vector3, w: float, open: float, b: PackedVector3Array) -> Vector3:
 	var m := Vector3(1.0, 1.0, -1.0 if v.z < 0.0 else 1.0); var W := minf(BELLY_ROOT * w, 1.0); var p := b[0] * m; var c := b[2] * m; var q := v - p; var back := W * clampf(1.0 - open, 0.0, 1.0)
-	q -= c * q.dot(c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; return p + q.rotated(Vector3.BACK, W * (open - 1.0) * b[3].x)
+	q -= c * q.dot(c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; return p + q.rotated(Vector3.BACK, W * (open - 1.0) * b[3].x) + Vector3(0.0, b[3].z * back, 0.0)
+
+## How clear a fish's side fins are, read off its own paint (the map's alpha over them, by area): 1 = glass, 0 = they have a colour that is seen from afar (shader side_clear).
+const SIDE_CLEAR := Vector2(0.60, 0.55)      # DEFAULT: the mean alpha at which they count as coloured .. as clear (trevally .62 and snapper .60 keep their yellow, sergeant major .49 and butterflyfish .50 are glass)
+static func side_fins_clear(meshes: Array, mats: Dictionary, species: String) -> void:
+	for mk: String in mats:
+		var m: ShaderMaterial = mats[mk]; if not mk.begins_with("fins") or float(m.get_shader_parameter("fan_on") if m.get_shader_parameter("fan_on") != null else 0.0) < 0.5: continue
+		var t: Texture2D = m.get_shader_parameter("albedo_tex"); if t == null: continue
+		for me: ArrayMesh in meshes:
+			var s := range(me.get_surface_count()).filter(func(k: int) -> bool: return me.surface_get_material(k) == m); if s.is_empty(): continue
+			m.set_shader_parameter("side_clear", smoothstep(SIDE_CLEAR.x, SIDE_CLEAR.y, float(Kept.thing("side fins %s %s" % [species, mk], ["res://fish/creature_school_mesh.gd"] + LOD_FILES.map(func(f): return dir_of(species) + f).filter(func(f): return ResourceLoader.exists(f)), _side_alpha.bind(me.surface_get_arrays(s[0]), t))))); break
+
+static func _side_alpha(a: Array, t: Texture2D) -> float:
+	var c = a[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; if not c is PackedByteArray or c.size() < 4 * uv.size(): return 1.0
+	var im := t.get_image(); if im.is_compressed(): im.decompress()
+	var sum := 0.0; var all := 0.0; var size := Vector2(im.get_size())
+	for k in range(0, ix.size(), 3):
+		var i := ix[k]; if c[4 * i] + c[4 * i + 1] < 40 or c[4 * i] + c[4 * i + 1] <= c[4 * i + 2] + c[4 * i + 3]: continue
+		var p := uv[ix[k]]; var q := uv[ix[k + 1]]; var r := uv[ix[k + 2]]; var w := absf((q - p).cross(r - p)); var u := ((p + q + r) / 3.0).posmod(1.0) * size
+		all += w; sum += w * im.get_pixel(mini(int(u.x), im.get_width() - 1), mini(int(u.y), im.get_height() - 1)).a
+	return sum / all if all > 0.0 else 1.0
 
 static func belly_uniforms(sm: ShaderMaterial, b: PackedVector3Array) -> void:
 	var p: PackedVector3Array = sm.get_shader_parameter("fan_pv"); var x: PackedVector3Array = sm.get_shader_parameter("fan_axes"); var r: PackedVector3Array = sm.get_shader_parameter("fan_far")

@@ -591,6 +591,7 @@ void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 
 uniform float fan_on = 0.0;
 uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pectoral, pelvic; the left fin's (z < 0 here), the right is its mirror
 uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
+uniform float side_clear = 0.0;  // 1 = its side fins are clear as glass (a sergeant major's): on a small fish they draw in to their root, for what shows through them is the fish's own side. Drawn whole they lay as a white slash over its stripes (creature_school_mesh.gd side_fins_clear)
 uniform vec3 fan_far[2];       // pectoral, a whole stroke: lift, how far the first and the last ray turn apart (rad); pelvic: how far it turns back to lie on the belly (rad), its length
 uniform float fan_wing = 0.0;  // 1 = this species' side fins beat up and down as wings (28 Dec, fish/gait.gd: wrasses, surgeonfish, the moorish idol); they stood off and swung to and fro like oars on every fish
 const float WING_MOST = 1.05;   // DEFAULT (rad)
@@ -598,6 +599,7 @@ uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body
 
 const float BELLY_ROOT = 4.0;  // (the skin's weights give a belly fin's root a tenth of its own way, for the sway of a soft fin: here only its foot in the skin stays behind)
 const float BELLY_IN = 0.7;    // ... and the two come together under the middle of the belly (creature_school_mesh.gd BELLY_IN)
+const float FIN_SHADE = 0.8;   // DEFAULT, ESTIMATE: the share of the sun that the body takes from its own side and belly fins when it stands before it
 const float BELLY_SHUT = 0.7;  // DEFAULT, ESTIMATE: a belly fin laid back is this much narrower than spread
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
 
@@ -611,7 +613,7 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 	V += (a.x + a.y) * larger * (V - (a.x * fan_pv[2 * f] + a.y * fan_pv[2 * f + 1]) / (a.x + a.y) * m);      // (this fish's own fins: longer or shorter from the bone out)
 	if (f == 1) {      // the pair under the belly: 0 = laid back along it, its rays drawn together, 1 = as it stands when the fish hangs, more = held out ahead (creature_school_mesh.gd belly_fins)
 		float W = min(BELLY_ROOT * (a.x + a.y), 1.0), open = d.z - 16.0 * floor(d.z / 16.0), turn = W * (open - 1.0) * fan_far[1].x; const vec3 Z = vec3(0.0, 0.0, 1.0); vec3 p = fan_pv[2] * m, c = fan_axes[3] * m, q = V - p;
-		float back = W * clamp(1.0 - open, 0.0, 1.0); q -= c * dot(q, c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; V = p + turn3(q, Z, turn); N = normalize(turn3(N, Z, turn)); T = normalize(turn3(T, Z, turn)); return;
+		float back = W * clamp(1.0 - open, 0.0, 1.0); q -= c * dot(q, c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; V = p + turn3(q, Z, turn); V.y += back * fan_far[1].z; N = normalize(turn3(N, Z, turn)); T = normalize(turn3(T, Z, turn)); return;
 	}
 	vec3 u = fan_axes[2 * f] * m, o = fan_axes[2 * f + 1] * m, v = V, n = N, t = T; float r = 1.0 - a.x - a.y; V *= r; N *= r; T *= r;      // (r below 0 is right: head_pose)
 	if (f == 0 && fan_wing > 0.5) {
@@ -719,6 +721,8 @@ const float FIN_DOWN = 0.15;      // (a fin that the sun runs along: this far do
 vec3 shade_in(vec3 n, vec3 to_sun) { return (n - 2.0 * to_sun * min(dot(n, to_sun), 0.0)) * SHADE_IN; }
 
 void vertex() {
+	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
+	float fish_px = length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y / max(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz), 1e-3), small = px_small * (1.0 - smoothstep(px_small_len.y, px_small_len.x, fish_px));
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
 	cl_gaze = vec4(0.0); vec3 rest = VERTEX;
 	if (organ_glow.b > 0.0) {
@@ -747,6 +751,7 @@ void vertex() {
 		if (fan_on > 0.5) {
 			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
 			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0 || fan_far[1].x != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
+			if (side_clear * small > 0.0) { float fs = CUSTOM2.x + CUSTOM2.y; if (fs > CUSTOM2.z + CUSTOM2.w) VERTEX = mix(VERTEX, fan_pv[0] * vec3(1.0, 1.0, fan_pv[0].z * VERTEX.z < 0.0 ? -1.0 : 1.0), side_clear * small * min(4.0 * fs, 1.0)); }
 		}
 		if (fold_on > 0.5) {
 			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0); vec4 own = CUSTOM3;
@@ -816,9 +821,13 @@ void vertex() {
 	NORMAL = normalize(vec3(NORMAL.x * ahead + NORMAL.z * aside, NORMAL.y - rise * NORMAL.z).xzy);
 	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
-	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
-	float fish_px = length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y / max(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz), 1e-3);
-	cl_small = px_small * (1.0 - smoothstep(px_small_len.y, px_small_len.x, fish_px));
+	// A fish's own shade on its paired fins (2 Jan 2027): of the received shadow a fish keeps a quarter (cl_shadow), so a side fin on the dark side and the two under the belly stood in full sun, a white slash on every
+	// small fish turned from the light. The body stands before the sun for a side fin when the sun is on the other side of the fish, for a belly fin when it is over it; less toward the tips
+	if (fan_on > 0.5) {
+		float fs = CUSTOM2.x + CUSTOM2.y, fb = CUSTOM2.z + CUSTOM2.w;
+		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - FIN_SHADE * (1.0 - 0.4 * (fs + fb)) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.15, -0.25, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
+	}
+	cl_small = small;
 	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
 	// left in the normal) the mirror faces the fish's own side (object z), as the platelets there do
 	// (on the midline itself the normal has no side either: each half of the skin is a map of its own there, and the way that map turns tells which. Read off the normal alone, the right half's
@@ -1195,7 +1204,7 @@ void fragment() {
 #ifdef FIN_THROUGH
 		through_ = see * shows * over_; see *= 1.0 - over_;
 #endif
-		EMISSION += see * shows * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
+		EMISSION += see * shows * creature_behind(INV_VIEW_MATRIX[3].xyz);
 	}
 #ifdef FIN_DIM
 	ALBEDO = 1.0 - cover * (1.0 - through_);      // (what is left of the picture behind; the fin's own light comes in the pass after this one)
@@ -1264,7 +1273,7 @@ void fragment() {
 		if (bxf.x >= 0.0) fl = bxf * cl_amb;
 		if (enclosed > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) fl = mix(fl, 0.5 * (fl + creature_fill_veiled(z, 0.5 - 0.5 * wn.y) * cl_amb), enclosed);
 		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
-			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
+			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, z, wl_v(z), -1.0) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
 			float in_open = smoothstep(IN_OPEN.x, IN_OPEN.y, creature_unlifted(dot(creature_share(vec3(0.0, 1.0, 0.0), z) + creature_share(level, z), vec3(0.1063, 0.3576, 0.0361))));
 			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
 			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
@@ -1349,7 +1358,7 @@ void fragment() {
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);
 		ALPHA = 0.0; PREMUL_ALPHA_FACTOR = cover;      // (adds only)
-		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * creature_water_env(cl_wpos, d / L); }
+		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * w_silt_gain(L) * creature_behind(eye); }
 	}
 #endif
 #endif

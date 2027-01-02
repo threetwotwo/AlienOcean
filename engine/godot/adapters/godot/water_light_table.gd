@@ -1,10 +1,10 @@
-## Water light table 0.2.0 (60 fps thread, 24 Dec 2026): the small picture that holds the water's light for every creature and every lit surface (look/water_light_table.gdshader says
-## what is in it, look/water_light_read.gdshaderinc reads it as the global water_light_map). Drawn once a frame, before all else, 96 x 480: the light follows the hour, the
+## Water light table 0.3.0 (60 fps thread, 24 Dec 2026): the small picture that holds the water's light for every creature and every lit surface (look/water_light_table.gdshader says
+## what is in it, look/water_light_read.gdshaderinc reads it as the global water_light_map). Drawn once a frame, before all else, 96 x 576: the light follows the hour, the
 ## level and the floor under the eye. It belongs to the shaders' globals, not to a scene (WorldRoot.declare_globals makes it), so whoever draws a creature has it.
 class_name WaterLightTable
 extends RefCounted
 
-const SIZE := Vector2i(96, 480)      # WL_W, 5 WL_H (look/water_light_layout.gdshaderinc)
+const SIZE := Vector2i(96, 576)      # WL_W, WL_BLOCKS WL_H (look/water_light_layout.gdshaderinc)
 static var viewport := RID()
 static var _keep := []               # the shader; its canvas, its rectangle, its material
 

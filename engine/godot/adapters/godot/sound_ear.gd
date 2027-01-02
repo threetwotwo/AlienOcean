@@ -4,7 +4,7 @@ class_name SoundEar
 extends RefCounted
 
 const NEAR_FISH := 4.0        # m: fish nearer than this are felt
-static var NEW := OS.get_environment("AO_SOUND_NEW") == "1"      # with the sounds that wait for Gary's yes (recipes.json, "not_yet")
+static var NEW := OS.get_environment("AO_SOUND_NEW") in ["1", "touch"]      # with the sounds that wait for Gary's yes (recipes.json, "not_yet")
 static var PULL := 0.62 if NEW else 0.85            # m/s a hand goes past her body when a stroke begins to be heard (0.85 is a fifth of a second after the arms have begun to close; 0.62 waits for his yes)
 const KICK := 0.75
 var numbers := {}
@@ -17,6 +17,8 @@ var girl = null; var bubbles = null; var schools: Array = []; var kit = null    
 var hour_fn := func() -> float: return 12.0
 var force_fn := func() -> float: return 2.0
 var wave_fn := func(_x: float, _z: float) -> float: return 0.0      # m: the drawn wave over (or under) the still sea there
+var gale_fn := func() -> float: return 2.0      # Beaufort: the wind the sea is drawn by (force_fn was never given the game's wind: every storm was heard as a light breeze. What Gary approved was heard with it at 2, so it stays, and the storm's own share follows this one)
+var rain_fn := func() -> float: return 0.0      # 0 to 1: how hard it rains round the lens (adapters/godot/rain.gd, hard())
 var rng := RandomNumberGenerator.new()
 var _k := 0; var _phase := -1.0; var _limb := {}; var _was_yaw := 0.0; var _entry := {}; var _over := false; var _have := false; var _top := []; var _reef := 0.6; var _rays := PackedFloat32Array([1, 1, 1, 1, 1])
 var _fish := {}; var _heads := {}; var _calm_v := 0.0; var _nth := 0; var _up_v := 0.0; var _head_y := 0.0
@@ -27,10 +29,12 @@ func say(cue: String, at := Vector3.INF, with := {}) -> void: said.append([cue, 
 func tick(dt: float, t: float, s) -> void:
 	said = []; _k += 1; var e := eye.origin; var wy: float = s.water_y(e.x, e.z) + wave_fn.call(e.x, e.z); var N := numbers
 	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); N.at_ear = e; _swell(wy, t)
+	if _k % 60 == 1: N.gale = gale_fn.call()
 	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
 	N.reef = _reef
 	if girl != null and not girl.pose.is_empty(): _her(dt, t, s); if NEW: _touch(dt, s)
 	_atlas(dt, t); ship.tick(dt, t, self)
+	_rain(s)
 	look(dt); _camera(); _animal(e)
 	_air(e)
 	if _k % 6 == 3: _life(e)
@@ -95,6 +99,13 @@ func _around(s, e: Vector3) -> void:
 	var i := (_k / 6) % 5; var to: Vector3 = [Vector3.DOWN, eye.basis.x, -eye.basis.x, -eye.basis.z, eye.basis.z][i] * 10.0; to.y = minf(to.y, -1.5)
 	var h: Dictionary = s.world.ray(e, e + to); _rays[i] = e.distance_to(h.position) / 10.0 if not h.is_empty() else 1.0
 	var a := Array(_rays); a.sort(); var near: float = 1.0 - (a[0] * 0.5 + a[1] * 0.3 + a[2] * 0.2); _reef += (near - _reef) * 0.12
+
+## rain: the number the picture draws it by. It falls on the sea (deep says on which side of it the ear is), on her head when that is out of the water, and on the ship's glass when that is
+##   numbers   rain (0 to 1), her_up (m her crown is out of the water, 0 under it), ship_up (m the ship's middle stands over the water: the top of its glass comes out at -1.26)
+const CROWN := 0.16      # m her crown lies over the middle of her head
+func _rain(s) -> void:
+	var N := numbers; N.rain = clampf(rain_fn.call(), 0.0, 1.2); N.at_head = her.head; N.her_up = maxf(CROWN - float(N.get("her_deep", 1.0)), 0.0) * (1.0 - float(N.get("aboard", 0.0)))
+	var p: Vector3 = her.ship; N.ship_up = p.y - s.water_y(p.x, p.z) - wave_fn.call(p.x, p.z) if N.rain > 0.0 and float(N.get("ship", 0.0)) > 0.0 else -9.0
 
 # ------------------------------------------------------------------ her
 func _her(dt: float, _t: float, s) -> void:
@@ -197,7 +208,7 @@ func _suit(dt: float, o: Dictionary) -> void:
 
 # ------------------------------------------------------------------ Atlas
 ## The small robot: two rotors, small motors that turn eye and ears, and a language (its words: recipes.json). It is heard before it is seen.
-##   numbers   atlas (1 = about), atlas_go (rotors, 0 to 1), atlas_push (0 to 1), atlas_v (m/s), atlas_near (m from the ear), atlas_turn (rad/s), atlas_scan and atlas_cast (0 to 1 while the light runs, else -1)
+##   numbers   atlas (1 = about), atlas_go (rotors, 0 to 1), atlas_push (0 to 1), atlas_v (m/s), atlas_near (m from the ear), atlas_by (0 to 1: he flies close by the ear, out of the picture), atlas_turn (rad/s), atlas_scan and atlas_cast (0 to 1 while the light runs, else -1)
 ##   happens   atlas ear {fast} (one of his ears strokes the water), atlas focuses {on} (his lens), atlas passes (so that its loudest moment falls on the nearest one), atlas pushes, atlas says {word}, atlas reads and atlas draws (one note at a time while the light runs over an animal, or forms one)
 const PASS_AHEAD := 0.34       # s before the nearest point a pass begins to be heard
 const PASS_NEAR := 3.4         # m: farther off nothing whizzes
@@ -205,8 +216,10 @@ const PASS_FAST := 0.5         # m/s past the ear, and fast enough to be seen cr
 const PASS_TURN := 0.45
 var _eye_was := Vector2.ZERO; var _ears_was := Vector2.ZERO; var _whirr := 0.0; var _at_was := Vector3.INF; var _ear_was := Vector3.INF; var _rel := Vector3.ZERO; var _passed := -9.0; var _shove := 0.0
 var _beat := -1; var _note := 0.0; var _gaze := "ahead"; var _state := 0; var _chat := 14.0; var _called := false; var _told := -9.0; var _formed := false; var _home := false; var _perch := "away"
+## how much he flies by: near, moving past the ear, and not in the picture (there he is heard for being seen)
+static func by(near: float, v: float, seen: float) -> float: return (1.0 - smoothstep(2.8, 5.0, near)) * clampf(v / 1.5, 0.0, 1.0) * (1.0 - clampf(seen / 0.7, 0.0, 1.0))
 func _atlas(dt: float, t: float) -> void:
-	var a = atlas_fn.call(); var N := numbers; N.atlas = 0.0; N.atlas_scan = -1.0; N.atlas_cast = -1.0
+	var a = atlas_fn.call(); var N := numbers; N.atlas = 0.0; N.atlas_by = 0.0; N.atlas_scan = -1.0; N.atlas_cast = -1.0
 	if a == null or not is_instance_valid(a) or not a.is_visible_in_tree(): _at_was = Vector3.INF; return
 	var p: Dictionary = a.pose1; var at: Vector3 = a.now_.origin; her.atlas = at; N.atlas = 1.0 if a.perch != "sits" else 0.0; N.atlas_go = clampf((absf(float(a.mind.spin)) - 4.0) / 38.0, 0.0, 1.0)
 	var hard := clampf((a.flight.push as Vector3).length() / 7.0, 0.0, 1.0); N.atlas_push = hard; N.atlas_v = (a.flight.vel as Vector3).length(); var way := at - eye.origin; N.atlas_near = way.length(); N.at_atlas = at
@@ -217,7 +230,7 @@ func _atlas(dt: float, t: float) -> void:
 	if _at_was != Vector3.INF and _at_was.distance_to(at) < 1.0:
 		_rel = _rel.lerp(((at - _at_was) - (eye.origin - _ear_was)) / dt, 1.0 - exp(-dt / 0.06)); var v := _rel.length(); var to := -way.dot(_rel) / maxf(v * v, 1e-4)
 		if v > PASS_FAST and v > PASS_TURN * (way + _rel * to).length() and to > 0.0 and to < PASS_AHEAD and (way + _rel * to).length() < PASS_NEAR and t - _passed > 0.8: _passed = t; say("atlas passes", at, {"fast": v, "gap": (way + _rel * to).length()})
-	_at_was = at; _ear_was = eye.origin
+	_at_was = at; _ear_was = eye.origin; N.atlas_by = lerpf(float(N.get("atlas_by", 0.0)), by(way.length(), _rel.length(), float(N.get("atlas_seen", 0.0))), 1.0 - exp(-dt / 0.12))
 	_atlas_says(a, dt, t, at)
 	if not p.has("eye") or not p.has("blade"): return
 	var eye_: Vector2 = p.eye; var ears := Vector2(p.blade[0].x, p.blade[1].x) * (PI / 180.0); var u := maxf(_eye_was.distance_to(eye_), _ears_was.distance_to(ears) * 0.7) / dt; _eye_was = eye_; _ears_was = ears

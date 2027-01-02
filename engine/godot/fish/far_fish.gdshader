@@ -54,6 +54,6 @@ void fragment() {
 		for (int i = -1; i <= 1; i++) { float e = clamp(el + 0.8 * float(i) * (mirror_lobe + mirror_lobe_small), -1.55, 1.55); env += (2.0 - abs(float(i))) * 0.25 * creature_water_env_by(cl_wpos, vec3(h.x * cos(e), sin(e), h.y * cos(e)), 1.0); }
 		EMISSION += sv * silver_gain * mix(col.rgb, vec3(dot(col.rgb, LUMA)), mirror_neutral) * (1.0 - see) * env;
 	}
-	if (see > 0.0) EMISSION += see * creature_water_env_by(cl_wpos, cl_wpos - INV_VIEW_MATRIX[3].xyz, 1.0);
+	if (see > 0.0) EMISSION += see * creature_behind(INV_VIEW_MATRIX[3].xyz);
 	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
 }

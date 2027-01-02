@@ -92,6 +92,7 @@ suite school_gpu env GODOT="$G" bash tests/run_school_gpu.sh
 suite school_gpu_fault env GODOT="$G" FAULT=1 bash tests/run_school_gpu.sh
 suite far_belong env GODOT="$G" bash tests/run_far_belong.sh
 suite far_belong_fault env GODOT="$G" FAULT=1 bash tests/run_far_belong.sh
+suite fish_in_water env GODOT="$G" bash tests/run_fish_in_water.sh
 suite belly_fins "$G" --headless --path . --script res://tests/test_belly_fins.gd
 suite true_mirror env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_true_mirror.gd
 suite sea_programs env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_programs.gd
