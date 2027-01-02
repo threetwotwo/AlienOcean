@@ -395,6 +395,7 @@ var reflexes := true              # tests may switch them off
 var reflex = null                 # the LimbReflex, built on first use
 ## (fingers 0.1, core/m04_body/hand_rig.gd) the fingers and thumbs on the final hands: 30 bones added to skel
 const HandRig := preload("res://core/m04_body/hand_rig.gd")
+const LimbWeight := preload("res://core/m04_body/limb_weight.gd")
 var fingers = HandRig.new()
 var fingers_on := OS.get_environment("AO_FINGERS") != "0"     # AO_FINGERS=0: the mitt hands as before (A/B films)
 var toe_clear := {"L": 0.0, "R": 0.0}     # m the swing floor is raised over a lip ahead (shore_leg, reflex toe clearance)
@@ -1025,23 +1026,30 @@ func _lie_blend(x: float, S: Dictionary, L: Dictionary, seat: Transform3D, lie: 
 	var out := blend_chain(Sp, L, w, {"rot_a": rot, "legs_local": true, "mode": "rest_lie_down",
 		"elbow_dir": (front + U * 0.3).normalized(), "elbow_w": 0.85 * sin(PI * clampf(x / 0.9, 0.0, 1.0))})
 	_curl_under(out, env)
-	_lift_feet(out, env)
+	_lift_feet(out, env, x)
 	return out
 
 ## Feet that the blend would swing through the furniture (a sole grazing the mattress as the legs come up) are lifted
 ## onto what is under them, the leg re-solved in its own bend plane (the lift follows the overlap: no steps).
-func _lift_feet(p: Dictionary, env: Dictionary) -> void:
+const LIFT_GO := Vector2(0.0, 0.5)      # of the way down, or up again
+func _lift_feet(p: Dictionary, env: Dictionary, x: float) -> void:
 	if env.get("floor_height") == null: return
 	for k in ["legL", "legR"]:
 		var lg: Dictionary = p[k]
 		var ik: Dictionary = lg.ik
 		var fin: Transform3D = lg.finMat
-		var need := 0.0
+		var need := 0.0; var near := 0.0
 		for e in sole_pts:
 			var q: Vector3 = fin * e
 			for o in [Vector2.ZERO, Vector2(0.03, 0), Vector2(-0.03, 0), Vector2(0, 0.03), Vector2(0, -0.03)]:     # an edge seen 3 cm early
 				var fy := _floor_at(env, q + Vector3(o.x, 0, o.y))
 				if is_finite(fy) and fy < (ik.root as Vector3).y + 0.05: need = maxf(need, fy + 0.004 - q.y)
+			for r_: float in [0.1, 0.2, 0.3]:
+				for o: Vector2 in [Vector2(r_, 0), Vector2(-r_, 0), Vector2(0, r_), Vector2(0, -r_)]:
+					var fy := _floor_at(env, q + Vector3(o.x, 0, o.y))
+					if is_finite(fy) and fy < (ik.root as Vector3).y + 0.05: near = maxf(near, fy + 0.004 - q.y)
+		# (2 Jan: seen 3 cm before the edge the boot went up by 11 cm in one tick: lying down she lifts it from the start, as high as what she lies down on)
+		need = maxf(need, near * smoothstep(LIFT_GO.x, LIFT_GO.y, x))
 		if need <= 0.0: continue
 		var hip: Vector3 = ik.root
 		var line: Vector3 = (ik.eff as Vector3) - hip
@@ -2411,6 +2419,8 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		skel["hand_" + side.to_lower()] = Transform3D(_ortho(pose["hand" + side + "Mat"].basis), pose["hand" + side + "Mat"].origin)
 	# toes
 	var get_floor = env.get("floor_height")
+	lw_fin1 = lw_fin; lw_fin = [(pose.legL.finMat as Transform3D).origin, (pose.legR.finMat as Transform3D).origin]
+	if limbs_weigh and not thalassa_exact: _weigh_legs(pose, dt, s, get_floor)
 	for side in ["L", "R"]:
 		var lg: Dictionary = pose["leg" + side]
 		var fm: Transform3D = lg.finMat
@@ -2489,10 +2499,64 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		if reflex != null and _reflex_on():
 			for k: String in ["L", "R"]: if along.ws[k] > 0.0 and along.hand != k and not reflex.hands[k].by.is_empty(): skel["hand_" + k.to_lower()] = _tips_out(skel["hand_" + k.to_lower()], reflex.hands[k].by, -1.0 if k == "L" else 1.0, clampf((float(along._g[k]) - 0.7) / 0.3, 0.0, 1.0))      # (leaving it she knows only what it was like where her hand last lay: in a round cave the rock comes up under her fingers)
 	elif not along.drawn.is_empty(): along.drawn.clear()
+	if limbs_weigh and not thalassa_exact: _weigh_arms(skel, dt)     # (2 Jan) last of the arm's passes: whatever set the hand, it comes there as a hand can
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
 	pose["skel"] = skel
 	return pose
+
+## (2 Jan 2027) A limb has weight: limb_weight.gd, last after everything that may set a hand or a foot. Tests: false = every source drawn as it asks (stress --fault noweight)
+var limbs_weigh := true
+var lw_fin := []; var lw_fin1 := []      # her boots as they were drawn in the last step and the one before, whoever had them
+var _lw := {}; var _lw_at := Vector3.INF; var _lw_went := Vector3.ZERO
+func _lw_of(k: String) -> LimbWeight:
+	if not _lw.has(k): _lw[k] = LimbWeight.new()
+	return _lw[k]
+func _weigh_legs(pose: Dictionary, dt: float, s, get_floor) -> void:
+	var pel: Vector3 = pose.pelvisPos; _lw_went = pel - _lw_at if _lw_at.is_finite() else Vector3.ZERO; _lw_at = pel
+	var body := _ortho((pose.pelvisMat as Transform3D).basis); var free: bool = s.ground_walk_blend < 0.02
+	for side: String in ["L", "R"]:
+		var lg: Dictionary = pose["leg" + side]; var ik: Dictionary = lg.ik; var fm: Transform3D = lg.finMat; var root: Vector3 = ik.root; var mid: Vector3 = ik.mid; var eff: Vector3 = ik.eff
+		var foot := _lw_of("f" + side); var knee := _lw_of("k" + side); var fb := _ortho(fm.basis); var off := fm.origin - eff
+		var to := foot.step(Transform3D(fb, eff), body, _lw_went, dt, free); var km := knee.step(Transform3D(Basis.IDENTITY, mid), body, _lw_went, dt, free).origin
+		if not foot.busy() and not knee.busy(): continue
+		var l1 := root.distance_to(mid); var l2 := mid.distance_to(eff)
+		if get_floor != null and foot.busy():     # (behind what it was asked, but never deeper in the ground than that)
+			var deep := 0.0
+			for n_ in 6:
+				var c := Vector3((0.028 + fd_hwt) * (1.0 if n_ < 3 else -1.0), [-0.026 - fd_heel, BALL_Y + fd_ball, BALL_Y + fd_ball + toe_len][n_ % 3], -0.048 - fd_ank)
+				var a := fm * c; var z := to.origin + off + to.basis * c; var ga: float = get_floor.call(a.x, a.z); var g: float = get_floor.call(z.x, z.z)
+				if is_finite(g) and is_finite(ga): deep = maxf(deep, minf(0.25, minf(0.0, a.y - ga) - (z.y - g)))
+			to.origin.y += deep
+		var j := LimbWeight.joint(root, to.origin, km, l1, l2, ik.bendAxis); var n := ik.duplicate(); n.mid = j[0]; n.eff = j[1]; n.bendAxis = j[2]; n.dir = ((j[1] as Vector3) - root).normalized()
+		var out := lg.duplicate(); out.ik = n; out.finMat = Transform3D(to.basis * fb.transposed() * fm.basis, (j[1] as Vector3) + off); pose["leg" + side] = out
+func _weigh_arms(skel: Dictionary, dt: float) -> void:
+	var body: Basis = (skel["spine_03"] as Transform3D).basis.orthonormalized(); var late := false; var was := {"l": NAN, "r": NAN}
+	for sd: String in ["l", "r"]:
+		var ua: Transform3D = skel["upperarm_" + sd]; var la: Transform3D = skel["lowerarm_" + sd]; var hx: Transform3D = skel["hand_" + sd]; var root := ua.origin; var mid := la.origin
+		var hand := _lw_of("h" + sd); var elb := _lw_of("e" + sd); var to := hand.step(hx, body, _lw_went, dt); var em := elb.step(Transform3D(Basis.IDENTITY, mid), body, _lw_went, dt).origin
+		if not hand.busy() and not elb.busy(): continue
+		var y := (hx.origin - root).normalized(); var e0 := em - root - y * (em - root).dot(y); var e1 := mid - root - y * (mid - root).dot(y)
+		if e0.dot(e1) < 0.0 and minf(e0.length(), e1.length()) > 0.06: hand.rest(); elb.rest(); continue     # (a bent elbow asked over to its other side: between the two lies no arm)
+		was[sd] = _roll_of(skel, sd); var j := LimbWeight.joint(root, to.origin, em, root.distance_to(mid), mid.distance_to(hx.origin), mid - root)
+		skel["upperarm_" + sd] = Transform3D(Basis(_arc(mid - root, (j[0] as Vector3) - root)) * ua.basis, root)
+		skel["lowerarm_" + sd] = Transform3D(Basis(_arc(hx.origin - mid, (j[1] as Vector3) - (j[0] as Vector3))) * la.basis, j[0]); skel["hand_" + sd] = Transform3D(to.basis, j[1]); late = true
+	if not late: return
+	if not elbow_fault: _elbow_side(skel)     # (on its way between two places an elbow keeps to its side too ...
+	if forearm_limit_on: for sd: String in ["l", "r"]: _roll_kept(skel, sd, was[sd])     # ... and a hand to what a forearm can turn, unless it was asked further)
+func _roll_of(skel: Dictionary, sd: String) -> float:
+	return _fa_phi((skel["upperarm_" + sd] as Transform3D).origin, (skel["lowerarm_" + sd] as Transform3D).origin, (skel["hand_" + sd] as Transform3D).origin, (skel["hand_" + sd] as Transform3D).basis.x.normalized() * (1.0 if sd == "l" else -1.0), -1.0 if sd == "l" else 1.0)
+func _roll_kept(skel: Dictionary, sd: String, was: float) -> void:
+	var side := -1.0 if sd == "l" else 1.0; var hx: Transform3D = skel["hand_" + sd]; var S := (skel["upperarm_" + sd] as Transform3D).origin; var E := (skel["lowerarm_" + sd] as Transform3D).origin; var W := hx.origin
+	var f := (W - E).normalized(); var u := (E - S).normalized(); var r: Vector3 = hx.basis.x.normalized() * -side; var w := smoothstep(0.05, 0.14, u.angle_to(f))
+	if w <= 0.0 or not is_finite(was): return
+	var ph := _fa_phi(S, E, W, r, side); var d := clampf(ph, FA_RANGE.x - 0.17, FA_RANGE.y + 0.17) - ph if is_finite(ph) else 0.0
+	d *= 1.0 - smoothstep(0.17, 0.52, maxf(FA_RANGE.x - was, was - FA_RANGE.y))     # (asked past the stops itself: its own caller's)
+	# (the short way to where it is asked may lead through what no forearm can turn: a tenth of a second of that is a hand turning over, the stop of the one side and then of the other would be a jump)
+	d *= w * smoothstep(0.3, 0.6, r.cross(f).length()) * (1.0 - smoothstep(0.35, 0.7, absf(d)))
+	if absf(d) > 1e-5: skel["hand_" + sd] = Transform3D(Basis(f, d * signf((u.cross(f) * side).cross(-u - f * (-u).dot(f)).dot(f))) * hx.basis, W)
+static func _arc(a: Vector3, c: Vector3) -> Quaternion:
+	var x := a.normalized(); var y := c.normalized(); return Quaternion(x, y) if x.dot(y) > -0.9999 else Quaternion.IDENTITY
 
 ## (r6 elbows; Gary 12 Dec "arms are bent the wrong way", B91c t=15.6 front) The anatomical guarantee: once the skeleton
 ## is final, each elbow is kept inside BM.elbow_limit's range about its shoulder-to-wrist line (the hand, a palm on the
@@ -7522,7 +7586,9 @@ var pw_ok := 0.0                   # s the ground has been without a step, and n
 var pw_push := 0.0
 var pw_back := false
 var pw_t0 := 1.0
-var pw_off := [Vector3.ZERO, Vector3.ZERO]
+var pw_off := [Vector3.ZERO, Vector3.ZERO]; var pw_offv := [Vector3.ZERO, Vector3.ZERO]
+var pw_own := []; var pw_goes := [Vector3.ZERO, Vector3.ZERO]      # where the rules' own boots are, and how they go (m/s)
+const PW_BOOT_HL := 0.09      # s: a boot handed back in the air comes to the rules' own way
 var pw_con := [true, true]      # which boots stood in the last tick
 var pw_in_s := 0.25
 var pw_top := 1.0
@@ -7569,6 +7635,7 @@ func _pw_mood(dt: float, s, at: Vector3, vel: Vector3, want: Vector3, get_floor,
 func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = null) -> Dictionary:
 	if people_walk == "" or thalassa_exact: return own
 	if _pw == null: _pw = PeopleWalk.new(people_walk)
+	var legs := [own.legL.ik.eff, own.legR.ik.eff]; pw_goes = [Vector3.ZERO, Vector3.ZERO] if pw_own.is_empty() or dt <= 0.0 else [((legs[0] as Vector3) - pw_own[0]) / dt, ((legs[1] as Vector3) - pw_own[1]) / dt]; pw_own = legs
 	var at: Vector3 = own.footCenter
 	var wade_to := 0.45 if pw_w >= 1.0 and not (bool(_pw.con[0]) and bool(_pw.con[1])) else 0.25      # (walking out into the water she hands over with both boots down, not in the middle of a step)
 	var on: bool = bool(s.shore_grounded) and not s.shore_is_airborne and s.shore_jump_anticip < 0.01 and s.shore_crouch_blend < 0.05 and s.wade_blend < wade_to and not _mp_on 
@@ -7598,12 +7665,13 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	var rest: bool = pw_still > PW_STILL or (still and pw_w <= 0.0)
 	if pw_w <= 0.0 and (rest or not on): return own
 	if pw_w <= 0.0: pw_in_s = lerpf(PW_IN, PW_IN_ON, smoothstep(0.3, 0.9, vel.length()))      # (from a stand the first step is theirs; already on her way she goes over to them more slowly)
-	if pw_w <= 0.0: pw_new = true; pw_fin = [own.legL.finMat, own.legR.finMat]; _pw.reset(-1.0, pw_fin)
+	if pw_w <= 0.0: pw_new = true; pw_fin = [own.legL.finMat, own.legR.finMat]; _pw.reset(-1.0, pw_fin, pw_goes)
 	elif on and not rest and pw_back and pw_w < 0.5 and pw_fin.size() == 2 and pw_fin1.size() == 2:
 		# taken back while she was still going over to her own rules (at a wall, the stick let go): from her boots as they are drawn, going on as they went, not from where the recording left them
 		pw_new = true
-		for i in 2: var f1: Transform3D = pw_fin[i]; f1.origin += f1.origin - (pw_fin1[i] as Transform3D).origin; pw_fin[i] = f1
-		_pw.reset(-1.0, pw_fin)
+		var goes := [Vector3.ZERO, Vector3.ZERO]
+		for i in 2: var f1: Transform3D = pw_fin[i]; goes[i] = (f1.origin - (pw_fin1[i] as Transform3D).origin) / maxf(dt, 1e-4); f1.origin += f1.origin - (pw_fin1[i] as Transform3D).origin; pw_fin[i] = f1
+		_pw.reset(-1.0, pw_fin, goes)
 	if on and not rest or pw_w >= 1.0: pw_top = pw_w      # (going back takes its time also when she had come only part of the way)
 	pw_w = clampf(pw_w + (-dt * maxf(pw_top, 0.05) / (PW_OUT if pw_push < 0.35 else 0.12) if not on else (-dt * maxf(pw_top, 0.05) / PW_REST if rest else dt / pw_in_s)), 0.0, 1.0)
 	var acc := float(c.get("land_accel", 6.5))
@@ -7615,9 +7683,9 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	var rec := _pw_pose(own, o, dt)
 	if pw_w >= 1.0: _pw_tell(at.y); pw_back = false; pw_drawn = [rec.legL.ik.eff, rec.legR.ik.eff]; pw_fin1 = pw_fin; pw_fin = [rec.legL.finMat, rec.legR.finMat]; return rec
 	# coming to the recordings they already have her boots where they stand: the boots are theirs from the first tick, the body follows
-	var t := smoothstep(0.0, 1.0, pw_w); var mix := blend_chain(own, rec, t, _pw_take_up(own, rec, t, get_floor) if on and not rest else _pw_hand_back(own, get_floor))
+	var t := smoothstep(0.0, 1.0, pw_w); var boots := _pw_take_up(own, rec, t, get_floor) if on and not rest else _pw_hand_back(own, get_floor, dt); var mix := blend_chain(own, rec, t, boots)
 	if on and not rest: pw_back = false
-	_pw_knees(mix, own, rec, t)
+	_pw_knees(mix, own, rec, t, boots.feet)
 	pw_drawn = [mix.legL.ik.eff, mix.legR.ik.eff]; pw_fin1 = pw_fin; pw_fin = [mix.legL.finMat, mix.legR.finMat]
 	for k in own: if not mix.has(k): mix[k] = own[k]
 	return mix
@@ -7637,11 +7705,12 @@ func _pw_take_up(own: Dictionary, rec: Dictionary, t: float, get_floor) -> Dicti
 	return o
 
 ## between two poses a knee swings round the line from hip to ankle by the shorter way in front of her, never through the back
-func _pw_knees(mix: Dictionary, own: Dictionary, rec: Dictionary, t: float) -> void:
+## (2 Jan: to the boot where it was to be, and as straight as the recording has the leg: the blend stretches a leg less far, so each time she had come to a stand her boots rose 12 mm and her knees came forward 4 cm, in one tick)
+func _pw_knees(mix: Dictionary, own: Dictionary, rec: Dictionary, t: float, boots: Array) -> void:
 	for k in ["legL", "legR"]:
 		var a := _knee_side(own[k].ik, (own.pelvisMat as Transform3D).basis); var b := _knee_side(rec[k].ik, (rec.pelvisMat as Transform3D).basis)
-		var q := clampf(lerpf(a, b, t), -1.2, 1.2); var ik: Dictionary = mix[k].ik; var u: Vector3 = ((ik.eff as Vector3) - ik.root).normalized(); var f: Vector3 = -(mix.pelvisMat as Transform3D).basis.z; f = (f - u * f.dot(u)).normalized()
-		var m := BM.two_bone(ik.root, ik.eff, (ik.root as Vector3) + f * cos(q) + u.cross(f) * sin(q) + u * 0.3, thigh_len, shin_len, 0.9995, 0.0, 150.0)
+		var q := clampf(lerpf(a, b, t), -1.2, 1.2); var ik: Dictionary = mix[k].ik; var to: Vector3 = boots[0 if k == "legL" else 1]; var u: Vector3 = (to - ik.root).normalized(); var pz: Vector3 = (mix.pelvisMat as Transform3D).basis.z; var f := -pz; f = (f - u * f.dot(u)).normalized()
+		var m := BM.two_bone(ik.root, to, (ik.root as Vector3) + f * cos(q) + u.cross(f) * sin(q) + u * 0.3, thigh_len, shin_len, 0.9995, PW_PUSH * smoothstep(0.35, 0.55, (to - ik.root).dot(pz) / maxf((to - ik.root).length(), 0.1)) * t, 150.0)
 		mix[k].ik = m; mix[k].finMat = Transform3D((mix[k].finMat as Transform3D).basis, m.eff)
 
 static func _knee_side(ik: Dictionary, pb: Basis) -> float:
@@ -7657,16 +7726,20 @@ func _pw_over(at: Vector3, toes: Vector3, get_floor) -> Vector3:
 	return at
 
 ## her own rules go on from where the boots were told to be; what the drawn boot was off from theirs in that tick dies away with the recordings' weight
-func _pw_hand_back(own: Dictionary, get_floor) -> Dictionary:
+## (2 Jan: and a boot in the air goes on as it went. Only its place was carried over, so one on its way stood still for a tick and then ran after the rules' own)
+func _pw_hand_back(own: Dictionary, get_floor, dt: float) -> Dictionary:
 	var o := {"feet": [], "feet_w": []}; var t := smoothstep(0.0, 1.0, pw_w)
 	for i in 2:
 		var a: Vector3 = own["leg" + ("L" if i == 0 else "R")].ik.eff
-		if not pw_back: pw_off[i] = (pw_drawn[i] as Vector3) - a; pw_t0 = maxf(t, 0.05)
-		var here: Vector3 = a + (pw_off[i] as Vector3) * minf(1.0, t / pw_t0)
+		if not pw_back:
+			var went: Vector3 = ((lw_fin[i] as Vector3) - lw_fin1[i]).limit_length(8.0 * dt) if lw_fin.size() == 2 and lw_fin1.size() == 2 and world_foot_placer.feet["L" if i == 0 else "R"].stepping else Vector3.ZERO
+			pw_off[i] = (pw_drawn[i] as Vector3) + went - a; pw_offv[i] = went / maxf(dt, 1e-4) - (pw_goes[i] as Vector3) if went != Vector3.ZERO else Vector3.ZERO; pw_t0 = maxf(t, 0.05)
+		else: var x := PeopleWalk._decay(pw_off[i], pw_offv[i], PW_BOOT_HL, dt); pw_off[i] = x[0]; pw_offv[i] = x[1]
+		var here: Vector3 = a + (pw_off[i] as Vector3) * smoothstep(0.0, 0.3, t / pw_t0)
 		if world_foot_placer.feet["L" if i == 0 else "R"].stepping: here = _pw_over(here, own["leg" + ("L" if i == 0 else "R")].finDir, get_floor)      # (on its way between the two it goes over the edge of a tread, not through it)
 		var f = world_foot_placer.feet["L" if i == 0 else "R"]
 		if not f.stepping:      # it stands: where it is drawn, not a hand's width off and creeping back
-			here.y = maxf(here.y, a.y); var by := Vector3(here.x - a.x, 0, here.z - a.z); f.planted += by; f.cur += by; pw_off[i] = Vector3(0, (pw_off[i] as Vector3).y, 0)
+			here.y = maxf(here.y, a.y); var by := Vector3(here.x - a.x, 0, here.z - a.z); f.planted += by; f.cur += by; pw_off[i] = Vector3(0, (pw_off[i] as Vector3).y, 0); pw_offv[i] = Vector3.ZERO
 		o.feet.append(here); o.feet_w.append(minf(1.0, t / pw_t0))
 	pw_back = true
 	return o
@@ -7698,7 +7771,7 @@ func _people_jump(base: Dictionary, dt: float, s, get_floor) -> Dictionary:
 				return rec
 	if pj_w <= 0.0: _pj.phase = PeopleJump.NONE; return base
 	if pj_w >= 1.0: return rec
-	var t := smoothstep(0.0, 1.0, pj_w); var mix := blend_chain(base, rec, t); _pw_knees(mix, base, rec, t)
+	var t := smoothstep(0.0, 1.0, pj_w); var mix := blend_chain(base, rec, t); _pw_knees(mix, base, rec, t, [(base.legL.ik.eff as Vector3).lerp(rec.legL.ik.eff, t), (base.legR.ik.eff as Vector3).lerp(rec.legR.ik.eff, t)])
 	for k in base: if not mix.has(k): mix[k] = base[k]
 	return mix
 
