@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's pink table coral and its 114 leaf corals are new (2 Jan 2027, big corals thread; placed by the garden picture thread)
+- Gary's card 3:43 PM Bangkok "Put the new pink table coral and new leaf corals in the garden?": "Yes, both".
+- What you will see: the pink table near her start has three shallow dishes with a pale rim instead of speckled flat plates. The pink and violet leaf corals are crowns of thick, round, wavy leaves instead of one pleated sheet with torn edges.
+- kf_tiers_e_rose_v313 stands in the seat of kf_tiers_t_softrose_v294, kf_plate_w1..3 v287 in those of kf_plate_a1..3, each leaning with its rock. Here 19 of them slid up their stone (.14 m in the middle, .39 at most), for their low leaves lay on the sand; two lavender fans that stood through leaves moved .33 and .80 m.
+- Still rough: in some places a tall neighbour still stands up through a leaf. Not checked: look and speed on the Mac.
+
+## Two large golden ringed corals for the hill, ready to place (27 Dec, big corals thread; not in the game yet)
+- What you will see once they are placed: the two big orange domes that look like heaps of balls become two different 2 m colonies in golden orange, covered in small ringed cups, their edge creeping over the rock.
+- kf_star_l1_golden_v282 and kf_star_l2_golden_v282 (kit/hero_star.py 0.3.2, pack golden_stars_v282, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
+
 ## The triggerfish opens its own mouth, and the batfish's belly spot is no second eye (2 Jan 2027, fish maker thread; Gary's cards of 08:00Z, "Yes, put it in" on both)
 - What you will see: the triggerfish's mouth opens to a wide almond, as on living ones, with eight short white teeth side by side in each jaw, where it had a slit full of long grey fangs. The batfish's belly spot is a ragged splash of ink, its yellow belly fins are broad blades, and its back is lighter and runs out into the back fin. New above, before below: look/triggerfish_mouth_jan2/ and look/batfish_jan2/ in the project files.
 - Records: triggerfish gape 34 (was 18, a guess for the family), no push of the lip borrowed from the snapper, teeth as close-set chisels; batfish spot traced off iNaturalist photo 333085771 (portioid, CC BY), belly fin measured where it lies open.
