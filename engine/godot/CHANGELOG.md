@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the first corals before the Canyons' door
+- What you will see: the Canyons' corals no longer begin at a line. On the garden's last shelf before the door stand seven small ones, two of them tiny, led by an orange fan like those on the Canyons' own first walls. The new arch and all other rock on the way out stay bare: three corals were tried on the arch's far leg, and two blind judges found them stuck on.
+- `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
+- `tests/calm_garden_check.py`: the corals and moss of the parts beside a level are counted and looked at for their foot too (G8, G12); a part may be corals alone. `tools/blockout/quick_stills.gd`: AO_STAY=1 keeps the loaded level and waits for the next list of pictures (next.json), "parts" builds a part anew from another file: five tries of a coral group in one loading.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count finds rest by itself
 - `handover_count` row HC4 looks at the six pictures just before she is taken to the next view, wherever that falls, so the row need not be moved each time the garden grows (found by the garden picture thread). 80 pictures are recorded, not 75.
 
