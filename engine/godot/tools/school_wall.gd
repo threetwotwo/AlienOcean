@@ -6,8 +6,8 @@ extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Crowd := preload("res://adapters/godot/school_crowd.gd")
-var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--skin": "{}", "--card": "0", "--mood": "", "--light": "open_sea", "--live": "0", "--sun": "{}", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--hold": "0", "--draw": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
-var v3 := {"--off": Vector3.ZERO, "--stops": Vector3(0.9, 0.5, 0), "--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var card: MeshInstance3D = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
+var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--skin": "{}", "--card": "0", "--mood": "", "--light": "open_sea", "--live": "0", "--sun": "{}", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--hold": "0", "--place": "", "--draw": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
+var v3 := {"--off": Vector3.ZERO, "--stops": Vector3(0.9, 0.5, 0), "--eye": Vector3.ZERO, "--stand": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var card: MeshInstance3D = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args()
@@ -25,6 +25,11 @@ func _initialize() -> void:
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = float(a["--fov"]); cam.position = c + v3["--eye"]; cam.look_at_from_position(cam.position, cam.position + v3["--to"]); wr.attach_camera(cam); root.add_child(wr.make_surface()); wr.apply(cam.position.y)
 	var stone := ShaderMaterial.new(); stone.shader = load("res://look/body_surface.gdshader"); stone.set_shader_parameter("masks_in_color", false); stone.set_shader_parameter("tint", Vector3(0.5, 0.44, 0.33))
 	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(600, 600); sand.mesh = pm; sand.position.y = wr.floor_y; sand.material_override = stone; root.add_child(sand)
+	if a["--place"] != "":      # the rocks of a grey level round her, in the game's own stone: --place NAME --stand EAST 0 NORTH (where in it she is, m from its middle); its own ground is left out
+		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/%s/profile.json" % a["--place"]))
+		for sh: Array in q.shapes:
+			if sh[0] != "rock" or sh[1].get("pale", false): continue
+			var n := Node3D.new(); root.add_child(n); n.position = Vector3(float(sh[2][0]) - v3["--stand"].x, wr.water.level + float(sh[2][2] if sh[2][2] != null else 0.0), -float(sh[2][1]) + v3["--stand"].z); load("res://blockout/blockout_kit.gd")._rock(n, {"file": "res://sandboxes/%s/%s" % [a["--place"], sh[1].file], "skin": "rock"})
 
 func _light() -> void:
 	if a["--like"] != "":      # a place's own light and water, without the place and its clouds

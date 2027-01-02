@@ -7,7 +7,7 @@
 - `world_dress/light/open_sea.json` (Gary 2 Jan: "Check values. Newer pic seems flatter", "Check if values at this depth is correct"): dark base, narrow accents. New level words in `world_root.gd`: `white_green` (the lagoon's white balance takes green out and turned silver pink in the open sea) and `neutral_true` (the plain mean of the three colours' loss let red darken the water all the way down: 18 m stood three times too dark, darker than 30 m). All do nothing where a level does not say them. Below `neutral` a `white_green` over 1 fades out.
 - `look/water_physics` `w_paint_deep`, used by `look/girl_light.gdshader`: her orange suit turned bottle green below the depth whose red the eye gives back. Level word `paint_deep` (open sea only; the Canyons and the coral trees look as before until Gary has seen them with it). Orange sends back only the yellow end of green, which the water has taken by then: now it goes dark brown. Nothing changes above that depth. Fish and corals in warm colours do not use it yet.
 - `school_step.glsl` follows `fish_senses.gd` of PR 1102 (who has seen her keeps an eye on her); `test_school_gpu.gd` had told them apart.
-- Storm and low sun (found by the light thread): `ev_storm` .6 in `open_sea.json`, and the level word `mood_sky`, how much of a mood's own sky colour reaches this water (.15 here).
+- Storm and low sun (found by the light thread): `ev_storm` 3.4 (stops brighter under a full deck) in `open_sea.json`, and the level word `mood_sky`, how much of a mood's own sky colour reaches this water (.15 here).
 - No shadow of theirs yet, no faces that act, none in the water's mirror.
 - `tools/school_wall.gd`: a school round her in open water, pictures and films; `tests/run_school_gpu.sh` (FAULT=1), nightly.
 
