@@ -14,7 +14,7 @@ Prior work: the fish method (`GAIT.md`: one record a species, a test that names 
 - Films in colour: `tools/shell_in_lagoon.gd` with `"ways": true` or `"today": true`; the cleaner on its fish: `tools/blockout/cleaner_shot.gd` (AIM=guest).
 
 ## Several close to her
-From two within 1.8 m of her they take turns with the whole of it (`blockout_shells.gd` `turn_`, `ShellAnimal.pose(..., light)`): every second to fourth tick an animal is worked out in full; in between only what goes fast moves on (`ShellWays.between`: the tail's swing, the hips, hands at work, the legs under the hips). Skipping the legs there saved more but made the feet tremble by 0.4 mm, and skipping hips and legs made the tail's tip shudder by 1 mm: both taken back. Three anemone shrimps before her: 1.25 ms a tick without turns, .38 with (limit .40).
+From two within 1.8 m of her they take turns with the whole of it (`blockout_shells.gd`, `ShellAnimal.pose(..., light)`): of two, the nearer every second tick, the other every fourth; of three or more, each every fourth. In the ticks between (`ShellWays.between`) the tail's wave, hands at work and the legs under the hips move on, and body and tail go on as they went (`_go`, `_lean`, `_curls`): without that a swaying body moved in steps, 0.62 mm of change a tick against 0.10. Skipping the legs there made the feet tremble. Three anemone shrimps: 1.25 ms a tick without turns, .34 with (limit .40). The red cleaner and the mother together: .45 (test P5 does not stand beside that pair; the harlequin pair's limit is .6).
 `folds` in a `body` record = how far its eyes lie down in fright (0 where the face has no room).
 
 ## A mother (`cleaner_shrimp_eggs`)

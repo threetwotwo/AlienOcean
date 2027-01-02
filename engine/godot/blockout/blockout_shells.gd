@@ -69,6 +69,7 @@ func _ready() -> void:
 		o.body.eye_at = func() -> Vector3: return _eye
 		o.own_way(q.body); ones.append(o)
 
+var _first: One = null      # the nearest of those close to her
 func plug_tick(dt: float, services) -> void:
 	var t0 := Time.get_ticks_usec(); var a = services.actors.player()
 	if _game == null:
@@ -76,14 +77,16 @@ func plug_tick(dt: float, services) -> void:
 		while n != null and n.get("girl") == null: n = n.get_parent()
 		_game = n
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos
-	var many := 0; for o: One in ones: if o.mind != null and _eye.distance_to(o.home) < 1.8: o.turn_ = many; many += 1
-	var round_ := many + int(many > 2)
+	var many := 0; var first: One = null
+	for o: One in ones: if o.mind != null and _eye.distance_to(o.home) < 1.8:
+		o.turn_ = many; many += 1; if first == null or _eye.distance_to(o.home) + (0.05 if first == _first else 0.0) < _eye.distance_to(first.home): first = o
+	_first = first; if many == 2: for o: One in ones: o.turn_ = 0 if o == first else 1      # (of two, the nearer has every second tick, the other every fourth)
 	for i in ones.size():
 		var o: One = ones[i]; var off := _eye.distance_to(o.home); o.body.visible = off < FAR
 		if not o.body.visible or o.body.skel == null: continue
 		if o.mind != null:
 			o.owed += dt; if off > HALF and (ticks + i) % 2: continue
-			o.body.turns = maxi(many, 1) if off < 1.8 else 1; o.live(o.owed, _eye, a.pace if a != null else 0.0, off < 1.8 and many > 1 and (ticks + o.turn_) % round_ != 0); o.owed = 0.0; continue      # (those close to her take turns with the whole of it)
+			o.body.turns = maxi(many, 1) if off < 1.8 else 1; o.live(o.owed, _eye, a.pace if a != null else 0.0, off < 1.8 and many > 1 and (ticks + o.turn_) % (2 if many == 2 and o == first else 4) != 0); o.owed = 0.0; continue      # (those close to her take turns with the whole of it)
 		o.think(dt, _eye, a.pace if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.lean, dt)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1
 
