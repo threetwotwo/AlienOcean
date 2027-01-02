@@ -1,5 +1,5 @@
 ## Blockout shells 0.1.0 (blockout kit, crustacean thread, 27 Dec 2026): single small animals in a jointed shell (fish/shell_animal.gd), each on its own spot of wood or sand. A GameRoot plug, and things she can film.
-## Record "shells": a file with a list of {species, body: "banded_shrimp" | "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways,
+## Record "shells": a file with a list of {species, body: "banded_shrimp" | "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways, form: another body of the same kind ("eggs/": a mother who carries hers),
 ##   relief: the skin one sees under it (blockout/drawn_skin.gd)}. Written by tools/blockout/shells_place.gd.
 ## What it does: stands, now and then goes a little way and stands again. She comes near: it looks at her. She rushes near it: it draws back to the far side of its spot and waits until she is calm or gone.
 extends Node3D
@@ -17,6 +17,8 @@ class One:
 	extends RefCounted
 	var d: Dictionary; var body: ShellAnimal; var relief: Drawn.Relief; var rng := RandomNumberGenerator.new()
 	var owed := 0.0                 # s since it last lived
+	var _idle := 0.0                # s its mind has not been asked
+	var turn_ := 0                  # whose turn it is among those close to her
 	var mind: ShellMind = null      # its own movement (fish/shell_mind.gd), where the level asks for it
 	var home: Vector3; var up: Vector3; var u: Vector3; var w: Vector3; var at := Vector2.ZERO; var goal := Vector2.ZERO; var face := 0.0; var turn := 0.0; var state := "rest"; var wait := 2.0; var pos := Vector3.ZERO; var lean := Vector3.UP; var _stood := Vector2.INF
 	func start(q: Dictionary) -> void:
@@ -27,8 +29,10 @@ class One:
 		mind = ShellMind.new(body, int(d.seed)); mind.roam = maxf(float(d.roam), 0.05); mind.leash = 0.85 * float(d.get("patch", 0.15)); mind.floor_at = func(p: Vector3) -> Vector3: return relief.at(p).p
 		mind.up_at = func(p: Vector3) -> Vector3: return relief.at(p, 0.02).n.slerp(up, 0.5)
 		mind.start(home, u)
-	func live(dt: float, eye: Vector3, speed: float) -> void:
-		mind.her = eye; mind.her_v = speed; mind.step(dt); mind.pose(dt); pos = mind.pos; state = "back" if mind._why == "fright" else "walk" if mind.vel.length() > 0.01 else "rest"
+	func live(dt: float, eye: Vector3, speed: float, light := false) -> void:
+		_idle += dt
+		if light and body.stands: mind.pose(dt, true); return      # (it stands: nothing to decide in the two or three ticks between its turns)
+		mind.her = eye; mind.her_v = speed; mind.step(_idle); _idle = 0.0; mind.pose(dt, light); pos = mind.pos; state = "back" if mind._why == "fright" else "walk" if mind.vel.length() > 0.01 else "rest"
 		at = Vector2((pos - home).dot(u), (pos - home).dot(w)); face = atan2(mind.face.dot(w), mind.face.dot(u)); body.feel("fright" if mind._why == "fright" else "her" if mind._why == "her" else "calm", 1.0, eye)
 	func way(a: float) -> Vector3: return u * cos(a) + w * sin(a)
 	## One tick of its mind: eye = hers, speed = how fast she goes
@@ -60,11 +64,12 @@ func _ready() -> void:
 	add_to_group("observe_subjects")
 	for q: Dictionary in (JSON.parse_string(FileAccess.get_file_as_string(_file)) as Dictionary).shells:
 		var o := One.new(); o.start(q); o.body = load(BODIES[q.body]).new(); add_child(o.body); o.body.top_level = true
-		if not o.body.dress("", int(q.seed), float(q.get("size", 1.0))): push_warning("Shells: no body for " + String(q.body))
+		if not o.body.dress(String(q.get("form", "")), int(q.seed), float(q.get("size", 1.0))): push_warning("Shells: no body for " + String(q.body))
 		o.body.ground = func(p: Vector3, _up: Vector3) -> Vector3: return o.relief.at(p).p
 		o.body.eye_at = func() -> Vector3: return _eye
 		o.own_way(q.body); ones.append(o)
 
+var _first: One = null      # the nearest of those close to her
 func plug_tick(dt: float, services) -> void:
 	var t0 := Time.get_ticks_usec(); var a = services.actors.player()
 	if _game == null:
@@ -72,12 +77,16 @@ func plug_tick(dt: float, services) -> void:
 		while n != null and n.get("girl") == null: n = n.get_parent()
 		_game = n
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos
+	var many := 0; var first: One = null
+	for o: One in ones: if o.mind != null and _eye.distance_to(o.home) < 1.8:
+		o.turn_ = many; many += 1; if first == null or _eye.distance_to(o.home) + (0.05 if first == _first else 0.0) < _eye.distance_to(first.home): first = o
+	_first = first; if many == 2: for o: One in ones: o.turn_ = 0 if o == first else 1      # (of two, the nearer has every second tick, the other every fourth)
 	for i in ones.size():
 		var o: One = ones[i]; var off := _eye.distance_to(o.home); o.body.visible = off < FAR
 		if not o.body.visible or o.body.skel == null: continue
 		if o.mind != null:
-			o.owed += dt; if off > HALF and (ticks + i) % 2: continue
-			o.live(o.owed, _eye, a.pace if a != null else 0.0); o.owed = 0.0; continue
+			o.owed += dt; if off > HALF and (ticks + i) % (4 if o.body.seen_from > ShellAnimal.STILL_M and o.mind.vel.length_squared() < 1e-8 and o.mind.flip_t < 0.0 and o.body.on_soft == false else 2): continue      # (one that stands that far off keeps still: it is asked half as often)
+			o.body.turns = maxi(many, 1) if off < 1.8 else 1; o.live(o.owed, _eye, a.pace if a != null else 0.0, off < 1.8 and many > 1 and (ticks + o.turn_) % (2 if many == 2 and o == first else 4) != 0); o.owed = 0.0; continue      # (those close to her take turns with the whole of it)
 		o.think(dt, _eye, a.pace if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.lean, dt)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1
 

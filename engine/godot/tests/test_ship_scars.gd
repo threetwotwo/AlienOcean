@@ -5,7 +5,8 @@
 ## S11 the metal gives way only under a hard blow: the harder the deeper (2 to 7 cm at the worst), at most eight dents, each inside its own torn paint, and a scratch knows which way the hull looks there (fault soft_metal: a light touch dents it)   S12 the painted 03 counts as paint, so it chips with the coat (fault rubber: as it was until 29 Dec 2026)   S13 wherever the worst blow falls, the hollow stops before the wall behind it and before the next ring of rubber (fault thin_air: as if nothing stood behind the skin)
 ## S14 an engine knocked at its front or back, as the world tells it while the engine hangs tipped: the lip is bent, 3 to 4.5 cm at the worst, and neither the screw's circle nor the lens is reached (fault deep_lip: as if the ring round the lens and the duct gave way like the rest)
 ## S15 the glass keeps at most eight places, never deeper than soft acrylic goes, none of them pushes a mark off the hull, and the next place knows them (fault glass_greedy: they count as the hull's)
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd [-- --fault beside|forgets|soft_metal|rubber|thin_air|deep_lip|glass_greedy]      beside: the marks sit half a metre off; forgets: the next place starts with a new ship. All must fail.
+## S16 one long scrape is a few gouges from end to end, not a new set at every place: it stays where it first caught while it grows, to and fro is the same one, one across it is another, at most eight (fault tangle: every place turns a little, as if each had its own way)
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_ship_scars.gd [-- --fault beside|forgets|soft_metal|rubber|thin_air|deep_lip|glass_greedy|tangle]      beside: the marks sit half a metre off; forgets: the next place starts with a new ship. All must fail.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd"); const Scars = preload("res://core/m09_vessel/ship_scars.gd")
 const WALL := 40.0      # x of the wall's face
@@ -63,6 +64,15 @@ func _rest() -> void:
 	for i in 600: s._wait = 0.0; s._calm = 0.0; var q: Array = skin[randi() % skin.size()]; var w := Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 8.0; t0 = Time.get_ticks_usec(); s.touch(q[0], randf() * 4.0, w); took.append(Time.get_ticks_usec() - t0)
 	var bare := 0.0; for q in skin: var c := Vector3i(((q[0] - Scars.LO) / Scars.CELL).round()); var im: Image = s.sheets[clampi(c.z, 0, Scars.N.z - 1)]; bare += float(im.get_pixel(clampi(c.x, 0, 63), clampi(c.y, 0, 43)).a > 0.45)
 	ok(s.marks.size() <= Scars.MOST and bare / skin.size() < 0.12, "S5 after 600 knocks: %d places, %.0f %% of the coat has lost much" % [s.marks.size(), 100.0 * bare / skin.size()])
+	s = Scars.new(); var first := Vector3.ZERO; var still := true
+	for i in 14:
+		for o in 3: s._wait = 0.0; s.touch(Vector3(2.05, -0.1, -0.3 + 0.09 * i), 0.0, Vector3(0, 0, 3.2 if i % 2 == 0 else -3.2).rotated(Vector3.RIGHT, 0.9 * i if fault == "tangle" else 0.0), Vector3.RIGHT)
+		var p_: Vector4 = s.gouges()[0][0]; if i == 0: first = Vector3(p_.x, p_.y, p_.z)
+		still = still and Vector3(p_.x, p_.y, p_.z) == first
+	var one: Array = s.gouges(); var long_: float = one[3][0].y - one[3][0].x; for o in 3: s._wait = 0.0; s.touch(Vector3(2.05, -0.1, 0.3), 0.0, Vector3(0, 3.2, 0), Vector3.RIGHT)
+	var two: int = s.gouges()[0].size()
+	for i in 90: s._wait = 0.0; s.touch(Vector3(1.9, 0.3 * (i % 6) - 1.0, 0.5 * (i / 6 % 5) - 0.5), 0.0, Vector3(0, 0, 3.2), Vector3.RIGHT)
+	ok(one[0].size() == 1 and still and long_ > 1.5 and two == 2 and s.gouges()[0].size() <= Scars.GOUGES, "S16 a scrape of 1.2 m along an engine is %d scrape of %.1f m and never jumped (%s); one across it makes %d; after thirty more places %d are drawn" % [one[0].size(), long_, still, two, s.gouges()[0].size()])
 	s = Scars.new(); var at := Vector3(1.9, -0.3, -0.3); var rung := []; for w in [0.6, 1.2, 2.0, 3.0, 4.0]: s.marks.clear(); s._calm = 0.0; s.touch(at, w, Vector3.ZERO); rung.append(s.marks[0].a * s.marks[0].r)
 	var fast := []; for w in [0.8, 2.0, 3.5, 5.0]:
 		s.marks.clear(); for i in 20: s._wait = 0.0; s.touch(at, 0.0, Vector3(0, 0, -w))

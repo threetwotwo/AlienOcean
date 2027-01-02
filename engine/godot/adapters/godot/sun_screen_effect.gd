@@ -92,8 +92,21 @@ func _array(b: int, t: RID) -> RDUniform:
 		t = _white
 	var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.binding = b; u.add_id(near_rep); u.add_id(t); return u
 
+func _make(sz: Vector2i) -> void:
+	var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
+	fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT      # (LightFreshEffect keeps last frame's)
+	if _retired.is_valid(): rd.free_rid(_retired)      # (the materials have let go of it since the resize before this one)
+	_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); _size = sz
+	if _kept_old.is_valid(): rd.free_rid(_kept_old)
+	_kept_old = _kept_out; fmt.format = RenderingDevice.DATA_FORMAT_R8_UNORM; _kept_out = rd.texture_create(fmt, RDTextureView.new())
+
+## As CortaoEffect.prepare: the screen's size before there is a place
+func prepare(sz: Vector2i) -> void: RenderingServer.call_on_render_thread(_prepare.bind(sz))
+func _prepare(sz: Vector2i) -> void:
+	if rd != null and pipeline.is_valid() and sz != _size and sz.x > 0 and sz.y > 0: _make(sz); _publish(out_rid, sz)
+
 func _render_callback(_type: int, render_data: RenderData) -> void:
-	if rd == null or not pipeline.is_valid() or not active or not _ok(caus_tex): return
+	if rd == null or not pipeline.is_valid() or not active or not _ok(caus_tex) or FirstPicture.small: return
 	if GPU_MARKS: rd.capture_timestamp("AO sun once a pixel")
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD; var rsd := render_data.get_render_scene_data()
 	if rsb == null or rsd == null or rsb.get_view_count() != 1: return
@@ -102,13 +115,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var mir := sz == mirror_size and sz != _size
 	if mir and (not mirror_on or not out_rid.is_valid() or sz.x > _size.x or sz.y > _size.y): return      # (its first frame: the texture comes with the eye's own picture)
 	if not mir and (sz != _size or not out_rid.is_valid()):
-		var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT      # (LightFreshEffect keeps last frame's)
-		if _retired.is_valid(): rd.free_rid(_retired)      # (the materials have let go of it since the resize before this one)
-		_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); _size = sz
-		if _kept_old.is_valid(): rd.free_rid(_kept_old)
-		_kept_old = _kept_out; fmt.format = RenderingDevice.DATA_FORMAT_R8_UNORM; _kept_out = rd.texture_create(fmt, RDTextureView.new())
-		_publish.call_deferred(out_rid, sz)
+		_make(sz); _publish.call_deferred(out_rid, sz)
 	var pr := rsd.get_view_projection(0); var f := PackedFloat32Array(); var at := rsd.get_cam_transform(); var inv := pr.inverse()
 	if fault == "late" and not mir: var was := _cam_was; _cam_was = at; at = was
 	if fault == "shift": inv = inv * Projection(Transform3D(Basis.IDENTITY, Vector3(12.0 / sz.x, 0.0, 0.0)))
