@@ -9,7 +9,7 @@ const Ears := preload("res://core/m39_companion/atlas_ears.gd")
 
 const RADIUS := 0.36          # the ball it keeps free of rock (m): the Lop with his blades hanging is 0.76 wide
 const SIDE := 1.0; const UP := 0.55; const AHEAD := 1.1            # his place before her shoulder (m), all of him in the player's picture: lower and further back he hung half out of it
-const WIDE := Vector3(2.0, 0.40, 0.80); const WIDE_FROM := Vector2(0.5, 1.1); const WIDE_IN := 1.4; const WIDE_OUT := 0.7      # while she swims on he keeps out at the edge of her picture (side, up, ahead; m), so that she looks at the sea and not at him; between these speeds of hers (m/s); s half of the way out, and back to her shoulder
+const WIDE := Vector3(1.75, 0.40, 0.80); const WIDE_FROM := Vector2(0.5, 1.1); const WIDE_IN := 0.7; const WIDE_OUT := 0.7      # while she swims on he keeps out at the edge of her picture (side, up, ahead; m), so that she looks at the sea and not at him; between these speeds of hers (m/s); s half of the way out, and back to her shoulder
 const BUSY_SIDE := 0.85; const BUSY_BACK := 0.75; const BUSY_UP := 0.35      # and when she films: behind her
 const KEEP := 0.95; const LONG := 0.45; const YIELD := 1.5; const YIELD_ROCK := 1.6      # m from her body's line to his middle he never asks to go under (she is about 0.3 wide, his blades 0.4); half her line while she swims; 1/s how early he gives way
 const LEAD := 1.40; const LEAD_UP := 0.10; const LEAD_COST := 0.5      # where a way is too narrow for two it swims before her and lights it
@@ -49,9 +49,24 @@ func seat(her: Dictionary, s: float, w := wide) -> Vector3:
 	if s == 0.0: return her.pos + f * LEAD + Vector3.UP * LEAD_UP
 	return her.pos + r * s * lerpf(SIDE, WIDE.x, w) + f * lerpf(AHEAD, WIDE.z, w) + Vector3.UP * lerpf(UP, WIDE.y, w)
 
+## how far out he may keep so that all of him stays in the picture (her.edge = how far its side edge lies from the middle, 1 m before the camera; without it: all the way)
+const IN_PICTURE := 0.94; const HALF_WIDE := 0.44
+func _whole(her: Dictionary) -> float:
+	var e: float = her.get("edge", 0.0); var c = her.get("cam")
+	if e <= 0.0 or c == null: return 1.0
+	var l: Vector3 = her.look; var r := l.cross(Vector3.UP).normalized() * side; var lo := 0.0; var hi := 1.0; var o: Vector3 = pos - c
+	var out := clampf(3.0 * ((o.dot(r) + HALF_WIDE) / (e * maxf(o.dot(l), 0.1)) - IN_PICTURE), 0.0, 1.0)      # her view swings off and he hangs out of it already: nearer
+	for i in 5:
+		var k := 1.0 if i == 0 else (lo + hi) * 0.5; var q: Vector3 = seat(her, side, k) - c
+		if q.dot(r) + HALF_WIDE <= IN_PICTURE * e * maxf(q.dot(l), 0.1):
+			if i == 0: return 1.0 - out
+			lo = k
+		else: hi = k
+	return lo * (1.0 - out)
+
 func _widen(dt: float, her: Dictionary) -> void:
 	var to := 0.0
-	if errand == null and side != 0.0 and not her.get("busy", false) and not her.has("hull"): to = smoothstep(WIDE_FROM.x, WIDE_FROM.y, her.vel.length()) * float(room_at.get(side, 1.0))
+	if errand == null and side != 0.0 and not her.get("busy", false) and not her.has("hull"): to = smoothstep(WIDE_FROM.x, WIDE_FROM.y, her.vel.length()) * float(room_at.get(side, 1.0)) * _whole(her)
 	wide = lerpf(to, wide, pow(0.5, dt / (WIDE_IN if to > wide else WIDE_OUT)))
 
 ## how bad a side is: rock there now and in a moment (asked for in turns, see _ask_rock), and the line from the camera to her (every tick)

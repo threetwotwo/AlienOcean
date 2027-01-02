@@ -27,7 +27,7 @@ func _her(dt: float) -> Dictionary:
 		s.set("atlas", atlas)      # he is the ship's eyes
 		if a.kind == "aboard" and a.aboard.vessel == s: var y: float = s.frame().basis.get_euler().y; yaw = y; return {"pos": s.frame().origin, "vel": s.velocity, "yaw": y, "look": -s.frame().basis.z, "busy": true, "hull": HULL}
 		if s.frame().origin.distance_to(p) < 25.0: others.append({"pos": s.frame().origin, "vel": s.velocity, "r": HULL})
-	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "busy": kit != null and (kit.want_up or kit.holding != null)}
+	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "edge": tan(deg_to_rad(c.fov) * 0.5) * _game.get_viewport().get_visible_rect().size.aspect() if c != null else 0.0, "busy": kit != null and (kit.want_up or kit.holding != null)}
 
 var slowest_us := 0; var used_us := 0                  # what he has cost so far, for the garden's test (G11)
 func plug_tick(dt: float, services) -> void:
