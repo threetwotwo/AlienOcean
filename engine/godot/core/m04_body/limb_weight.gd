@@ -10,6 +10,7 @@ const TURN := 480.0          # rad/s2: ... and of its turn
 const BACK := 45.0           # m/s2: what is left is made up no harder than this
 const BACK_TURN := 420.0     # rad/s2
 const SOON := 26.0           # 1/s: ... and a small rest in no less than about a tenth of a second
+const TICK := 1.0 / 60.0     # s: the game's step
 const PLACE := 0.5           # m: her body further off than this in a step: she was put somewhere else
 var p := Vector3.INF; var b := Basis.IDENTITY; var bb := Basis.IDENTITY
 var v := Vector3.ZERO; var vr := Vector3.ZERO; var w := Vector3.ZERO; var wr := Vector3.ZERO
@@ -36,13 +37,14 @@ static func _home(x: Vector3, xv: Vector3, back: float, dt: float) -> Array:
 func step(at: Transform3D, body: Basis, went: Vector3, dt: float, free := true) -> Transform3D:
 	if dt <= 0.0: return Transform3D(Basis(q) * at.basis, at.origin + e)
 	if not p.is_finite() or went.length() > PLACE: clear(); p = at.origin; b = at.basis; bb = body; return at
-	var s := at.origin - p; var x := _more(s, v * dt, ACC * dt * dt) if free else Vector3.ZERO
+	var lo := maxf(dt, TICK)     # (what the game's own step lets through, a finer one does too: 3 mm made up softly at 120 steps a second moved the swimming measures)
+	var s := at.origin - p; var x := _more(s, v * dt, ACC * lo * lo) if free else Vector3.ZERO
 	if x != Vector3.ZERO:
-		var x2 := _more(s - went, vr * dt, ACC * dt * dt); if x2.length_squared() < x.length_squared(): x = x2
+		var x2 := _more(s - went, vr * dt, ACC * lo * lo); if x2.length_squared() < x.length_squared(): x = x2
 	e -= x; v = (s - x) / dt; vr = (s - x - went) / dt
-	var sq := Quaternion((at.basis * b.transposed()).orthonormalized()); var r := _rv(sq); var xr := _more(r, w * dt, TURN * dt * dt) if free else Vector3.ZERO
+	var sq := Quaternion((at.basis * b.transposed()).orthonormalized()); var r := _rv(sq); var xr := _more(r, w * dt, TURN * lo * lo) if free else Vector3.ZERO
 	var t := body.transposed(); var rr := _rv(Quaternion((t * at.basis * b.transposed() * bb).orthonormalized()))     # (the same step as her trunk sees it)
-	if xr != Vector3.ZERO and _more(rr, wr * dt, TURN * dt * dt) == Vector3.ZERO: xr = Vector3.ZERO
+	if xr != Vector3.ZERO and _more(rr, wr * dt, TURN * lo * lo) == Vector3.ZERO: xr = Vector3.ZERO
 	if xr != Vector3.ZERO: q = (q * _qv(r - xr) * sq.inverse()).normalized(); wr = t * (r - xr) / dt
 	else: wr = rr / dt
 	w = (r - xr) / dt
