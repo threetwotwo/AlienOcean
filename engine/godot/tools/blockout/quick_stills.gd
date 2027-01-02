@@ -4,6 +4,9 @@ extends "res://tools/perf_runner/place_time.gd"
 ## Where she stood for each picture is written to DIR/stands.json; Env AO_STANDS = such a file: the next version is drawn from exactly there, without searching (before and after from one place)
 ## A view with a fifth part tries a paint on one stone, several in one run, for loading takes longest: ["rin@lighter", at, look, "eyes", {"stone": [x, y], "paint": {"paint_k": 1.4}}] (shader values of look/rock_surface.gdshader; what stands before the @ names the place she stands at)
 ## {"hour": 14.6, "tick": 1200} in that fifth part sets the world's clock (day kept) and the sea's own time, so that two hours are compared under the same waves: hours of one place in one run (2 Jan)
+## {"mood": "golden_hour", "hour": 17.66} there sets a sky of world_dress/sky/moods.json with its hour
+## {"rooms": [...]} sets a level's rooms of light as world_dress/light/*.json holds them, from that view on
+## {"water": {"sand_far": 0.07}} there tries numbers of the level's own water ("water" in world_dress/light/*.json), several in one run
 ## views.json as in place_time.gd: [[name, [x, y, z], [look x, y, z], "eyes" or "her"], ...]; Env AO_FRAMES = frames a picture (14)
 func _run() -> void:
 	root.add_child(m)
@@ -12,7 +15,13 @@ func _run() -> void:
 	var known: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("AO_STANDS"))) if OS.get_environment("AO_STANDS") != "" else {}; var stood := {}
 	for view in JSON.parse_string(FileAccess.get_file_as_string(a["--views"])):
 		var place: String = view[0].get_slice("@", 0)
+		if view.size() > 4 and view[4].has("mood"): g.world_root.set_sky_mood(view[4].mood); print("MOOD %s" % view[4].mood)
 		if view.size() > 4 and view[4].has("hour"): g.clock.set_hours(floorf(g.clock.hours / 24.0) * 24.0 + float(view[4].hour)); g.world_root.hours = g.clock.hours; g.world_root.lit_anew.emit(); print("HOUR %.2f" % fmod(g.clock.hours, 24.0))
+		if view.size() > 4 and view[4].has("water"):
+			for k in view[4].water: WorldRoot.level_water[k] = float(view[4].water[k])
+			WorldRoot.level_water.id = hash(WorldRoot.level_water); g.world_root.lit_anew.emit(); print("WATER %s" % [view[4].water])
+		if view.size() > 4 and view[4].has("rooms"):      # (from here to the run's end; the views without them come first)
+			WorldRoot._rooms.clear(); WorldRoot.set_rooms(view[4].rooms, Transform3D.IDENTITY); g.world_root.lit_anew.emit(); print("ROOMS %d" % view[4].rooms.size())
 		if view.size() > 4 and view[4].has("paint"): print("PAINTED %s on %d meshes" % [view[4].paint, _paint(view[4].stone, view[4].paint)])
 		at_ = _v(view[1]); to_ = _v(view[2]); g.clock.paused = false; var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new(); var eyes: bool = view.size() > 3 and view[3] == "eyes"; g.cam.shot = "first_person" if eyes else "explore"
