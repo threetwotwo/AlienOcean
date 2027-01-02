@@ -1,5 +1,42 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (asked by the caves thread, agreed with the light thread)
+- What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
+- Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
+- `tools/blockout/quick_stills.gd`: `{"hour": 14.6, "tick": 1200}` in a view's fifth part draws hours of one place in one run, under the same waves.
+- Not checked: with the kept shadows drawn, and on the Mac.
+
+## The shade in the First Cave no longer jumps (2 Jan, film light thread; found in the whole-way film)
+- What you will see: swimming through the cave, the soft light on shaded rock and sand changes smoothly. Before, it jumped from one picture to the next where a room of the cave begins or ends.
+- CAUSE: Godot's even light is kept as exposed already (`env.ambient_light_energy`), and only `WorldRoot.apply` wrote it. While her eye opened (up to 1.4 stops since PR 1050) all shade stood still, then caught up in one picture at the next apply. `view_adapt` carries it along now, and tells the corals' own light (`look/own_light.gd`). `tests/test_level_light.gd` T33.
+- Measured at the passage into the hall, mean brightness of 255: 40.0 to 47.3 in one picture before, 49.9 to 47.2 now; settled pictures are the same to a tenth. Toward the sun in the garden's water (grey stand-ins): no difference to the eye.
+- Rough: the other three places of the film are not drawn again one by one; the real cave without the corals outside.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
+- `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
+- `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, crustacean thread): anemone shrimps in the calm garden (Gary's card "Put these new anemone shrimps in the calm garden?", 2 Jan 00:48Z: "Yes, put them in")
+- `fish/anemone_shrimp.gd` 0.1.0, body in `assets/creatures/anemone_shrimp` (store shell/r11, built by `creatures/shell/shrimp.py thor_amboinensis`); BODIES `anemone_shrimp` in `blockout/blockout_shells.gd`; `world_dress/calm_garden_shells.json`, `"shells"` in `sandboxes/calm_garden/profile.json`.
+- Cheaper for every kind in a shell: `fish/shell_animal.gd` asks where the hips are once a pose, its mood every third tick, its contact shade every third when it stands, its solids every second; `blockout_shells.gd` asks the ground only after a step (test_shells_place P5: three near her .64 -> .38 ms a tick, limit .40).
+- `tests/run_shells.sh` also runs the calm garden's file; P5 takes the least of six rounds.
+- `tools/place_look.gd` FRESH_SHELL=kind: a new body in an open place without opening it again.
+- Rough: its movement is a stand-in (movement thread next).
+
+## Her adjusting eye no longer washes out the coral trees (2 Jan, film light thread; found by the giant coral thread)
+- What you will see: the giant coral trees are as deep and dark in the shade as in the pictures of 29 Dec again. Caves, arches and the garden stay as they are.
+- CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
+- Checked by the giant coral thread in the whole forest: with the eye and without it the arrival is the same picture (middle lightness .401, darkest tenth .318 in both; before .576 and .488).
+
+
+- Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
+## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
+- `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
+- `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.
+- It leans its back away from her while it digs (`leans()`), blows its sand outward, and the cloud has clumps (`blockout_silt.gdshader` `rough`).
+- LOADING: the garden's animals are handed to the card in two goes (`blockout_level.gd`): 30 of 64 KB at most, was 51.
+- Rough: small in her camera while it digs, smaller when it peeps out. Not looked at or timed on the Mac.
+- `world_dress/calm_garden_digger.json` baked again. `tests/test_dwell_garden.gd --stop digger --who slow|rushed`: D11.
 ## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
 - What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
 - WHY: Gary, 2 Jan 01:16 Bangkok, on the night picture: "Why is night so bright". Cause: since 28 Dec her eye opened to the dark while she sat in the ship (`dark_eye`): 1.55 stops on open sand under a plain night sky, 2.57 in the garden at 18:30, half a stop under the game's own skies. And from dusk on the light has no red left, so orange paint had nothing to show and the sea's blue shine lay on top as grey.

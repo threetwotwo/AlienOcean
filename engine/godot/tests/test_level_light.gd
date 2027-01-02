@@ -24,6 +24,8 @@
 ##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
+##   T33 the soft light in the shade follows her eye in every picture
+##   T32 what a level adds in the finish counts as seen by her eye
 ##   T31 her eye's meter opens only under something, by day, in shallow water; where a level's rooms name their stops, up to those
 ##   T30 a room's steps leave the water under a roof as clear as the roof made it (1 Jan 2027: each step took the whole silt back, the water in a door went pale in one picture)
 ##   T29 the sun's strength holds all the way through a room's door, also where its waves lie flat (29 Dec: a dark flash half way)
@@ -164,6 +166,15 @@ func _bounce(level: Node) -> void:
 	WorldRoot.set_light({"water": {"ev": -0.6}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level); wr._day_eye = 1.0
 	for x: float in [0.0, 30.0]: WorldRoot.room_step(Vector3(x, LagoonWaterField.SURFACE_Y - 5.0, 0)); opens.append(snappedf(wr.meter_opens(5.0, WorldRoot.room_ev()), 0.01))
 	wr.sky_seen = 1.0; wr._day_eye = day; _say("T31 the meter opens: open sky, under a roof, there by night, there at 60 m, in a room that names its stops, outside it: %s" % [opens], opens == [0.0, WorldRoot.METER_UP, 0.0, 0.0, 1.5, 0.0])
+	# T32: what a level adds in the finish counts as seen (the coral trees), but where the rooms name their stops those decide
+	var fin := []; var fs := wr._film_share; wr._film_share = 1.0
+	for lv: Dictionary in [{"water": {"ev": 0.0}}, {"water": {"ev": 0.0, "film_ev": 2.3}}, {"water": {"ev": 0.0, "film_ev": 2.3}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}]: WorldRoot.set_light(lv, Transform3D.IDENTITY, level); fin.append(wr.meter_finish())
+	wr._film_share = fs; _say("T32 the stops a level's finish adds count as seen, not beside rooms that name theirs: %s" % [fin], fin == [0.0, 2.3, 0.0])
+	WorldRoot.set_light({"water": {"ev": -0.6}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level)
+	# T33: the soft light in the shade goes with her eye, and does not wait for the next time the light is set
+	wr.apply(LagoonWaterField.SURFACE_Y - 5.0); var ex0 := wr.exposure; var even := wr.env.ambient_light_energy / ex0; var off := 0.0
+	for i in 40: wr.view_adapt(1.0, 0.1, 5.0); off = maxf(off, absf(wr.env.ambient_light_energy / wr.exposure / even - 1.0))
+	_say("T33 her eye turned up closes to %.2f of its opening, and the shade's soft light with it (off by %.4f at most)" % [wr.exposure / ex0, off], wr.exposure < 0.9 * ex0 and off < 1e-3)
 	# T27: a swim at 3 m a second from the open into the hall and back, her eye on its own pace; then a leap, then the switch off
 	var kept := WorldRoot.ROOM_EYE; var into := []; var hall := Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0); var over := 0.0
 	for pace: float in [2.5, 0.0]:

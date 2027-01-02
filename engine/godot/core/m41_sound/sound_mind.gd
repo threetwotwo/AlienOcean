@@ -4,7 +4,7 @@
 ##   curve    ["speed", [[0, -60], [1, -12]]]: a number turned into decibels (or Hz, or a count), straight between the points
 ##   bed      a layer that never stops: it wanders through long recordings, never the same stretch twice running; its level follows its curves
 ##   cue      a thing that happens: a handful of pieces laid over one another, each picked by what fits, none that was heard a moment ago
-##   rain     small things that go on for ever, each on its own and somewhere else about the ear (the reef's shrimps): so many a second, as its curves say
+##   rain     small things that go on for ever, each on its own and somewhere else about the ear, or about "at" (the reef's shrimps, real raindrops): so many a second, as its curves say
 ##   start    what sets a cue off when a number passes a mark
 ##   word     a cue with "ways": Atlas says something, in notes of the scale the music is written in, each time another way
 ##   again    [15, 32]: seconds until it may come again, another number each time
@@ -29,13 +29,14 @@ var _way := {}; var _gap := {}; var _talks := -1.0      # the way a word was sai
 var _said := {}                # family -> the pieces heard last
 var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new(); var _rests := {}
 
-## the book as the game plays it: what is marked "not_yet" (made, Gary has not said yes) stays out, or keeps its old lines; all = true: with everything that waits
-static func agreed(recipes: Dictionary, all := false) -> Dictionary:
+## the book as the game plays it: what is marked "not_yet" (made, Gary has not said yes) stays out, or keeps its old lines; all = true: with everything that waits; lot: with what waits for that one yes ("lot": "ship" beside "not_yet")
+static func agreed(recipes: Dictionary, all := false, lot := "") -> Dictionary:
 	for part: String in ["beds", "cues", "rains", "buses"]:
 		for k: String in recipes[part].keys():
 			var w = recipes[part][k].get("not_yet"); if w == null: continue
-			if w is Dictionary and all: recipes[part][k].merge(w, true)
-			if w is Dictionary or all: recipes[part][k].erase("not_yet")
+			var in_: bool = all or (lot != "" and recipes[part][k].get("lot", "") == lot)
+			if w is Dictionary and in_: recipes[part][k].merge(w, true)
+			if w is Dictionary or in_: recipes[part][k].erase("not_yet")
 			else: recipes[part].erase(k)
 	recipes.starts = recipes.starts.filter(func(q): return recipes.cues.has(q.cue)); return recipes
 ## without the recipes whose recordings are not there (the files are older than the book: tools/fetch_assets.py); all others play
@@ -199,7 +200,7 @@ func _rain(id: String, r: Dictionary) -> void:
 		if _next[id] > t: return
 		var i := _pick(r.of); var a := _dice.randf() * TAU; var up := _dice.randf_range(r.up[0], r.up[1]); var d := lerpf(r.far[0], r.far[1], sqrt(_dice.randf())); var way := Vector3(cos(a), up, sin(a)).normalized() * d
 		var db := value(r.db) + minf(_dice.randfn() * float(r.loose), float(r.get("top", INF))); _next[id] -= log(maxf(_dice.randf(), 1e-4)) / rate
-		if db > -52.0: _wait({"t": t, "of": r.of, "i": i, "db": db, "at": n.get("at_ear", Vector3.ZERO) + way, "bus": r.bus, "rate": 1.0 + _dice.randf_range(-1.0, 1.0) * float(r.live), "cue": id, "rides": ""})
+		if db > -52.0: _wait({"t": t, "of": r.of, "i": i, "db": db, "at": n.get(r.get("at", "at_ear"), Vector3.ZERO) + way, "bus": r.bus, "rate": 1.0 + _dice.randf_range(-1.0, 1.0) * float(r.live), "cue": id, "rides": ""})
 func _pick(fam: String) -> int:
 	var many: int = bank.grains[fam].size(); var said: Array = _said.get_or_add(fam, []); var i := _dice.randi() % many
 	while i in said: i = (i + 1) % many

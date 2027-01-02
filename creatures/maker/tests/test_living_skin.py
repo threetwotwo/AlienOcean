@@ -715,3 +715,13 @@ def test_a_reader_draws_a_brow_from_above():
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tracer')); from species_tracer import read_coat as RC
     LV = dict(top=[[0, .1], [1, .1]], bot=[[0, -.1], [1, -.1]], marks_seen=[dict(name='a', lab=[80, 0, 0], fins=True, above=[[[.05, .02], [.3, .02], [.3, .01], [.05, .01]]], **{'from': 'x'})])
     m, = RC.by_eye(LV, []); o = np.array(m['prepattern']['outlines'][0]); assert m['prepattern']['above'] is True and not m['run_on'] and o[:, 1].min() == .01 and o[:, 1].max() == .02 and [.3, .02] in o.tolist()
+
+
+def test_the_brows_colour_runs_down_to_the_mouth():
+    from creature_maker.maps import over_mouth, LIP_TOP, LIP_PAST
+    line = [[0.0, 0.01], [0.15, -0.045]]; y = lambda x: 0.01 - 0.055 / 0.15 * x
+    P = lambda x, d: np.array([[x, y(x) + d, 0.0]]); hd = np.array([-0.3])
+    assert over_mouth(hd, P(0.03, 0.017), line, 1.0)[0] == LIP_TOP and over_mouth(hd, P(0.03, -0.001), line, 1.0)[0] == -0.3      # whole over the upper jaw, nothing under the lips' line
+    assert over_mouth(hd, P(0.15 + LIP_PAST[1], 0.04), line, 1.0)[0] == -0.3 and over_mouth(np.array([0.9]), P(0.03, 0.04), line, 1.0)[0] == 0.9      # the cheek behind the corner and the brow as they were
+    x = np.linspace(0.001, 0.3, 400); q = over_mouth(np.full(400, -0.3), np.stack([x, y(x) + 0.04, 0 * x], 1), line, 1.0); assert np.abs(np.diff(q)).max() < 0.01      # no upright line at the corner
+    assert np.allclose(over_mouth(hd, P(0.08, 0.02), line, 0.0), hd)

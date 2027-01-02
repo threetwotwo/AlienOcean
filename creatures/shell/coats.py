@@ -498,3 +498,78 @@ def neopetrolisthes_maculatus(part, P, u, v, o):
     if part in ('feeler', 'horn'): C, h = china(.2, .2); C = mix(C, lin('#8a5a34'), .7 * ss(P[..., 2], .47, .57)) if part == 'feeler' else C; return dust(C, .55), h
     if part == 'palp': C, h = china(.15); C = mix(C, lin('#b07838'), .62 + .16 * n - .30 * ss(u, .5, .9)); C = C * (1 - .34 * ss(np.abs(np.cos(v * 2 * np.pi)), .86, 1.))[..., None]; fold = np.sin(np.cos(v * 2 * np.pi) * 9 + 1.5 * n); C = C * (1 - .12 * ss(fold, .3, -.9))[..., None]; return C, h + .0012 * fold      # (amber behind the white arms: the mouth is a place of its own)   # no red dots here: two on a plate are a second face under the first
     return china(.1)
+
+
+# ---- eggs under a tail (shrimp.py, record word eggs), the same for every species; colour = [the clear of it, its yolk, the young one's eyes]
+def clutch(P, u, v, o):
+    """one egg, seen from outside (u = 0 the pole that looks out): a clear skin, a yolk that fills it to one side, two dark eyes of the young one in it, a few drops of oil. The bed they lie on is the yolk's own deep colour, so that no gap shows light"""
+    skin, yolk, eye = (lin(c) for c in o['colour'])
+    if o.get('bed'): n = noise(P * 9., o['seed'] + 71); return mix(yolk * .62, mix(skin, yolk, .5) * .72, .5 + .5 * n), 0 * u
+    a, b = A(u, float) * np.pi, A(v, float) * 2 * np.pi; D = np.stack([np.sin(a) * np.cos(b), np.sin(a) * np.sin(b), np.cos(a)], -1); spot = lambda d, r, k=.10: ss(np.linalg.norm(D - unit(A(d, float)), axis=-1), r + k, r - k); n = noise(D * 2.4, o['seed'] + 72)
+    C = mix(yolk, skin, .55 * ss(u, .05, .34)); C = mix(C, skin * A([.92, .74, .7]), .40 * ss(u, .30, .50)); C = mix(C, mix(skin, lin('#fff6da'), .22), .5 * spot((-.3, .1, .9), .30 + .10 * n, .22)); return mix(C, eye, .8 * np.maximum(spot((.42, .30, .85), .085, .03), spot((.42, -.26, .87), .085, .03))), 0 * u      # (a full bead: deep in its middle, amber at its rim. A pale rim round a dark middle read as a pitted ring, a field of them as holes)
+
+
+# ---- the anemone shrimp: a body of amber one half sees into, round pearl shields ringed in electric blue, a tail that goes dark and ends in black and white. The shields sit where side photograph 02 has them, as (plate, along it, across it, half length, half height, turned)
+AMB, GOLDEN, BARK, COAL, PEARL, LILAC, UMBER, AZURE, CYAN, RUSTY = (lin(h) for h in ('#45310a', '#684d12', '#302006', '#120604', '#b4a8ae', '#6e5c8e', '#6f5f34', '#0a6fdc', '#3cc0f6', '#762c0a'))
+THORMARKS = ((0, .47, .0, .40, .47, 0.), (0, .36, .68, .315, .33, 0.), (2, .60, .56, .20, .25, 0.), (4, .60, .58, .125, .155, 0.), (1, .62, .84, .10, .10, 0.))
+def _shields(s):
+    """each shield: its plate, its middle on the drawn shell, the two ways along the skin there, its half lengths"""
+    out = []; r = np.random.default_rng(s.seed + 5)
+    for w, u, b, ru, rv, a in THORMARKS:
+        for sd in (1, -1) if b else (1,):
+            f = s.plates[w]; u_, b_ = u + r.normal(0, .012), b * sd + r.normal(0, .008); at = lambda x, y: f(A([x]), A([y]))[0]; c = at(u_, b_); e1 = unit(at(u_ + .03, b_) - at(u_ - .03, b_)); e2 = at(u_, b_ + .02) - at(u_, b_ - .02); e2 = unit(e2 - e1 * (e2 @ e1)); t = np.deg2rad(a) * sd; out.append((w, c, e1 * np.cos(t) + e2 * np.sin(t), e2 * np.cos(t) - e1 * np.sin(t), ru * np.exp(r.normal(0, .05)), rv * np.exp(r.normal(0, .05))))
+    return out
+def _drops(P, size, seed):
+    """how far every point is from the nearest of many seeds strewn evenly in space (1 = a drop's own breadth away)"""
+    from scipy.spatial import cKDTree
+    Q = P.reshape(-1, 3); lo = np.floor(Q.min(0) / size) - 1; n = (np.ceil(Q.max(0) / size) + 2 - lo).astype(int); G = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1).reshape(-1, 3); G = (G + lo + .5 + np.random.default_rng(seed).uniform(-.36, .36, G.shape)) * size; return (cKDTree(G).query(Q)[0] / size).reshape(P.shape[:-1])
+def _pearl(P, f, seed, line=1.):
+    """what a shield is made of: a white rim, inside it a soft winding net of lilac and umber on mother of pearl; a soft cloud of brown and lilac in it, round it a line of electric blue and a dark one. f = how deep inside its edge (units, below 0 outside) -> (colour, how much of it, relief)"""
+    n = noise(P * 4., seed + 51); m = noise(P * 11, seed + 52); d = _drops(P + .030 * np.stack([noise(P * 7., seed + 54), noise(P * 7. + 9., seed + 55), noise(P * 7. + 17., seed + 56)], -1), .165, seed + 53); w = ss(d + .16 * n + .05 * m, .30, .56)      # (a few soft clouds of lilac, apart from one another, in mother of pearl: the living one's marbling)
+    deep = ss(f, .018, .060); C = mix(PEARL, mix(LILAC, lin('#8a6a6c'), .6 * ss(n + .4 * m, -.1, .6)), np.clip(.86 * (1 - w) * deep, 0, 1)); C = mix(C, lin('#d2c8cc'), .55 * np.exp(-((f - .016) / .012) ** 2)); C = mix(C, lin('#d8b84a'), .35 * line * np.exp(-((f - .005) / .005) ** 2))
+    thick = .007 * (1 + .70 * np.clip(1.8 * n + m, -1, 1)); ring = np.exp(-((f + .5 * thick) / .006) ** 2); C = mix(C, mix(AZURE, CYAN, np.clip(.30 + .9 * m, 0, 1)), line * ss(f, .003, -.003)); C = mix(C, COAL, .85 * line * ss(f, -thick, -thick - .004)); return C, ss(f, -thick - .016, -thick - .004) if line else ss(f, -.004, .004), .006 * ss(f, -.01, .03) - .002 * ring      # (a hair of blue, here thick, there nearly gone: an even line reads as a sticker)
+def thor_amboinensis(part, P, u, v, o):
+    seed = o['seed']; b = across(v); q = np.abs(b); inner = v > .5; n = noise(P * 3.1, seed + 31); m = noise(P * 9., seed + 32); fine = noise(P * 36, seed + 33); g = o.get('glass'); top = np.cos((v - .25) * 2 * np.pi); s = o.get('shrimp')
+    film = lambda C, k: C if g is None else mix(np.full(P.shape, float(g)), C, np.clip(k, 0, 1))
+    def amber(dark=0., gold=0.):      # a flesh that glows: gold where it is thin, bark where it is thick, with fine pigment stars
+        C = mix(AMB, GOLDEN, np.clip(.38 + .45 * n + .25 * m + np.asarray(gold), 0, 1)); C = mix(C, BARK, np.clip(np.asarray(dark), 0, 1)); C = mix(C, mix(RUSTY, BARK, .5), .58 * stars(P, 30, seed + 34, .17)); C = mix(C, BARK, .40 * stars(P, 54, seed + 35, .22)); return mix(C, lin('#94761a'), .40 * stars(P, 21, seed + 36, .15))
+    if part in ('carapace', 'ring'):      # (its back lies in its own shade, its flanks are gold where light comes through)
+        k = lerp(*o['at'], u) if part == 'ring' else -1 + 0 * u; i = o.get('i', -1); w = i + 1; dark = .04 + .86 * ss(k + .25 * n, 1.2, 5.0) + .36 * ss(q + .10 * n, .55, .0); C = amber(dark, .55 * ss(q, .45, .95) * (k < 2.6) - .25 * ss(q, .5, .1)); h = .0011 * fine; K = 0 * u; X, Z = P[..., 0], P[..., 2]      # through the skin: the liver's brown cloud in the chest, muscle in slanting bundles down the tail, a warm belly
+        C = mix(C, lin('#473007'), .62 * ss(1 - np.hypot((X - .30) / .40, (Z - 2.0) / .42) + .20 * n + .10 * m, -.05, .6)) if i < 0 else C; seam = np.mod((u + .55 * q + .07 * n) * 4.2 + .1 * m, 1.); C = mix(C, lin('#5a3b09'), .60 * ss(np.abs(seam - .5), .22, .50) * ss(q, .10, .35) * ss(q, 1., .78) * (i >= 0) * (i < 5)); C = mix(C, lin('#62480a'), .70 * ss(q + .06 * n, .66, 1.) * np.clip(1.25 - .25 * k, 0, 1)); C = mix(C, lin('#62480a'), .45 * np.exp(-((u - (.06 if i < 0 else .93)) / .07) ** 2) * ss(q, .15, .5)) if i < 5 else C
+        f = np.full(u.shape, -1.)
+        for p_, c, e1, e2, ru, rv in _shields(s):
+            if p_ == w: d = P - c + 9. * (np.abs(c[1]) > .05) * (P[..., 1:2] * c[1] < 0) * e1; r = (np.abs(d @ e1 / ru) ** 2.3 + (np.hypot(d @ e2, d @ np.cross(e1, e2)) / rv) ** 2.3) ** (1 / 2.3); f = np.maximum(f, (1 - r) * min(ru, rv) * 1.05)
+        if i == 2: f = np.minimum(.152 - .055 * ss(q, .25, .9) - np.abs(u - .52) * .44, .30 * (.93 - q)) * 1.0      # the saddle of the third plate goes over the back from flank to flank
+        if i == 5: f = np.minimum(.085 - np.abs(u - .40) * .40, .30 * (.97 - q))
+        f = f + .010 * n + .005 * m; S, K, hs = _pearl(P, f, seed); C = mix(C, S, K * ~inner); h = h + hs * ~inner
+        if i == 5: C = mix(C, COAL, .92 * ss(f, -.010, -.022) * ss(f, -.085, -.060) * ~inner)
+        if part == 'ring': lap = o['lap']; under = np.where(u > lap[0], np.exp(-np.maximum(u - lap[0], 0) / .05), 1.) + np.where(u < lap[1], np.exp(-np.maximum(lap[1] - u, 0) / .05), 1.); C = C * mix(np.ones(3), A([.40, .30, .26]), np.clip(under, 0, 1) * .75); C = mix(C, GOLDEN, .45 * np.exp(-((1 - u) / .030) ** 2) * (1 - K))
+        hem = np.exp(-((1 - q) / .035) ** 2) * (1 - K); C = mix(C, GOLDEN, .5 * hem); spots = np.maximum(stars(P, 30, seed + 34, .17), .7 * stars(P, 54, seed + 35, .22)); see = np.clip(.035 + .03 * m + .74 * ss(q + .08 * n, .46, .06) + .55 * ss(k + .2 * n, 2.0, 4.6) + .55 * spots, 0, .96); hang = ss(q + .04 * n, .64, .84) * (k < 5.2); C = mix(C, mix(lin('#57420c'), lin('#392809'), np.clip(.35 + .4 * n + .45 * ss(k, 1.5, 4.5), 0, 1)), hang * (1 - K)); see = np.maximum(see, .90 * K); see = np.maximum(see, .93 * hang); see = np.maximum(see, .62 * ss(q, .25, .45) * (i >= 0)); see = np.maximum(see, .95 * hem); return film(np.where(inner[..., None], C * .55, C), see), h * ~inner
+    if part == 'organ':      # what stands in it: a dense core (the liver's brown cloud, muscle in slanting bundles down the tail, the gut's line over it) in amber flesh that lets half of it through
+        X, Z = P[..., 0], P[..., 2]; tail = ss(X, .10, -.15); far = ss(X + .25 * n, -.95, -1.9)
+        if o['what'] == 'core':
+            C = mix(lin('#604107'), lin('#846612'), np.clip(.5 + .5 * n - .4 * ss(Z, 1.6, 2.2), 0, 1)); liver = ss(1 - np.hypot((X - .38) / .36, (Z - 1.92) / .40) + .20 * n + .1 * m, -.05, .45); C = mix(C, lin('#341c05'), .92 * liver); seam = np.mod((np.hypot(X - .2, Z - 1.) + .03 * n + .01 * m) * 5.4, 1.); C = mix(C, lin('#663e0c'), .62 * tail * ss(np.abs(seam - .5), .18, .50)); C = mix(C, lin('#d89c40'), .25 * tail * ss(np.abs(seam - .42), .2, .0)); C = mix(C, lin('#392005'), .75 * far); return mix(C, lin('#6f4d0c'), ss(X, .78, .95)), 0 * u
+        C = mix(lin('#866e1f'), lin('#624911'), np.clip(.5 * ss(Z, 1.5, 2.3) + .3 * n + .2, 0, 1)); C = mix(C, lin('#5a3909'), .8 * far); C = C * (1 - .55 * tail)[..., None]; lip = np.exp(-(P[..., 1] / .02) ** 2) * ss(X, .8, .95); C = mix(C, lin('#754809'), .5 * lip); face = ss(X, .80, .92); C = mix(C, lin('#663c06'), .55 * face * ss(Z, 1.86, 1.50)); C = mix(C, lin('#341c05'), .9 * face * np.exp(-((Z - 1.64 - 3.2 * P[..., 1] ** 2) / .014) ** 2) * ss(np.abs(P[..., 1]), .15, .11)); return film(C, np.clip(.05 + .04 * n + .50 * tail * ss(np.abs(P[..., 1]), .22, .05) + .30 * ss(Z, 1.5, 1.25) * (1 - tail) + .35 * far + .95 * ss(X, .66, .90) ** 1.6, 0, 1)), 0 * u
+    if part == 'core': return mix(amber(.30 - .2 * ss(P[..., 0], .6, 1.)), lin('#8d701f'), .5 * ss(P[..., 0], .8, 1.) * np.exp(-(P[..., 1] / .07) ** 2)), .0008 * fine
+    if part == 'brow': return amber(.1, .2), .0008 * fine
+    if part == 'eye':      # a pearl: milk white, faintly lilac, on a stalk with a white patch over it
+        q3 = unit(P - o['c']); ax = A(o['ax']); g_ = ss(u, o['edge'] - .012, o['edge'] + .012); C = mix(amber(.1, .5), mix(PEARL, LILAC, .22 * ss(n, .1, .7)), .97 * ss(q3[..., 2] + .18 * m, -.30, .05) * ss(u, .08, .22)); C = mix(C, mix(RUSTY, COAL, .2), .7 * np.exp(-((u - o['edge'] + .018) / .012) ** 2)); ball = facets(q3, ax, lin('#9c86ac'), lin('#d6c6de'), lin('#8d7a9c'), lin('#efe6f2')); return mix(C, ball, g_), .0006 * fine * (1 - g_)
+    if part == 'rostrum': return film(amber(.2, .2), .85), .0006 * fine
+    if part in ('fan', 'telson'):      # black and white by turns to the white tip
+        if o.get('root'): return amber(.8), .0006 * fine
+        c6, c5 = s.tC(6.), s.tC(5.35); ax = unit(c6 - c5); t = ((P[..., [0, 2]] - c6) @ ax) / .96 + .04 * noise(P * 3., seed + 58) + .015 * noise(P * 14., seed + 59); w_ = b + .2 * noise(P * 4., seed + 60); white = np.maximum(ss(t, .515, .535), ss(.060 - np.hypot((t - .26) * .9, .060 * w_), -.008, .006)); eye_ = ss(.085 - np.hypot(t - .70, .150 * w_), -.008, .008); C = mix(mix(RUSTY, BARK, .55), COAL, np.clip(ss(t, .34, .40), 0, 1)); C = mix(C, mix(PEARL, LILAC, .22 * ss(np.sin(b * 22), .2, .9)), white); C = mix(C, mix(COAL, BARK, .3), eye_)      # chestnut, a pearl patch, a black band, then white with one dark eye in it, up to the white tip
+        return film(C, .94), .003 * np.sin(b * 22) * ss(u, .1, .3)
+    if part == 'flap':      # its first feelers: amber crossed by fine dark bars, then a white brush tip, a thorn of red brown
+        bar = ss(np.sin(u * 74), -.1, .6); C = mix(GOLDEN, BARK, .72 * bar); C = mix(C, PEARL, ss(u + .01 * n, .56, .60)); C = mix(C, RUSTY * .6, ss(u, .84, .90)); return C, .002 * bar * (u < .56)
+    if part == 'whip': w = u * o['long']; r = np.sin(w * 80); return mix(mix(RUSTY, COAL, .25), mix(RUSTY, GOLDEN, .35), np.clip(.5 * ss(r, .2, .8) + .5 * ss(u, .5, 1.), 0, 1)), .0014 * r
+    if part == 'limb':      # amber tubes with a red brown cord inside, as on the living one
+        j = o['j']; C = mix(mix(lin('#412d09'), lin('#5a440f'), np.clip(.5 + .5 * n + .3 * m, 0, 1)), lin('#6f4409'), .30 * (j > 1)); cord = np.exp(-((np.cos(v * 2 * np.pi)) / .34) ** 2); C = mix(C, RUSTY * .7, .96 * cord * ss(u, .02, .10) * (j >= 0)); jo = (np.exp(-((1 - u) / .045) ** 2) + np.exp(-(u / .030) ** 2) * (j > 0)) * (j >= 0); C = mix(C, mix(RUSTY, BARK, .4), .6 * np.clip(jo, 0, 1)); return film(C, .97), .0006 * fine
+    if part in ('feeler', 'horn'): C = amber(.12, .30); C = mix(C, RUSTY, np.clip(sum(.55 * np.exp(-((u - x_) / .010) ** 2) for x_ in o.get('joints', [])), 0, 1)); return film(C, .88), .0006 * fine
+    if part == 'scale': e = np.abs(q - .90); C = mix(amber(.15, .2), lin('#817127'), .50 * ss(q, .15, .8)); C = mix(C, BARK, .55 * ss(np.abs(b), .09, .02)); C = mix(C, RUSTY, .35 * ss(np.abs(np.sin(b * 11 + u * 5)), .25, .0) * ss(q, 1., .7)); return film(C, .48 + .45 * ss(e, .12, .04)), .002 * np.sin(b * 16)
+    if part == 'palp': return film(mix(amber(.15, .2), lin('#846b1e'), .40 * ss(u, .25, .7)), .92), .0006 * fine      # (paler than the limbs round them: a mouth to find)
+    if part == 'hair': return film(mix(GOLDEN, PEARL, .25) * np.ones(P.shape), .8), 0 * u
+    return film(amber(.15, .2), .7), .0016 * np.sin(b * 14)      # swimmerets
+def inside_thor_amboinensis(X, Z, s):
+    """through its amber walls: warm flesh, muscle in slanting bundles in the tail, the dark liver and the gut's line"""
+    from scipy.ndimage import gaussian_filter as g
+    P = np.stack([X, 0 * X, Z], -1); n = noise(P * 3, 91); C = np.ones(X.shape + (3,)) * lin('#c07a14'); w = np.zeros(X.shape) + .30; c = (.30, 1.95); k = 1 - np.hypot((X - c[0]) / .36, (Z - c[1]) / .40) + .15 * n; C = mix(C, lin('#5a2c0c'), .75 * ss(k, .0, .4)); band = np.sin(np.hypot(X + .1, Z - 1.) * 26 + n); C = mix(C, lin('#8a4a10'), .5 * ss(band, .0, .9) * ss(X, .0, -.2)); px = X.shape[1] / (X[0, -1] - X[0, 0]); return np.clip(np.stack([g(C[..., i], .012 * px) for i in range(3)], -1), 0, 1), w
