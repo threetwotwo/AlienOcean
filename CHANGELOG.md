@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
+- What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
+- ROOTS: the gill slit follows the measured edge of the cover round its lower corner (`cage/gill.py`); the line along the side grows out of the gill (`maps.py`); in a bite the upper lip swings only as far as its skin has room for (`mouth_system.py` `lip_room`; before, a batfish's folded through itself); the gill's lining is no longer pushed out where the cover's edge rolls in (`cage/near.py` `_beneath`: a black speck on the batfish's cheek).
+- Marks on a silver fish may hold mirror and their own hue (`shine`, `own_hue` in the living file, `species_tracer/read_coat.py`).
+- All ten are built and packed by one frozen maker (d2a00600).
+- With the new mouths some fish breathed alike: squirrelfish, Moorish idol and hawkfish have their own rest between breaths (`core/m31_school/gaits.json` `work`; `tests/test_eats.gd` B1).
+- Rough: a tiny dark speck under the sweeper's gill from very near; the triggerfish's open mouth is too wide and flat; the flashlight fish's thin skin between eye and lip runs into itself (black there).
+- NOT checked: motion and time on the Mac.
+
 ## One count for all screen noise (2 Jan 2027, sky thread; nightly test IQ6)
 - What you will see: next to nothing. The beam of the ship's lamps showed a fine grid of dots where it is strong (clear at ten times its light, at its own light under half a step of 255), the shade on anemones had the same fault.
 - WHY: a pass that takes few steps starts each dot a little further on, and the next pictures average that out, if the starting points change from picture to picture. In `look/ship_beam.gdshader` and `look/kept_shade.gdshaderinc` (`kept_free`, asked by `look/soft_life.gdshader`) they stood still, so the grid stayed. The kept sun shade (`look/sun_screen.glsl`) stepped by the wall clock and the plankton's haze by a count of its own, also where nothing averages: there it boiled.
