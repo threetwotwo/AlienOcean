@@ -100,7 +100,7 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     silver 2 = twice the mirror the map holds; silver_gain, silver_grey: what the mirror shows is darker and greyer than the water, so that the bright plates stand on something.
 const SKIN_DEEP := 0.2
 ##   SMALL_THING (1 Jan 2027, Gary: "fish looks pasted"): the water takes a fish's colour as it takes a small thing's, not a wall's (look/creature_light cl_small_thing). Comes in with distance; the first metres stay clear.
-const SMALL_THING := 2.0      # ART, by the same photo: 1 = what water's scattering alone takes
+const SMALL_THING := 2.4      # ART, by the same photo: 1 = what water's scattering alone takes
 const _NEMO_BODY := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "roughness": 0.6, "silver": 2.0, "silver_gain": 0.6, "silver_diffuse": 0.15, "silver_grey": 0.7, "silver_shine": 0.9, "platelet": 0.75, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
 	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.3, "mirror_lobe_small": 0.0, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0, "pale_fill": 1.0}
