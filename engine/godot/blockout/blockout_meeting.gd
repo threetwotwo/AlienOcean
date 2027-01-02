@@ -38,7 +38,7 @@ func _settle() -> void:
 		if p.y < y: f.at.y += y - p.y; f.body.place(meeting.home + f.at, meeting.heading); f.pos = f.body.pos; f.glide.place(f.pos, meeting.heading)
 
 func plug_tick(dt: float, services) -> void:
-	var u := Time.get_ticks_usec(); dt = school.due(dt, _eye.distance_to(meeting.home) > UNSEEN_M); if dt == 0.0: return
+	var u := Time.get_ticks_usec(); dt = school.due(dt, _eye.distance_to(meeting.home) > UNSEEN_M); if dt == 0.0: ticks += 1; return
 	var a = services.actors.player(); var s = school.sim
 	if _game == null:
 		var n := get_parent()

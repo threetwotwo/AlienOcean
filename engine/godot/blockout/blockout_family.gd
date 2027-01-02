@@ -64,7 +64,7 @@ func _find() -> void:                   # the game, once she is in it (her eyes 
 func _limbs() -> Array: return _game.girl.parts() if _game != null and _game.girl != null else []
 
 func plug_tick(dt: float, services) -> void:
-	var u := Time.get_ticks_usec(); dt = school.due(dt, _eye.distance_to(_at) > UNSEEN_M); if dt == 0.0: return
+	var u := Time.get_ticks_usec(); dt = school.due(dt, _eye.distance_to(_at) > UNSEEN_M); if dt == 0.0: ticks += 1; return
 	var a = services.actors.player(); var s = school.sim
 	if _game == null: _find()
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
