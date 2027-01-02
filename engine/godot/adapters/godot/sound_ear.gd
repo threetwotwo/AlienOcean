@@ -18,6 +18,7 @@ var hour_fn := func() -> float: return 12.0
 var force_fn := func() -> float: return 2.0
 var wave_fn := func(_x: float, _z: float) -> float: return 0.0      # m: the drawn wave over (or under) the still sea there
 var gale_fn := func() -> float: return 2.0      # Beaufort: the wind the sea is drawn by (force_fn was never given the game's wind: every storm was heard as a light breeze. What Gary approved was heard with it at 2, so it stays, and the storm's own share follows this one)
+var beasts_fn := func() -> Array: return []      # the big animals of the place: [[where, how long (m)], ...], always in the same order
 var roof_fn := func() -> float: return 0.0      # 0 to 1: how much of the sky over the ear is rock (SkyShare, in levels with a roof)
 var rain_fn := func() -> float: return 0.0      # 0 to 1: how hard it rains round the lens (adapters/godot/rain.gd, hard())
 var rng := RandomNumberGenerator.new()
@@ -39,6 +40,7 @@ func tick(dt: float, t: float, s) -> void:
 	look(dt); _camera(); _animal(e)
 	_air(e)
 	if _k % 6 == 3: _life(e)
+	if _k % 4 == 1: _beasts(t, e)
 	_goes_in(t)
 	# what goes on for long without a change is heard less and less: 0 fresh, 1 when nothing has happened for half a minute. A change of pace, a leap or a jet wakes the ear again
 	var stir := absf(float(N.get("speed", 0.0)) - _calm_v) > 0.8 or float(N.get("jet_want", 0.0)) > 0.0 or said.any(func(q): return q[0] in ["goes in", "comes out", "school turns"]); _calm_v = lerpf(_calm_v, float(N.get("speed", 0.0)), 1.0 - exp(-dt / 2.0))
@@ -327,6 +329,17 @@ func _goes_in(_t: float) -> void:
 		if q.quiet > 40: _entry.erase(id)
 
 # ------------------------------------------------------------------ life
+## a shark, a ray, a turtle that swims by: the water it moves, once, so that it is fullest where it is nearest
+##   happens   big one passes {long: m, fast: m/s it swims, gap: m it passes at}
+const BY_NEAR := 5.0; const BY_FAST := 0.22; const BY_AHEAD := 0.7      # m, m/s of its own, s before the nearest point
+var _was_at := {}
+func _beasts(t: float, e: Vector3) -> void:
+	var B: Array = beasts_fn.call()
+	for i in B.size():
+		var at: Vector3 = B[i][0]; var W: Dictionary = _was_at.get_or_add(i, {"at": at, "e": e, "t": t, "told": -99.0}); var dt: float = t - float(W.t); var own: Vector3 = (at - (W.at as Vector3)) / maxf(dt, 1e-3); var rel: Vector3 = own - (e - (W.e as Vector3)) / maxf(dt, 1e-3); W.at = at; W.e = e; W.t = t
+		if dt <= 0.0 or dt > 0.3 or own.length() < BY_FAST or own.length() > 12.0 or rel.length() > 15.0 or t - float(W.told) < 4.0: continue
+		var way := at - e; var to := -way.dot(rel) / maxf(rel.length_squared(), 1e-4); var gap := (way + rel * to).length()
+		if to > 0.0 and to < BY_AHEAD and gap < BY_NEAR: W.told = t; say("big one passes", at, {"long": float(B[i][1]), "fast": own.length(), "gap": gap})
 ## the fish near the ear: how many, how fast, and the ones that dart or turn
 func _life(e: Vector3) -> void:
 	var near := 0.0; var rush := 0.0

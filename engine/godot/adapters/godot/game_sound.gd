@@ -31,7 +31,7 @@ func _ready() -> void:
 	ready_ = true
 func _exit_tree() -> void:
 	if tracking != "": var f := FileAccess.open(tracking, FileAccess.WRITE); f.store_var(track); f.close(); print("SOUND TRACK ", tracking, " ", track.size(), " ticks")
-	for id: String in ["ao cabin", "ao ship", "ao air", "ao helmet", "ao atlas", "ao her", "ao sea", "ao mix"]: var i := AudioServer.get_bus_index(id); if i > 0: AudioServer.remove_bus(i)
+	for id: String in _bus.keys() + ["mix"]: var i := AudioServer.get_bus_index("ao " + id); if i > 0: AudioServer.remove_bus(i)
 func _player(bus: String) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new(); p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED; p.attenuation_filter_cutoff_hz = 20500; p.attenuation_filter_db = 0.0; p.max_db = 6.0; p.area_mask = 0; p.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED; p.panning_strength = 1.8
 	p.bus = "ao " + bus; p.top_level = true; add_child(p); return p
@@ -59,6 +59,7 @@ func plug_ready(s) -> void:
 	ear.girl = gr.get("girl"); ear.bubbles = gr.get("bubbles"); ear.hour_fn = func() -> float: return s.clock.hours
 	var sea = gr.get("sea"); if sea is SeaSurface: ear.wave_fn = func(x: float, z: float) -> float: return sea.fft.height_at(x, z) if sea.visible else 0.0
 	var wr = gr.get("world_root"); ear.gale_fn = func() -> float: return pow(float(wr.sea_params().get("U10", 2.4)) / 0.836, 2.0 / 3.0) if is_instance_valid(wr) else 2.0
+	ear.beasts_fn = func() -> Array: return _beasts(gr)
 	ear.roof_fn = func() -> float: var k = gr.get("sky_share"); return 1.0 - float(k._sum[0]) / SkyShare.RAYS if k != null and is_instance_valid(k) else 0.0
 	ear.rain_fn = func() -> float: var r = wr.get("rain") if is_instance_valid(wr) else null; return r.hard() if r != null and is_instance_valid(r) else 0.0
 	for n in get_tree().root.find_children("*", "Node3D", true, false): _came(n)
@@ -67,6 +68,14 @@ func plug_ready(s) -> void:
 	if ear.bubbles != null: ear.bubbles.listen = true
 	if SeaTouch.now != null: SeaTouch.now.went_in.connect(ear.went_in)
 	var sp = gr.find_children("SandPlug", "Node", true, false); if not sp.is_empty(): ear.marks = sp[0].marks
+## the sharks of a heap and the visitors of a place (blockout_heap.gd, blockout_visitor.gd)
+func _beasts(gr) -> Array:
+	var out := []; var l = gr.get("level"); if l == null or not "plugs" in l: return out
+	for n in l.plugs:
+		if not is_instance_valid(n): continue
+		var h = n.get("heap"); if h != null: for a in h.sharks: out.append([a.body.pos, a.length])
+		elif n is Node3D and n.get("on_way") != null: out.append([n.global_position, float(n.get("LENGTH"))])
+	return out
 func _came(n: Node) -> void:
 	if n is FishSchool: ear.schools.append(n)
 	elif n is VesselRig: ear.ship.ships.append(n)
