@@ -210,7 +210,7 @@ static func _gather(sc: Node, swim: Dictionary) -> Dictionary:
 ## {meshes: [ArrayMesh x3, and the near level when the export has one], swim: Dictionary, bl_m: float} or {} when the species has no export.
 static func load_species(species: String, look := {}) -> Dictionary:
 	if not available(species): return {}
-	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}; var flank := []; var belly := PackedVector3Array(); var sink := {}
+	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}; var flank := []; var flank0 := []; var belly := PackedVector3Array(); var sink := {}
 	var mats := {}          # material name -> ShaderMaterial (shared by the three LODs; the near level's fins have their own)
 	for li in (4 if ResourceLoader.exists(dir_of(species) + NEAR_FILE) else 3):
 		var path: String = dir_of(species) + (NEAR_FILE if li == 3 else LOD_FILES[li])
@@ -282,6 +282,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 			if key == "eye" and li == 3: seat = _seat(g.src, v2, g.uv); soft = float(_dome(g.src).has("socket_ring"))
+			if key == "body" and li == 0: flank0 = [v2, g.uv]
 			if key == "body_near":
 				flank = [v2, g.uv]; var end := 0.5
 				for p in v2: end = minf(end, p.x)
@@ -301,6 +302,8 @@ static func load_species(species: String, look := {}) -> Dictionary:
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
 	far_eye(out.meshes, mats)
+	# (2 Jan 2027: the level after the near one too, when its side fins are clear. Without it a school's side fins were white blades on their own dark flanks)
+	if flank0.size() == 2 and mats.has("fins") and mats.has("body") and float(mats.fins.get_shader_parameter("side_clear") if mats.fins.get_shader_parameter("side_clear") != null else 0.0) > 0.5 and float(mats.fins.get_shader_parameter("fin_solid") if mats.fins.get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats.fins, mats.body, flank0[0], flank0[1]); mats.fins.set_shader_parameter("fin_clear", 1.0)
 	if flank.size() == 2 and mats.has("fins@near") and float(mats["fins@near"].get_shader_parameter("fin_solid") if mats["fins@near"].get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats["fins@near"], mats["body_near"], flank[0], flank[1])
 	if mats.has("fins@near") and mats["fins@near"].get_shader_parameter("fin_see") != null and float(mats["fins@near"].get_shader_parameter("fin_see")) > 0.0: through_material(mats["fins@near"], float(out.bl_m))
 	return out
@@ -670,24 +673,26 @@ static func belly_posed(v: Vector3, w: float, open: float, b: PackedVector3Array
 	q -= c * q.dot(c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; return p + q.rotated(Vector3.BACK, W * (open - 1.0) * b[3].x) + Vector3(0.0, b[3].z * back, 0.0)
 
 ## How clear a fish's side fins are, read off its own paint (the map's alpha over them, by area): 1 = glass, 0 = they have a colour that is seen from afar (shader side_clear).
-const SIDE_CLEAR := Vector2(0.60, 0.55)      # DEFAULT: the mean alpha at which they count as coloured .. as clear (trevally .62 and snapper .60 keep their yellow, sergeant major .49 and butterflyfish .50 are glass)
+const SIDE_CLEAR := Vector2(0.64, 0.61)      # DEFAULT: the mean alpha at which they count as solid .. as clear (bluefin trevally .64, bigeye trevally .60, sergeant major .53)
+const SIDE_HUE := Vector2(0.38, 0.30)      # ... and the strength of their mean colour (a hue's share, 0 to 1): a snapper's yellow (.55), a batfish's and a squirrelfish's stay, pale webs (up to .25) are glass
 static func side_fins_clear(meshes: Array, mats: Dictionary, species: String) -> void:
 	for mk: String in mats:
 		var m: ShaderMaterial = mats[mk]; if not mk.begins_with("fins") or float(m.get_shader_parameter("fan_on") if m.get_shader_parameter("fan_on") != null else 0.0) < 0.5: continue
 		var t: Texture2D = m.get_shader_parameter("albedo_tex"); if t == null: continue
 		for me: ArrayMesh in meshes:
 			var s := range(me.get_surface_count()).filter(func(k: int) -> bool: return me.surface_get_material(k) == m); if s.is_empty(): continue
-			m.set_shader_parameter("side_clear", smoothstep(SIDE_CLEAR.x, SIDE_CLEAR.y, float(Kept.thing("side fins %s %s" % [species, mk], ["res://fish/creature_school_mesh.gd"] + LOD_FILES.map(func(f): return dir_of(species) + f).filter(func(f): return ResourceLoader.exists(f)), _side_alpha.bind(me.surface_get_arrays(s[0]), t))))); break
+			var seen: Vector2 = Kept.thing("side fins %s %s" % [species, mk], ["res://fish/creature_school_mesh.gd"] + LOD_FILES.map(func(f): return dir_of(species) + f).filter(func(f): return ResourceLoader.exists(f)), _side_alpha.bind(me.surface_get_arrays(s[0]), t))
+			m.set_shader_parameter("side_clear", smoothstep(SIDE_CLEAR.x, SIDE_CLEAR.y, seen.x) * smoothstep(SIDE_HUE.x, SIDE_HUE.y, seen.y)); break
 
-static func _side_alpha(a: Array, t: Texture2D) -> float:
-	var c = a[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; if not c is PackedByteArray or c.size() < 4 * uv.size(): return 1.0
+static func _side_alpha(a: Array, t: Texture2D) -> Vector2:      # x: the mean alpha, y: the strength of the mean colour
+	var c = a[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; if not c is PackedByteArray or c.size() < 4 * uv.size(): return Vector2(1.0, 1.0)
 	var im := t.get_image(); if im.is_compressed(): im.decompress()
-	var sum := 0.0; var all := 0.0; var size := Vector2(im.get_size())
+	var sum := Color(0, 0, 0, 0); var all := 0.0; var size := Vector2(im.get_size())
 	for k in range(0, ix.size(), 3):
 		var i := ix[k]; if c[4 * i] + c[4 * i + 1] < 40 or c[4 * i] + c[4 * i + 1] <= c[4 * i + 2] + c[4 * i + 3]: continue
 		var p := uv[ix[k]]; var q := uv[ix[k + 1]]; var r := uv[ix[k + 2]]; var w := absf((q - p).cross(r - p)); var u := ((p + q + r) / 3.0).posmod(1.0) * size
-		all += w; sum += w * im.get_pixel(mini(int(u.x), im.get_width() - 1), mini(int(u.y), im.get_height() - 1)).a
-	return sum / all if all > 0.0 else 1.0
+		all += w; sum += w * im.get_pixel(mini(int(u.x), im.get_width() - 1), mini(int(u.y), im.get_height() - 1))
+	var top := maxf(sum.r, maxf(sum.g, sum.b)); return Vector2(sum.a / all, (top - minf(sum.r, minf(sum.g, sum.b))) / maxf(top, 1e-6)) if all > 0.0 else Vector2(1.0, 1.0)
 
 static func belly_uniforms(sm: ShaderMaterial, b: PackedVector3Array) -> void:
 	var p: PackedVector3Array = sm.get_shader_parameter("fan_pv"); var x: PackedVector3Array = sm.get_shader_parameter("fan_axes"); var r: PackedVector3Array = sm.get_shader_parameter("fan_far")

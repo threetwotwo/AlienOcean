@@ -616,7 +616,7 @@ uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body
 
 const float BELLY_ROOT = 4.0;  // (the skin's weights give a belly fin's root a tenth of its own way, for the sway of a soft fin: here only its foot in the skin stays behind)
 const float BELLY_IN = 0.7;    // ... and the two come together under the middle of the belly (creature_school_mesh.gd BELLY_IN)
-const float FIN_SHADE = 0.8;   // DEFAULT, ESTIMATE: the share of the sun that the body takes from its own side and belly fins when it stands before it
+const float FIN_SHADE = 0.92;  // DEFAULT, ESTIMATE: the share of the sun that the body takes from its own side and belly fins when it stands before it
 const float BELLY_SHUT = 0.7;  // DEFAULT, ESTIMATE: a belly fin laid back is this much narrower than spread
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
 
@@ -844,7 +844,9 @@ void vertex() {
 	// lies folded (its edge was a white thread under a silver belly in full sun)
 	if (fan_on > 0.5) {
 		float fs = CUSTOM2.x + CUSTOM2.y, fb = CUSTOM2.z + CUSTOM2.w;
-		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - mix(FIN_SHADE * (1.0 - 0.4 * (fs + fb)), 0.97, fs > fb ? 0.0 : laid) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.15, -0.25, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
+		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - mix(FIN_SHADE * (1.0 - 0.25 * (fs + fb)), 0.97, fs > fb ? 0.0 : laid) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.15, -0.25, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
+		// (and the fin under its hind body, which hangs in the same shade: in full sun a trevally's was the brightest thing on it. The tail stands clear of the body)
+		else cl_pl4.w *= 1.0 - 0.8 * FIN_SHADE * smoothstep(0.0, -0.06, rest.y) * smoothstep(-0.40, -0.26, rest.x) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w));
 	}
 	cl_small = small;
 	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
@@ -1259,7 +1261,7 @@ void fragment() {
 	ALBEDO *= cl_fill;
 	// The skin that turns in round a lip leaves the sun with the lining it goes over into, which takes none: lit to the last, an open mouth had a salmon patch in it that ended in a hard edge on the gum (blind judge, five fish, 28 Dec)
 	if (lip_rose.a > 0.0) { float in_ = smoothstep(0.0, 1.0, 1.0 - COLOR.r); cl_dalb *= mix(vec3(1.0), LIP_ROSE_SUN * LIP_SUN, in_); cl_spec_here *= COLOR.r; }
-	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
+	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao * (1.0 - cl_small)));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles). None on a small fish: a body of a few points of that half-size picture shaded its own lower half, cut off at a line, and every fish seen from ahead was two-coloured (2 Jan 2027)
 	EMISSION += w_box_reflection(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, ALBEDO, METALLIC, AO);
 	if (belly_lift > 0.0) {
 		// round A4: the belly's soft share of the water's light around its facing, veiled by the water to the eye (see belly_lift).
