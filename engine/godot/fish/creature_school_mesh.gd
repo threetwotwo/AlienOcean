@@ -102,18 +102,18 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     and its shine as wide as the scales lean (shine_spread); the near level has its own values (_NEAR).
 const SKIN_DEEP := 0.2
 ##   SMALL_THING (1 Jan 2027, Gary: "fish looks pasted"): the water takes a fish's colour as it takes a small thing's, not a wall's (look/creature_light cl_small_thing). Comes in with distance; the first metres stay clear.
-const SMALL_THING := 2.0      # ART, by the same photo: 1 = what water's scattering alone takes
-const _NEMO_BODY := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "roughness": 0.6, "silver": 2.0, "silver_gain": 0.35, "silver_diffuse": 0.15, "silver_grey": 0.85, "silver_shine": 0.8, "shine_spread": 0.2, "platelet": 0.75, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
+const SMALL_THING := 2.4      # ART, by the same photo: 1 = what water's scattering alone takes
+const _NEMO_BODY := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "roughness": 0.6, "silver": 2.0, "silver_gain": 0.25, "silver_diffuse": 0.06, "silver_grey": 0.85, "silver_shine": 1.0, "shine_shape": Vector4(0.18, 1.6, 0.1, 0.3), "shine_wide": 0.1, "shine_spread": 0.08, "platelet": 0.75, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
 	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.3, "mirror_lobe_small": 0.0, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0, "pale_fill": 1.0}
 const _NEMO_FINS := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "fin_edge": 0.16, "far_only": 1.0, "mirror_neutral": 1.0}
 ##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
-const _FOOT := ["skin_deep", "under_shade", "pale_fill", "silver", "silver_gain", "silver_diffuse", "silver_grey", "silver_shine", "shine_spread", "platelet", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
+const _FOOT := ["skin_deep", "under_shade", "pale_fill", "silver", "silver_gain", "silver_diffuse", "silver_grey", "silver_shine", "shine_shape", "shine_wide", "shine_spread", "platelet", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
 ##   At arm's length (22 Dec): the lift and the dark back were tuned on a fish of 30-60 px; they go as the fish fills the view (far_only). The silver's softness stays (2 Jan): platelets
 ##     scatter as widely near as far. As one sharp mirror each leaning scale showed either the sand or the open water, and where the two meet a trevally's side flaked like old paint. The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0, "scale_mirror": 0.5, "silver_gain": 0.5, "silver_shine": 0.95, "shine_spread": 0.0,
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0, "scale_mirror": 0.5, "silver_gain": 0.2, "silver_shine": 1.1, "shine_shape": Vector4(0.16, 1.3, 0.0, 0.3), "shine_wide": 0.05, "shine_spread": 0.0,
 	# (24 Dec) the wet film's broad light on the shoulder (look/creature_light cl_sheen: a third as bright as white paper in the sun; none on the fins: each ray's own muscle in a fin's foot took it as a bead), and the whole of the sun's shadow: the breast fin
 	#   lifts off the flank by the shade it throws there. cl_shadow 0.25 is for a dense school, where the soft edge of fish over fish is noise.
 	"cl_sheen": 0.3, "cl_shadow": 1.0}
@@ -210,7 +210,7 @@ static func _gather(sc: Node, swim: Dictionary) -> Dictionary:
 ## {meshes: [ArrayMesh x3, and the near level when the export has one], swim: Dictionary, bl_m: float} or {} when the species has no export.
 static func load_species(species: String, look := {}) -> Dictionary:
 	if not available(species): return {}
-	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}; var flank := []; var belly := PackedVector3Array(); var sink := {}
+	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}; var flank := []; var flank0 := []; var belly := PackedVector3Array(); var sink := {}
 	var mats := {}          # material name -> ShaderMaterial (shared by the three LODs; the near level's fins have their own)
 	for li in (4 if ResourceLoader.exists(dir_of(species) + NEAR_FILE) else 3):
 		var path: String = dir_of(species) + (NEAR_FILE if li == 3 else LOD_FILES[li])
@@ -282,6 +282,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 			if key == "eye" and li == 3: seat = _seat(g.src, v2, g.uv); soft = float(_dome(g.src).has("socket_ring"))
+			if key == "body" and li == 0: flank0 = [v2, g.uv]
 			if key == "body_near":
 				flank = [v2, g.uv]; var end := 0.5
 				for p in v2: end = minf(end, p.x)
@@ -301,6 +302,8 @@ static func load_species(species: String, look := {}) -> Dictionary:
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
 	far_eye(out.meshes, mats)
+	# (2 Jan 2027: the level after the near one too, when its side fins are clear. Without it a school's side fins were white blades on their own dark flanks)
+	if flank0.size() == 2 and mats.has("fins") and mats.has("body") and float(mats.fins.get_shader_parameter("side_clear") if mats.fins.get_shader_parameter("side_clear") != null else 0.0) > 0.5 and float(mats.fins.get_shader_parameter("fin_solid") if mats.fins.get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats.fins, mats.body, flank0[0], flank0[1]); mats.fins.set_shader_parameter("fin_clear", 1.0)
 	if flank.size() == 2 and mats.has("fins@near") and float(mats["fins@near"].get_shader_parameter("fin_solid") if mats["fins@near"].get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats["fins@near"], mats["body_near"], flank[0], flank[1])
 	if mats.has("fins@near") and mats["fins@near"].get_shader_parameter("fin_see") != null and float(mats["fins@near"].get_shader_parameter("fin_see")) > 0.0: through_material(mats["fins@near"], float(out.bl_m))
 	return out
@@ -563,7 +566,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
 	sm.set_shader_parameter("fin_flesh", 1.0)
 	if not near: return
-	for k in ["relief_fill", "mucus", "cl_shadow", "silver_gain", "silver_shine", "shine_spread"]: sm.set_shader_parameter(k, _NEAR[k])
+	for k in ["relief_fill", "mucus", "cl_shadow", "silver_gain", "silver_shine", "shine_shape", "shine_wide", "shine_spread"]: sm.set_shader_parameter(k, _NEAR[k])
 	sm.set_shader_parameter("mucus", _NEAR.mucus * wet(src))
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", _card(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
@@ -670,24 +673,26 @@ static func belly_posed(v: Vector3, w: float, open: float, b: PackedVector3Array
 	q -= c * q.dot(c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; return p + q.rotated(Vector3.BACK, W * (open - 1.0) * b[3].x) + Vector3(0.0, b[3].z * back, 0.0)
 
 ## How clear a fish's side fins are, read off its own paint (the map's alpha over them, by area): 1 = glass, 0 = they have a colour that is seen from afar (shader side_clear).
-const SIDE_CLEAR := Vector2(0.60, 0.55)      # DEFAULT: the mean alpha at which they count as coloured .. as clear (trevally .62 and snapper .60 keep their yellow, sergeant major .49 and butterflyfish .50 are glass)
+const SIDE_CLEAR := Vector2(0.64, 0.61)      # DEFAULT: the mean alpha at which they count as solid .. as clear (bluefin trevally .64, bigeye trevally .60, sergeant major .53)
+const SIDE_HUE := Vector2(0.38, 0.30)      # ... and the strength of their mean colour (a hue's share, 0 to 1): a snapper's yellow (.55), a batfish's and a squirrelfish's stay, pale webs (up to .25) are glass
 static func side_fins_clear(meshes: Array, mats: Dictionary, species: String) -> void:
 	for mk: String in mats:
 		var m: ShaderMaterial = mats[mk]; if not mk.begins_with("fins") or float(m.get_shader_parameter("fan_on") if m.get_shader_parameter("fan_on") != null else 0.0) < 0.5: continue
 		var t: Texture2D = m.get_shader_parameter("albedo_tex"); if t == null: continue
 		for me: ArrayMesh in meshes:
 			var s := range(me.get_surface_count()).filter(func(k: int) -> bool: return me.surface_get_material(k) == m); if s.is_empty(): continue
-			m.set_shader_parameter("side_clear", smoothstep(SIDE_CLEAR.x, SIDE_CLEAR.y, float(Kept.thing("side fins %s %s" % [species, mk], ["res://fish/creature_school_mesh.gd"] + LOD_FILES.map(func(f): return dir_of(species) + f).filter(func(f): return ResourceLoader.exists(f)), _side_alpha.bind(me.surface_get_arrays(s[0]), t))))); break
+			var seen: Vector2 = Kept.thing("side fins %s %s" % [species, mk], ["res://fish/creature_school_mesh.gd"] + LOD_FILES.map(func(f): return dir_of(species) + f).filter(func(f): return ResourceLoader.exists(f)), _side_alpha.bind(me.surface_get_arrays(s[0]), t))
+			m.set_shader_parameter("side_clear", smoothstep(SIDE_CLEAR.x, SIDE_CLEAR.y, seen.x) * smoothstep(SIDE_HUE.x, SIDE_HUE.y, seen.y)); break
 
-static func _side_alpha(a: Array, t: Texture2D) -> float:
-	var c = a[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; if not c is PackedByteArray or c.size() < 4 * uv.size(): return 1.0
+static func _side_alpha(a: Array, t: Texture2D) -> Vector2:      # x: the mean alpha, y: the strength of the mean colour
+	var c = a[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; if not c is PackedByteArray or c.size() < 4 * uv.size(): return Vector2(1.0, 1.0)
 	var im := t.get_image(); if im.is_compressed(): im.decompress()
-	var sum := 0.0; var all := 0.0; var size := Vector2(im.get_size())
+	var sum := Color(0, 0, 0, 0); var all := 0.0; var size := Vector2(im.get_size())
 	for k in range(0, ix.size(), 3):
 		var i := ix[k]; if c[4 * i] + c[4 * i + 1] < 40 or c[4 * i] + c[4 * i + 1] <= c[4 * i + 2] + c[4 * i + 3]: continue
 		var p := uv[ix[k]]; var q := uv[ix[k + 1]]; var r := uv[ix[k + 2]]; var w := absf((q - p).cross(r - p)); var u := ((p + q + r) / 3.0).posmod(1.0) * size
-		all += w; sum += w * im.get_pixel(mini(int(u.x), im.get_width() - 1), mini(int(u.y), im.get_height() - 1)).a
-	return sum / all if all > 0.0 else 1.0
+		all += w; sum += w * im.get_pixel(mini(int(u.x), im.get_width() - 1), mini(int(u.y), im.get_height() - 1))
+	var top := maxf(sum.r, maxf(sum.g, sum.b)); return Vector2(sum.a / all, (top - minf(sum.r, minf(sum.g, sum.b))) / maxf(top, 1e-6)) if all > 0.0 else Vector2(1.0, 1.0)
 
 static func belly_uniforms(sm: ShaderMaterial, b: PackedVector3Array) -> void:
 	var p: PackedVector3Array = sm.get_shader_parameter("fan_pv"); var x: PackedVector3Array = sm.get_shader_parameter("fan_axes"); var r: PackedVector3Array = sm.get_shader_parameter("fan_far")
