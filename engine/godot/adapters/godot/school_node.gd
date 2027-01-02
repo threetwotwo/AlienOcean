@@ -435,7 +435,7 @@ func _behind_her() -> bool:
 var _due := 0.0; var _begun := false; var _gone := false
 func due(delta: float, unseen := false) -> float:
 	_due += delta; _gone = unseen
-	if _begun and _due < (4.0 if unseen else 2.0) * _beat_s - 0.5 * delta and (unseen or _behind_her()): return 0.0
+	if _begun and _due < (4.0 if unseen else 2.0) * _beat_s - 0.5 * delta and (unseen or not _by_her() and _behind_her()): return 0.0
 	_begun = true; var all := _due; _due = 0.0; return all
 ## Farther off than a hundred of its lengths (seven pixels of a screen 1920 wide, blockout_dwell.gd): it thinks at half the pace, and is drawn between two thoughts as smoothly as before
 func _tiny() -> bool:
@@ -443,6 +443,10 @@ func _tiny() -> bool:
 	var at: Vector3 = (c.global_position - sim.origin) / sim.bl
 	for i in sim.N: if at.distance_squared_to(sim.x[i]) < 1e4 * sim.L[i] * sim.L[i]: return false
 	return true
+## Someone is within a few steps of one of them, maybe with her back to it: it has to get out of the way at once (the snapper let a rushing visitor come to 9 cm instead of 21 when it was asked 15 times a second)
+func _by_her() -> bool:
+	for a in actors: for q: Vector3 in sim.x: if (q * sim.bl + sim.origin).distance_squared_to(a.pos) < 25.0: return true
+	return false
 func _near_picture(d: Vector3, fw: Vector3) -> bool: return d.length_squared() < 2.25 or fw.dot(d) > 0.34 * d.length()
 
 func advance(delta: float, draw := true) -> void:
