@@ -5,6 +5,8 @@
 - The bar now rises 28 degrees to its inner end and comes 6 degrees nearer to her (`RAKE` in tools/small_sub/sub_b.py), and is 17 mm longer there for her thumb (`UPPER`). Record: grips L in core/m09_vessel/small_sub.json; the solver (core/m04_body/hand_grip.gd) finds the hold by itself. Her hands themselves are untouched.
 - The bar's black ends are closed: a hole of 2 mm had shown the yellow under them as a dot.
 - Models: assets/vessel/r37 (all three weights; hull and paint as before, same number of triangles).
+- THE MAP'S EDGE, same change: where nobody has been the left display's map ended in a hard wavy line with an amber dotted rim, like torn paper; one saw it at the display's corners nearly all the time. Causes: what is known was kept as yes or no, and a place without a height counted as the height of the surface, so the edge was drawn as a cliff with its bright shore line.
+  `look/ship_map_keep.gdshader` now keeps how well a place is known (g; r = height times g), lays each new look over the old one softly (11 m), and `look/ship_map.gdshaderinc` (`map_by`) takes unseen ground beside a place as level. The map goes dark as a lamp's light ends.
 
 ## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; in the main game on Gary's card of 20:09 Bangkok, "Yes, put it in")
 - What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
