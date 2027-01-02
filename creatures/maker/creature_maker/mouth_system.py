@@ -21,6 +21,9 @@ SIDE_DEG = 12.0    # ESTIMATE: how far each cheek swings out about its hinge und
 OVER_THROAT = 21.0 # ESTIMATE: the bar's own turn past the jaw's
 COVER_DEG = 16.0    # ESTIMATE: the cover's own swing on top of the cheek that carries it
 LIP_TIP = 1.25      # ... while the lip on it swings down all the way: from the side its edge runs straight from the snout to the lower jaw, like a plank
+LIP_ROOM = 19        # DEFAULT: ... unless its skin is in the way. A tall lip under a steep snout (batfish), or a thick one over a low roof (hawkfish), swung whole is pushed through the skin above or behind it (110 and 92 crossing
+                     # pairs, 2 Jan): it swings as far as leaves no more crossings than this at the widest moments of a bite (Mouth.lip_room)
+LIP_STEPS = (1.25, 1.1, .95, .8, .65, .5, .35)      # ... tried in this order; a fish that is clean at the first keeps it
 PM_TIP = .35         # the lip's bone tips with the door, and only as far as the jaw is open now: shut under it, it lies level, slid forward and down
 CHEEK_MOST = .24  # ESTIMATE: ... but never further than this share of the head's half width there (thin deep heads: surgeonfish, triggerfish feed with small stiff mouths)
 PURSE = (.14,.0)  # ESTIMATE: the two doors' lower ends draw together as they swing forward: the mouth narrows by the first, and at its top and bottom by the second more (a round funnel, not a box)
@@ -104,6 +107,18 @@ class Mouth:
         s.nn=nn/np.maximum(np.linalg.norm(nn,axis=1),1e-12)[:,None]; mv_=[v for v in rows[2]]; s.nsg=np.sign((s.nn[mv_]*np.c_[np.zeros(len(mv_)),np.zeros(len(mv_)),V[mv_,2]]).sum()) or 1.; s.puff=(1-po.smooth(dd/(.16*ml)))
         # the door: a ridge along the jaw bone's own line, broad at its lower end
         M_=L['ML']; q=np.linspace(0,1,40); Lx=np.interp(q*np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))][-1],np.r_[0,np.cumsum(np.linalg.norm(np.diff(M_,axis=0),axis=1))],M_[:,0]); Ly=np.interp(Lx,M_[:,0],M_[:,1]); d_,i_=cKDTree(np.c_[Lx,Ly]).query(V[:,:2]); wd=ml*(.06+.10*i_/39); s.bone=s._bone(M_,ml,hwx); s.door=np.exp(-(d_/wd)**2*1.2)*po.smooth(i_/10)*(1-po.smooth(1-dd/(.12*ml)))*(np.abs(z)>.3*hwx)*(~np.isin(np.arange(len(V)),list(set(v for rr in O['cavity_rows'] for v in rr))))
+        s.tip_k=LIP_TIP; s.tip_k=s.lip_room()
+    def lip_room(s):
+        """how far past the door's turn the lip swings: LIP_TIP, or less where it would be pushed through the skin round it. Measured on the fish itself, at the two moments a bite is widest."""
+        t=np.arange(0,1.6,.01); g,_=gains(); X=run(jaw_cmd(t),.01); W=[{k:min(float(X[k][i])*g[k],1.05) for k in PARTS} for i in (100,130)]; tri=po.triangles(s.C['faces']); near=.13
+        def front(k):
+            s.tip_k=k; return max(sum(s.V[tri[a]].mean(0)[0]<near for a,b in po.self_intersections(s.pose(w),tri)[1]) for w in W)
+        best=None
+        for k in (LIP_TIP,)+tuple(q for q in LIP_STEPS if q<LIP_TIP):
+            n=front(k)
+            if best is None or n<best[0]: best=(n,k)
+            if n<=(LIP_ROOM if k==LIP_TIP else LIP_ROOM//2): return k      # (once it gives way, it gives way clear of the edge: the shapes an engine adds up miss the pose by a hair, batfish 10 -> 26)
+        return best[1]
     def _bone(s,ML,ml,hwx):
         """how firmly each point of skin sits on the bone under the eye (1 = does not go with the jaw at all; BONE_HOLD at most). 29 Dec: the skin gave way all the way up to the eye, and the snapper's blue stripe there grew twice as wide in a bite."""
         V=s.V; x,y,z=V.T; q=np.clip((x-ML[0,0])/max(ML[-1,0]-ML[0,0],1e-6),0,1); low=np.interp(x,ML[:,0],ML[:,1])-BONE[2]*ml; h=np.clip((y-low)/(ml*(BONE[2]+BONE[0]+BONE[1]*q**3)),0,1)*po.smooth(((x-s.tip)/ml-BONE_FRONT[0])/(BONE_FRONT[1]-BONE_FRONT[0]))
@@ -124,7 +139,7 @@ class Mouth:
         # the upper jaw: the corner lies on the lower lip where the jaw has it NOW, as far along as the door has swung
         tm=ph.maxilla_turn(L,em); ss=ph.corner_slide(L,em); c=ph._lip_at(L,ss,g); q=min(em/L['stroke'],1); a=math.radians(ph.LINK_PROT_DIR); pr=L['prot']*min(L['over'],ep/L['stroke']); u=np.array([math.cos(a),math.sin(a)])
         end=c+ph.OPEN_REAR*q*(L['seam'][0]-pr*u-ph._lip_at(L,1.0,g)); K=L['K']; e0=L['seam'][-1]
-        mg=end-ph._rot2(e0,K,-math.radians(tm)); tA=ph.maxilla_turn(L,min(em,ep,1.15*g)); tp=PM_TIP*tA; tl=LIP_TIP*tA; t0=L['PL'][0] if L['PL'] is not None else K; pg=-pr*u+t0-ph._rot2(t0,K,-math.radians(tp)); rg=c-ph._rot2(e0,K,math.radians(g))
+        mg=end-ph._rot2(e0,K,-math.radians(tm)); tA=ph.maxilla_turn(L,min(em,ep,1.15*g)); tp=PM_TIP*tA; tl=s.tip_k*tA; t0=L['PL'][0] if L['PL'] is not None else K; pg=-pr*u+t0-ph._rot2(t0,K,-math.radians(tp)); rg=c-ph._rot2(e0,K,math.radians(g))
         def mv(w,ang,m): R=V.copy(); R[:,:2]=ph._rot2(V[:,:2],K,math.radians(ang)); return w[:,None]*(R+np.r_[m,0.]-V)
         P=P+mv(wm,-tm,mg)+mv(wp*(1-s.lt),-tp,pg)+mv(wp*s.lt,-tl,-pr*u+t0-ph._rot2(t0,K,-math.radians(tl)))+mv(wr,g,rg)
         # the corner follows the arch of the jaw: nearer the front it is narrower
