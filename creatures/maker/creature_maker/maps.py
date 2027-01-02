@@ -442,6 +442,7 @@ PALE_CLIMB = 0.22    # ESTIMATE from photos: ... and climbs a fin this share of 
 SOFT_LEAST = 0.07    # ESTIMATE from photos (living bluefin trevally, face): the back's colour gives way to the belly's over at least this much skin, however low the body is there (SL)
 FACE_DULL = 0.5      # ESTIMATE from photos (living bluefin trevally): the bare skin of a silver fish's face holds this much less mirror than its scaled flank: jaw and lips are drawn in their own pale
                      # skin. As good a mirror as the flank it gave back the water in front of it, and the face was gone (both blind judges, 25 Dec)
+LIP_MIRROR = 0.25     # DEFAULT: a fish that is silver only by its marks: lips that are this much of a mirror get the whole of soft_lips, duller ones their share
 PLATE_SOFT = 0.4      # DEFAULT, by eye on the bigeye trevally (2 Jan 2027): how far a silver fish's jaw plate without a mark goes toward the lips' skin (soft_lips)
 LIP_DULL, LIP_ROUGH, LIP_L, LIP_SKIN = 0.75, 0.5, 76.0, (3.5, -12.0)      # DEFAULT, ESTIMATE from photos (four living bluefin trevallies): a silver fish's lips hold this much less mirror still, are this rough, and no paler than this (L*): a belly's white paint lies under its mirror, and bare it shone like lipstick; their skin where no mark colours it (a*, b*): plain grey as seen in blue water (the paint under the mirror, -3, -12, came out mint green; 6, 2 was tan, with lipstick; 3.5, -7 a shade too warm beside the cheek)
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
@@ -891,9 +892,10 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK and PA.get('grown') and G: metal = ao_style.pigment_metal(metal, PA['grown'], G, nb)    # melanophores over the mirror
     JW = np.zeros(len(P))
     mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
-    if LK and PA.get('silvery'):
+    if LK and (PA.get('silvery') or (metal > LIP_MIRROR).any()):
         from .face import Face
-        F_ = Face(form); col, metal, rough = soft_lips(col, metal, rough, F_.on_lips(P, 'fold'), F_.on_lips(P, 'rolls'), 0 if mark_cover is None else np.clip(mark_cover, 0, 1))
+        F_ = Face(form); k_ = 1.0 if PA.get('silvery') else np.clip(metal / LIP_MIRROR, 0, 1)      # (a fish that is silver by its marks alone, a sergeant major: as far as its lips are a mirror)
+        col, metal, rough = soft_lips(col, metal, rough, k_ * F_.on_lips(P, 'fold'), k_ * F_.on_lips(P, 'rolls'), 0 if mark_cover is None else np.clip(mark_cover, 0, 1))
     if LK and LK.get('skin'):
         SK = skin.of_species(LK['skin'], rec.get('style'), PA.get('silvery'))
         # (a mark is fullest in its middle; a tone the ground runs into, record airbrush or fade_SL, is ground and has no middle: a sergeant major's pearl throat was lit 12 L* over the belly it is one with, 26 Dec)
