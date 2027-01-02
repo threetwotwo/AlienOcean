@@ -6,7 +6,7 @@
 - ROOT CAUSE: a ball of air under water mirrors what lies round it, and low down that is pale sand. The mirror came in softly over a tenth of the ball's radius; over white it passed for glass, over the black desk for a blur.
 - HOW (`look/ship_ball.gdshader`): `from_low` .86 to .935 (the ring begins at .96), `mirror_low` .60 to .35, `line` .30 to .45, and what counts as low begins higher, at her elbows. No new work for the graphics chip.
 - TESTS: test_sub_model 34, test_ship_body 13, test_shader_slots 2, test_rain_wet 7 (it reads this glass; 3 minutes).
-- Seen: near, front, three-quarter, side, by day; three-quarter by moonlight. NOT checked: the blue hour; time on the Mac (nothing was added).
+- Seen: near, front, three-quarter, side, by day; three-quarter by moonlight, near in the blue hour. NOT checked: time on the Mac (nothing was added).
 
 ## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals in the calm garden
 - What you will see: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.

@@ -9,7 +9,7 @@ day the milestone was reached.
 - WHY: both judges of the catalogue on the glass (66): "Towards the bottom the glass fades into a blurry dark edge."
 - HOW: the ball mirrors pale sand low down, in a soft edge as wide as a tenth of its radius; now that mirror keeps close to the rim (four numbers in `look/ship_ball.gdshader`). Details: engine/godot/CHANGELOG.md.
 - Tests: test_sub_model 34, ship body 13, shader places 2, rain and wet 7.
-- Still rough: not looked at in the blue hour; not timed on the Mac (nothing was added).
+- Seen by day, by moonlight and in the blue hour. Not timed on the Mac (nothing was added).
 
 ## The calm garden's 46 mint green plates are new leaf corals (2 Jan 2027, big corals thread; placed by the garden picture thread on Gary's card of 7:06 PM Bangkok, "Yes, put them in")
 
