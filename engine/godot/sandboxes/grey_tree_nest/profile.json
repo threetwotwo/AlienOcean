@@ -1,0 +1,33 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_tree_nest",
+ "base": "res://sandboxes/coral_trees/profile.json",
+ "note": "The coral trees with the mother triggerfish's nest on the open sand on their east side. A trial, not in the game.",
+ "spawn": {
+  "at": [
+   44,
+   -9,
+   -16.5
+  ],
+  "yaw": 130
+ },
+ "swimmer": "girl",
+ "beside": [
+  "../grey_tree_nest/nest_place.json"
+ ],
+ "dwell": [
+  {
+   "mind": "nester",
+   "grain": [
+    0.88,
+    1.06,
+    1.04
+   ],
+   "species": "titan_triggerfish",
+   "label": "Titan triggerfish",
+   "seed": 1,
+   "file": "res://sandboxes/grey_tree_nest/nest.json"
+  }
+ ]
+}

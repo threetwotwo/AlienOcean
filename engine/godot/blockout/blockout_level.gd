@@ -93,12 +93,12 @@ static func yaw_of(compass_deg: float) -> float: return -deg_to_rad(compass_deg)
 static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Callable()) -> Dictionary:
 	var g: Dictionary = rec.ground
 	var raw := Marshalls.base64_to_raw(FileAccess.get_file_as_string(String(rec.get("_dir", "res://")).path_join(g.file)).strip_edges())
-	var nx := int(g.nx); var ny := int(g.ny)
+	var nx := int(g.nx); var ny := int(g.ny); var unit := float(g.get("unit", 0.01))      # m: how much one count of height is (a soft dish in centimetres has steps in it)
 	var h := PackedFloat32Array(); h.resize(nx * ny)
 	for j in ny:                                 # the record runs south to north, the field runs north (-z) to south
 		for i in nx:
 			var cm := raw.decode_s16((j * nx + i) * 2)
-			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
+			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * unit + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
 	fp.even = bool(g.get("even", false))
 	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])

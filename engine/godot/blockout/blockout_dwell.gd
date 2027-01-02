@@ -4,9 +4,11 @@
 ##   digger   core/m35_lives/digger.gd: one fish that works a patch of sand and has a hole in it
 ##   couple   core/m35_lives/couple.gd: two that work their way along a rock face (file: {spots: [{p, n}] in their order, back: a place behind the shoulder}, baked by tools/blockout/couple_place.gd)
 ##   clean    core/m35_lives/clean.gd: a shade with a cleaner shrimp on its ledge (blockout_cleaner.gd; its file holds "perch" and "hold" too, baked by tools/blockout/cleaner_place.gd)
+##   nester   core/m35_lives/nester.gd: a mother over her eggs in a dish in open sand, who sees a guest out (file: {nest: the middle of the dish, on its sand, solids})
 extends Node3D
 
-const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "couple": preload("res://core/m35_lives/couple.gd"), "shy": preload("res://core/m35_lives/shy_pair.gd"), "clean": preload("res://core/m35_lives/clean.gd")}
+const MINDS := {"shade": preload("res://core/m35_lives/shade.gd"), "digger": preload("res://core/m35_lives/digger.gd"), "couple": preload("res://core/m35_lives/couple.gd"), "shy": preload("res://core/m35_lives/shy_pair.gd"), "clean": preload("res://core/m35_lives/clean.gd"), "nester": preload("res://core/m35_lives/nester.gd")}
+const Eggs := preload("res://blockout/blockout_eggs.gd")
 const Cleaner := preload("res://blockout/blockout_cleaner.gd")
 const Sim := preload("res://blockout/family_sim.gd")
 const Ground := preload("res://core/m35_lives/graze.gd").Ground
@@ -33,11 +35,14 @@ func _ready() -> void:
 	elif rec.mind in ["couple", "shy"]:
 		n = 2; mind.setup(d.spots.map(func(q): return {"p": _v(q.p), "n": _v(q.n).normalized()}), _v(d.back), seed_, params); mind.rounds = d.get("rounds", []).map(func(l): return l.map(_v))
 		if d.has("blue"): mind.sky = {"p": _v(d.blue.p), "side": _v(d.blue.side), "from": d.blue.from.map(func(i): return int(i))}
+	elif rec.mind == "nester":
+		_net = Ground.new(_floor); mind.floor_y = _net.y; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])})
+		mind.setup(_v(d.nest), seed_, params); _make_silt(); var eggs = Eggs.new(); eggs.seed_ = seed_; eggs.position = _v(d.nest); add_child(eggs)
 	else:
 		_net = Ground.new(_floor); mind.floor_y = _net.y; mind.solids = d.get("solids", []).map(func(q): return {"c": Vector3(q[0], q[1], q[2]), "r": float(q[3]), "h": float(q[4])})
 		mind.setup(d.spots.map(func(q): return Vector3(q[0], q[1], q[2])), {"p": _v(d.hole.p), "out": _v(d.hole.out), "door": _v(d.hole.door)}, seed_, params); _make_silt()
 	for f in mind.fish: _mid += f.pos / n
-	school = FishSchool.new(); school.species_id = String(rec.species); school.count = n; school.seed_ = seed_; school.home = _mid; school.threaded = false; school.thinks = Sim; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.2; school.process_mode = Node.PROCESS_MODE_DISABLED
+	school = FishSchool.new(); school.species_id = String(rec.species); school.count = n; school.seed_ = seed_; school.home = _mid; school.threaded = false; school.thinks = Sim; school.notices = false; school.near_px = NEAR_PX if rec.mind != "nester" else 90.0; school.bank_gain = 0.2; school.process_mode = Node.PROCESS_MODE_DISABLED
 	add_child(school); if rec.mind == "clean": cleaner = Cleaner.new(); add_child(cleaner); cleaner.setup(mind, school, d, float(rec.get("shrimp", 0.8)), String(rec.get("cleaner", "glass_shrimp")))
 static func _v(q: Array) -> Vector3: return Vector3(q[0], q[1], q[2])
 func _floor(x: float, z: float) -> float: _ray.from = Vector3(x, _mid.y + 1.2, z) if _live else Vector3(x, _y0 + 0.1, z); _ray.to = Vector3(x, _y0 - 40.0, z); var h := get_world_3d().direct_space_state.intersect_ray(_ray); return h.position.y if h else _y0 - 40.0
@@ -59,14 +64,14 @@ func plug_tick(dt: float, services) -> void:
 	if _game == null:
 		var n := get_parent()
 		while n != null and n.get("girl") == null: n = n.get_parent()
-		_game = n; if _game != null and rec.mind == "digger": _sand = _game.find_child("SandPlug", true, false)
+		_game = n; if _game != null and rec.mind in ["digger", "nester"]: _sand = _game.find_child("SandPlug", true, false)
 	if school == null or school.sim == null: return
 	var s = school.sim
 	if not _live:
 		_live = true; s.brain = mind
 		for i in mind.fish.size(): s.L[i] = mind.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (mind.fish[i].pos - s.origin) / s.bl
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
-	_t += dt; if _sand != null and _game.get("cam") != null: mind.gaze = -(_game.cam as Camera3D).global_basis.z      # (what she looks at: it comes into her picture)
+	_t += dt; if (_sand != null or rec.mind == "nester") and _game != null and _game.get("cam") != null: mind.gaze = -(_game.cam as Camera3D).global_basis.z      # (what she looks at: it comes into her picture)
 	if far(): return
 	dt = school.due(dt); if dt == 0.0: ticks += 1; return
 	school.advance(dt, false); if mind.has_method("spines"): for i in mind.fish.size(): school.gait.raise[i] = int(mind.spines(i))
@@ -74,7 +79,9 @@ func plug_tick(dt: float, services) -> void:
 		school.rolls.resize(mind.fish.size()); for i in mind.fish.size(): school.rolls[i] = mind.leans(i)
 	for q in s.felt:
 		var at: Vector3 = q[3]; took[q[1]] = took.get(q[1], 0) + 1
-		if q[1] == "blow":                    # the jet throws the sand on ahead of its snout, never over the fish
+		if q[1] == "blow" and rec.mind == "nester":      # fresh water for the eggs: it stirs the finest dust out of the dish, and digs nothing
+			if at.distance_to(mind.nest) < 0.6: _blew = _t; silt.current = mind.fish[q[0]].dir * 0.10 + Vector3.UP * 0.05; silt.leak(at + mind.fish[q[0]].dir * 0.3 + Vector3.UP * 0.03, JET_S, 0.35 * q[2])
+		elif q[1] == "blow":                    # the jet throws the sand on ahead of its snout, never over the fish
 			_blew = _t; var on: Vector3 = mind.fish[q[0]].dir; silt.current = on * 0.14 + Vector3.UP * 0.10; silt.leak(at + on * 0.26 + Vector3.UP * 0.05, JET_S, q[2])
 			if _sand != null: _sand.marks.blow(at, on, 0.075, 0.009 * q[2], 0.006 * q[2])      # ... and a dish with its rim stays behind (adapters/godot/sand_marks.gd)
 		if school.head == null: continue
@@ -104,6 +111,6 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized())
 		if c > most: most = c; best = f
 	if best == null: return {}
-	var q := {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.FLEE or rec.mind == "shy" and best.state == mind.State.HIDE else 1.0, "doing": mind.DOING[best.state]}
+	var q := {"id": "%s_%d" % [rec.mind, best.i], "species": String(rec.species), "name": rec.get("label", String(rec.species).capitalize()), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == mind.State.get("FLEE", -1) or rec.mind == "shy" and best.state == mind.State.HIDE else 1.0, "doing": mind.DOING[best.state]}
 	if _t - _blew < 1.5: q.calls = CALLS
 	return q
