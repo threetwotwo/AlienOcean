@@ -3,7 +3,7 @@
 ##   a rush           they are off down the way, whichever way leads from her, and shy of her for a while
 ##   calm company     they wait before the gate for her (the stage manager's rule: longer, never anything new), nearer each round
 ##   she hangs still  they leave their way and go slowly round before her, all in her picture, one after the other (RING); then they go on through the gate, and wait for her there
-##   a young one      (`young_of`: {which: whose}) keeps close by the flank of a grown one wherever that goes, in the ring as well, and never comes to her face by itself
+##   a young one      (`young_of`: {which: whose}) keeps close under the belly of a grown one wherever that goes, in the ring as well, and never comes to her face by itself
 ##   she swims along  they go at her pace, leave her a place among them, and wait when she stops
 ## Real and ours: sandboxes/grey_giants/PASS.md. Engine-free, seeded, fixed step.
 extends RefCounted
@@ -118,10 +118,10 @@ func _ring_ok(her: Vector3, hs: float) -> bool:
 	var best := INF; for k in 24: var u := _loop() * k / 24.0; var d: float = (_on_ring(u)[0] as Vector3).distance_to(_mid) - 1.5 * (_on_ring(u)[1] as Vector3).dot((_ring - _mid).normalized()); if d < best: best = d; _ring_u = u
 	return true
 
-const BY := Vector3(0.30, -0.06, 0.10)      # DEFAULT, m: how far from the grown one's middle a young one keeps: aside, up, behind
+const BY := Vector3(0.20, -0.42, 0.12)      # DEFAULT, m: how far from the grown one's middle a young one keeps: aside, up, behind. Under its belly: at its flank it was lost against its bars (2 Jan)
 func _place(f: Fish, her: Vector3) -> Vector3:
 	if f == _guest: return her + _guest_at + Vector3.UP * 0.04 * sin(1.1 * t + f.ph)
-	if f.by != null:      # by the flank of its own grown one, on the side away from her, a little under and behind the middle
+	if f.by != null:      # by the flank of its own grown one, under its belly, a little to the side away from her
 		var fw := Vector3(f.by.face.x, 0, f.by.face.z).normalized(); var out := fw.cross(Vector3.UP); if out.dot(f.by.pos - her) < 0.0: out = -out
 		f.hand = move_toward(f.hand, 1.0 if out.dot(fw.cross(Vector3.UP)) > 0.0 else -1.0, 0.012); return f.by.pos + fw.cross(Vector3.UP) * BY.x * f.hand + Vector3.UP * (BY.y + 0.03 * sin(0.9 * t + f.ph) - 0.3 * (1.0 - absf(f.hand))) - fw * (BY.z + 0.05 * sin(0.6 * t + f.ph * 2.0))
 	if _in.has(f): return _on_ring(_ring_s(_order.find(f)))[0] + Vector3.UP * (f.slot.y * 0.3 + 0.08 * sin(0.5 * t + f.ph))

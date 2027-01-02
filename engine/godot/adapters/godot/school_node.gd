@@ -776,6 +776,7 @@ func _frame_consts(dt: float) -> void:
 
 func _vary_setup(n: int) -> void:
 	look_yaw_off.resize(n); look_pitch_off.resize(n)
+	if _grow.size() != n: _grow.resize(n); _grow.fill(1.0)      # (a school that never came into the tree)
 	_p_size.resize(n); _p_rate.resize(n); _p_amp.resize(n); _p_bc.resize(n); _p_w.resize(4 * n); _p_ph.resize(4 * n)
 	var r := RandomNumberGenerator.new(); r.seed = seed_ * 7741 + 3
 	for i in n:
