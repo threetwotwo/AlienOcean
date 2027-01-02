@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_leaf.py 0.3.0 (big corals, 28 Dec 2026): a leaf coral as a rosette (Montipora capricornis, Turbinaria reniformis), in the place and size of hero_plate.py's three sorts.
+"""hero_leaf.py 0.4.0 (big corals, 28 Dec 2026): a leaf coral as a rosette (Montipora capricornis, Turbinaria reniformis), in the place and size of hero_plate.py's three sorts.
 Why a new form: the plates were discs on a post, their ribs ran over the rim as points 3 cm apart and the rim was thinner than the middle: "torn, jagged edges and stretched, paper-like surface" (blind judges, 28 Dec, 34 and 40 of 100).
 How the living one is built, and how this is: a crust creeps over the rock and sends up scoops one after the other, a golden turn apart. The old ones low, wide and nearly level, the young ones in the middle small and steep. A
 scoop is one sheet of even thickness with a ROUND lip (the lip is where it grows, it is never the thinnest part), and because its rim grows faster than its heart the rim is too long for it and lies in a few broad waves.
@@ -12,7 +12,11 @@ import coral_kit as K, coral_wear as CW, hero_staghorn as H
 # crowns: (x, z, scoops, R = reach of its oldest scoop, top = how high its youngest stands, how steep the young ones rise, share of the turn between two scoops). w1 one crown leaning to one side, w2 two crowns grown into each other, w3 low and wide
 SHAPES = {"w1": dict(turn=20, seed=11, crowns=[(.0, .0, 7, .46, .34, .80, 1.0)]),
           "w2": dict(turn=200, seed=23, crowns=[(-.10, .04, 7, .40, .31, .85, 1.0), (.20, -.10, 5, .30, .20, .70, 1.0)]),
-          "w3": dict(turn=140, seed=37, crowns=[(.02, .0, 8, .48, .25, .56, 1.0), (-.17, .16, 3, .27, .20, .66, 1.0)])}
+          "w3": dict(turn=140, seed=37, crowns=[(.02, .0, 8, .48, .25, .56, 1.0), (-.17, .16, 3, .27, .20, .66, 1.0)]),
+          # w4 to w6: the mint ones. Broad low terraces, fewer and larger scoops, so a green reef gets another habit than the pink and violet crowns: w4 one wide fan of terraces, w5 two steps down a slope, w6 a full crown with small young leaves
+          "w4": dict(turn=70, seed=52, crowns=[(.0, .0, 6, .52, .30, .52, 1.0)]),
+          "w5": dict(turn=310, seed=61, crowns=[(-.12, .02, 5, .46, .30, .50, 1.0), (.22, .08, 4, .34, .12, .45, 1.0)]),
+          "w6": dict(turn=250, seed=74, crowns=[(.02, -.02, 9, .45, .36, .74, 1.0)])}
 T_ = .0105      # half a thickness, m, on the coral as grown (the garden draws it 1 to 2.3 times)
 GOLD = 137.5
 
@@ -52,10 +56,11 @@ def build(shape, way="pink", seat="t0"):
     V, F = S.mesh(); V, F = K.biggest(V, F); V, W = K.relax(V, F, 10); N = K.normals(V, F)
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]; N = K.normals(V, F)
     P = np.concatenate(pts); tag = np.concatenate(tag); sh = np.concatenate(sh); j = cKDTree(P).query(V, workers=-1)[1]; s = sh[j, 0]; k = tag[j]; on = np.clip(1 - (np.linalg.norm(V - P[j], axis=1) - .016) / .02, 0, 1)
-    sky = H.open_water(S, V, N); size = np.array([L["R"] for L in leaves])[k]; rim = (1 - s) * size; loud = .62 + .38 * np.sin(7 * sh[j, 1] + 2.1 * k) * np.sin(3.1 * sh[j, 1] + k); new = np.clip(1 - rim / (.030 + .050 * loud), 0, 1) ** 1.3 * loud * on      # this year's growth: paler, a soft hem of uneven width (one even pale line was icing on a cake)
+    sky = H.open_water(S, V, N); size = np.array([L["R"] for L in leaves])[k]; rim = (1 - s) * size; loud = .62 + .38 * np.sin(7 * sh[j, 1] + 2.1 * k) * np.sin(3.1 * sh[j, 1] + k); new = np.clip(1 - rim / ((.030 if way != "sea" else .034) + .050 * loud), 0, 1) ** 1.3 * loud * on      # this year's growth: paler, a soft hem of uneven width (one even pale line was icing on a cake)
     deep = np.clip(1.12 - .62 * (1 - s * on) ** 1.4, 0, 1); live = deep * np.clip(.30 + .62 * np.clip((sky - .10) / .5, 0, 1) + .22 * s * on, 0, 1) * (.70 + .30 * np.clip(N[:, 1] * 2 + .6, 0, 1)); year = np.zeros(len(V))
     for q in range(n): m = k == q; c_, on_ = ridge(leaves[q], s[m], sh[j[m], 1]); year[m] = (c_ - .62) * on_ * on[m]
     for _ in range(8): sky = .5 * sky + .5 * (W @ sky); new = .5 * new + .5 * (W @ new); live = .5 * live + .5 * (W @ live)
-    heart, mid, tip = map(K.srgb, HL.WAYS[way]); a = live[:, None]; q = (.74 * new)[:, None]; g2 = np.random.default_rng(o["seed"] + 5); C = (heart * (1 - a) + mid * a) * (1 + (np.where(year < 0, .80, .20) * year + .07 * CW.noise(V, .16, g2))[:, None]) * (1 - q) + tip * q; ramp = .5 * live * (1 - new) + new
+    # sea: a leaf-green sheet in the shade is spinach, not coral (2 Jan 2027): a light mint body, its years a little stronger; a dark body with a white rim was blown glass
+    heart, mid, tip = map(K.srgb, HL.WAYS[way]); a = live[:, None]; q = ((.74 if way != "sea" else .80) * new)[:, None]; g2 = np.random.default_rng(o["seed"] + 5); C = (heart * (1 - a) + mid * a) * (1 + ((1 if way != "sea" else 1.25) * np.where(year < 0, .80, .20) * year + .07 * CW.noise(V, .16, g2))[:, None]) * (1 - q) + tip * q; ramp = .5 * live * (1 - new) + new
     # (.80: the coral skin of the game caps a paint at .64 in its brightest channel, so that nothing burns out in the sun; painted brighter than that, crest and groove came out alike and the leaf was blank rubber)
     build.seat = np.array([0, 1.0, 0]); build.info = dict(plates=n, size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=np.clip(C * .80, 0, 1), ramp=ramp, N=N, new=new, sky=np.clip(sky * 1.3, 0, 1))

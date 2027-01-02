@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals (not in the game yet)
+- What you will see once they are placed: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.
+- `tools/reef/kit/hero_leaf.py` 0.4.0: three new shapes (w4, w5, w6); paint "sea" in `hero_plate.py` is a cooler teal. Pack mint_leaves_v319. Supersedes kf_plate_b1, b2, b3 mint v264, v265 and v273 once placed.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the game no longer stands still where the light of a place changes
 - What you will see: swimming out of the calm garden towards the Canyons, and in and out of the First Cave, goes on without a stop. Same picture.
 - Cause, found in the Mac run of 2 Jan (the game hung at the garden's end wall for at least 7 minutes): settings of the water that stand still are numbers in the programs (`ShaderNumbers`). A level's "rooms" turn such settings with her as she swims, and each step built every program anew. The garden got its first room that morning (the way out); the First Cave had its own already.
