@@ -1,6 +1,6 @@
 ## Blockout family 0.2.0 (blockout kit, ecosystem thread, 24 Dec 2026): core/m35_lives/family.gd with the game's own clownfish (FishSchool: r7 bodies, faces and fins of fish/acting.gd) in the game's own anemone (SoftLife). The first story whose
 ## animals are not stand-ins. A GameRoot plug, and a thing she can film.
-## Record "family": {at: [x, y] the anemone's stone, stone: m from the ground to its top (or z: the top over the sea's level, where the stone is not part of the ground), crown_up: m from the stone up to the middle of the crown the fish live round (.17 the old body, .29 the tall one of 1 Jan 2027), eggs_out, eggs_down: m from the anemone's middle out and down to the eggs (.36, .20), eggs_up: how far their stone faces up (.55 a steep side, 2.5 nearly flat), eggs_deg: compass side of the eggs, flow_deg: where the water comes from, seed, size: the anemone's, eggs_days: how old the eggs are (they hatch on the eighth night; under 0 = none), params,
+## Record "family": {at: [x, y] the anemone's stone, stone: m from the ground to its top (or z: the top over the sea's level, where the stone is not part of the ground), crown_up: m from the stone up to the middle of the crown the fish live round (.17 the old body, .29 the tall one of 1 Jan 2027), eggs_out, eggs_down: m from the anemone's middle out and down to the eggs (.36, .20), eggs_up: how far their stone faces up (.55 a steep side, 2.5 nearly flat), eggs_deg: compass side of the eggs, flow_deg: where the water comes from, seed, size: the anemone's, anemone: the kind it lives in (a SoftLife kind, default the great anemone), seat: {at, x, y, z} the frame of the rock that kind was grown on (creatures/soft/seats/*.json, at: x, height over the sea, z), eggs_days: how old the eggs are (they hatch on the eighth night; under 0 = none), params,
 ## heir: "sees" = that she saw their eggs hatch is kept in user://clown_family.json, if keeping is switched on (keeps.gd); "lives" = each visit finds them some days after the mother is gone (core/m37_days/heir.gd). Tests and films keep nothing; --gone <days> sets the day.}
 extends Node3D
 
@@ -46,13 +46,16 @@ func _exit_tree() -> void: save()
 
 func _ready() -> void:
 	name = "Family"; add_to_group("observe_subjects")
-	if SoftLife.available("anemone_magnifica"): soft = SoftLife.new(); add_child(soft); soft.add("anemone_magnifica", Transform3D(Basis.from_scale(Vector3.ONE * _k), _at - Vector3.UP * 0.02)); soft.movers = movers; soft.touch_fn = _limbs
+	var kind := String(rec.get("anemone", "anemone_magnifica")); var stand := Transform3D(Basis.from_scale(Vector3.ONE * _k), _at - Vector3.UP * 0.02)
+	if rec.has("seat"): var q: Dictionary = rec.seat; stand = Transform3D(Basis(_v(q.x), _v(q.y), _v(q.z)) * Basis.from_scale(Vector3.ONE * _k), Vector3(q.at[0], float(q.at[1]) + _top, q.at[2]))
+	if SoftLife.available(kind): soft = SoftLife.new(); add_child(soft); soft.add(kind, stand); soft.movers = movers; soft.touch_fn = _limbs
 	school = FishSchool.new(); school.species_id = "clownfish"; school.count = family.fish.size(); school.seed_ = int(rec.get("seed", 1)); school.home = family.mid; school.threaded = false; school.thinks = FamilySim; school.notices = false; school.near_px = NEAR_PX; school.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in family.fish.size(): if family.p.get("named", {}).has(str(i)): school.by_hand[i] = family.p.named[str(i)]
 	add_child(stir); add_child(school); var s = school.sim; s.brain = family
 	for i in family.fish.size(): s.L[i] = family.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (family.fish[i].pos - s.origin) / s.bl
 	movers.schools = [school]
 	clutch = Hatch.new(); add_child(clutch); clutch.setup(family.eggs, family._flat(family.eggs - family.mid), family.flow, int(family.p.eggs_n), _top, float(rec.get("eggs_up", 0.55))); clutch.ripen(family.age); clutch.visible = family.age >= 0.0
+static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _find() -> void:                   # the game, once she is in it (her eyes and limbs are asked of her)
 	var n := get_parent()
 	while n != null and n.get("girl") == null: n = n.get_parent()

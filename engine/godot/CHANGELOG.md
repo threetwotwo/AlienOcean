@@ -1,5 +1,20 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
+- `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
+- `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, crustacean thread): anemone shrimps in the calm garden (Gary's card "Put these new anemone shrimps in the calm garden?", 2 Jan 00:48Z: "Yes, put them in")
+- `fish/anemone_shrimp.gd` 0.1.0, body in `assets/creatures/anemone_shrimp` (store shell/r11, built by `creatures/shell/shrimp.py thor_amboinensis`); BODIES `anemone_shrimp` in `blockout/blockout_shells.gd`; `world_dress/calm_garden_shells.json`, `"shells"` in `sandboxes/calm_garden/profile.json`.
+- Cheaper for every kind in a shell: `fish/shell_animal.gd` asks where the hips are once a pose, its mood every third tick, its contact shade every third when it stands, its solids every second; `blockout_shells.gd` asks the ground only after a step (test_shells_place P5: three near her .64 -> .38 ms a tick, limit .40).
+- `tests/run_shells.sh` also runs the calm garden's file; P5 takes the least of six rounds.
+- `tools/place_look.gd` FRESH_SHELL=kind: a new body in an open place without opening it again.
+- Rough: its movement is a stand-in (movement thread next).
+
+## Her adjusting eye no longer washes out the coral trees (2 Jan, film light thread; found by the giant coral thread)
+- What you will see: the giant coral trees are as deep and dark in the shade as in the pictures of 29 Dec again. Caves, arches and the garden stay as they are.
+- CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
+- Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
 ## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
 - `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
 - `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.
