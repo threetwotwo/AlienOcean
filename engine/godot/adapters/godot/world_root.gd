@@ -1026,11 +1026,13 @@ func _process(_dt: float) -> void:
 			_sea_reach(minf(0.8 * maxf(LagoonWaterField.SURFACE_Y - floor_y, 0.0), 12.0) if SEA_VIEW > 0.0 and is_instance_valid(_surface) and cy > water.level - (1.0 if sea_air > 0.0 else 0.3) else 0.0)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
-	if under_mat == null: return
 	var vp := get_viewport()
-	var f8 := float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
-	under_mat.set_shader_parameter("god_frame", f8)
+	var f8 := noise_frame(vp)
 	if lens_fx: lens_fx.frame8 = f8
+	if sun_fx: sun_fx.frame8 = f8
+	Plankton.frame8 = f8
+	if under_mat == null: return
+	under_mat.set_shader_parameter("god_frame", f8)
 	_sea_god()
 	_reef_light_step()
 	if vc: sun_map.step(vc.global_position, water.level, _sun_w, _surface.fft.time_s if is_instance_valid(_surface) and _surface.fft else 0.0)
@@ -1118,7 +1120,7 @@ func _sea_god() -> void:
 	var tmp := vp != null and temporal(vp)
 	var eye := vp.get_camera_3d() if vp else null
 	if vp: SeaFreshEffect.settings(vp, eye != null and eye.global_position.y - _eye_wave < water.level)
-	RenderingServer.global_shader_parameter_set(&"sea_god", Vector4(1.0 if god_rays else 0.0, float(Engine.get_frames_drawn() % 8) if tmp else 0.0, 1.0 if tmp else 0.0, 1.0 if WaterlineEffect.sea_on else 0.0))
+	RenderingServer.global_shader_parameter_set(&"sea_god", Vector4(1.0 if god_rays else 0.0, noise_frame(vp), 1.0 if tmp else 0.0, 1.0 if WaterlineEffect.sea_on else 0.0))
 
 func set_eye_wave(h: float) -> void:
 	## the wave's height over the still level at the eye (m): the under-water view treats the surface as there (GameRoot)
@@ -1130,6 +1132,9 @@ static func temporal(vp: Viewport) -> bool:
 	## frames are averaged on this viewport (TAA, FSR 2 or MetalFX temporal), so per-frame noise may move on each frame
 	var m := vp.scaling_3d_mode
 	return vp.use_taa or (vp.scaling_3d_scale < 0.999 and (m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL))
+
+## The one count every screen noise steps with (2 Jan 2027): the frame, 0 to 7, where frames are averaged, else 0. A noise that stands still stays on the picture as dots, one that moves where nothing averages it boils (test_image_quality IQ6)
+static func noise_frame(vp: Viewport) -> float: return float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
 
 static func no_dof(attr: CameraAttributesPhysical) -> void:
 	## Deep focus, as f/22 was meant to give (perf thread, 28 Nov): Godot's physical camera turns its depth-of-field blur on by
