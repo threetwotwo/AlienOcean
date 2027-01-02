@@ -4,6 +4,8 @@ import numpy as np
 import pytest
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, os.path.join(HERE, '..', '..', 'maker'))
 from species_tracer import life
+from creature_maker import ao_style
+from creature_maker.record import adapt
 from creature_maker.shape import edge_of
 
 REC = os.path.join(HERE, '..', '..', 'maker', 'records'); get = lambda n: json.load(open(os.path.join(REC, n + '.json'))); LV = json.load(open(os.path.join(HERE, '..', 'living', 'batfish_young.json')))
@@ -64,3 +66,22 @@ def test_an_egg_full_bellys_lower_fin_keeps_its_depth():
         E, B = (np.array(v, float) for v in (q['record']['skeleton']['median']['an']['edge'], q['record']['outline']['bot'])); u = np.linspace(E[0, 0], E[-1, 0], 400); L = np.c_[u, np.interp(u, B[:, 0], B[:, 1])]
         return np.linalg.norm(E[:, None] - L[None], axis=2).min(1)
     a, f = depth(A), depth(F); assert f.max() > .93 * a.max() and np.mean(f) > .9 * np.mean(a)
+
+
+SEXES = os.path.join(os.path.dirname(__file__), '..', 'sexes')
+
+
+@pytest.mark.parametrize('f', sorted(q for q in os.listdir(SEXES) if q.endswith('.json')))
+def test_the_other_sex_differs_as_its_file_says_and_nowhere_else(f, tmp_path):
+    S = json.load(open(os.path.join(SEXES, f))); A = get(S['species']); A0 = copy.deepcopy(A); D = life.sex(A, S); a, d = A['record'], D['record']; assert A == A0 and D['species'] == f"{S['species']}_{S['sex']}" and d['life']['seen']
+    assert d['size']['SL_mm'] == S['life']['SL_mm'] and d['skeleton']['eye']['R'] == a['skeleton']['eye']['R'] and d['teeth'] == a['teeth']
+    if S.get('tail'): E = np.array(d['skeleton']['median']['caudal']['edge'], float); assert abs((E[:, 0].max() - E[0, 0]) / d['outline']['end'] - S['tail']['reach']) < .01
+    by = {m['name']: m for m in d['paint']['marks']}; assert all(by[k]['lab'] == v['lab'] for k, v in S.get('marks', {}).items() if 'lab' in v)
+    p = tmp_path / 'r.json'; p.write_text(json.dumps(D)); adapt(str(p), ao_style.record_style(ao_style.profile('nemo')))      # (the maker reads it)
+
+
+def test_a_sex_without_its_sources_is_refused():
+    S = json.load(open(os.path.join(SEXES, 'moon_wrasse_male.json'))); A = get('thalassoma_lunare')
+    for k in ('seen', 'from', 'life'):
+        with pytest.raises(ValueError): life.sex(A, {q: v for q, v in S.items() if q != k})
+    with pytest.raises(ValueError): life.sex(get('platax_teira'), S)

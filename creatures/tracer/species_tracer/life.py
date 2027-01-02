@@ -4,6 +4,7 @@
   python -m species_tracer.life old   ADULT.json OUT.json [--seed 3]                         # the one old and big fish of a place
   python -m species_tracer.life full  ADULT.json OUT.json                                    # a female full of eggs, before she lays
   python -m species_tracer.life rare  ADULT.json OUT.json --coat gold|pale|dark              # the seldom ones
+  python -m species_tracer.life male|female ADULT.json sexes/<species>_male.json OUT.json    # the other sex, where the two can be told apart
 
 The maker builds what comes out like any other record: no stage of it knows about age. The grown fish's record is only read.
 
@@ -18,7 +19,7 @@ import numpy as np
 from . import living, read_coat
 
 VERSION = '0.1.0'
-STAGES = ('young', 'old', 'full', 'rare')
+STAGES = ('young', 'old', 'full', 'rare', 'male', 'female')
 NEEDS = ('top', 'bot', 'eye', 'mouth', 'jaw_joint', 'cover', 'fins', 'ground_tone', 'marks_seen', 'fins_seen', 'iris', 'photos', 'life')      # what a young fish's living file must hold of its own
 LIFE_LIMIT = dict(top=0.32, bot=0.42, width=0.42, eye=0.26, len=0.15, fan=0.15, sweep=0.15)      # how far an old or an egg-full fish may stand from the grown one (share)
 # OLD: an old fish goes on deepening where the head meets the back; its eye, which grows slower than its body, looks smaller. Shares at stations along the body.
@@ -150,6 +151,25 @@ def old(A, seed=3):
 def full(A): return stamp(hang(bend(copy.deepcopy(A), FULL['shape']), A), 'full', A['species'])
 
 
+def sex(A, S):
+    """the other sex of a species whose two can be told apart by eye: what differs, and only that, out of its own small file (sexes/): length, outline, reach of the tail's tips, colours. Every part says where it was
+    read; a species whose sexes look alike gets no such file (rule R32)."""
+    for k in ('sex', 'seen', 'life', 'from'):
+        if not S.get(k): raise ValueError(f'the file of this sex says no `{k}`')
+    if S['sex'] not in ('male', 'female') or S['species'] != A['species']: raise ValueError(f"{S['species']} {S['sex']} laid over {A['species']}")
+    D = copy.deepcopy(A); R = D['record']; P = R['paint']; C = R['skeleton']['median']['caudal']
+    if S.get('shape'): bend(D, {k: v for k, v in S['shape'].items() if k != 'from'})
+    if S.get('tail'):      # (only what lies behind the hollow of the tail grows: the root and the web between the lobes stay)
+        E = np.array(C['edge'], float); SL = float(R['outline']['end']); mid = float(E[:, 1].mean()); hollow = float(E[np.abs(E[:, 1] - mid).argsort()[:4], 0].max()); far = np.clip((E[:, 0] - hollow) / (E[:, 0].max() - hollow), 0, 1)
+        E[:, 0] += (E[0, 0] + S['tail']['reach'] * SL - E[:, 0].max()) * far ** 1.15; E[:, 1] = mid + (E[:, 1] - mid) * (1 + .14 * far); C['edge'] = [[round(float(a), 2), round(float(b), 2)] for a, b in E]
+    [P['ground'][k].update(lab=list(v)) for k, v in S.get('ground', {}).items()]; by = {m.get('name'): m for m in P['marks']}
+    for k, v in S.get('marks', {}).items(): by[k].update(copy.deepcopy(v))      # (a name the grown fish has not is a fault in the file)
+    for q in S.get('more_marks', []):
+        m = {**copy.deepcopy(by[q['like']]), **{k: v for k, v in q.items() if k not in ('like', 'before')}, '_origin': S['from']}; at = [k for k, o in enumerate(P['marks']) if o.get('name') == q.get('before')]; P['marks'].insert(at[0] if at else len(P['marks']), m)
+    for k, v in S.get('fins', {}).items(): P['fins'][k].update(copy.deepcopy(v))
+    resize(D, S['life']['SL_mm'], S['life']['from']); P['_origin_sex'] = S['from']; return stamp(D, S['sex'], A['species'], seen=S['seen'])
+
+
 COATS = {          # Lab to Lab. A mark keeps a share of its own lightness against its neighbours, so the pattern is still read
     'gold': lambda c: np.r_[58 + .38 * c[0], 6 + .25 * c[1] + .10 * (60 - c[0]), 42 + .22 * c[2] + .18 * (60 - c[0])],
     'pale': lambda c: np.r_[74 + .22 * c[0], .25 * c[1], 4 + .25 * c[2]],
@@ -171,7 +191,7 @@ def rare(A, coat):
 def main(a):
     o = {a[i][2:]: a[i + 1] for i in range(len(a) - 1) if a[i].startswith('--')}; f = [q for i, q in enumerate(a) if not q.startswith('--') and not (i and a[i - 1].startswith('--'))]
     if not f or f[0] not in STAGES: print(__doc__); return 2
-    A = json.load(open(f[1])); D = young(A, json.load(open(f[2]))) if f[0] == 'young' else old(A, int(o.get('seed', 3))) if f[0] == 'old' else full(A) if f[0] == 'full' else rare(A, o['coat'])
+    A = json.load(open(f[1])); D = young(A, json.load(open(f[2]))) if f[0] == 'young' else old(A, int(o.get('seed', 3))) if f[0] == 'old' else full(A) if f[0] == 'full' else sex(A, json.load(open(f[2]))) if f[0] in ('male', 'female') else rare(A, o['coat'])
     json.dump(D, open(f[-1], 'w'), indent=1); print(f[-1], D['species'], D['record']['size']['SL_mm'], 'mm'); return 0
 
 
