@@ -56,7 +56,7 @@ void fragment() {
 		for (int i = -1; i <= 1; i++) { float e = clamp(el + 0.8 * float(i) * (mirror_lobe + mirror_lobe_small), -1.55, 1.55); env += (2.0 - abs(float(i))) * 0.25 * creature_water_env_by(cl_wpos, vec3(h.x * cos(e), sin(e), h.y * cos(e)), 1.0); }
 		vec3 mir = plate_mirror(col.rgb, dye, tint, mirror_neutral), face = plate_face(wn, -to, shine_shape.z);
 		EMISSION += (1.0 - see) * sv * silver_gain * mir * plate_grey(env, silver_grey, r.y);
-		if (silver_shine > 0.0) EMISSION += (1.0 - see) * silver_shine * plate_throw(face, face, -to, shine_shape.x, shine_spread, shine_wide) * plate_lit(cl_wpos) * plate_back(mir, plate_open(col.rgb), sv, dye, shine_shape.w);
+		if (silver_shine > 0.0) EMISSION += (1.0 - see) * silver_shine * plate_throw(face, face, -to, shine_shape.x, shine_spread, shine_wide, plate_open(col.rgb)) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w);
 	}
 	if (see > 0.0) EMISSION += see * creature_behind(INV_VIEW_MATRIX[3].xyz);
 	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
