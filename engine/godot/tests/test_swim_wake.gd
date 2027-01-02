@@ -3,7 +3,7 @@ extends SceneTree
 const Map := preload("res://tools/wake_map.gd")
 var touch: SeaTouch; var n := 0; var bad := 0; var x := Vector2.ZERO; var fault := ""
 func _initialize() -> void:
-	WhiteWater.declare_globals(); for g in ["sea_here", "sea_here_tilt"]: RenderingServer.global_shader_parameter_add(g, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	WhiteWater.declare_globals(); for g in ["sea_bend"]: RenderingServer.global_shader_parameter_add(g, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	var c := Camera3D.new(); root.add_child(c); c.current = true; root.size = Vector2i(64, 64); touch = SeaTouch.new(); root.add_child(touch)
 func _say(id: String, ok: bool, what: String) -> void: print(id, " ", what, ": ", "PASS" if ok else "FAIL"); bad += 0 if ok else 1
 func _flat(_a: float, _b: float) -> float: return 0.0

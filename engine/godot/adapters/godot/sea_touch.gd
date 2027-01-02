@@ -83,7 +83,7 @@ static func wear(wet: bool) -> void:
 
 func _exit_tree() -> void:
 	if wash != null: wash.leave(); wash = null
-	if now == self: now = null; wear(false); _planes.clear(); _tell_plane()
+	if now == self: now = null; wear(false); _planes.clear()
 func _enter_tree() -> void: now = self
 
 static func sunk(x: float) -> float: return 0.0 if x <= -1.0 else 1.0 if x >= 1.0 else (2.0 + 3.0 * x - x * x * x) * 0.25      # share of a ball under water, its middle x radii down
@@ -122,9 +122,8 @@ func gone(id: String) -> void:
 	_bodies.erase(id); _planes.erase(id); _skins.erase(id); _decks.erase(id)
 	if id == _washes and wash != null: wash.leave(); wash = null; _washes = ""
 
-## how the sea stands round the body nearest the eye, for the light that bends there (look/port_view.gdshaderinc sea_level_at): its middle, its reach, the water's height and tilt. It comes in as the body nears the surface
-static var here := Vector4.ZERO; static var tilt := Vector4.ZERO
-const PLANE_R := Vector2(3.0, 6.0)      # m: a longer body lies over waves that bend within its own length, no plane tells those (a ship of 62 m lost its stern in the sea): for it the still level, as before
+## how the sea stands round a body, for what the water does to the body itself (stands). Until 2 Jan 2027 it also bent the light there, and so each wave redrew the foot of what stood in it (look/port_view 0.4.0)
+const PLANE_R := Vector2(3.0, 6.0)      # m: a longer body lies over waves that bend within its own length, no plane tells those
 var _planes := {}            # id -> [here, tilt, when]
 func _plane(id: String, p: PackedVector3Array, r: PackedFloat32Array, water_y: Callable) -> void:
 	var m := Vector3.ZERO; for q in p: m += q / p.size()
@@ -132,13 +131,6 @@ func _plane(id: String, p: PackedVector3Array, r: PackedFloat32Array, water_y: C
 	var y: float = water_y.call(m.x, m.z); var k := (1.0 - smoothstep(1.0, 2.0, absf(m.y - y) / R)) * (1.0 - smoothstep(PLANE_R.x, PLANE_R.y, R)); if k <= 0.0: _planes.erase(id); return
 	var e := 0.6 * R; var gx: float = (water_y.call(m.x + e, m.z) - water_y.call(m.x - e, m.z)) / (2.0 * e); var gz: float = (water_y.call(m.x, m.z + e) - water_y.call(m.x, m.z - e)) / (2.0 * e)
 	_planes[id] = [Vector4(m.x, m.z, R, y), Vector4(gx, gz, k, 0.0), t_]
-func _tell_plane() -> void:
-	var best := [Vector4.ZERO, Vector4.ZERO]; var near := INF; var eye := _eye()
-	for id in _planes.keys(): if t_ - _planes[id][2] > 0.25: _planes.erase(id)      # (no longer followed)
-	for q: Array in _planes.values(): var d := Vector2(q[0].x - eye.x, q[0].y - eye.z).length() - float(q[0].z); if d < near: near = d; best = q      # (to its edge: Atlas beside the ship, a hand nearer than her middle, took the plane from her, and her engines broke in two at the still level)
-	for q: Array in _planes.values(): if q[0].z > best[0].z and Vector2(q[0].x - best[0].x, q[0].y - best[0].y).length() < 1.5 * float(q[0].z): best = q      # (who swims close by a ship shares her plane: it reaches far enough for both)
-	if best[0] == here and best[1] == tilt: return
-	here = best[0]; tilt = best[1]; RenderingServer.global_shader_parameter_set(&"sea_here", here); RenderingServer.global_shader_parameter_set(&"sea_here_tilt", tilt)
 ## where the water stands on a body at this moment, as a plane: [the spot over its middle, world m, how much the water rises a metre along x and along z]; empty while nobody tells of it, far from the surface or far from the eye. Ids: "girl", "atlas", "ship <its instance id>"
 ## (for what the water does to the body itself: a wet film, a tide line. Its own rings and its foam are only on the graphics chip: look/sea_touch.gdshaderinc touch_top)
 func stands(id: String) -> Array:
@@ -544,7 +536,7 @@ func _age(size: float) -> void:
 ## how hard the thing that stands nearest to the eye is washed, 0..1, the last seconds (look/sea_top: thin water over it is white then)
 func _washed() -> float: var b: Dictionary = _bodies.get(_on, {}); return float(b.get("foams", 0.0)) if _skins.has(_on) else 0.0
 
-func _process(_d: float) -> void: flush(); _tell_plane()
+func _process(_d: float) -> void: flush()
 
 # ------------------------------------------------------------------ in the game
 var services = null; var girl = null

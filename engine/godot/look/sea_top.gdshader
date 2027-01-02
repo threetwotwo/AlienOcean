@@ -244,7 +244,7 @@ void fragment() {
 #ifdef WHITE_VEIL
 	eye_over -= sea_eye_wave;      // (0.21.0: over the water where the eye is. In the trough of a storm's wave an eye is metres under the still level and high in the air all the same: the sea turned grey there and blue again on the next crest)
 #endif
-	float nw = sea_view > 0.5 ? sea_n(eye_over) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
+	float nw = sea_view > 0.5 ? sea_n(cam.z - water_y - sea_bend.y) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
 	vec3 Nb = mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k);
 #ifdef SEA_TOUCH
 	Nb.xy -= (1.0 - sea_refract_k) * tsl / (1.0 + dot(tsl, tsl));      // a body's own rings bend the floor in full: they are few, large, and that is how one sees them
@@ -260,12 +260,15 @@ void fragment() {
 	vec2 uvh = SCREEN_UV;
 	float th = 0.0;                                         // m along the bent ray to what it meets, 0 = nothing drawn there
 	float cz = max(-T.z, 0.05);
-	float lv = sea_level_at(sea_gdt(wi));                   // the water's height round what floats here, else the still level (look/port_view 0.3.0)
-	float wet = lv + 0.03 + 2.0 * sea_crest_sd * (sea_here.z > 0.0 ? smoothstep(1.0, 2.0, length(wi.xy - vec2(sea_here.x, -sea_here.y)) / sea_here.z) : 1.0);        // under water: below the level sea and its waves
+	float lv = sea_level_at();                              // where the bend begins: under every trough, the same for the whole sea (look/port_view 0.4.0)
+	// The view goes straight on through the wave down to that level (ws) and bends there, by the ripples' tilt: what stands in the waves themselves keeps its own shape,
+	// what lies deeper is shifted the more, the deeper it lies
+	float over_ = max(wi.z - lv, 0.0), ta = V.z > 1e-4 ? over_ / V.z : 1e5, tb = 0.0;
+	vec3 ws = wi - V * ta, ph = wi;
 	for (int k = 0; k < 3; k++) {
 		vec2 uv = SCREEN_UV;
 		if (k > 0) {
-			vec4 l = pv * vec4(sea_seen(sea_gdt(wi + T * th), sea_gdt(cam)), 1.0);
+			vec4 l = pv * vec4(sea_seen(sea_gdt(ws + T * tb), sea_gdt(cam)), 1.0);
 			if (l.w < 1e-3) break;
 			// near the picture's edge a ripple can bend the ray to a spot outside it, which no picture holds: over .3 of the room up to the edge the bend
 			// eases off, to .6 of it at most, so the last strip shows its own water's floor (cut off at the edge, the last row was drawn out into stripes; V7)
@@ -276,20 +279,21 @@ void fragment() {
 		if (d < 1e-7) break;                                // the sky or the far sea: nothing drawn under the water here
 		vec4 v = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, d, 1.0);
 		vec3 ps = sea_isl((INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz) - cam;   // where it is drawn, from the eye
-		ps.z += sea_seen_sink(length(ps.xy), cam.z - water_y);               // (sea_seen draws the far floor that much lower)
+		ps.z += sea_seen_sink(length(ps.xy), cam.z - water_y - sea_bend.y);               // (sea_seen draws the far floor that much lower)
 		float D = length(ps); float down = -ps.z / D;
-		// a wave has climbed up a hull, her chest: what stands over the level sea is drawn straight, and the straight way from the wave to it is all water.
-		// (Left out until 28 Dec: the climbed part then showed the empty sea, a flat blue band across the hull.)
-		if (k == 0 && cam.z + ps.z > wet) { th = max(length(ps + cam - wi), 1e-3); uvh = uv; break;      // (never quite 0: that says nothing is drawn there, and along every water line ran a hair of empty blue sea)
-		 }
-		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
+		// What stands in the waves, a hull, a stone, her chest, is drawn straight. How much water lies before it: by its depth under this spot as for all that lies lower (the two meet at the
+		// level, no seam), and for what stands as high as the spot itself, behind water that has climbed it, by how far it lies behind the water's own slope
+		if (k == 0 && cam.z + ps.z > lv) {
+			ph = ps + cam; vec3 to = wi - ph, Nw = normalize(Nb); float s_ = length(to), f_ = clamp(dot(to, Nw) / max(-dot(T, Nw), 0.3), 0.0, s_);
+			th = max(mix(f_, min(max(to.z, 0.0) / cz, s_), clamp(to.z / max(over_, 1e-3), 0.0, 1.0)), 1e-3); uvh = uv; break;      // (never quite 0: that says nothing is drawn there, and along every water line ran a hair of empty blue sea)
+		}
+		if (cam.z + ps.z > lv || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
 		float way = max(D - (cam.z - lv) / down, 0.0); // through the water
 		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies
-		th = max((wi.z - lv + dz) / cz, 1e-3); uvh = uv;
+		tb = max((ws.z - lv + dz) / cz, 1e-3); ph = ws + T * tb; th = max((wi.z - ph.z) / cz, 1e-3); uvh = uv;      // (th = the light's own way through the water, by the depth)
 	}
-	if (cab_ >= 0.0) { th = cab_; uvh = SCREEN_UV; }
+	if (cab_ >= 0.0) { th = cab_; uvh = SCREEN_UV; ph = wi + T * th; }
 	float hsc = th * cz;                                    // the depth of what the ray meets
-	vec3 ph = wi + T * th;
 	// art lever (sea_body_veil, 1 = the true path): a thing standing clear above the floor map is seen through this much more water
 	float body = th > 0.0 ? smoothstep(0.08, 0.30, ph.z - floor_top(ph.xy)) : 0.0;
 	float wsc = th > 0.0 ? 1.0 : 0.0;

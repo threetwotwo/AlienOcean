@@ -12,7 +12,7 @@ static func lie(x: Vector2, w: Vector2, v: float, t: float) -> PackedVector3Arra
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 var touch: SeaTouch; var speeds: PackedFloat64Array; var run := -1; var t := 0.0; var wait := 3; var pics: Array = []; var x := Vector2.ZERO; var yaw := 0.0
 func _initialize() -> void:
-	WhiteWater.declare_globals(); for n in ["sea_here", "sea_here_tilt"]: RenderingServer.global_shader_parameter_add(n, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	WhiteWater.declare_globals(); for n in ["sea_bend"]: RenderingServer.global_shader_parameter_add(n, RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	speeds = _env("SPEEDS", "0.8,1.6,3.4,5").split_floats(","); var c := Camera3D.new(); root.add_child(c); c.current = true; root.size = Vector2i(64, 64); touch = SeaTouch.new(); root.add_child(touch); touch.set_process(false)
 	var l := _env("LAW", ""); if l != "": var q := l.split_floats(","); touch.pool.law = Vector4(q[0], q[1], q[2], q[3])
 func _process(_d: float) -> bool:
