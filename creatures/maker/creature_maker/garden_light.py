@@ -45,6 +45,18 @@ def paint(L):
     return np.array(_paint(tuple(round(float(v), 2) for v in L)))
 
 
+GREY = -1.0, -5.0      # DEFAULT (a*, b*): bare skin with no colour of its own, as the picture shows it: the grey of a living sergeant major's lips, a shade cool in the water
+
+
+@functools.lru_cache(maxsize=1)
+def _greys(): return np.array([paint((L, *GREY)) for L in range(15, 100, 5)]).T
+
+
+def grey(L):
+    """the a*, b* of the paints of lightness L (n,) that are seen as plain grey (GREY). -> (n, 2)"""
+    q = _greys(); return np.stack([np.interp(L, q[0], q[1]), np.interp(L, q[0], q[2])], -1)
+
+
 def through(c):
     """a wanted colour (linear RGB) -> the paint for it (linear RGB list)"""
     return np.clip(lab_rgb(paint(lab(np.asarray(c, float)))), 0, 1).round(5).tolist()

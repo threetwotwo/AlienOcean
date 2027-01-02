@@ -104,7 +104,7 @@ uniform float shine_wide = 0.15;
 uniform float shine_spread = 0.3;
 uniform float silver_grey = 0.0;
 const float CALM_BELLY = 0.7;      // (under the middle of a side the plates lie smooth, the muscle blocks show over it: every living trevally, 2 Jan. With the blocks down to the keel a near fish's belly was crumpled grey paper)
-uniform float shine_head = 2.0;      // (a silver cheek is crumpled foil, not scales: the lean of its plates, x this, read where the map is too coarse to hold the skin's pores. With the pores in it was orange peel)
+uniform float shine_head = 0.8;      // (a silver cheek is softly beaten foil, not scales: the lean of its plates, x this, read where the map is too coarse to hold the skin's pores. With the pores in it was orange peel; at 2.0 it was a cloudy sky, both blind judges of 2 Jan)
 const float FOIL_BIAS = 4.5;
 
 // fin_see (nemo fins; 0 = today's): a membrane's see-through share (fin_see x (1 - its atlas alpha), the export's thin film) shows the

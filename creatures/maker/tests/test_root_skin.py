@@ -250,6 +250,15 @@ def test_silver_flank_and_cheek_are_one_skin():
     assert np.ptp(maps.silver_share(f, 0.5)) < 1e-9 and np.allclose(maps.silver_share(f, 0.3), 0.3)      # a face never holds more than its flank
 
 
+def test_a_silver_fishs_lips_are_skin_and_no_mirror():
+    """chrome lips read as a white wire, hooks and false teeth from the front (blind judge, bluefin trevally, 2 Jan 2027)."""
+    from creature_maker import maps
+    from creature_maker.coat import pigment
+    col = np.array([[0.85, 0.86, 0.88], [0.85, 0.86, 0.88], [0.1, 0.12, 0.08]]); m, r = np.full(3, 0.9), np.array([0.2, 0.2, 0.8]); c, M, R = maps.soft_lips(col, m, r, np.array([0.0, 1.0, 1.0]), np.array([0.0, 1.0, 1.0]), np.array([0.0, 0.0, 1.0])); plate = pigment.to_lab(maps.soft_lips(0.8 * col, m, r, np.ones(3), np.zeros(3))[0]); Mp, Mm = (maps.soft_lips(col, m, r, np.ones(3), np.zeros(3), np.full(3, k))[1] for k in (0.0, 1.0))
+    assert np.allclose(c[0], col[0]) and M[0] == 0.9 and R[0] == 0.2      # the cheek beside them as it was
+    L = pigment.to_lab(c)[:, 0]; assert abs(L[1] - maps.LIP_L) < 0.5 and abs(plate[1, 0] - pigment.to_lab(0.8 * col)[1, 0]) < 0.5 and np.allclose(c[2], col[2], atol=2e-3); assert Mm[1] < 0.3 and 0.55 < Mp[1] < 0.75, 'a jaw plate with a colour of its own is as dull as the lips, one without stays silver'; assert np.allclose(pigment.to_lab(c)[1, 1:], maps.LIP_SKIN, atol=0.5); assert M[1] < 0.3 and 0.35 < R[1] <= maps.LIP_ROUGH and R[2] == 0.8      # a marked lip keeps its colour, a rough one its roughness, a bare one is plain grey
+
+
 def test_a_foot_below_its_sheet_wears_the_skin_it_stands_on():
     """a back fin's foot reaches further down than the sheet it shares the map with: there a line of the coat stood on it a second time, from the sheet's place on the map (moorish idol, 27 Dec)."""
     fin, skin, fm, sm = scene(256); n = len(fm[0]); fm[0][..., :3] = np.array([20.0, 200.0, 20.0]); sm[0][:] = np.where((np.arange(n) + 0.5) / n * 0.4 < 0.12, 220.0, 30.0)[None, :, None]      # (the sheet's own map: green; the flank: pale up to x 0.12, dark behind)
@@ -263,3 +272,26 @@ def test_a_marks_border_across_a_fins_rays_is_no_ray():
     from creature_maker.cage.near_fins import _no_mark
     ray, border = np.array([[0.95, 0.94, 0.96]]), np.array([[1.6, 1.5, 1.1]])
     assert np.allclose(_no_mark(ray), ray) and np.allclose(_no_mark(1 / ray), 1 / ray) and np.allclose(_no_mark(border), 1) and np.allclose(_no_mark(np.array([[0.5, 0.5, 0.5]])), 1)
+
+
+def test_lips_silver_by_a_mark_alone_are_skin_too():
+    """a sergeant major's ground is no mirror, its marks are: its lips stayed chrome while the trevallies' became skin (2 Jan 2027). Lips that are no mirror keep what they have."""
+    import inspect
+    from creature_maker import maps
+    s = inspect.getsource(maps); i = s.index('col, metal, rough = soft_lips('); assert '(metal > LIP_MIRROR).any()' in s[i - 1200:i]
+    col = np.full((2, 3), .6); k = np.clip(np.array([0.5, 0.0]) / maps.LIP_MIRROR, 0, 1); c, M, R = maps.soft_lips(col, np.array([0.5, 0.0]), np.full(2, .3), k, k, np.ones(2)); assert M[0] < .2 and R[0] > .4 and R[1] == .3 and np.allclose(c[1], col[1])
+
+
+def test_round_lips_without_a_jaw_plate_the_fold_is_skin_too():
+    from creature_maker import maps
+    col = np.full((2, 3), .6); lip = np.ones(2); _, M, _ = maps.soft_lips(col, np.full(2, .5), np.full(2, .3), lip, np.zeros(2), np.zeros(2), plate=False); _, P, _ = maps.soft_lips(col, np.full(2, .5), np.full(2, .3), lip, np.zeros(2), np.zeros(2)); assert M[0] < .2 < P[0]
+
+
+def test_bare_skin_of_a_fish_told_as_seen_is_grey_at_every_lightness():
+    """a sergeant major's lips, 3 Jan 2027: one paint for every lightness was a brown and olive outline round its mouth"""
+    from creature_maker import garden_light as gl, maps
+    from creature_maker.coat import pigment
+    lip, roll = np.ones(3), np.zeros(3); col = pigment.to_rgb(np.array([[40.0, -6, -14], [63, -3, -25], [80, -1, -18]]))      # (paler than this the film itself goes to white)
+    c, _, _ = maps.soft_lips(col, np.full(3, .5), np.full(3, .3), lip, roll, 0.0, plate=False, seen=True); q = np.array([gl.seen(v) for v in pigment.to_lab(c)])
+    assert np.abs(q[:, 1:] - gl.GREY).max() < 1.5, q
+    old = np.array([gl.seen(v) for v in pigment.to_lab(maps.soft_lips(col, np.full(3, .5), np.full(3, .3), lip, roll, 0.0, plate=False)[0])]); assert old[1:, 2].min() > 0      # (what it was: warm)

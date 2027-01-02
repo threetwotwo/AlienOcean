@@ -4,6 +4,19 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Three close fish with better faces: bluefin trevally, bigeye trevally, clownfish (3 Jan 2027, close fish thread; Gary 2 Jan 18:39Z, card "Put the three close fish with better faces in the game?": "All three")
+- What you will see: the bluefin's lower jaw is strong and round from its very tip on, where it thinned out under a pouting lip, and blue lines stand over its lip and round its eye, as on living ones. Both trevallies have skin for lips where they were polished metal, which read as a white wire, hooks at the corners and false teeth from the front; the jaw blade keeps its silver. The clownfish has a full soft upper lip whose fold runs down round the corner of its mouth, where it had a thin straight line. Nostrils are clean round dark holes, not drilled stars. The cheeks of all silver fish shine calmly, without cloudy patches.
+- Measured on living fish, looked at only: four bluefins (iNaturalist 307755714, 106477328, 20915360, 136780823), nine clownfish seen close up; creatures/tracer/living/trevally.json and clownfish.json.
+- Shared maker, for any silver fish: maps.py soft_lips (hardly a mirror on lips and the fold round the jaw plate; a plate without a mark of its own keeps most of its silver, PLATE_SOFT, or it looks like plaster; the two lips plain grey where no mark colours them, because bare paint that lay under a mirror is mint green in blue water); face.py on_lips knows `upper_lip`, `over_lips`, `fold` and `rolls`, and a record mark may say `on`: "upper_lip", "over_lips" or "lips".
+- Shared maker, for any fish: cage/near.py round_pits lays the skin round a nostril on one smooth sheet and sinks a round bowl into it with a low soft rim; pit_rims gives the rim the light of the skin outside (the rim leaned into the hole and drew a star round it).
+- Shared maker, for any fish: cage/mouth.py transition_band joins the lips' fine net to the chin alike on both sides (it ran lopsided over the midline: a kink under the clownfish's chin); record.py hands on mouth.chin, how much of the lower jaw's bone shows under the skin, which was written down but never read.
+- All silver fish close by: fish/creature_school.gdshader shine_head 2.0 to 0.8 (two blind judges called the cheek cloudy).
+- Test mended: tests/test_eats.gd, a fish with a movement record but no school yet (titan triggerfish) breathes through a snapper.
+- Replaces caranx_melampygus_nemo r27_silver_jan2 by r28_mouth_jan2, caranx_sexfasciatus_nemo r2_mouth_jan2 by r3_lips_jan2, amphiprion_ocellaris_nemo r20_gills_dec30 by r21_lips_jan2.
+- Shared maker, for fish that are silver by their marks alone (a sergeant major): their lips become skin as far as they are a mirror, without a jaw plate the whole fold round them too; only a mark of the lips' own counts as their colour; bare skin of a fish told as it is seen is the grey that is SEEN as grey at each lightness (garden_light.grey). A nostril's rim stands lower (cage/near.py NARE_LIP): on shiny fish it was a white ring.
+- A living file may say how soft a mouth is, how deep its cheek fold and how much of the chin's bone shows (tracer living.py).
+- The sergeant major gets the soft lips and the new nostrils with its next version; moon wrasse and snapper were tried and stay as they are (no gain).
+
 ## Her foam lies in airy water, and no dashes round it in the evening (3 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
 Gary, 2 Jan: "Right direction. Improve white water."
 - What you will see: round the white of a leap the sea is pale with sunken bubbles; the foam is white where it lies thick, lets the water through where it is thin, and ends in a veil of single bubbles. Before: one flat white with a cut edge, like a sticker. In the evening the row of little white dashes along every edge of foam is gone (it is in the game today as well, round whatever makes foam).
@@ -40,6 +53,7 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 ## The heap of stones past the rock arch is laid again (3 Jan 2027, rock thread; Gary's card 18:37Z: "Yes, put it in")
 - What you will see: four fallen blocks of layered stone lying in the sand slope at (107, 53), in place of one lump and many small equal stones. 391 loose stones on the way out, 408 before.
 - Only `rubble` of sandboxes/calm_garden/way_out.json changed. The blocks lie with the slope, 40 % of their height in the sand, then `settle.py`. No new pieces.
+
 
 ## The titan triggerfish has her own body (2 Jan 2027, fish maker thread; Gary 14:08Z: "Merge when front view is good")
 - What you will see: nothing yet on your own way; she is ready for her nest beyond the garden (animal stories thread), where she takes the place of the smaller Picasso triggerfish that stands in for her. Pictures: look/titan_jan2/ in the project files.
