@@ -20,8 +20,8 @@ vec4 school_left(vec3 p) {
 float school_sky(vec4 s, float y) { return mix(s.b, y > 0.0 ? s.g : s.a, y * y); }      // on a face that looks up by y
 float school_water(vec3 p) { vec4 s = school_left(p); return 0.5 * s.r + 0.25 * s.g + 0.2 * s.b + 0.05 * s.a; }      // DEFAULT: what lights the water at a place
 // the water along a ray, as place_glow asks for it: j 0 to 1, c what a metre takes
-float school_haze(vec3 eye, vec3 d, float L, float c, float j) {
+float school_haze(vec3 from_, vec3 d, float L, float c, float j) {
 	if (school_at.w < 0.5) return 1.0;
-	float sum = 0.0, T = 1.0 - exp(-c * min(L, 80.0)); for (int i = 0; i < 6; i++) sum += school_water(eye - d * log(1.0 - (float(i) + j) / 6.0 * T) / c); return sum / 6.0;
+	float sum = 0.0, T = 1.0 - exp(-c * min(L, 80.0)); for (int i = 0; i < 6; i++) sum += school_water(from_ - d * log(1.0 - (float(i) + j) / 6.0 * T) / c); return sum / 6.0;
 }
 #endif
