@@ -54,5 +54,5 @@ func _pad(t: float):
 func _row() -> Array: var F = _p().family; return [snappedf(F.trust, 0.01), snappedf(g.girl.eye_point().distance_to(_mid()), 0.01), F.fish.map(func(f): return [f.state, snappedf(f.pos.distance_to(g.girl.eye_point()), 0.01), _p().school.head.mood.feels(f.i) if _p().school.head != null else "none"])]
 func _finish() -> void:
 	if _over: return
-	super._finish(); var P = _p(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.asked = P.asked; d.took = P.took; d.acts = P.family.events; d.draw_ms = P.draw_ms / maxf(1.0, P.drawn); d.plug_ms = P.tick_ms / maxf(1.0, P.ticks); var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
+	super._finish(); var P = _p(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.asked = P.asked; d.took = P.took; d.acts = P.family.events; d.draw_ms = P.draw_ms / maxf(1.0, P.drawn); d.fish_ms = P.fish_ms / maxf(1.0, P.drawn); d.plug_ms = P.tick_ms / maxf(1.0, P.ticks); var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
 	print("asked %s took %s; %s; %.3f ms a tick, %.3f a frame" % [d.asked, d.took, d.acts, d.plug_ms, d.draw_ms])
