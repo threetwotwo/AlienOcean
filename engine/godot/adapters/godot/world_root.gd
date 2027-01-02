@@ -227,7 +227,7 @@ static func set_level_water(w: Dictionary, by: Object) -> void:
 	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; _eye_ev = NAN; room_k = 0.0; _room_in = PackedFloat32Array(); _room_share = PackedFloat32Array()
 	for k in w:
 		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
-		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
+		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = w[k] if w[k] is Array else float(w[k])      # (a colour comes as three numbers: "motes_tint"; taken for one, the setting stopped there and all after it were lost, 2 Jan 2027)
 ## A level's light, from its manifest: "sun" (adapters/godot/sun_map.gd) and "water" (LEVEL_WATER). "light": "sunny_garden" wears a ready set, world_dress/light/sunny_garden.json,
 ## which holds the same two; what the manifest says itself wins over the set. So one light can stand over many places
 static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> void:

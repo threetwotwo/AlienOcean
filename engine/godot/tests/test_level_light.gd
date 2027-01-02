@@ -151,6 +151,13 @@ func _bounce(level: Node) -> void:
 	WorldRoot.room_step(Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0)); see.call()
 	WorldRoot.room_step(Vector3(40, LagoonWaterField.SURFACE_Y - 5.0, 0)); wr.sky_mood = {}; see.call(); wr.sky_mood = was_mood; wr._set_haze()
 	_say("T32 the weather's haze: none, worn, worn again, in a cave of its own, gone: %s" % [haze], haze == [[1.2, 6.0, 0.02], [6.0, 3.0, 0.04], [6.0, 3.0, 0.04], [1.8, 3.0, 0.03], [1.2, 6.0, 0.02]])
+	# T33: every ready set arrives whole: a setting the world trips over takes all after it along
+	var short := []
+	for f in DirAccess.get_files_at("res://world_dress/light"):
+		if not f.ends_with(".json"): continue
+		var w_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f)).get("water", {}); WorldRoot.set_level_water(w_, level)
+		for k: String in w_: if not WorldRoot.level_water.has(k): short.append(f + " " + k)
+	_say("T33 every ready light arrives whole, missing: %s" % [short], short.is_empty())
 	# T31: how far the meter may open
 	WorldRoot.set_light({"water": {"ev": -0.6}}, Transform3D.IDENTITY, level); WorldRoot.room_step(Vector3.ZERO); var opens := []; var day := wr._day_eye
 	for q: Array in [[1.0, 5.0, 1.0], [0.1, 5.0, 1.0], [0.1, 5.0, 0.0], [0.1, 60.0, 1.0]]: wr.sky_seen = q[0]; wr._day_eye = q[2]; opens.append(snappedf(wr.meter_opens(q[1], 0.0), 0.01))
