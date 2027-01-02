@@ -76,9 +76,10 @@ uniform float cl_f0 = 0.04;
 // So it keeps exp(-b f L) of its own light and takes the rest from the water behind it. cl_small: 0 = as a wall, 1 = this. It comes in with distance as all haze of the place does (water_silt): the first metres
 // stay clear. Written for bodies with their own fill (cl_own_fill); fragment(): EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz) at the end; light() takes its share by itself.
 uniform float cl_small_thing = 0.0;
-// Two numbers set in the calm garden's first view (22 snappers 10 to 12 m off, sandboxes/grey_far/PASS.md L14), against the picture Gary approved (plans/look/dream_dec22 garden_big_shapes: a far
-// yellow fish is yellow-green, not orange). The view gives red back to everything for the reefs' sake (water_view_red); a small thing loses a sixth of that again, or an 11 m far snapper is orange.
-uniform float CL_SMALL_CLEAR = 0.5;      // the share of the place's clear first metres (water_silt) that holds for a small thing
+// Two numbers set by eye, ART. The share of the clear first metres: beside Gary's own photo of a trevally school (28 Dec; look/fish_close_dec23/your_trevally_school_28dec.jpg), where a fish 2 m off is crisp
+// and one 8 m off is half water (0.5 until 2 Jan 2027, when the water behind a fish was still the wrong one and more of it turned low fish grey). The view gives red back to everything for the reefs' sake
+// (water_view_red); a small thing loses a sixth of that again, or an 11 m far snapper is orange (the garden's first view, sandboxes/grey_far/PASS.md L14; plans/look/dream_dec22 garden_big_shapes).
+const float CL_SMALL_CLEAR = 0.2;      // the share of the place's clear first metres (water_silt) that holds for a small thing
 const float CL_SMALL_RED = 0.17;      // the share of red's true extra loss that it does not get back
 // what of its own light reaches the eye (x, y, z), before the haze over the whole picture. red: how much red it has left
 vec3 creature_kept(vec3 p, vec3 eye, out float red) {

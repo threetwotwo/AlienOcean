@@ -9,7 +9,7 @@ for place in ${PLACES:-open garden}; do
   python3 - "$O" $place "${FAULT:-0}" <<'P'
 import json, sys
 o, place, fault = sys.argv[1:4]
-fish = [{"species": "trevally", "n": 160, "secs": 4, "at": [0, 0, -5], "set": {"curious": 0.0}, "over": {}}]; ghost = {"CL_SMALL_CLEAR": 0.0, "cl_small_thing": 60.0}
+fish = [{"species": "trevally", "n": 160, "secs": 4, "at": [0, 0, -5], "set": {"curious": 0.0}, "over": {}}]; ghost = {"cl_small_thing": 60.0}
 s = {"like": "res://sandboxes/calm_garden/profile.json", "sun": {"clouds": 0.0}, "floor": 9, "down": 5, "fov": 60, "eye": 0.0, "fault_lagoon": fault == "1",
      "looks": [{"name": place + "_ghost", "none": True, "wait": 20, "schools": fish, "skins": ghost}, {"name": place + "_fish", "none": True, "wait": 8, "schools": fish}, {"name": place + "_water", "none": True, "wait": 8, "schools": []}]}
 if place == "open": s["light"] = ""
