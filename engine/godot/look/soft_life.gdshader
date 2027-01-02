@@ -62,6 +62,7 @@ varying float in_sun;
 #endif
 #define HOOK , BEND
 #else
+#define BEND UV2
 #define HOOK
 #endif
 
