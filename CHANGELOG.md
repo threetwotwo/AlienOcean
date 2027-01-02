@@ -9,6 +9,21 @@ day the milestone was reached.
 - Root: these places' records never named who swims ("swimmer"), so the game took the stand-in; our films set AO_GIRL_BODY by hand and hid it. Mended where the records are written (`tools/blockout/canyons_level.py`, `coral_trees_level.py`) and in the records; the First Cave at noon takes it from the Canyons.
 - Found by the thread that swims the whole way as one.
 
+## hands.py keeps her face's own normals (2 Jan 2027, girl model thread; tool only, nothing looks different)
+- ROOT CAUSE mended: `tools/girl_light/hands.py` dropped the normals of her face's shapes each time it ran (they had been put back by hand after it). Run on today's girl it now gives today's file back, every mesh the same.
+- Her hands stay as they are. Tried and refused the same day: knuckles, pads and waists (Gary, 07:28 Bangkok: "Too much noise.") and a smooth one-colour hand with bent fingers at rest (08:01: "Today's hands are ok."). Both are in the history of this branch (092abf6a, 29ed3ebc).
+
+## The other fish move as well as the boxfish and the cowfish (2 Jan 2027, fish movement thread; Gary 1 Jan 22:57Z: "How about other fish")
+- Every fish that hangs wanders a little; every rower rows itself round a turn; no two side fins mirror each other; sergeant major and butterflyfish pause between strokes; snapper, squirrelfish, batfish and foxface beat faster the faster they swim; clownfish, surgeonfish and Moorish idol beat a little faster; the soft back and belly fins of five more fish ripple. Shared code (`fish/gait.gd`), driven by the records (`core/m31_school/gaits.json`); meanings, sources and ESTIMATES: `fish/GAIT.md`.
+- A fish that backed up (sergeant major, squirrelfish, butterflyfish, sweeper, triggerfish, boxfish) stood dead within one picture. ROOT CAUSE: the line in `school_sim.gd` that keeps a fish above its slowest speed lifted it there at once. Now it brakes in a tenth of a second. New check F6 in `test_gaits.gd`.
+- `test_gaits.gd` F4 read a nose steeper than 64 degrees as a dead stop; it now measures along the nose.
+
+## No more corals hanging in open water at the end of the calm garden (2 Jan 2027, rock thread; found by the whole-way thread)
+
+- What you will see: on her way out, from about (78, 37) to (105, 59), the corals that hung in the water or lay on bare sand are gone.
+- ROOT CAUSE: the new canyon wall (PR 1039) took out the old wall's parts, but the garden's record still borrowed the 904 corals that grew on them (`profile.json` "forest"). Their box is gone from "in", 15 more loose ones are in "gone", and "hidden_from" is measured anew against the new wall, so none pops into view.
+- Test: G13 in `tests/calm_garden_check.py` counts borrowed corals without rock within .6 m: none allowed.
+
 ## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
 - Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
 - What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
