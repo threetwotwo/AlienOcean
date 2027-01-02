@@ -5,7 +5,7 @@
 extends SceneTree
 
 const School := preload("res://adapters/godot/school_node.gd")
-const Journey := preload("res://core/m31_school/journey.gd")
+const Journey := preload("res://core/m31_school/journey.gd"); const Gait := preload("res://fish/gait.gd")
 const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "moorish_idol", "flashlightfish", "glassysweeper", "batfish", "butterflyfish", "foxface", "boxfish", "cowfish"]
 const BODY := "acanthurus_triostegus_nemo"
 static var AO_OFF := OS.get_environment("AO_GAIT") == "0"
@@ -102,5 +102,8 @@ func _judge() -> void:
 	ok("F6", dead <= 25.0, "who backs up slows down before it stops (until 2 Jan 2027 it stood dead within one picture, 58): hardest %.0f BL/s2, 25 allowed %s" % [dead, halt])
 	var sits: bool = not "hawkfish" in rows or AO_OFF or float(sat.get("hawkfish", 1.0)) < 0.05
 	ok("F5", sits and sat.values().all(func(q): return q < 0.05), "who sits, sits on its belly, neither over the floor nor in it (BL off): %s" % sat)
+	# F7: a back spine with a groove lies shut until the fish warns with it, then stands as it was drawn; its soft fins are left as they are (2 Jan 2027, titan triggerfish at her nest)
+	var b: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m31_school/gaits.json")).species.balistoides_viridescens.body; var spine := Gait.new(b, {}, 1); var any_ := Color(0.4, 0.4, 0.4, 0.4); var shut := spine.carried(any_, 0.0, 0.0, 0); var stands := spine.carried(any_, 0.0, 1.0, 0)
+	ok("F7", is_equal_approx(shut.r, 1.0) and is_zero_approx(stands.r) and is_equal_approx(shut.g, stands.g), "a triggerfish's back spine lies shut until it warns: folded %.2f at rest, %.2f raised" % [shut.r, stands.r])
 	var k := args.find("--out"); if k >= 0: FileAccess.open(args[k + 1], FileAccess.WRITE).store_string(JSON.stringify({"results": res, "names": NAMES, "rows": rows}))
 	quit(1 if bad > 0 else 0)
