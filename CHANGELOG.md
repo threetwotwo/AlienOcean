@@ -8,8 +8,9 @@ day the milestone was reached.
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the girl leaps, falls in or swims fast, the white spreads with the water, opens into a net, goes to lace and dies away over pale water. Before, a leap left one flat white patch that faded where it lay. Close to her eye the single bubbles show.
 - Root: her white was a map drawn through a tile; now the same small rafts of bubbles that a rock's surf has (`FoamGrains` 0.2.0) ride on her own wake's water (`TouchPool` tells how it runs). One set for both: beside the ship or a rock there is one foam, no seam. In a storm the sea's own map takes her white, as before.
-- Old foam goes to lace from within; thin foam is lit from all sides (no grey threads); the sun's glitter knows where bubbles lie (no white specks).
-- Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF6 in `tests/test_her_foam.gd`, in the nightly run.
+- The trail is brightest at her feet and thins out behind her: most foam is gone within a second, a little lasts five. Old foam goes to lace from within and turns see-through before it goes; thin foam is lit from all sides (no grey threads); the sun's glitter knows where bubbles lie (no white specks).
+- A splash's fine spray no longer hangs there as mauve smoke (`look/splash_mist.gdshader`), and foam round a rock or ship has less grain from some metres off.
+- Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF7 in `tests/test_her_foam.gd`, in the nightly run.
 - Rough: not timed on the Mac. New there: a step on the graphics chip whenever she is at the surface (98,304 rafts, a map of 2048 x 2048, about 50 MB).
 
 ## The canyon wall on her way out is grown new, and no loose stone hangs in the water (2 Jan 2027, rock thread; Gary's card 14:24Z: "Yes, put it in")

@@ -1,6 +1,6 @@
 ## Her own foam, carried by her own water (adapters/godot/foam_grains.gd 0.2.0 with TouchPool; core/m40_splash/PASS.md HF1 to HF6; 2 Jan 2027, Gary: "Right direction. Improve white water."). No sea is drawn: what her pool tells the rafts, and where they lie
 ##   HF1 at 3 m/s a trail of foam lies behind her, along her line     HF2 none lies on her or before her     HF3 two to three metres behind her it has opened: threads and holes, not one white band
-##   HF4 she stops and it dies away by itself     HF5 what falls in leaves its white where it fell     HF6 who lies still in calm water makes none
+##   HF4 she stops and it dies away by itself     HF5 what falls in leaves its white where it fell     HF6 who lies still in calm water makes none     HF7 the trail is fullest close behind her and thins from there
 ##   xvfb-run -a godot --path . --rendering-driver vulkan -s res://tests/test_her_foam.gd      [-- --fault off: nothing is born of her water, HF1, HF3 and HF5 must fail]
 extends SceneTree
 const Map := preload("res://tools/wake_map.gd"); const M := FoamGrains.M
@@ -36,6 +36,8 @@ func _run() -> void:
 	var on := _lies(func(q: Vector2) -> bool: return absf(q.x) < 0.25 and absf(q.y) < 0.14, 1); var ahead := _lies(func(q: Vector2) -> bool: return q.x > 0.6)
 	_say("HF2", on.y < 0.10 and ahead.x < 0.02, "on her back %.0f %% of the top is covered (under 10), before her lie %.3f m2 (under .02)" % [100.0 * on.y, ahead.x])
 	var open := _lies(func(q: Vector2) -> bool: return q.x < -2.0 and q.x > -4.0 and absf(q.y) < 0.45, 1); _say("HF3", open.y > 0.25 and open.y < 0.80, "two to four metres behind her %.0f %% is under foam (25 to 80): it has opened" % (100.0 * open.y))
+	var young := _lies(func(q: Vector2) -> bool: return q.x < -1.0 and q.x > -2.5).x; var old := _lies(func(q: Vector2) -> bool: return q.x < -4.0 and q.x > -5.5).x
+	_say("HF7", young > 1.3 * old, "one to two and a half metres behind her lies %.2f times the foam of four to five and a half (over 1.3): bright at her feet, then it thins" % (young / maxf(old, 1e-6)))
 	_swim(0.0, 14.0, 20.0); var end := _lies(func(_q: Vector2) -> bool: return true); _say("HF4", end.x < 0.03 * maxf(all.x, 0.5), "14 s after she stopped %.1f %% is left (under 3)" % (100.0 * end.x / maxf(all.x, 1e-6)))
 	_still(); _swim(0.0, 1.0); var calm := _lies(func(_q: Vector2) -> bool: return true); touch._whites.append([Vector3(1.6, 0, -0.9), 0.30, 0.55]); _swim(0.0, 0.7); var fell := _lies(func(q: Vector2) -> bool: return q.distance_to(Vector2(1.6, 0.9)) < 0.6)
 	_say("HF5", fell.x > 0.05, "what fell in 1.8 m from her lies there as %.2f m2 of foam (over .05)" % fell.x)

@@ -86,6 +86,7 @@ Same rafts as a rock's, a quarter the size, born where her pool says water is be
 - HF4 14 s after she stops under 3 % is left.
 - HF5 what falls in leaves its white where it fell (over .05 m2).
 - HF6 who lies still in calm water makes none (under .01 m2).
+- HF7 one to two and a half metres behind her lies over 1.3 times the foam of four to five and a half (a critic saw the trail grow whiter away from her: .91 then).
 - By picture (tools/wake_girl.gd, AT and CAM; DIVE=1 for the leap): threads are white, not grey tubes; old foam goes to lace from within; from below only air shows, no white ceiling; no white speckle in the sun's glitter.
 
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)
