@@ -306,6 +306,7 @@ def eyeball_checks(C):
 LOD0_TRIS = 14000           # DEFAULT: P1, the whole fish at LOD0 (body, eyes, fin cards and ray tubes); the build fits the rays inside it.
                             # 10,000 left the trevally real rays on its dorsals and anal only; Gary raised it to 14,000 (card 5 Dec) so every fin keeps its tubes
 EYE_TRIS_MAX = 72           # DEFAULT: all eye parts of ONE eye at LOD0 (iris with pupil and lens dome + cornea = 2 x rim vertices + 32, rim <= cage.eye.RING_MAX).
+                            # An eye with a clear ball (a style's eye.dome) has that ball alone, cage.eye.plain_dome: 72 too
                             # "Use eye work from earlier, but make it more lightweight" (Gary, 4 Dec): the old eye was 37,440 an eye
                             # (viewer pin eyes_v10_snapper), the maker's first port 126
 EYE_LOD1_TRIS_MAX = 16      # DEFAULT: an eye from LOD1 on: the far LODs' one flat disc (blender/far_lod.py, EXP-LOD-1), not the shells
@@ -2695,7 +2696,7 @@ def ex_checks(out, st):
         sw = next((n['extras']['alien_ocean']['swim'] for n in js.get('nodes', []) if n.get('name') == 'rig' and 'alien_ocean' in n.get('extras', {})), None)
         fx = next((m.get('extras', {}).get('alien_ocean', {}).get('backlight') for m in js.get('materials', []) if m.get('name') == 'fins'), None)
         lx = next((m.get('extras', {}).get('alien_ocean', {}).get('lighting') for m in js.get('materials', []) if m.get('name') == 'interior'), None)
-        em = {m['name']: dict(extensions=sorted(m.get('extensions', {})), alphaMode=m.get('alphaMode', 'OPAQUE'), extras=bool(m.get('extras', {}).get('alien_ocean', {}).get('eye')))
+        em = {m['name']: dict(extensions=sorted(m.get('extensions', {})), alphaMode=m.get('alphaMode', 'OPAQUE'), extras=bool(m.get('extras', {}).get('alien_ocean', {}).get('eye')), **({'ball': True} if (m.get('extras', {}).get('alien_ocean', {}).get('eye') or {}).get('dome') else {}))
               for m in js.get('materials', []) if m.get('name') in ('eye', 'cornea', 'eye_lens')}
     else:
         sw = st.get('swim_extras'); fx = st.get('fin_backlight'); lx = st.get('lining_lighting'); em = st.get('eye_materials')
@@ -2706,8 +2707,8 @@ def ex_checks(out, st):
     R['EX8_pass'] = bool(pe is not None and p1 is not None and shr is not None and 0 < pe <= EYE_TRIS_MAX and 0 < p1 <= EYE_LOD1_TRIS_MAX and shr <= EYE_SHARE_MAX)
     # EX15 the eye's materials: core glTF only, the cornea blended, the shine set and the film's numbers in the extras
     R['EX15_eye_materials'] = em
-    R['EX15_pass'] = bool(em) and {'eye', 'cornea'} <= set(em) and all(not v.get('extensions') and v.get('extras') for v in em.values()) \
-        and em['cornea'].get('alphaMode') == 'BLEND' and em['eye'].get('alphaMode', 'OPAQUE') == 'OPAQUE'
+    R['EX15_pass'] = bool(em) and ({'eye'} if em.get('eye', {}).get('ball') else {'eye', 'cornea'}) <= set(em) and all(not v.get('extensions') and v.get('extras') for v in em.values()) \
+        and em.get('cornea', dict(alphaMode='BLEND')).get('alphaMode') == 'BLEND' and em['eye'].get('alphaMode', 'OPAQUE') == 'OPAQUE'      # (an eye drawn as a clear ball has no second shell over it)
     need = ('wave', 'beat_law', 'clips')
     R['EX6_pass'] = bool(sw) and all(k in sw for k in need) and bool(sw['wave'].get('amplitude_envelope_BL')) and bool(sw['wave'].get('lam_BL')) \
         and len(sw['wave'].get('envelopes_by_speed') or []) >= 2 and all(len(r) == 3 for r in sw['wave']['amplitude_envelope_BL'])

@@ -168,6 +168,7 @@ var _ways := PackedVector3Array()     # the mouth's middle (x, y, mesh frame) an
 var _slit := Vector3.ZERO             # where the water leaves, under the +z cover (mesh frame)
 var _neck := []                       # the head lifts on the neck: two joints, two angles
 var linked := {}                      # the export's mouth_shapes; {} = none: jaw, throat and covers go by their own tracks
+var farther := false                  # ... and its level 0 carries them too (packed since 2 Jan 2027)
 var _tab := [PackedVector4Array(), PackedVector4Array()]      # its table: a row a term, shapes 0 .. 3 and 4 .. 7
 var _lag := PackedFloat32Array()      # for the five that follow: drawn, let go (shares of the time the jaw takes to open), and what brings each to its whole
 var _kin := PackedFloat32Array()      # each fish's five, two steps each
@@ -195,7 +196,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 		_slit = Vector3(0.5 - w.gill_m[0] / bl, w.gill_m[1] / bl, absf(w.gill_m[2]) / bl)
 		var nk: Dictionary = data.neck; var up := deg_to_rad(float(data.reach_deg.skull))
 		for k in 2: _neck.append([Vector2(0.5 - nk.pivots_m[k][0] / bl, nk.pivots_m[k][1] / bl), up * (float(nk.share[0]) - float(nk.share[1]) if k == 0 else float(nk.share[1]))])
-	linked = swim.get("mouth_shapes", {})
+	linked = swim.get("mouth_shapes", {}); farther = linked.get("level0", false)
 	if not linked.is_empty():
 		for r: Array in linked.table: _tab[0].append(Vector4(r[0], r[1], r[2], r[3])); _tab[1].append(Vector4(r[4], r[5], r[6], r[7]))
 		for q in 5: var l: Array = linked.lags[PARTS[q + 1]]; _lag.append_array([l[1], l[2], linked.gains[PARTS[q + 1]]])
