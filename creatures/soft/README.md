@@ -4,7 +4,7 @@
 | | near | middle | far | arms near |
 |---|---|---|---|---|
 | Magnificent anemone, 41 cm across the disc | 37,408 triangles | 5,904 | 768 | 400 |
-| Blue carpet anemone, 75 cm across | 54,657 | 15,363 | 3,867 | about 5,500 fingers |
+| Blue carpet anemone, 87 cm across (from arm's length: 187,960) | 107,320 | 17,109 | 5,847 | about 5,200 fingers |
 | Long-armed anemone, 26 cm across the disc | 13,946 | 2,864 | 820 | 133 |
 | Toadstool leather coral, 40 cm | 27,856 | 5,841 | 480 | 1,976 polyps, 481 in the middle level, the rest on the skin |
 | Pulsing coral, 29 cm | 17,680 | 4,160 | 864 | 34 hands of 8 |
@@ -25,6 +25,7 @@
   First tried as a cloth of points that grows, bends and collides: thin crumpled cloth, or it rolled itself up.
   `seat`: the rock of its place (seats/*.json, written by tools/place_look.gd SEAT, which needs no picture), so it lies on the real stone and over its lower edge. Fingers stand a set distance apart, widest spaced first: that order is the rank, so far levels thin out evenly.
   Each finger knows how open every direction is (`Murk`: rays through a grid of little boxes), as one mean and one leaning: the game turns that against the sun (shader CARPET, `in_sun`), so folds shade each other softly at any hour, with no shadow map. Fingers no light reaches, one in five, are left out.
+  Against the look of a rug (blind judges): `locks` (fingers part into locks), `patchy` (length from place to place), `rough` and `bays` (unequal backs, a broken rim), paint `mottle` and `worn` (duller violet parts), `deep` (the lower part darker; from afar the hollows' dark is in the paint too). KINDS `seat_shade`: the soft dark along its edge on the rock, read from its own outline.
 - Shut it is a purse (0.6.0, `purse`): the lip is drawn together over the sunken disc and a tuft of arms looks out, as living ones do. Before, it was a heap of stubs. The shader does it (`to_purse`), the record holds four numbers.
 - Near a lens (0.2.0): within 1.6 m of the magnificent anemone and 1 m of the long-armed one a fourth file, soft_close.glb, takes over: the same arms, each drawn round,
   99,952 and 26,001 triangles. For the one animal in front of you.

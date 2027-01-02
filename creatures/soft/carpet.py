@@ -5,7 +5,7 @@ nothing is laid out by hand. Toward the rim, where the sheet grows most and the 
 (First tried: a cloth of points that grows, bends and collides. It made thin crumpled cloth, or rolled itself up; 1 Jan 2027.)
 field(C, seed) -> u on a grid: 1 on the backs, -1 in the valleys.   place(C, seed)(X) -> where the flat sheet's places X (unit disc) lie (m, y = away from the rock).
 C: size (half its width, m), wide (from one back to the next, m), high (how high the backs stand over the valleys, m), swell (how far a back bulges over its valleys, m), dome (how much higher the middle lies, m), lobes (backs that reach the rim),
-uneven (how unlike in width they are), rough (the same for their height), locks (how far the fingers part into locks), patchy (how unlike in length they are from place to place), hollows: places (x, z, radius; 1 = the rim) where the sheet stays down and open, as it does where its fish live, fall (how far the rim goes down below the foot's level, m), lean (how far a back leans to one side, m), hang (x, z: which way is downhill on its rock and how far soft flesh sinks that way, m), seat: optional, the name of a file in seats/: the rock of its place, which it then lies on; long: stretched along x, z; off: how far from that file's middle (x, z, m)
+uneven (how unlike in width they are), rough (the same for their height), locks (how far the fingers part into locks), bays (how deep the valleys cut into the rim), patchy (how unlike in length they are from place to place), hollows: places (x, z, radius; 1 = the rim) where the sheet stays down and open, as it does where its fish live, fall (how far the rim goes down below the foot's level, m), lean (how far a back leans to one side, m), hang (x, z: which way is downhill on its rock and how far soft flesh sinks that way, m), seat: optional, the name of a file in seats/: the rock of its place, which it then lies on; long: stretched along x, z; off: how far from that file's middle (x, z, m)
 """
 import numpy as np
 A = np.array; N_ = 192
@@ -52,7 +52,7 @@ def place(C, seed):
         w = X + C["uneven"] * .30 * np.stack([waves(X, seed + 8, 2.6), waves(X, seed + 9, 2.6)], -1) * .33; q = np.linalg.norm(X, axis=-1); th = np.arctan2(X[..., 1], X[..., 0])
         u = at(F, w); g = np.stack([at(F, w + A([e, 0])) - at(F, w - A([e, 0])), at(F, w + A([0, e])) - at(F, w - A([0, e]))], -1) / (2 * e)      # how steep it is there
         up = .5 + .5 * u; back = up ** .70; edge = ss(q, .80, 1.0)
-        out = 1 + .07 * np.sin(2 * th + seed) + .05 * np.sin(3 * th + 2.2 * seed) + .11 * u * ss(q, .55, 1.) + .07 * waves(np.stack([np.cos(th), np.sin(th)], -1), seed + 18, 2.) * q      # backs end in lobes, valleys in bays
+        out = 1 + .07 * np.sin(2 * th + seed) + .05 * np.sin(3 * th + 2.2 * seed) + C.get("bays", .11) * u * ss(q, .55, 1.) + .07 * waves(np.stack([np.cos(th), np.sin(th)], -1), seed + 18, 2.) * q      # backs end in lobes, valleys in bays
         xz = X * (R * out)[..., None] * A(C.get("long", (1., 1.))); tall = np.clip(.75 + .32 * waves(X, seed + 12, 2.4) + C.get("rough", 0.) * waves(X, seed + 13, 5.5), .25, 1.35)
         gl = np.linalg.norm(g, axis=-1, keepdims=True) + 1e-9; xz = xz - g / gl * (C["swell"] * np.tanh(gl[..., 0] / 7.) * ss(up, .30, .85) * (1 - .6 * edge))[..., None]      # it swells over its valleys
         lean = np.stack([waves(X, seed + 15, 2.8), waves(X, seed + 16, 2.8)], -1); xz = xz + lean * (C.get("lean", .03) * up ** 1.5 * (1 - edge))[..., None]      # no back stands straight: each leans over one of its valleys
@@ -130,5 +130,6 @@ def grown(S, seed):
     def ask(X): t = M.through(X, D); return (t * sky).sum(1) / sky.sum(), t.mean(1), 3 * (t[..., None] * D[None]).mean(1)
     for h in hs: o, v0, v1 = ask(np.where(h < .5, 1, 0) * (R + ft * (L * h)[:, None] + NN * .003) + np.where(h < .5, 0, 1) * (mid + tip * (L * (h - .5))[:, None])); O.append(o); V0.append(v0); V1.append(v1)
     tone = np.clip(.5 + .36 * waves(x, seed + 35, 4.) + r.normal(size=len(R)) * .18, 0, 1); ph = 6.2832 * np.mod(.30 * waves(x, seed + 36, 2.) + r.random(len(R)) * .12, 1)
+    tall = R @ upw; lo, hi = np.quantile(tall, [.05, .50]); low_ = lambda q: 1 - ss(q @ upw, lo, hi)      # its lower part, turned from the sun for most of the day, is darker and more violet
     O, V0, V1 = (np.stack(v, 1) for v in (O, V0, V1)); seen = V0[:, 3] + np.linalg.norm(V1[:, 3], axis=1) > .15      # where no light gets in no eye looks in: what stands there is left out (one finger in five)
-    LIGHT[key] = dict(f=f, ask=ask, n=int(seen.sum()), **{k: v[seen] for k, v in dict(R=R - NN * .003, foot=foot, tip=tp, L=L, tone=tone, ph=ph, O=O, V0=V0, V1=V1).items()}, hs=hs); return LIGHT[key]
+    LIGHT[key] = dict(f=f, ask=ask, low=low_, n=int(seen.sum()), **{k: v[seen] for k, v in dict(R=R - NN * .003, foot=foot, tip=tp, L=L, tone=tone, ph=ph, O=O, V0=V0, V1=V1).items()}, hs=hs); return LIGHT[key]

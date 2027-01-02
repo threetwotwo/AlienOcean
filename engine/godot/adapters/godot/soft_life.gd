@@ -15,7 +15,7 @@ const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that c
 const KINDS := {
 	"anemone_magnifica": {"close": 1.6, "lod": [3.2, 9.0], "share": [0.42, 0.16], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12, "rooted": 1.0, "crown": [0.20, 0.33, 0.22, 0.205, 0.80, 0.46, 0.20, 0.075, 1.04]},
 	# blue carpet anemone: a folded sheet of short fingers (creatures/soft/carpet.py). crown: only the second number counts: m at size 1 beyond which a shadow is somebody else's
-	"anemone_carpet": {"close": 1.2, "lod": [4.6, 10.0], "share": [0.34, 0.10], "size": [1.573, 1.672], "tau": 0.40, "reach": 0.36, "core": [0.0, 0.0], "far": 60.0, "wall": 0.12, "carpet": true, "stain": [0.42, 0.46, 0.86], "crown": [0.10, 0.20, 0.12, 0.36, 1.0, 1.0, 0.2, 0.0, 1.0]},
+	"anemone_carpet": {"close": 1.2, "lod": [4.6, 10.0], "share": [0.34, 0.096], "size": [1.573, 1.672], "tau": 0.40, "reach": 0.36, "core": [0.0, 0.0], "far": 60.0, "wall": 0.12, "carpet": true, "seat_shade": 0.8, "stain": [0.42, 0.46, 0.86], "crown": [0.10, 0.20, 0.12, 0.36, 1.0, 1.0, 0.2, 0.0, 1.0]},
 	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0, "wall": 0.12},
 	"leather_toadstool": {"paint": 0.492, "lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
@@ -85,6 +85,28 @@ static func _load(kind: String) -> void:
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
 
+## A broad low body keeps the light of the whole sky from the rock along its edge, finer than the kept shade's texels: how dark it is there is read from the body's own outline (its far level seen from above), softened over a finger's length. Laid on what stands under it, never on the animal itself (its layers).
+static var _seats := {}
+static func _seat_shade(kind: String, at: Transform3D, K: Dictionary) -> Decal:
+	const N := 64; var me: ArrayMesh = _meshes[kind][2]; var box := me.get_aabb(); var w := maxf(box.size.x, box.size.z) + 0.24; var mid := box.get_center()
+	if not _seats.has(kind):
+		var v: PackedVector3Array = me.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var a := PackedFloat32Array(); a.resize(N * N); var im := Image.create(N, N, true, Image.FORMAT_RGBA8)
+		for p in v:
+			var x := int(((p.x - mid.x) / w + 0.5) * N); var z := int(((p.z - mid.z) / w + 0.5) * N)
+			for i in [-1, 0, 1]:
+				for j in [-1, 0, 1]: a[clampi(z + j, 0, N - 1) * N + clampi(x + i, 0, N - 1)] = 1.0
+		for pass_ in 2:
+			for step in [1, N]:
+				var b := a.duplicate()
+				for i in N * N:
+					var s := 0.0
+					for o in range(-2, 3): s += b[clampi(i + o * step, 0, N * N - 1)]
+					a[i] = s / 5.0
+		for i in N * N: im.set_pixel(i % N, i / N, Color(0.05, 0.03, 0.06, smoothstep(0.0, 0.75, a[i])))
+		im.generate_mipmaps(); _seats[kind] = ImageTexture.create_from_image(im)
+	var d := Decal.new(); d.texture_albedo = _seats[kind]; d.albedo_mix = K.seat_shade; d.size = Vector3(w, box.size.y + 0.30, w); d.transform = at * Transform3D(Basis(), mid); d.upper_fade = 0.02; d.lower_fade = 0.02; d.normal_fade = 0.0
+	d.cull_mask = 1; d.distance_fade_enabled = true; d.distance_fade_begin = 16.0; d.distance_fade_length = 6.0; return d
+
 ## What the shader's `dye` takes for this colour on this kind (alpha 0 = its own paint). "paint" in KINDS = the mean lightness of its file (tools/reef/kit/dye.py --mean); a kind without it cannot be dyed.
 static func dye_of(kind: String, colour: Color) -> Vector4:      # not a Color: the engine would make an instance colour linear once more
 	if colour.a <= 0.0 or not KINDS[kind].has("paint"): return Vector4.ZERO
@@ -110,6 +132,7 @@ func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)
 	if K.has("foot_shade"):      # radius, height, how high: where all its arms begin they stand so close that hardly any sun comes through, so a crown whose single arms are finer than the shadow map still sits in its own shade, near and far
 		var F: Array = K.foot_shade; if _foot == null: _foot = SphereMesh.new(); _foot.radius = 0.5; _foot.height = 1.0; _foot.radial_segments = 14; _foot.rings = 6
 		var under := MeshInstance3D.new(); under.mesh = _foot; under.transform = at * Transform3D(Basis.from_scale(Vector3(2.0 * F[0], F[1], 2.0 * F[0])), Vector3(0, F[2], 0)); under.visibility_range_end = K.lod[1] * k; under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(under)
+	if K.has("seat_shade"): add_child(_seat_shade(kind, at, K))
 	# the maps from above (SeaFloorMap, RockShade: a texel is 9 to 19 cm) have the far level alone: their cameras pass close over the bodies and drew the finest
 	var flat := MeshInstance3D.new(); flat.mesh = _meshes[kind][2]; flat.material_override = _mats[kind][2]; flat.transform = at; flat.layers = 1 << (SeaFloorMap.MAP_LAYER - 1); flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for q in ["tone", "shut", "dye"]: flat.set_instance_shader_parameter(q, parts[2].get_instance_shader_parameter(q))
