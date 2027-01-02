@@ -29,6 +29,7 @@ Off: `AO_GAIT=0` (exactly as before 28 Dec). A species without a record moves as
 | spin | the boxfish turns on the spot | 80 to 250 degrees, on average 76 to 147 degrees a second, 107 to 218 at its fastest (Walker 2000, a fish of 12 cm; ours is 3 cm and may be a little quicker) |
 | nose | how far its strokes swing a boxfish's nose | 0.7 to 3.8 % of its length (Hove 2001) |
 | F5 | who sits, sits on its belly, neither over the floor nor in it | 0.05 BL |
+| F6 | who backs up slows down before it stops (until 2 Jan 2027 it stood dead within one picture: 58) | 25 BL/s2 |
 | blind | a fresh eye that never saw the code names species from anonymous grey films | 13 of 15 or more. As it was before 28 Dec: 3 of 12. This way: 9 of 12, then 11 of 15, then (new films, new judge) 15 of 15. With the boxfish and the cowfish, among the eight that move most alike: 8 of 8, and again 8 of 8 (new films, new judge) |
 | cost | main thread, 420 fish, against AO_GAIT=0 | aim: 0.5 ms more at most with all in sight (speed thread). Cloud, one core, 1920 x 1080: 0.8 ms more with all 420 in sight, 0.5 with 150 in sight and close, 0.6 less with none in sight. Not measured on the Mac |
 | rest | every older fish test | as green as before |
@@ -60,6 +61,21 @@ A box cannot show life by bending, so it shows it in other ways (two blind judge
 
 All of them ESTIMATES, but for the surge of a turn (Walker 2000 describes the side fins working against each other) and how far the nose swings with the strokes (Hove 2001).
 **At its food every fish stays over it**, whatever the current: 5 cm a second is nothing to a trevally and two lengths a second to a boxfish of 3 cm.
+
+## What the boxfish taught the others (2 Jan 2027; Gary 1 Jan: "How about other fish")
+Everything a record leaves out comes from `fish/gait.gd`; all sizes are ESTIMATES but for those with a source.
+
+| what | where | how much |
+|---|---|---|
+| a fish that hangs wanders a little: nose, lean, height | `drift` in 13 more records | 1 to 2.6 degrees, 0.008 to 0.022 BL; its pace 0.95 / root of the length in cm, as the boxfish and the cowfish |
+| it rows itself round a turn: the outer side fin pulls harder, the inner one backs water (both together) or hardly works (in turn) | `side()`, every rower | +15 %, -35 % or -60 %, whole at 0.6 of its sharpest turn (Walker 2000 describes it for a boxfish) |
+| its two side fins never mirror each other | `apart` | 0.04 of a stroke, 0.08 for who rows in turn |
+| a quick pull, then a wait | `side.pause`: sergeant major 0.4, butterflyfish 0.25 of each stroke once it swims | surfperch: the pulling share falls from 0.78 to 0.45 of a stroke ([Drucker and Jensen 1996](https://cob.silverchair.com/jeb/article-pdf/199/10/2235/3391476/jexbio_199_10_2235.pdf)) |
+| side fins beat faster the faster it swims | `side.hz`: snapper, squirrelfish, batfish, foxface had one pace at any speed | bluegill of 18 cm: 1.2 a second at 0.3 lengths a second, 2.1 at 1.0 ([Gibb 1994](https://sites.harvard.edu/glauder/files/2022/03/Gibb.et_.alPect.fin1994.pdf)); a smaller fish beats faster, by about length^-0.35 ([Drucker and Jensen, second paper](https://cob.silverchair.com/jeb/article-pdf/199/10/2243/3391875/jexbio_199_10_2243.pdf)) |
+| clownfish 2.6 to 4.2, surgeonfish 1.8 to 3.8, Moorish idol 1.7 to 3.0 a second | `side.hz` | ESTIMATE, inside what those two fish give for their size; no count for the species themselves |
+| soft back and belly fins ripple while it hangs | `rays`: clownfish, sergeant major, batfish, butterflyfish, foxface | 9 to 12 degrees, ESTIMATE |
+| a tug at the rock bends its rear | `fish/eats.gd tug()` | 1.3 / BL for each rad of the shake, ESTIMATE |
+| out of backing it brakes | `core/m31_school/school_sim.gd HALT` | 0.1 s, ESTIMATE. Cause of the dead stop: the line that keeps a fish above its slowest speed lifted it there at once |
 
 ## What Gary would notice first
 
