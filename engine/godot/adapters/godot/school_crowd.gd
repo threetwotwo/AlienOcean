@@ -15,6 +15,8 @@ const NEEDS := {"POSE": [0, 1, 2, 3, 4, 5, 6], "CUT": [0, 6], "LAY": [0, 3, 4, 5
 @export var most := PackedInt32Array([3, 24, 220, 1200, 4000])
 @export var lod_px := Vector2(120, 40); @export var near_px := 450.0; @export var far_px := Vector2(70, 24); @export var lod_dist := Vector2(12, 25)
 @export var path := PackedVector3Array(); @export var path_speed_m := 0.0; @export var lead_frac := 0.08
+## No fish closer to the lens than this (m; 0 = they may): in a wall of thousands one always swims through it, and the picture is one flank. It is a place they go round, never one they flee.
+@export var lens_m := 0.6
 var actors: Array = []; var light := 1.0; var water_c := 0.2; var floor_y := -INF; var surf_y := INF; var paused := false
 var sim: Gpu; var asset := {}; var gait: Gait; var numbers := {}; var levels := PackedInt32Array(); var ms := 0.0
 var rd: RenderingDevice; var _pipe := {}; var _sh := {}; var _buf := {}; var _sets := {}; var _heads: RID; var _tex := Texture2DRD.new(); var _mm: Array[RID] = []; var _inst: Array[RID] = []; var _cap := PackedInt32Array(); var _surf := PackedInt32Array(); var _meshes: Array = []
@@ -88,7 +90,9 @@ func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec(); var cam := get_viewport().get_camera_3d(); if cam == null: return
 	var dt := 0.0 if paused else delta; var steps := 0; _acc = minf(_acc + dt, 3.0 * sim.dt)
 	while _acc >= sim.dt: _acc -= sim.dt; steps += 1
-	sim.light = light; sim.water_c = water_c; sim.floor_y = floor_y; sim.surf_y = surf_y; sim.actors = actors.duplicate(true); _clock += dt; _frame += 1
+	sim.light = light; sim.water_c = water_c; sim.floor_y = floor_y; sim.surf_y = surf_y; sim.actors = actors.duplicate(true)
+	if lens_m > 0.0: sim.actors.append({"id": "lens", "pos": cam.global_position, "vel": Vector3.ZERO, "radius": lens_m, "kind": "player"})
+	_clock += dt; _frame += 1
 	var stamp := float(1000000 + _frame % 1000000); var mark := Transform3D(Basis(Vector3(stamp, 0, 0), Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 	for q in _mm: RenderingServer.multimesh_instance_set_transform(q, 0, mark)      # (tells Godot the list moves, so that it keeps two halves, today's and the last picture's; the mark says which is which)
 	RenderingServer.multimesh_instance_set_transform(_flush, 0, mark)

@@ -1,11 +1,13 @@
 ## School wall 0.1.0 (thread "Fill the sea with huge fish schools", 2 Jan 2027): a school of thousands round a swimmer in open water, no place to load: a deep floor, the sea's own light and haze, one camera.
 ## --like: whose light and water; --ring: the school's way is a ring of so many metres round her; --high: how far over and under her it swims
+## --her 0.6: she is there, swimming so hard (0 = she hangs), the camera --cam x y z from her, looking at --aim x y z from her; --film N: N s as DIR/NAME_f0000.jpg.. at the pictures' rate (run with --fixed-fps 30)
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/school_wall.gd -- --out DIR [--n 3000] [--at 20,24 (seconds swum when a picture is taken)] [--film SECONDS] [--size W H] [--eye x y z] [--to x y z] [--r home radius m] [--old (today's FishSchool)] [--girl] [--set '{"rule": value}'] [--look '{..}']
 extends SceneTree
 
+const Packet := preload("res://core/m01_input/input_packet.gd")
 const Crowd := preload("res://adapters/godot/school_crowd.gd")
-var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--live": "0", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at"}
-var v3 := {"--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1)}; var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
+var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--live": "0", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--her": "", "--water": "{}", "--quality": "0.9"}
+var v3 := {"--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args()
@@ -15,18 +17,41 @@ func _initialize() -> void:
 		if u[k] == "--size": size_ = Vector2i(int(u[k + 1]), int(u[k + 2]))
 		if u[k] == "--old": old = true
 	DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"]); at = Array(a["--at"].split(",")).map(func(q): return float(q))
-	if a["--like"] != "":      # a place's own light and water, without the place and its clouds
-		var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--like"])); var sun: Dictionary = p.get("sun", {}).duplicate(); for k in ["places", "cloud_at", "cloud_t"]: sun.erase(k)
-		if a["--turn"] != "": sun["turn"] = float(a["--turn"])
-		if a["--sunny"] == "1": sun["places"] = [{"at": [0, 0, -float(a["--down"])], "r": 60, "k": 1.5, "sunny": 1.0}]
-		var w: Dictionary = p.get("water", {}).duplicate(); w["depth"] = float(a["--floor"]) + LagoonWaterField.SURFACE_Y      # (its own floor, not the place's)
-		WorldRoot.set_light({"light": p.get("light", ""), "sun": sun, "water": w}, Transform3D(Basis.IDENTITY, Vector3(0.0, LagoonWaterField.SURFACE_Y, 0.0)), root); a["--hour"] = p.get("hour", 12.0)
+	_light()
 	if a["--aa"] == "msaa": root.msaa_3d = Viewport.MSAA_4X
 	if a["--aa"] == "fsr": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; root.scaling_3d_scale = 0.77      # (the game's own way, which lives from true motion)
 	wr = WorldRoot.new(); wr.floor_y = -float(a["--floor"]); root.add_child(wr); wr.hours = float(a["--hour"]); wr.tide_on = false; c = Vector3(0, wr.water.level - float(a["--down"]), 0)
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = float(a["--fov"]); cam.position = c + v3["--eye"]; cam.look_at_from_position(cam.position, cam.position + v3["--to"]); wr.attach_camera(cam); root.add_child(wr.make_surface()); wr.apply(cam.position.y)
 	var stone := ShaderMaterial.new(); stone.shader = load("res://look/body_surface.gdshader"); stone.set_shader_parameter("masks_in_color", false); stone.set_shader_parameter("tint", Vector3(0.5, 0.44, 0.33))
 	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(600, 600); sand.mesh = pm; sand.position.y = wr.floor_y; sand.material_override = stone; root.add_child(sand)
+
+func _light() -> void:
+	if a["--like"] != "":      # a place's own light and water, without the place and its clouds
+		var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--like"])); var sun: Dictionary = p.get("sun", {}).duplicate(); for k in ["places", "cloud_at", "cloud_t"]: sun.erase(k)
+		if a["--turn"] != "": sun["turn"] = float(a["--turn"])
+		if a["--sunny"] == "1": sun["places"] = [{"at": [0, 0, -float(a["--down"])], "r": 60, "k": 1.5, "sunny": 1.0}]
+		var w: Dictionary = p.get("water", {}).duplicate(); w["depth"] = float(a["--floor"]) + LagoonWaterField.SURFACE_Y; w.merge(JSON.parse_string(a["--water"]), true)      # (its own floor, not the place's)
+		WorldRoot.set_light({"light": p.get("light", ""), "sun": sun, "water": w}, Transform3D(Basis.IDENTITY, Vector3(0.0, LagoonWaterField.SURFACE_Y, 0.0)), root); a["--hour"] = p.get("hour", 12.0)
+
+class Sea:
+	var level := 0.0
+	func water_y(_x: float, _z: float, _t: float) -> float: return level
+	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
+
+func _her() -> void:
+	sea.level = wr.water.level; rig = ActorRig.new(); root.add_child(rig); rig.spawn(c, true); was = c; Engine.physics_ticks_per_second = 60; Engine.max_physics_steps_per_frame = 8
+
+func _physics_process(dt: float) -> bool:
+	if rig == null or (not go and clock > 1.0): return false      # (a second to lie down in the water, then she waits until the school is there)
+	var k = Packet.new(); k.cam_yaw = _yaw(); k.move = Vector2(0, float(a["--her"])) if go else Vector2.ZERO; rig.tick(dt, k, sea, clock); clock += dt
+	if rig.pose.is_empty(): return false
+	var x := rig.centre(); vel = vel.lerp((x - was) / dt, 0.2); was = x
+	if go and s != null: s.actors = [{"pos": x, "vel": vel, "radius": 0.3, "half_len": 0.4, "axis": rig.pose.headMat.basis.y, "kind": "player"}]
+	return false
+func _yaw() -> float: return atan2(-v3["--to"].x, -v3["--to"].z)
+func _eye() -> void:
+	if rig == null or rig.pose.is_empty(): return
+	rig.draw(1.0); var b := Basis(Vector3.UP, _yaw()); var x := rig.centre(); cam.look_at_from_position(x + b * v3["--cam"], x + b * v3["--aim"])
 
 func _school() -> void:
 	s = FishSchool.new() if old else Crowd.new(); s.species_id = a["--species"]; s.count = int(a["--n"]); s.seed_ = int(a["--seed"]); s.body_m = float(a["--body"]); s.home_radius_m = float(a["--r"]); s.position = c
@@ -37,6 +62,7 @@ func _school() -> void:
 	else: s.floor_y = -float(a["--floor"]); s.surf_y = wr.water.level
 	s.actors = [{"pos": cam.position, "vel": Vector3.ZERO, "radius": 0.3, "kind": "player"}]; root.add_child(s)
 
+## --water '{"silt": 3}': numbers of the water for this picture alone
 ## --live N: after the pictures it waits N s for DIR/next.json, {"--n": "5000", ...}: the same words again, other values, without starting anew (the first picture takes a minute of building programs, the next seconds)
 func _more() -> bool:
 	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
@@ -48,15 +74,21 @@ func _more() -> bool:
 		if v3.has(k): v3[k] = Vector3(got[k][0], got[k][1], got[k][2])
 		elif k == "--old": old = got[k]
 		else: a[k] = JSON.stringify(got[k]) if got[k] is Dictionary else str(got[k])
-	s.free(); cam.fov = float(a["--fov"]); cam.look_at_from_position(c + v3["--eye"], c + v3["--eye"] + v3["--to"]); at = Array(a["--at"].split(",")).map(func(q): return float(q)); held = -1; shots = 0; t = 0.0; _school(); return true
+	_light(); s.free(); cam.fov = float(a["--fov"]); cam.look_at_from_position(c + v3["--eye"], c + v3["--eye"] + v3["--to"]); at = Array(a["--at"].split(",")).map(func(q): return float(q)); held = -1; shots = 0; go = false; t = 0.0; _school(); return true
 
 func _process(d: float) -> bool:
 	n += 1; if n == 2: _school()
+	if n == 2 and a["--her"] != "": _her()
 	if n < 3: return false
+	_eye()
 	wr.apply(cam.position.y)
 	if not old and not s._on: return false
 	if held < 0: _swim(at[0]); held = 0; return false      # (the chip's steps are 30 a second of theirs, whatever the picture's)
-	held += 1
+	held += 1; go = held > 1
+	if float(a["--film"]) > 0.0 and held > 8:
+		root.get_texture().get_image().save_jpg("%s/%s_f%04d.jpg" % [a["--out"], a["--name"], frame], float(a["--quality"])); frame += 1
+		if frame % 30 == 1: print("WALL film ", frame, " ", Time.get_ticks_msec() / 1000, " s  levels ", s.levels if not old else "", " her ", was, " ", vel.length())
+		return frame >= 30.0 * float(a["--film"])
 	if held < 16: return false      # (FSR gathers its picture over some of them)
 	root.get_texture().get_image().save_png("%s/%s_%03d.png" % [a["--out"], a["--name"], int(t)]); shots += 1; held = 0
 	if not old and shots == 1: print("WALL set ", s.sim.p.depth_lo, " ", s.sim.p.depth_hi, " bl ", s.body_m, " origin ", s.sim.origin, " floor ", s.sim.floor_y, " surf ", s.sim.surf_y)
