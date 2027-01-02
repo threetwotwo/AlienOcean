@@ -86,6 +86,9 @@ func knows(head) -> void: if head.has_water(): var m: Vector3 = head.mouth(open(
 ## The jaws as they stand when the mouth is widest.
 func open() -> Color: var b: Dictionary = rec.bite; return Color(b.jaw[0][4], 0.0, 0.0, b.skull[0][4] if b.has("skull") else 0.0)
 
+## How its body gives when it tugs (1 / body length): it shakes its head, and its rear follows late (until 2 Jan 2027 the whole fish swung like a plate nailed to the rock).
+const GIVES := 1.3      # DEFAULT, ESTIMATE
+func tug(i: int) -> float: return 0.0 if _yaw.is_empty() or _t[i] == INF else GIVES * deg_to_rad(Acting.at_(_yaw, _t[i])) * _side[i] * _k[i]
 ## What the bite does to the drawn fish.
 func pose(i: int, x: Transform3D) -> Transform3D:
 	var t := _t[i]

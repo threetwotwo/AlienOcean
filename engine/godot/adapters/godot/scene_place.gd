@@ -39,6 +39,7 @@ var field := {}                          # the ground's grid (BlockoutKit.field_
 var stone_sand := ""                     # the level's "stones": {"sand": "cbb38a"}: the colour of the sand that lies on its rocks and in their fresh breaks, "" = the calm garden's (rock_surface.gdshader dust_c). Rock and ground take their light by different laws, so each place says its own: the ground's paint (BIBLE sand and sand_d, their mean), wet, x the light's "sand", then looked at beside the sand by day AND by night (picked in the sun alone it was a fifth too light and stood round the rock at night as a pale rim): with the garden's, sand on rock lay in the Coral Trees like a sheet of mint (27 Dec 2026)
 var stone_near := ""                     # the level's "stones": {"near": "res://.../crust"}: another close-up skin for its big rocks (…_c.png, …_n.png, 4 m wide), layered ones too; "" = the pores
 var stone_sand_shade := 0.8              # the level's "stones": {"sand_shade": 0.3}: how much of the rock's own broad shade that sand takes (dust_shade). 0.8 between the knobs of big rocks; less where beds lie low and level in the sand (calm garden, 28 Dec): their paint was baked before the sand lay on them, and the sand over their ends came out a third too dark, a grey slab
+var stone_form := 0.0                    # the level's "stones": {"form": 1}: the soft light falls on every bump of its rocks, as the sun does (rock_surface.gdshader shade_form): for caves, where most rock lies out of the sun
 var stone_pits := 1.0                    # the level's "stones": {"pits": 0.5}: how dark and deep the pits of its big rocks are close by (rock_surface.gdshader wide_pits, wide_bump): in the Coral Trees the rock is the quiet part of the picture (Gary, 27 Dec: "Tasteful.")
 var stone_shade := 1.0                   # the level's "stones": {"shade": 0.55}: how much darker the foot of its big rocks is painted where it comes down to the sand (rock_surface.gdshader under_k). Under crowns little light comes there anyway, and both together made black patches
 var stone_paint := Vector3(1, 1, 0)      # the level's "stones": {"paint": 0.85, "deep": 1.7, "floor": 0.06}: its bare stones wear paint x (their own colour to the power deep), nowhere darker than floor; 1, 1, 0 = as painted (look/rock_surface.gdshader)
@@ -121,6 +122,7 @@ func _bank() -> Array:
 func _sand_at(x: float, z: float) -> float: return BlockoutKit.field_height(field, x, z)
 
 static var CAVE_MOSS := OS.get_environment("AO_CAVE_MOSS") != "0"      # =0 : every rock bare, as before (tools/reef/kit/cave_moss.py)
+static var STONE_FORM := OS.get_environment("AO_STONE_FORM") != "0"      # =0 : the soft light falls on the rocks' broad form alone, as before
 static var _moss: Shader
 static func _mossy(m: ShaderMaterial, k: float) -> void:      # the stone's program with what grows on it (look/rock_surface.gdshader MOSS); one for all such stones
 	if not m.shader.resource_path.ends_with("rock_surface.gdshader") and m.shader != _moss: return
@@ -162,6 +164,7 @@ func _stones(list: Array, rubble: Array) -> void:
 func _skin_of(rocks: DressCell, piece: String, coat: String, wide: float, sand: ImageTexture, bank: Array) -> ShaderMaterial:
 	var skin := rocks._baked_material(piece, coat) as ShaderMaterial; if skin == null: return null
 	if stone_sand != "": skin.set_shader_parameter("dust_c", Color(stone_sand)); skin.set_shader_parameter("dust_shade", stone_sand_shade)
+	if stone_form > 0.0 and STONE_FORM: skin.set_shader_parameter("shade_form", stone_form)
 	skin.set_shader_parameter("paint_k", stone_paint.x); skin.set_shader_parameter("paint_deep", stone_paint.y); skin.set_shader_parameter("paint_floor", stone_paint.z)
 	if sand == null or skin.get_shader_parameter("use_rc") != 1.0: return skin
 	skin.set_shader_parameter("calm_k", 0.65 if wide > ISLAND else 0.0)

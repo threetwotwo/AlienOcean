@@ -3,7 +3,7 @@
 ## What it does: fishes the water with its fans, cleans itself, shuffles a finger's width on its seat, shows its claws when she looks at it from close by, and draws down flat when she comes in a rush or the anemone folds in. It never leaves its seat.
 extends Node3D
 
-const ANIMALS := {"porcelain_crab": "res://fish/porcelain_crab.gd"}
+const ANIMALS := {"porcelain_crab": "res://fish/porcelain_crab.gd", "anemone_shrimp": "res://fish/anemone_shrimp.gd"}
 const FAR := 9.0           # m from her eye: under ten pixels there: not drawn, and it waits (as blockout_shells.gd)
 const HALF := 5.0
 const OFTEN := 0.030; const SELDOM := 0.060      # s from one step of it to the next, nearer and farther than HALF (the body itself poses less often with every metre, ShellAnimal.EVERY: a slower step here would make its fans stutter at 3 m)

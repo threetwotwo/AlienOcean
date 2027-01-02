@@ -4,6 +4,56 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Three anemone shrimps at the foot of the big anemones in the calm garden (2 Jan 2027, crustacean thread; Gary's card "Put these new anemone shrimps in the calm garden?", 07:48 Bangkok: "Yes, put them in")
+
+- What you will see: on the flat rock in front of the big anemones on the sand, three small honey-brown shrimps with round pearl shields, tails straight up, swaying them from side to side. They turn to her when she stops, and draw back from a rush.
+- A living one is about 1.5 cm long; here the largest is 9 cm, so that she finds them from a metre.
+- HOW: the shrimp maker learned a tail held straight up (`creatures/shell/README.md` 1.8); body `thor_amboinensis`, stored as shell/r11; places `world_dress/calm_garden_shells.json`, `"shells"` in the garden's profile.
+- All crabs and shrimps now cost less of the game's time (three near her: .64 before, .38 ms now).
+- Rough: the dance is a stand-in until the movement thread makes their own. Not timed on the Mac, not looked at by night.
+
+## A blue carpet anemone with a second clownfish family in the calm garden (2 Jan 2027; Gary's card "Put this blue carpet anemone with its clownfish in the calm garden?", 01:13Z: "Yes, put it in")
+- What you will see: on the bare front of the low cream mound lies a thick folded carpet of about 5,000 short fingers, blue fading to violet, 87 cm wide, with four clownfish close above it, each with a hollow of its own to bathe in.
+- New: `creatures/soft/carpet.py` grows a body that buckles into folds and lies on the measured rock (`tools/place_look.gd` SEAT= writes that rock); `families` in a place's record = more clownfish homes, each on its own kind of anemone; `near` and `nests` in `core/m35_lives/family.gd` (unset: as before); `seat_shade` in `soft_life.gd`.
+- Rough: the fish hover over the folds more than they nestle in them, and the soft shade on the rock is faint. Not looked at by night, touched, or timed on the Mac. The rock under it is firm, the carpet itself is not.
+
+## The glow lights the place (2 Jan 2027, plankton thread)
+- Gary, 2 Jan 2027 05:57 Bangkok, on five pictures of a glowing bay: "These look prettty good"; 08:13, on the card: "Yes, but dimmer on the floor" (half the light on sand and stones).
+- What you will see on the moonless night: a swimmer's glow falls on stones, rock and sand under its wake. The glow is ragged patches with sparks in clusters, deep blue to cyan, white only in the hottest torn water. From over the sea the ripples break it up, and dolphins' backs stay dark.
+- Roots: the glow was a picture over the water and lit nothing (`adapters/godot/plankton_lamps.gd`, lamps left behind in the wake); a back fin's light lay on the back (`look/plankton_skin.gdshader`); fine stripes came from step noise (`look/plankton_haze.glsl`).
+- Off: AO_PLANKTON_LAMPS=0, AO_RAGGED=0. Test: `tests/test_plankton_lamps.gd`.
+
+## She stays herself in the Canyons, the First Cave and the coral tree forest (2 Jan 2027, caves thread)
+- What you will see: through the door from the garden she keeps her own face, hair and suit. Before, she turned back into the old grey figure.
+- Root: these places' records never named who swims ("swimmer"), so the game took the stand-in; our films set AO_GIRL_BODY by hand and hid it. Mended where the records are written (`tools/blockout/canyons_level.py`, `coral_trees_level.py`) and in the records; the First Cave at noon takes it from the Canyons.
+- Found by the thread that swims the whole way as one.
+
+## hands.py keeps her face's own normals (2 Jan 2027, girl model thread; tool only, nothing looks different)
+- ROOT CAUSE mended: `tools/girl_light/hands.py` dropped the normals of her face's shapes each time it ran (they had been put back by hand after it). Run on today's girl it now gives today's file back, every mesh the same.
+- Her hands stay as they are. Tried and refused the same day: knuckles, pads and waists (Gary, 07:28 Bangkok: "Too much noise.") and a smooth one-colour hand with bent fingers at rest (08:01: "Today's hands are ok."). Both are in the history of this branch (092abf6a, 29ed3ebc).
+
+## The other fish move as well as the boxfish and the cowfish (2 Jan 2027, fish movement thread; Gary 1 Jan 22:57Z: "How about other fish")
+- Every fish that hangs wanders a little; every rower rows itself round a turn; no two side fins mirror each other; sergeant major and butterflyfish pause between strokes; snapper, squirrelfish, batfish and foxface beat faster the faster they swim; clownfish, surgeonfish and Moorish idol beat a little faster; the soft back and belly fins of five more fish ripple. Shared code (`fish/gait.gd`), driven by the records (`core/m31_school/gaits.json`); meanings, sources and ESTIMATES: `fish/GAIT.md`.
+- A fish that backed up (sergeant major, squirrelfish, butterflyfish, sweeper, triggerfish, boxfish) stood dead within one picture. ROOT CAUSE: the line in `school_sim.gd` that keeps a fish above its slowest speed lifted it there at once. Now it brakes in a tenth of a second. New check F6 in `test_gaits.gd`.
+- `test_gaits.gd` F4 read a nose steeper than 64 degrees as a dead stop; it now measures along the nose.
+
+## No more corals hanging in open water at the end of the calm garden (2 Jan 2027, rock thread; found by the whole-way thread)
+
+- What you will see: on her way out, from about (78, 37) to (105, 59), the corals that hung in the water or lay on bare sand are gone.
+- ROOT CAUSE: the new canyon wall (PR 1039) took out the old wall's parts, but the garden's record still borrowed the 904 corals that grew on them (`profile.json` "forest"). Their box is gone from "in", 15 more loose ones are in "gone", and "hidden_from" is measured anew against the new wall, so none pops into view.
+- Test: G13 in `tests/calm_garden_check.py` counts borrowed corals without rock within .6 m: none allowed.
+
+## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
+- Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
+- What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
+- Root: a side that turns from the sun keeps a fixed share of it, so that her own shadow does not count twice. It kept that share also where rock takes the sun away. Now it asks the kept shadow picture of what stands still, in which she is not (`look/kept_shade.gdshaderinc` sun_round; girl_light, girl_hair; `round_k` 0 = before).
+- `place_keyframe.gd` tries: "hers" sets values on the game's girl, "still": true keeps her pose from try to try.
+
+## The First Cave's rocks keep their form out of the sun (2 Jan 2027, caves thread)
+- What you will see: up close and in the shade, moss stands up in soft cushions and the stone is a little crisper. Nothing changes in other places.
+- Root: relief (the moss's tufts, the rock's baked bumps) bent only the sun's light; the soft light knew the broad form alone, and in a cave most rock lies out of the sun. Now it falls on both (`look/rock_surface.gdshader` shade_form). The finest tufts looked woven in it and leave three times as early; a moss edge is drawn no steeper than `moss_steep` .3, or it stood there as small stairs.
+- Per level: `"stones": {"form": 1}` in its profile; `AO_STONE_FORM=0` = as before. About 1 % more work per dot of moss rock (m1_weight).
+
 ## Moon wrasse's blue and red side fin, trevally's finer blue spots, one belly fin (2 Jan 2027, close fish thread; Gary 1 Jan 23:18Z "All three" on "Put the new moon wrasse, trevally and cleaner silver in the game?")
 - Moon wrasse (r15_fins_jan2, before r14): the side fin is a blue paddle with a red heart along its rays, the yellow of the tail lies in its hollow, toward the rear edge. New in the maker for any fin: `paint.fins.<fin>.heart` (another pigment along the rays, from one ray to another, over part of their length).
 - Trevally (r26_spots_jan2, before r25): blue scales smaller, paler and apart; the brow's colour runs down to the mouth where a white smear lay on the lip (`paint.ground.to_mouth`, `maps.over_mouth`); the side fin's yellow comes in ray by ray out of a silver root.
