@@ -393,7 +393,8 @@ def with_covers(grid, form):
     return dict(grid, covers=[], flat=0) if grid is not None and no_cover(form) else grid
 
 
-NARE_WALL = (0.5, 1.0)      # DEFAULT (radii of a nostril): its floor is flat out to the first, and from the second on it is skin
+NARE_WALL = (0.3, 1.0)      # DEFAULT (radii of a nostril): a bowl, its floor flat only out to the first; from the second on it is skin. (Flat out to half its width it was a drilled hole with a floor: blind judge, 2 Jan 2027)
+NARE_LIP = (0.12, 1.25, 0.4)      # DEFAULT, ESTIMATE by eye on living clownfish (radii): how high its soft rim stands, where it is highest, how wide it is
 NARE_ROUND = 160      # NUM: so many points of the skin round a pair of nostrils say how it runs on across them
 
 
@@ -414,7 +415,7 @@ def round_pits(C, V0, V, S, on_skin, faces, up):
             r = float(n.get('r_laid') or n['r']); pit = set(map(int, list(n['rim']) + list(n['floor']))); pit = {k for k, f in enumerate(C['faces']) if pit.issuperset(map(int, f))}; in_, out_ = (np.unique(np.concatenate([f for f, k in zip(faces, up) if (int(k) in pit) == a_ and own[f].any()])) for a_ in (True, False))
             ring = P[np.isin(q, np.intersect1d(in_, out_))][:, :2]; own_ = (np.asarray(V0, float)[[int(v) for v in n['rim']]] - m) @ X[:, :2]; c = own_.mean(0); a = np.linalg.eigh(np.cov((own_ - c).T))[1] / np.array(n.get('r_slit') or (r, r)); pol = lambda Q: (np.hypot(*((Q - c) @ a).T), np.arctan2(*((Q - c) @ a).T))
             e, te = pol(ring); o = np.argsort(te); rho, th = pol(P[:, :2]); e = np.interp(th, te[o], e[o], period=2 * np.pi); g = rho / e; u = np.clip((g - 1) / 1.5, 0, 1); new = g * (1 + (e - 1) * u * u * (3 - 2 * u)); P[:, :2] = c + (P[:, :2] - c) * (new / np.maximum(rho, 1e-9))[:, None]; rho = new
-            t = np.clip((rho - NARE_WALL[0]) / (NARE_WALL[1] - NARE_WALL[0]), 0, 1); h = h - float(n['depth']) * r / float(n['r']) * (1 - t * t * (3 - 2 * t))
+            t = np.clip((rho - NARE_WALL[0]) / (NARE_WALL[1] - NARE_WALL[0]), 0, 1); h = h - float(n['depth']) * r / float(n['r']) * (1 - t * t * (3 - 2 * t)) + NARE_LIP[0] * r * np.clip(1 - ((rho - NARE_LIP[1]) / NARE_LIP[2]) ** 2, 0, 1) ** 2
         V[q] = m + np.c_[P[:, :2], h + RBFInterpolator(B[:, :2], B[:, 2], kernel='thin_plate_spline')(P[:, :2])] @ X.T
     return V
 

@@ -417,3 +417,21 @@ def test_a_bony_faces_jaw_plate_slides_under_a_deeper_fold(tmp_path):
     def rise(f, y):      # how far the skin lies over the unmarked head there
         z = np.linspace(0, 0.12, 2400); P = np.c_[np.full(len(z), c[0]), np.full(len(z), y), z]; return z[np.argmax(f.sd(P) > 0)]
     fold = rise(b, c[1] + r) - rise(a, c[1] + r); assert -0.002 < fold < -0.0003, fold; assert abs(rise(b, c[1]) - rise(a, c[1])) < 1e-4
+
+
+def test_the_lips_fine_net_joins_the_chin_alike_on_both_sides():
+    """Two columns of the lips to one of the chin's ring: one quad and one triangle each, and the triangle lay on the same side all round, so the net under the chin ran
+    lopsided over the midline (a kink under the clownfish's chin, 2 Jan 2027)."""
+    from creature_maker.cage.mouth import transition_band
+    from creature_maker.mesh import CageMesh
+    L = 16; colu = sorted([float(j) for j in range(L)] + [j + .5 for j in range(4)] + [j + .5 for j in range(12, 16)]); m = CageMesh()
+    def ring(r, at): t = 2 * np.pi * np.array(at) / L; return [m.add_v((0 if r > 1 else -.3, -r * np.cos(a), r * np.sin(a)), 0, a) for a in t]
+    b, a = ring(1.3, range(L)), ring(1.0, colu); transition_band(m, a, b, colu, 'mouth'); V = np.array(m.verts)
+    mirror = [int(np.argmin(np.linalg.norm(V - v * [1, 1, -1], axis=1))) for v in V]; faces = {tuple(sorted(f)) for f in m.faces}
+    assert any(len(f) == 3 for f in m.faces) and all(tuple(sorted(mirror[v] for v in f)) in faces for f in m.faces)
+
+
+def test_a_record_says_how_much_of_the_chins_bone_shows(tmp_path):
+    import json
+    R = json.load(open(TREV)); R['record']['mouth']['chin'] = .2; p = tmp_path / 'r.json'; p.write_text(json.dumps(R))
+    assert record.adapt(TREV)['mouth']['chin'] == 1.0 and record.adapt(str(p))['mouth']['chin'] == .2
