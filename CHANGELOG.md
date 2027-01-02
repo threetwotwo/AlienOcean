@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The plain wall before the First Cave is real rock (2 Jan 2027, caves + Canyons thread; Gary's card 10:51Z: "Yes, put it in")
+- What you will see: on the way through the Canyons the big smooth blue wall with a row of white teeth on top is layered rock.
+- Cause: the map's bare height grid climbed 11 m in one metre there and the canyon's rock walls stopped a metre short. sandboxes/canyons/way_wall.json stands the garden's wall stone v8_head_wall_a over it, its other side to her; tools/rock_cast/ground_under.py lowers the grid inside a cast stone (for any level).
+- Checked: run_canyons all pass (C8 1.00, on its limit), room beside her way 2 m or more, no coral loose, swim past it filmed. Not checked: the Mac.
+
 ## The bigeye trevally has its own mouth (2 Jan 2027, close fish thread; Gary's card 10:33Z: "Yes, put it in")
 - What you will see: its mouth runs back to under the middle of its big eye and slants, the lower jaw is twice as deep and stands a little ahead, the lips are thinner and the upper jaw ends in a clear blade. It bites wide. It wore the bluefin trevally's mouth before: short, flat and a little sad.
 - Measured on seven living bigeye trevallies (ids in creatures/tracer/living/bigeye_trevally.json; looked at and measured only).
