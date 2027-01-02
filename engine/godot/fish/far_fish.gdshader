@@ -55,8 +55,9 @@ void fragment() {
 		vec3 to = normalize(cl_wpos - INV_VIEW_MATRIX[3].xyz), pn = normalize(vec3(wn.x, 0.0, wn.z) + vec3(1e-4, 0.0, 0.0)), r = reflect(to, pn), env = vec3(0.0); vec2 h = normalize(r.xz + vec2(1e-5, 0.0)); float el = asin(clamp(r.y, -1.0, 1.0));
 		for (int i = -1; i <= 1; i++) { float e = clamp(el + 0.8 * float(i) * (mirror_lobe + mirror_lobe_small), -1.55, 1.55); env += (2.0 - abs(float(i))) * 0.25 * creature_water_env_by(cl_wpos, vec3(h.x * cos(e), sin(e), h.y * cos(e)), 1.0); }
 		vec3 mir = plate_mirror(col.rgb, dye, tint, mirror_neutral), face = plate_face(wn, -to, shine_shape.z);
-		vec3 back = mir * plate_grey(env, silver_grey, r.y); if (seen_ < 1.0) back = mix(dot(mir, PLATE_LUMA) * plate_edge(creature_water_env_by(cl_wpos, reflect(to, wn), 1.0)), back, seen_);
-		EMISSION += (1.0 - see) * sv * silver_gain * back;
+		vec3 back = silver_gain * mir * plate_grey(env, silver_grey, r.y);
+		if (seen_ < 1.0) back = mix(plate_edge(mir, creature_water_env_by(cl_wpos, reflect(to, wn), 1.0), cl_wpos.y < water_y ? creature_fill_veiled(water_y - cl_wpos.y, 0.5 + 0.5 * wn.y) : water_amb_ref), back, seen_);
+		EMISSION += (1.0 - see) * sv * back;
 		if (silver_shine > 0.0) EMISSION += (1.0 - see) * silver_shine * seen_ * plate_throw(face, face, -to, shine_shape.x, shine_spread, shine_wide, plate_open(col.rgb)) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w);
 	}
 	if (see > 0.0) EMISSION += see * creature_behind(INV_VIEW_MATRIX[3].xyz);

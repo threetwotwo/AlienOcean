@@ -1208,8 +1208,9 @@ void fragment() {
 			env += fl;
 		}
 		env = plate_grey(env, silver_grey, rr.y);
-		if (seen_ < 1.0) { env = mix(plate_edge(creature_water_env_by(cl_wpos, reflect(-vw, normalize((INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz)), tir)), env, seen_); f = mix(vec3(dot(f, PLATE_LUMA)), f, seen_); }
-		EMISSION = sv * f * env * lip_sees;
+		vec3 shine_ = f * env;
+		if (seen_ < 1.0) { vec3 so_ = normalize((INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz); if (dot(so_, vw) < 0.0) so_ = -so_; shine_ = mix(plate_edge(mir, creature_water_env_by(cl_wpos, reflect(-vw, so_), tir), cl_wpos.y < water_y ? creature_fill_veiled(zw, 0.5 + 0.5 * so_.y) : water_amb_ref), shine_, seen_); }
+		EMISSION = sv * shine_ * lip_sees;
 		if (silver_shine > 0.0) {
 			vec3 sn = plate_face((INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz, vw, shine_shape.z);
 			vec3 lean = shine_shape.y * calm_ * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;

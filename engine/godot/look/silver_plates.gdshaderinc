@@ -34,8 +34,10 @@ vec3 plate_face(vec3 n, vec3 vw, float stand) { n.y = n.y < 0.0 ? BELLY_LEAN * s
 //   Without this every belly over her head threw the bright surface down, one even pale blue (the trevally wall, 2 Jan 2027). Soft: flesh and the plates beside it pass some on
 // - plates that stand upright in a belly seen from straight below stand edge-on
 const vec2 BODY_WAY = vec2(-0.45, 0.2);      // DEFAULT: (sine over the skin) none of it, all of it
-// what shines there instead: the wet skin itself shows what it faces, in plain grey (with the plates' cream and the sand's warm light in it, a belly over sand was tan; 2 Jan 2027)
-vec3 plate_edge(vec3 env) { return 0.8 * dot(env, PLATE_LUMA) * PLATE_CAST; }
+// What shines there instead: the wet skin itself. It shows what it faces (faced), and as much of the soft light from that side (soft) as paint would: with the mirror's share alone (silver_gain) a belly whose
+// scales carry unlike shares of silver was a mosaic of dark and light ones. In plain grey: with the plates' cream and the sand's warm light in it a belly over sand was tan (2 Jan 2027)
+const float EDGE_SOFT = 0.4;      // DEFAULT: of 0, .4, .7, 1 the one where the sergeant major is calm and the bluefin still metal
+vec3 plate_edge(vec3 mir, vec3 faced, vec3 soft) { return dot(mir, PLATE_LUMA) * dot(mix(0.8 * faced, soft, EDGE_SOFT), PLATE_LUMA) * PLATE_CAST; }
 float plate_seen(vec3 n, vec3 face, vec3 vw) {
 	if (dot(n, vw) < 0.0) n = -n;
 	return smoothstep(BODY_WAY.x, BODY_WAY.y, dot(reflect(-vw, face), n)) * smoothstep(0.0, 1.0, clamp(dot(face, vw) / max(dot(n, vw), 0.15), 0.0, 1.0));
