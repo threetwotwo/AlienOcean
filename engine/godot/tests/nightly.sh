@@ -48,10 +48,15 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
   # one hung suite must not eat the night (23 Dec: lagoon_reef printed all PASS, then its Godot slept at quit for 80 min):
   # each suite gets AO_SUITE_TIMEOUT s (default 3 h; run_all ~1.7 h and soak ~1.1 h are the longest), then any Godot left is stopped
   local st=0; timeout -k 60 "${AO_SUITE_TIMEOUT:-10800}" "$@" > "$OUT/$name.txt" 2>&1 || st=$?
-  if [ $st = 124 ] || [ $st = 137 ]; then echo "FAIL $name TIMED OUT after ${AO_SUITE_TIMEOUT:-10800} s (hung)" >> "$OUT/$name.txt"; pkill -f "$(basename "$G") --path" 2>/dev/null; sleep 2; fi
+  # a kill well before the limit is not a hang: 2 Jan place_speed was "Killed" after 255 s (out of memory), not hung
+  if [ $st = 124 ] || [ $st = 137 ]; then
+    if [ $((SECONDS - t0)) -ge "${AO_SUITE_TIMEOUT:-10800}" ]; then echo "FAIL $name TIMED OUT after ${AO_SUITE_TIMEOUT:-10800} s (hung)" >> "$OUT/$name.txt"
+    else echo "FAIL $name KILLED after $((SECONDS - t0)) s (exit $st; out of memory?)" >> "$OUT/$name.txt"; fi
+    pkill -f "$(basename "$G") --path" 2>/dev/null; sleep 2; fi
   if [ $st = 0 ]; then lines+=("PASS $name ($((SECONDS - t0)) s)"); else lines+=("FAIL $name ($((SECONDS - t0)) s): $(grep -E "FAIL|NOT CAUGHT" "$OUT/$name.txt" | head -3 | tr '\n' ' ' | cut -c1-300)"); rc=1; fi
 }
-suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
+# run_all grew past 3 h on 2 Jan (cut in M31 fish schools, nothing hung): it gets AO_RUN_ALL_TIMEOUT (default 4.5 h)
+AO_SUITE_TIMEOUT=${AO_RUN_ALL_TIMEOUT:-16200} suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
 suite sky_map $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sky_map.gd
 suite star_field $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_star_field.gd
 suite no_nought_power "$G" --headless --path . --script res://tests/test_no_nought_power.gd
