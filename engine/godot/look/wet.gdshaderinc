@@ -53,8 +53,7 @@ vec4 wet_run(vec3 p, vec3 n, vec3 up, float much, float px) {
 // over the scene's own ambient, as w_fill_here gives it under water
 #ifdef WET
 vec3 wet_sky(vec3 r) { return sky_dome_nits(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.22, 1.0, smoothstep(-0.10, 0.06, r.y)); }
-vec3 wet_light(vec3 n, float up) { vec3 zen = sky_dome_nits(vec3(0.0, 1.0, 0.0)), by = sky_dome_nits(normalize(vec3(n.x, 0.5, n.z))); vec3 l = mix(by * 0.24, mix(by, zen, up), up); float m = max(l.r, max(l.g, l.b)), deep = smoothstep(0.70, 0.90, 1.0 - min(l.r, min(l.g, l.b)) / max(m, 1e-9));
-	return mix(vec3(mix(dot(l, vec3(0.2126, 0.7152, 0.0722)), dot(l, vec3(0.60)), deep)), l, mix(0.35, 0.75, deep)); }      // (the eye takes a grey sky for white: lit by its full blue the ship's orange turned mustard. deep: in the blue hour that left nothing, for a deep blue hardly counts as brightness: her white seats were black under a lavender sky, ships thread, 2 Jan)
+vec3 wet_light(vec3 n, float up) { vec3 zen = sky_dome_nits(vec3(0.0, 1.0, 0.0)), by = sky_dome_nits(normalize(vec3(n.x, 0.5, n.z))); vec3 l = mix(by * 0.24, mix(by, zen, up), up); return mix(vec3(sky_white(l)), l, 0.35); }      // (the eye takes a grey sky for white: lit by its full blue the ship's orange turned mustard. How bright it counts is sky_white's: by plain luminance her white seats were black under the lavender sky of the blue hour, ships thread, 2 Jan)
 vec3 wet_fill(vec3 n, float up) { return wet_light(n, up) / max(water_amb_ref, vec3(1e-9)); }
 // what lies under the line has the sky's light too where it is looked at from the air (the sea takes its share in look/sea_top); looked at from below it has the water's, as before. k: 1 = over the line
 float wet_air(float k, vec3 p, vec3 eye) { return max(k, smoothstep(-0.05, 0.10, eye.y - wet_sea_y(p))); }
