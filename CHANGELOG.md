@@ -10,6 +10,11 @@ day the milestone was reached.
 - HOW: `WorldRoot.noise_frame` is the one count (0 to 7 where pictures are averaged, else 0); global `sea_god.y` for materials, `frame8` for the passes.
 - The check (`tests/test_image_quality.gd` IQ6) had failed since 28 Dec for five programs. It now knows what else may stand still: what is drawn after the averaging (`sleep_fade`) and a picture made once and kept (`sky_map`).
 
+## One film of the whole way, in pieces (tools only, 2 Jan 2027, whole-way thread)
+- `tools/rock_cast/way_film.gd` 0.2.0: `--draw` (only these seconds are drawn, the rest is swum unseen), `--also` and `--every` (one picture a second, for judging), `--mood` (under another sky), `--settle`. `tools/rock_cast/film_look.py`: sheets, and the places where one picture jumps.
+- Found with it: corals hanging in the water at the garden's end (PR 1070), the grey figure behind the door (PR 1075), the light in the First Cave stepping in one picture at four places (light thread).
+- Nothing in the game changes.
+
 ## The red cleaner shrimp with eggs looks after them (2 Jan 2027, crab and shrimp movement thread; Gary's card, 10:57 Bangkok: "Yes, put it in")
 - What you will see: she calls less than her mate and keeps her tail high. Her swimming legs beat in slow waves, the eggs sway with them, and every few seconds she lifts the whole tail and lets it down. Now and then one slim claw after the other reaches back under her, feels along the eggs and comes out to her mouth. After a fright she looks to them first.
 - HOW: record `cleaner_shrimp_eggs` ("like" her mate's) in `fish/shell_ways.json`, `_do_brood` and `_do_tend` in `fish/shell_ways.gd`.
