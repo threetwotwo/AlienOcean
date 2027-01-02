@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, ecosystem thread): seven batfish live by the two leaning trees (Gary's card "Put the seven batfish in the coral trees?", 2 Jan 04:08Z: "Yes, put them in")
+- What you will see: seven longfin batfish go their round together in the coral trees. If she hangs still in open water near them they come and circle before her, three come to her face one after another and look at her, then they lead off through the gate of the two trees, and if she follows they keep a little ahead. A rush sends them off. Film: look/batfish_jan2/batfish_round.mp4 in the project files.
+- `core/m35_lives/round.gd` 0.4.0: states RING and guests; free water for the whole ring is felt out first; they give her and the camera's line room; no push carries one out of the free water round their way; they lead where it is narrow. `blockout/blockout_round.gd`: sizes .82 to 1.16 of `long`.
+- Record word `round` in `sandboxes/coral_trees/profile.json` (written by `coral_trees_level.py`). Checks: `tests/test_tree_homes.gd -- --batfish --who calm|rushed` (T1 to T4, R1 to R6), `tests/run_grey_giants.sh` (G1 to G6).
+- Rough: today's body (the belly spot reads as a second eye, stiff fins; being rebuilt). Not seen or timed on the Mac. Atlas's scan with them not tried.
+
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
 - What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
 - `creatures/shell/shrimp.py RECORD OUT --eggs`, record word `eggs` (README 1.9): her tail plates hang lower and wider round one soft body of eggs, seen through clear flanks. Without the word every shrimp keeps the shape it had. Replaces the beads under the hems.

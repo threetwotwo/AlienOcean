@@ -1,4 +1,4 @@
-## Blockout round 0.2.0 (blockout kit, ecosystem thread, 28 Dec 2026): draws core/m35_lives/round.gd in plain shapes: a small group of tall, flat fish (longfin batfish) that goes one round all day as one.
+## Blockout round 0.3.0 (blockout kit, ecosystem thread, 28 Dec 2026): draws core/m35_lives/round.gd in plain shapes: a small group of tall, flat fish (longfin batfish) that goes one round all day as one.
 ## A GameRoot plug, and a thing she can film. How much free water there is along the round is felt once, with balls.
 ## With "body" (a school species, core/m31_school/school_species.json) the game's own fish swims the round instead (FishSchool, moved by round.gd).
 ## Record "round": {seed, species, label, body, long: m from nose to tail, way: [[x, y, z], ...] closed, gate: which of them, params}

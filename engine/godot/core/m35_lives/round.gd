@@ -1,4 +1,4 @@
-## M35 Lives, the round 0.3.0 (ecosystem thread, 28 Dec 2026; 2 Jan 2027: they come to look at her): a small group that goes the same round all day as one: the batfish of the Sisters. Each keeps its own place in the group (its temperament says where: the bold and
+## M35 Lives, the round 0.4.0 (ecosystem thread, 28 Dec 2026; 2 Jan 2027: they come to look at her): a small group that goes the same round all day as one: the batfish of the Sisters. Each keeps its own place in the group (its temperament says where: the bold and
 ## curious on her side and in front), squeezes in where the way is narrow and opens again behind. They know her, or not:
 ##   a rush           they are off down the way, whichever way leads from her, and shy of her for a while
 ##   calm company     they wait before the gate for her (the stage manager's rule: longer, never anything new), nearer each round

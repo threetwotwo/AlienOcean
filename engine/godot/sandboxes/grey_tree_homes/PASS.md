@@ -18,7 +18,7 @@ Learnt: the skin that stops bodies lacks parts of the roots that are drawn, so a
 ## The shrimps: real and ours
 Real: harlequin shrimps live in pairs, the female larger; they eat sea stars, turn one on its back and begin at an arm; they walk very slowly in a wave, the claws hardly ever still; they smell with the petals on their heads (Wikipedia "Hymenocera", read 27 Dec). They hold a ground, males above all (Nausicaa, "Harlequin shrimp", read 27 Dec). OURS: that he keeps the door while she eats, that they stand face to face when he is back, that he raises his claws to her. No sea star has a body yet: without one they pick at a spot of the wood.
 
-## The batfish's round (28 Dec 2026, a trial: `batfish.json`, not in the game before Gary's yes)
+## The batfish's round (in the game since 2 Jan 2027; `batfish.json` only sets her start)
 Seven longfin batfish in the game's own body go the round of `sandboxes/grey_giants` through the gate of the two leaning trees. Alone: that folder's G1 to G6. In the level: T1 to T4 above, `tests/test_tree_homes.gd -- --batfish --who calm|rushed`. First run: in her picture 88 s of a calm visit, never in wood or rock, no fright; .09 to .10 ms a tick.
 What would look fake first: 1 all seven turned alike; 2 fins that stand like boards in a rush; 3 white flanks that burn out in the sun; 4 a tall fin through a root.
 The ring (1 Jan 2027: they look her over when she hangs still; numbers written before it was tried at the trees), `--batfish --who calm`:
