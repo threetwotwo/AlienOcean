@@ -8,62 +8,62 @@
  },
  "ground": {
   "back": [
-   54,
-   -12,
-   -20
+   59,
+   -17,
+   -32
   ],
   "belly": [
-   63,
-   -10,
-   -19
+   68,
+   -15,
+   -35
   ],
   "scales": [
-   56,
-   -14,
-   -24
+   61,
+   -19,
+   -36
   ]
  },
  "marks": {
   "silver grey face": {
    "lab": [
-    55,
-    -14,
-    -16
+    61,
+    -20,
+    -30
    ]
   },
   "turquoise glint behind the eye": {
    "lab": [
-    62,
-    -20,
-    -18
+    66,
+    -24,
+    -28
    ]
   },
   "lilac glint on the cheek": {
    "lab": [
-    58,
-    -4,
-    -22
+    62,
+    -8,
+    -32
    ]
   },
   "turquoise before the eye": {
    "lab": [
-    56,
-    -18,
-    -18
+    60,
+    -22,
+    -28
    ]
   },
   "dusky crown": {
    "lab": [
-    43,
-    -14,
-    -8
+    49,
+    -20,
+    -22
    ]
   },
   "dark snout": {
    "lab": [
-    42,
-    -10,
-    -12
+    46,
+    -14,
+    -22
    ]
   },
   "yellow back": {
@@ -75,30 +75,30 @@
   },
   "pearl throat": {
    "lab": [
-    62,
-    -8,
-    -18
+    66,
+    -12,
+    -28
    ]
   },
   "pale streak from the lip under the eye": {
    "lab": [
-    70,
-    -8,
-    -14
+    74,
+    -12,
+    -24
    ]
   },
   "the lips themselves": {
    "lab": [
-    72,
-    -10,
-    -14
+    76,
+    -14,
+    -24
    ]
   },
   "white rim of the gill cover": {
    "lab": [
-    66,
-    -9,
-    -18
+    70,
+    -13,
+    -28
    ]
   },
   "bars and the spot over the side fin": {
@@ -178,28 +178,28 @@
   },
   "pectoral": {
    "lab": [
-    62,
-    -10,
-    -20
+    65,
+    -13,
+    -27
    ],
    "ray": [
-    52,
-    -8,
-    -22
+    55,
+    -11,
+    -29
    ]
   },
   "pelvic": {
    "lab": [
-    62,
-    -9,
-    -20
+    65,
+    -12,
+    -27
    ],
    "ray": [
-    72,
-    -8,
-    -16
+    75,
+    -11,
+    -23
    ]
   }
  },
- "from": "READ on iNaturalist 10401678 (marked male; flash) and 353566733 (a group at the eggs), measured only"
+ "from": "READ on iNaturalist 10401678 (marked male; flash) and 353566733 (a group at the eggs), measured only. Colours set a step bluer and brighter than measured (2 Jan 2027): in the garden's light the first pass showed 4 to 9 b* less blue than asked, slate instead of steel blue"
 }
