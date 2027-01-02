@@ -59,11 +59,11 @@ float kept_seen(vec4 seen, vec2 frag, vec3 w) {
 	if (kept_v.w < 0.5) return 1.0;
 	return seen.a > 0.5 ? texelFetch(sun_kept_tex, ivec2(frag), 0).r : kept_plain(w);
 }
-// how much of the sun reaches w, asked where no picture was worked out: soft life asks at the outside of its own crown, so that what it throws itself does not count. Four looks round w, r metres wide, turned from pixel to pixel
-float kept_free(vec3 w, float r, vec2 frag) {
+// how much of the sun reaches w, asked where no picture was worked out: soft life asks at the outside of its own crown, so that what it throws itself does not count. Four looks round w, r metres wide, turned from pixel to pixel and from frame to frame (frame8 = sea_god.y)
+float kept_free(vec3 w, float r, vec2 frag, float frame8) {
 	vec2 p = vec2(dot(w, kept_u.xyz), dot(w, kept_v.xyz)); int ring = kept_gap(kept_a, p) > 0.2 ? 0 : kept_gap(kept_b, p) > 0.1 ? 1 : 2; float size = KEPT_SIZE[ring], s = dot(w, kept_t.xyz) - kept_u.w - 0.03, cut = 0.0;
 	if (ring == 2 && kept_gap(kept_c, p) < 0.1) return 1.0;
-	float a = 6.2832 * fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715)))); vec2 v = vec2(cos(a), sin(a)) * r;
+	float a = 6.2832 * fract(52.9829189 * fract(dot(frag + 5.588 * frame8, vec2(0.06711056, 0.00583715)))); vec2 v = vec2(cos(a), sin(a)) * r;
 	for (int i = 0; i < 4; i++) {
 		vec2 o = p + v * (0.35 + 0.2 * float(i)); v = vec2(-v.y, v.x); float at = textureLod(kept_tex, vec3(o / size, float(ring)), 0.0).r;
 		if (kept_s.z > 0.0) { vec2 q = (o - kept_s.xy) / (2.0 * kept_s.z) + 0.5; if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(0.999)))) at = min(at, textureLod(kept_tex, vec3(q, 4.0), 0.0).r); }

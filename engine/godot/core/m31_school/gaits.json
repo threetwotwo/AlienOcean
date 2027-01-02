@@ -96,7 +96,7 @@
     "tail": {"share": [0, 1], "at": [2.4, 3.6], "hz": 1, "amp": 1, "rest": 0.2, "rest_hz": 0.55},
     "side": {"way": "flap", "hz": [1.8, 0.8, 3.8], "deg": 96, "rest": 62, "down": 0.55, "steer": 8, "brake": 0, "power": [0.3, 1.15]}}},
   "paracirrhites_forsteri": {
-   "breath": {"is": "propped on its fins it pumps slowly with a great throat, long rest between", "hz": 0.7, "jaw": 0.46, "throat": 0.85, "cover": 0.48, "lag": 0.28, "work": 0.5},
+   "breath": {"is": "propped on its fins it pumps slowly with a great throat, long rest between", "hz": 0.7, "jaw": 0.46, "throat": 0.85, "cover": 0.48, "lag": 0.28, "work": 0.44},
    "is": "sits propped on its side fins, looks about with small jerks, shifts round, then one hop, fast up and sinking down, and sits again",
    "goes": {"rate": 260, "up": 0.09, "down": 0.3, "noise": 0.0, "sink": 1.1, "acts": {
     "sit": {"w": 3, "s": [1.0, 2.4], "v": [0, 0], "turn": [0, 0], "sits": 1},
@@ -108,7 +108,7 @@
     "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.0, "amp": 1.25, "rest": 0.0, "rest_hz": 0.0},
     "side": {"way": "row", "hz": [3.7, 0, 3.7], "deg": 75, "rest": 20, "both": 1, "steer": 0, "brake": 30}}},
   "sargocentron_spiniferum": {
-   "breath": {"is": "slow, a wide mouth a little open all the time", "hz": 0.8, "jaw": 0.4, "throat": 0.72, "cover": 0.48, "lag": 0.3, "work": 0.72},
+   "breath": {"is": "slow, a wide mouth a little open all the time", "hz": 0.8, "jaw": 0.4, "throat": 0.72, "cover": 0.48, "lag": 0.3, "work": 0.8},
    "is": "hovers almost on the spot on slow broad strokes of one side fin then the other, nose a little up, back fin edges rippling, slips backward, swivels round; then two hard kicks and a coast to a stop",
    "goes": {"rate": 200, "up": 0.09, "down": 0.45, "noise": 0.05, "acts": {
     "hover": {"w": 3, "s": [1.0, 1.8], "v": [-0.22, 0.05], "turn": [0, 14], "pitch": [5, 12]},
@@ -133,7 +133,7 @@
     "rays": {"hz": [1.5, 1.7, 5.5], "deg": 23, "waves": 2.4},
     "fold": {"soft": -0.1, "belly": -0.1, "tail": 0.95}}},
   "zanclus_cornutus": {
-   "breath": {"is": "light sips through a long snout", "hz": 1.7, "jaw": 0.48, "throat": 0.6, "cover": 0.46, "lag": 0.45, "work": 0.6},
+   "breath": {"is": "light sips through a long snout", "hz": 1.7, "jaw": 0.48, "throat": 0.6, "cover": 0.46, "lag": 0.45, "work": 0.5},
    "is": "two or three slow deep wing beats, then it sails with its fins laid back, rocking gently like a boat, the tail only steering; stops to tip its snout into a crack",
    "goes": {"rate": 55, "up": 0.55, "down": 1.9, "noise": 0.1, "together": 0.5, "acts": {
     "beat": {"w": 4, "s": [1.2, 1.8], "v": [1.2, 1.5], "turn": [0, 20], "then": "sail"},

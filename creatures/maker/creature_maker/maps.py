@@ -105,6 +105,15 @@ def line_off(SC, x, fh, cap, hs=None, half=None):
     return (fh - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))) * cap
 
 
+LINE_IN = (-0.02, 0.05)      # DEFAULT (SL from the gill cover's rearmost point): the line down the side rises out of the skin over this stretch
+
+
+def side_line(off, x, gill):
+    """how plainly the lateral line lies at each place of the skin (off: how far under the line, share of the way round, line_off; x: SL). It begins at the gill opening, as in life, and rises out of the skin there. (It was cut off at 0.3 of
+    every fish's length, wherever its gill was: a blunt line with a hook at its end on the hawkfish's shoulder, seen close in the garden, 29 Dec)"""
+    t = np.clip((x - gill - LINE_IN[0]) / (LINE_IN[1] - LINE_IN[0]), 0, 1); return np.exp(-(off / 0.006) ** 2) * t * t * (3 - 2 * t)
+
+
 def scutes(rec, x, off, g=None):
     """a jack's scutes: along the straight, hinder part of its lateral line the scales have become a row of hard plates, each with a keel that ends in a point toward the tail, the largest on the stalk
     (record scales.scutes: s [first, last] in SL, n plates, high_SL the largest one's height). Without them a trevally's stalk was "any fish's" (blind judge, 25 Dec). off: how far a point of the
@@ -612,7 +621,7 @@ def bake_body(B, uvr, res, out, fins=None):
     hh = HBAR + (h - HBAR) * amp                          # mean-neutral relief for the material terms
     h = h * amp                                           # the height map itself (normal bake): no relief where amp is 0
     c_, a_, _ = form.sec(np.clip(x, 0, XEND)); off_ll = line_off(SC, x, fh, cap, (P[:, 1] - c_) / np.maximum(a_, 1e-9), a_)
-    ll = np.exp(-(off_ll / (0.006 * np.maximum(cap, 1e-9))) ** 2) * (x > (SC['ll_path'][0][0] if SC.get('ll_path') else 0.3))
+    ll = side_line(off_ll / np.maximum(cap, 1e-9), x, SC['ll_path'][0][0] if SC.get('ll_path') else g_)      # (a measured line begins where it was measured to)
     if LK and LK.get('near_skin'):
         # what the style leaves off the school's fish because it is under a pixel there, the near level draws (cage/near.py, blender/export_glb.py):
         # the scales' own relief, the pigment in their pockets, a little of its own tone to every scale, the lateral line

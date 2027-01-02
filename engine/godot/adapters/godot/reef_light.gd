@@ -66,7 +66,7 @@ func _init_rd(on_ready: Callable) -> void:
 	main_rid = rd.texture_create(f, RDTextureView.new()); _work = rd.texture_create(f, RDTextureView.new())
 	rd.texture_clear(main_rid, Color(0, 0, 0, 0), 0, 1, 0, 1); rd.texture_clear(_work, Color(0, 0, 0, 0), 0, 1, 0, 1)
 	if on_ready.is_valid(): on_ready.call()
-	_set_tex.call_deferred(main_rid)
+	FirstPicture.hand_out(_set_tex.bind(main_rid))
 
 func _set_tex(r: RID) -> void:
 	tex.texture_rd_rid = r; ready = true

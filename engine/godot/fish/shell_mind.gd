@@ -97,6 +97,6 @@ func _land(dt: float) -> void:
 	if b.afloat and flip_t < 0.0: ways.todo["swim"] = 1.0
 	elif not acts[act].get("do", {}).has("swim"): ways.todo.erase("swim")
 
-func pose(dt: float) -> void:
+func pose(dt: float, light := false) -> void:
 	var side := _right(); _bank = lerpf(_bank, clampf(-vel.dot(side) / (4.0 * bl), -0.35, 0.35) if b.afloat else 0.0, 1.0 - exp(-dt * 6.0)); var f := face.rotated(side, _pitch); var n := up.rotated(side, _pitch).rotated(f, -_bank)
-	b.pose(pos + up * high, f, n, dt)
+	b.pose(pos + up * high, f, n, dt, light)

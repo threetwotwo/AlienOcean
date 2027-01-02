@@ -31,7 +31,7 @@ global uniform float water_fill_ao;   // 1 = the water's fill goes through Godot
 global uniform float water_glow_ms;   // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform float water_sand_pale;   // the share of the floor's own colour taken out of its paint (a level's "sand_pale"); 0 = as painted
 global uniform float water_sand_red;    // x the red of the floor's own paint (a level's "sand_red"); 1 = as painted
-global uniform float water_sand_far;    // how fast the floor's red goes with the way to the eye, /m past 10 m (a level's "sand_far"); 0 = with everything else
+global uniform float water_sand_far;    // how fast the floor loses its own paint, red and yellow, with the way to the eye, /m past 10 m (a level's "sand_far"); 0 = with everything else
 global uniform float water_red_to;      // how far off things still have the red that the eye gives them back, m (a level's "red_to"); 0 = all the way
 global uniform float water_sand_deep;    // the floor's paint x k where it lies deep (a level's "sand_deep"; 0 = "sand" everywhere)
 global uniform float water_sand_deep_pale; // and how pale it is there (a level's "sand_deep_pale")

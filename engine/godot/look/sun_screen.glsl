@@ -21,7 +21,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 	vec4 caus_k;       // water_caus_k
 	vec4 sun_org;      // water_sun_org
 	vec4 shade_o; vec4 shade_t; vec4 shade_a;
-	vec4 net;          // x = water_net_hue: how far red and blue part (1 = as water bends them)
+	vec4 net;          // x = water_net_hue: how far red and blue part (1 = as water bends them), y = the frame the noise steps with (WorldRoot.noise_frame)
 	vec4 misc;         // x = time, s (only the random turn of mover_shade's search goes by it: the net lies ready in its map), y = water_style, z = metres a pixel covers 1 m away, w = sea_view
 	vec4 kept_u; vec4 kept_v; vec4 kept_t; vec4 kept_a; vec4 kept_b; vec4 kept_c; vec4 kept_d; vec4 kept_s; vec4 here; vec4 tilt;      // look/kept_shade.gdshaderinc
 } P;
@@ -91,7 +91,7 @@ void main() {
 	imageStore(dst, q, vec4(net, places, shade, dist));
 	if (kept_v.w > 0.5) {
 		vec3 n = normalize(mat3(P.inv_view) * facing(q, sz, v.xyz));
-		float rnd = fract(52.9829189 * fract(dot(vec2(q), vec2(0.06711056, 0.00583715))) + fract(TIME * 7.31) * 0.618034 * 8.0);
+		float rnd = fract(52.9829189 * fract(dot(vec2(q), vec2(0.06711056, 0.00583715))) + P.net.y * 0.618034);
 		imageStore(dst_kept, q, vec4(kept_shade(wpos, n, rnd, 10, 14)));
 	}
 }

@@ -93,10 +93,12 @@ static func at_once(tree: SceneTree, eye: Vector3) -> void:
 	for k: KeptShade in tree.get_nodes_in_group(&"kept_shade"):
 		if not is_instance_valid(k.light) or k._roots.is_empty(): continue
 		k.light.shadow_enabled = false
+		var ms := SHARE_MS; SHARE_MS = 1000.0      # (nobody waits for a picture here. At play's 4 ms a picture a slow machine was still gathering after all 200: 0 tiles in the calm garden's films, 2 Jan 2027)
 		for i in 200:
 			k._step(eye); while k.cams.size() < AT_ONCE: k.cams.append(k._camera(PX))
 			if not k.strangers.is_empty(): break
 			FirstPicture.rest(tree); if k.on and k._next().is_empty(): break
+		SHARE_MS = ms
 		while k.cams.size() > WORKERS: k._part(k.cams.pop_back())
 		if not k.on: k.light.shadow_enabled = true
 		print("KEPT SHADE: %d tiles drawn while loading" % k.drawn)
