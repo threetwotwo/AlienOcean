@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One film of the whole way, in pieces (tools only, 2 Jan 2027, whole-way thread)
+- `tools/rock_cast/way_film.gd` 0.2.0: `--draw` (only these seconds are drawn, the rest is swum unseen), `--also` and `--every` (one picture a second, for judging), `--mood` (under another sky), `--settle`. `tools/rock_cast/film_look.py`: sheets, and the places where one picture jumps.
+- Found with it: corals hanging in the water at the garden's end (PR 1070), the grey figure behind the door (PR 1075), the light in the First Cave stepping in one picture at four places (light thread).
+- Nothing in the game changes.
+
 ## Three anemone shrimps at the foot of the big anemones in the calm garden (2 Jan 2027, crustacean thread; Gary's card "Put these new anemone shrimps in the calm garden?", 07:48 Bangkok: "Yes, put them in")
 
 - What you will see: on the flat rock in front of the big anemones on the sand, three small honey-brown shrimps with round pearl shields, tails straight up, swaying them from side to side. They turn to her when she stops, and draw back from a rush.
