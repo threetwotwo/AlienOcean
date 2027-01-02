@@ -412,7 +412,7 @@ static func far_eye(meshes: Array, mats: Dictionary) -> void:
 	m.set_shader_parameter("far_eye", Vector4(mid.x, mid.y, 0.0, 0.25 * (box.size.x + box.size.y))); m.set_shader_parameter("far_iris", Vector4(at[1], at[2], at[3], at[0])); m.set_shader_parameter("far_rim", Vector3(at[4], at[5], at[6]))
 
 static func _iris(t: Texture2D, wide: float) -> PackedFloat32Array:      # [the pupil's share of the radius, the iris' mean colour, its brightest ring], the colours linear
-	var im := t.get_image(); if im.is_compressed(): im.decompress()
+	var im := t.get_image().duplicate() as Image; if im.is_compressed(): im.decompress()
 	im.convert(Image.FORMAT_RGBA8); im.resize(128, 128, Image.INTERPOLATE_TRILINEAR); var ring := []; var n := 32; var far := 128.0 * wide
 	for r in n:
 		var c := Color(0, 0, 0)
@@ -686,7 +686,7 @@ static func side_fins_clear(meshes: Array, mats: Dictionary, species: String) ->
 
 static func _side_alpha(a: Array, t: Texture2D) -> Vector2:      # x: the mean alpha, y: the strength of the mean colour
 	var c = a[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; if not c is PackedByteArray or c.size() < 4 * uv.size(): return Vector2(1.0, 1.0)
-	var im := t.get_image(); if im.is_compressed(): im.decompress()
+	var im := t.get_image().duplicate() as Image; if im.is_compressed(): im.decompress()
 	var sum := Color(0, 0, 0, 0); var all := 0.0; var size := Vector2(im.get_size())
 	for k in range(0, ix.size(), 3):
 		var i := ix[k]; if c[4 * i] + c[4 * i + 1] < 40 or c[4 * i] + c[4 * i + 1] <= c[4 * i + 2] + c[4 * i + 3]: continue
