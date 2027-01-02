@@ -36,7 +36,7 @@ func _body() -> void:
 	school.process_mode = Node.PROCESS_MODE_DISABLED; add_child(school)
 func _feed() -> void:
 	var s = school.sim; s.brain = round_; _fed = true
-	for i in round_.fish.size(): var f = round_.fish[i]; s.L[i] = float(rec.get("long", 0.45)) * (0.9 + 0.2 * f.bold) / (s.bl * school._p_size[i]); s.x[i] = (f.pos - s.origin) / s.bl
+	for i in round_.fish.size(): var f = round_.fish[i]; s.L[i] = float(rec.get("long", 0.45)) * lerpf(0.82, 1.16, float(i * 3 % 7) / 6.0) / (s.bl * school._p_size[i]); s.x[i] = (f.pos - s.origin) / s.bl
 
 ## A longfin batfish, 0.45 m from nose to tail: a disc of a body with two dark bars, a long swept fin over and under it. The nose is -z.
 static func _mesh() -> Mesh:

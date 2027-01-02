@@ -13,7 +13,7 @@ enum {GO, WAIT, WITH, SHY, RING}
 enum State {GO, WAIT, WITH, SHY, RING, FLEE = 3}      # (by name, for who draws them)
 const DOING := ["going round together", "waiting at the gate", "swimming with you", "keeping away", "looking you over"]
 const DEF := {"fid_m": 3.4, "still_k": 0.3, "rush_k": 3.4, "trust_s": 45.0, "trust_k": 0.35, "notice_m": 11.0, "trust_loss": 0.4, "n": 7, "cruise": 0.55, "most": 1.25, "flee": 5.4, "shy_s": 30.0, "wait_s": 9.0, "wait_her_s": 26.0, "join_m": 5.0, "join_trust": 0.45, "stop_s": 14.0, "apart": 0.95,
-	"ring_s": 24.0, "ring_far": 2.5, "ring_half": 1.15, "ring_r": 0.8, "ring_v": 0.42, "ring_still": 2.5, "ring_near": 7.5, "ring_again": 70.0, "ring_rise": 0.95, "ring_tilt": 0.45}      # the ring: how long; its middle so far before her, m; half its straight part and the radius of its ends; their pace there
+	"ring_s": 24.0, "ring_far": 2.5, "ring_half": 1.15, "ring_r": 0.8, "ring_v": 0.42, "ring_still": 2.5, "ring_near": 7.5, "ring_again": 70.0, "ring_rise": 0.95, "ring_tilt": 0.45, "look_s": 5.5}      # the ring: how long; its middle so far before her, m; half its straight part and the radius of its ends; their pace there
 const STEP := 0.25
 
 class Fish:
@@ -37,7 +37,7 @@ var _shy := 0.0
 var gaze := Vector3.ZERO                 # where she looks (the plug says it): the ring lies there
 var free := Callable()                   # (from, to, how wide) -> bool: may a fish swim straight there?
 var _ring := Vector3.ZERO; var _ahead := Vector3.FORWARD; var _ring_u := 0.0; var _order: Array = []; var _in := {};      # _in: who is still on the ring
-var _ring_ease := 0.0; var _left := 0.0; var _mixing := 0.0;      # _mixing: s, they change places (into the ring, out of it) and keep wider apart
+var _ring_ease := 0.0; var _ring0 := Vector3.ZERO; var _ring_off := Vector3.ZERO; var _left := 0.0; var _mixing := 0.0;      # _mixing: s, they change places (into the ring, out of it) and keep wider apart
 var _room_at := Callable()
 var _new := false; var _mid := Vector3.ZERO
 
@@ -82,7 +82,23 @@ func _on_ring(u: float) -> Array:
 	else: var a := (u - 4.0 * h - PI * r) / r; q = Vector2(-h - r * sin(a), -r * cos(a)); d = Vector2(-cos(a), sin(a))
 	var up := float(p.ring_tilt)      # it leans toward her, the far side higher: she sees all of it, the far ones over the near ones
 	return [_ring + side * q.x + (_ahead + Vector3.UP * up) * q.y, side * d.x + (_ahead + Vector3.UP * up) * d.y]
-func _ring_s(i: int) -> float: return _ring_u - i * _loop() * 0.115 - 0.12 * sin(1.7 * i)             # the first of them, a gap behind the last
+const GAPS := [0.0, 0.085, 0.235, 0.33, 0.50, 0.59, 0.74]      # as friends swim: in twos, one by itself, the last a little behind; shares of the loop
+func _ring_s(i: int) -> float: return _ring_u - _loop() * (float(GAPS[i]) if i < GAPS.size() else float(i) / fish.size()) - 0.22 * sin(0.35 * t + 1.7 * i)
+## One after another, the boldest first, they leave the ring, hang beside her face and look at her, and go back to their place in it.
+var _guest: Fish = null; var _guest_t := 0.0; var _guest_at := Vector3.ZERO; var _seen := 0
+func _guests(her: Vector3, dt: float) -> void:
+	_guest_t += dt
+	if state != RING: _guest = null; return
+	if _guest != null:
+		if _guest_t > float(p.look_s): _guest = null; _guest_t = 0.0
+		return
+	if _guest_t < 0.8 or state_t < 3.5 or state_t > float(p.ring_s) - float(p.look_s) or _seen >= 3: return
+	var l := fish.duplicate(); l.sort_custom(func(a, b): return a.bold > b.bold); var f: Fish = l[_seen]; var side := _ahead.cross(Vector3.UP); var w := signf((f.pos - her).dot(side)); var q := Vector3.ZERO
+	for k in [w, -w]:      # beside her face, on the side it is on: before her it would be hidden by her own head
+		q = _ahead * 1.15 + side * k * 0.85 + Vector3.UP * 0.5
+		if not free.is_valid() or free.call(f.pos, her + q, 0.35): _guest = f; break
+	_seen += 1; _guest_t = 0.0; _guest_at = q
+	if _guest != null: _say("looks at her")
 ## May they come to her? The place before her must be free water, and the way there.
 func _ring_ok(her: Vector3, hs: float) -> bool:
 	if _ring_ease > 0.0 or still < float(p.ring_still) or _shy > 0.0 or hs < 0.0 or absf(_gap(c, hs)) > 6.0: return false
@@ -96,11 +112,13 @@ func _ring_ok(her: Vector3, hs: float) -> bool:
 				for k in [-1.0, 0.0, 1.0]: if found and not free.call(_mid, _ring + side * k * float(p.ring_half), 0.35): found = false      # the way there and back
 				for k in 8: if found and not free.call(_on_ring(_loop() * k / 8.0)[0], _on_ring(_loop() * (k + 1) / 8.0)[0], 0.55): found = false      # and the ring itself, wide enough for a whole fish with its fins
 	if not found: _ring_ease = 2.0; return false
+	_ring0 = _ring; _ring_off = _ring - her; _seen = 0; _guest = null; _guest_t = 0.0
 	_order = fish.duplicate(); _order.sort_custom(func(a, b): return a.slot.z > b.slot.z)      # as they swam: the first stays the first, none crosses another's way
 	var best := INF; for k in 24: var u := _loop() * k / 24.0; var d: float = (_on_ring(u)[0] as Vector3).distance_to(_mid) - 1.5 * (_on_ring(u)[1] as Vector3).dot((_ring - _mid).normalized()); if d < best: best = d; _ring_u = u
 	return true
 
 func _place(f: Fish, her: Vector3) -> Vector3:
+	if f == _guest: return her + _guest_at + Vector3.UP * 0.04 * sin(1.1 * t + f.ph)
 	if _in.has(f): return _on_ring(_ring_s(_order.find(f)))[0] + Vector3.UP * (f.slot.y * 0.3 + 0.08 * sin(0.5 * t + f.ph))
 	var s := c + f.slot.z * (1.0 + 0.5 * (_spread - 1.0)); var d := _dir(s); var side := d.cross(Vector3.UP).normalized(); var k := clampf((_room(s) - 0.3) / 1.2, 0.15, 1.0) * _spread
 	var q := at(s) + (side * f.slot.x + side.cross(d) * f.slot.y) * k + Vector3(sin(t * 0.31 + f.ph), 0.6 * sin(t * 0.23 + f.ph * 2.0), cos(t * 0.27 + f.ph)) * 0.10 * k
@@ -144,6 +162,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 				goal = clampf((_gap(her_s, hs) / dt if her_s >= 0.0 and state_t > dt * 1.5 else 0.0) + (_gap(c, hs) + lead) * 0.6, 0.0, float(p.most) * 1.2); pull = 1.6
 		RING:                                # before her, as long as she hangs still; then on, and the gate is next
 			goal = 0.0
+			var back := her + _ring_off - _ring; if (_ring - _ring0).length() < 0.7 or back.dot(_ring0 - _ring) > 0.0: _ring += back * (1.0 - exp(-0.3 * dt))      # she drifts a little as she hangs: the ring goes with her, as far as the water was felt out
 			if state_t > float(p.ring_s) or her_v > 0.45 or near > 8.0: c = hs if hs >= 0.0 else c; _waited = false; _to(GO); _say("leads on")
 		SHY:
 			var w := signf(_dir(c).dot(at(c) - her)); if w * _way < 0.0 and near < 8.0 and (absf(v) < 0.6 or _run(her, w) > _run(her, _way) + 4.0): _way = w          # she cuts across the round: turn
@@ -155,6 +174,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		elif state != RING:
 			for f in fish: if _in.has(f) and t > _left + 0.7 and (_on_ring(_ring_s(_order.find(f)))[1] as Vector3).dot(_dir(c)) > 0.55: _in.erase(f); _left = t; break
 			goal = minf(goal, 0.22)
+	_guests(her, dt)
 	for f in fish: f.state = state if state != RING else GO
 	her_s = hs; v = lerpf(v, goal, 1.0 - exp(-pull * dt)); var was := c; c = fposmod(c + v * dt, length)
 	if v > 0.0 and _gap(was, gate) > 0.0 and _gap(c, gate) <= 0.0 and absf(_gap(c, gate)) < 1.0: rounds += 1; _say("through the gate")
@@ -168,7 +188,7 @@ func _near_s(q: Vector3) -> float:            # her place along the round, near 
 	var i := int(best); var a := pts[posmod(i - 1, pts.size())]; var b := pts[posmod(i + 1, pts.size())]; var u := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), 1e-6), 0.0, 1.0); return fposmod((i - 1 + 2.0 * u) * STEP, length)
 
 func _swim(f: Fish, her: Vector3, dt: float) -> void:
-	var q := _place(f, her); var along: Vector3 = _on_ring(_ring_s(_order.find(f)))[1] * float(p.ring_v) if _in.has(f) else _dir(c + f.slot.z) * v; var want := along + (q - f.pos) * (2.6 if state == SHY else 0.9); var most := (float(p.flee) * 1.15 if state == SHY else float(p.most) * 1.25) * f.k; want = want.limit_length(most)
+	var q := _place(f, her); var along: Vector3 = Vector3.ZERO if f == _guest else _on_ring(_ring_s(_order.find(f)))[1] * float(p.ring_v) if _in.has(f) else _dir(c + f.slot.z) * v; var want := along + (q - f.pos) * (2.6 if state == SHY else 0.9); var most := (float(p.flee) * 1.15 if state == SHY else float(p.most) * 1.25) * f.k; want = want.limit_length(most)
 	for o in fish:
 		if o == f: continue
 		var d: Vector3 = f.pos - o.pos; var l := d.length()
@@ -181,4 +201,6 @@ func _swim(f: Fish, her: Vector3, dt: float) -> void:
 		var ss := c + f.slot.z; var sf := ss + (f.pos - at(ss)).dot(_dir(ss)); var out := f.pos - at(sf); var lo := out.length(); var rm := minf(_room(sf), _room(sf + signf(v) * 0.5))
 		if lo > 1e-3: want -= out / lo * (maxf(want.dot(out / lo), 0.0) * clampf((lo + 0.4 - rm) / 0.2, 0.0, 1.0) + maxf(lo + 0.25 - rm, 0.0) * 3.0)
 	var a := (want - f.vel) * (4.0 if state == SHY else 2.4); f.vel += a.limit_length(18.0 if state == SHY else 3.0) * dt; f.pos += f.vel * dt
-	var look := f.vel if f.vel.length() > 0.18 else f.vel + (along if _in.has(f) else _dir(c + f.slot.z)) * 0.2; look.y *= 0.5; f.face = f.face.slerp(look.normalized(), 1.0 - exp(-3.5 * dt)).normalized() if f.face.dot(look.normalized()) > -0.98 else (f.face + f.face.cross(Vector3.UP) * 0.1).normalized()
+	var look := f.vel if f.vel.length() > 0.18 else f.vel + (along if _in.has(f) else _dir(c + f.slot.z)) * 0.2
+	if f == _guest and f.pos.distance_to(q) < 0.45: look = (her + Vector3.UP * 0.5 - f.pos).normalized().rotated(Vector3.UP, 0.45 * sin(0.9 * _guest_t))      # one eye, then the other
+	look.y *= 0.5; f.face = f.face.slerp(look.normalized(), 1.0 - exp(-3.5 * dt)).normalized() if f.face.dot(look.normalized()) > -0.98 else (f.face + f.face.cross(Vector3.UP) * 0.1).normalized()
