@@ -103,7 +103,8 @@ uniform vec4 shine_shape = vec4(0.26, 2.2, 0.75, 0.3);
 uniform float shine_wide = 0.15;
 uniform float shine_spread = 0.3;
 uniform float silver_grey = 0.0;
-const float COVER_CLEAR = 0.6;      // (a coat as light as this hides nothing of the plates under it)
+const float COVER_CLEAR = 0.75;      // (a coat whose strongest colour is as light as this hides nothing of the plates under it: black hides them, blue is the plates themselves)
+const float BLUE_PLATES = 0.5;      // (a blue grey cheek, a bluefin's blue scales: how much of their blue the plates' mirror keeps)
 const float BELLY_PLATES = -0.3;      // (the plates in a belly lean up the more, the further its skin turns under: the lightest part of a silver fish in open water, under a side of dark steel; Gary's school photo, L 59 belly, 46 side, 53 back)
 const vec3 PLATE_CAST = vec3(0.92, 1.03, 0.93);      // (what the plates throw back of a plain grey light: the garden's finish turns a plain grey to lavender, and no silver fish on any photo has a above 0, 2 Jan)
 const float GREY_LEVEL = 0.45;      // (... and how much of that where it looks level or up: a flank keeps some of the blue around it, a belly is the palest and least coloured part of every silver fish, Gary's school photo)
@@ -1127,7 +1128,7 @@ void fragment() {
 		ROUGHNESS = sqrt(sqrt(r0 * r0 * r0 * r0 + aa_a2));
 	}
 	if (cl_small > 0.0) ROUGHNESS = max(ROUGHNESS, px_small_rough * cl_small);
-	float sv = 0.0, dye = 0.0; vec3 mir = vec3(0.0);
+	float sv = 0.0, dye = 0.0, open_ = 0.0; vec3 mir = vec3(0.0);
 	if (silver > 0.0) {
 		// melanophores lie over the reflectors (the dark specks and the dark back block the mirror): the share falls with the
 		// coat's luminance (round 3 close-up: dark specks mirrored the water through the film tint and read brown)
@@ -1138,10 +1139,11 @@ void fragment() {
 		sv = clamp(m * mix(min(silver, 1.0), silver, smoothstep(0.08, 0.3, m) * (1.0 - dye)), 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
 		mir = ALBEDO;
-		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral * (1.0 - dye));   // round A12: a broadband mirror
+		open_ = max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)); float tint_ = smoothstep(0.35, 0.55, 1.0 - min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b)) / max(open_, 1e-3));
+		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral * (1.0 - dye) * (1.0 - BLUE_PLATES * tint_));   // round A12: a broadband mirror
 		// (what light the plates scatter is as plain as what they mirror: a pale coat's faint lavender goes out of it. Green, blue and yellow coats keep their colour)
-		float l_ = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)), hi_ = max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b));
-		ALBEDO = mix(ALBEDO, l_ * PLATE_CAST, smoothstep(0.0, 0.4, sv) * (1.0 - smoothstep(0.3, 0.5, 1.0 - min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b)) / max(hi_, 1e-3))));
+		float l_ = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+		ALBEDO = mix(ALBEDO, l_ * PLATE_CAST, smoothstep(0.0, 0.4, sv) * (1.0 - tint_));
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse) * (1.0 - 0.5 * dye);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
@@ -1224,7 +1226,7 @@ void fragment() {
 			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, e_ = asin(clamp(reflect(-vw, tn).y, -1.0, 1.0)), a = 0.5 * (max(WINDOW - e_, 0.0) + max(e_ - ZENITH, 0.0)), b = 0.5 * max(WINDOW - asin(clamp(reflect(-vw, sn).y, -1.0, 1.0)), 0.0);
 			float through = shine_shape.w * smoothstep(0.08, 0.45, sv);      // (only over plates that are there: a red squirrelfish has next to none, and went pink)
 			vec3 own = mir / max(max(mir.r, max(mir.g, mir.b)), 1e-3);
-			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) + shine_wide * exp(-4.0 * b * b)) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * min(dot(mir, lw) / COVER_CLEAR, 1.0) * lip_sees;      // (a dark back's pigment lies over its plates and takes the light twice: without that a bluefin's blue green back went pale)
+			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) + shine_wide * exp(-4.0 * b * b)) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * min(open_ / COVER_CLEAR, 1.0) * lip_sees;      // (a dark back's pigment lies over its plates and takes the light twice: without that a bluefin's blue green back went pale)
 		}
 	}
 	float clear = fin_clear > 0.0 ? fin_clear * 0.9 * smoothstep(0.62, 0.3, col.a) : 0.0;
