@@ -1,5 +1,5 @@
 ## Blockout duo 0.1.0 (blockout kit, ecosystem thread, 27 Dec 2026): two small walkers in their hollow (core/m35_lives/duo.gd) in the bodies of fish/shell_animal.gd. A GameRoot plug, and things she can film.
-## Record "duo": [{species, body: "harlequin_shrimp", label, seed, file: {table, door, deep: {p, up}, relief: the wood they walk on (blockout/drawn_skin.gd)} in engine metres, params: {..}, meal: the size of a sea star on its back at their table (1 = 12 cm; none = they pick at the wood)}, ...]
+## Record "duo": [{species, body: "harlequin_shrimp", forms: ["female/", "male/"] (bodies of their own for her and him, built at their own size; without it one body at two sizes), label, seed, file: {table, door, deep: {p, up}, relief: the wood they walk on (blockout/drawn_skin.gd)} in engine metres, params: {..}, meal: the size of a sea star on its back at their table (1 = 12 cm; none = they pick at the wood)}, ...]
 extends Node3D
 
 const Duo := preload("res://core/m35_lives/duo.gd")
@@ -18,7 +18,7 @@ func _ready() -> void:
 	_mid = d.table.p; rec["_place"] = d; _relief = Drawn.Relief.new(d.relief) if d.has("relief") else null; var stand := (func(q: Vector3, _up: Vector3) -> Vector3: return _relief.at(q).p)
 	for i in 2:
 		var b: ShellAnimal = {"harlequin_shrimp": HarlequinShrimp}[rec.body].new(); add_child(b); b.top_level = true
-		if not b.dress("", int(rec.get("seed", 1)) * 2 + i, Duo.SIZES[i]): push_warning("Duo: no body for " + String(rec.body))
+		var form := String(rec.get("forms", ["", ""])[i]); if not b.dress(form, int(rec.get("seed", 1)) * 2 + i, Duo.SIZES[i] if form == "" else 1.0): push_warning("Duo: no body for " + String(rec.body))
 		if _relief != null: b.ground = stand
 		if ShellWays.in_levels: b.move_as(rec.body, int(rec.get("seed", 1)) * 2 + i)
 		bodies.append(b)
