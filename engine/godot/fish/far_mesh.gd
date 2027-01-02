@@ -1,4 +1,4 @@
-## A school fish for small pictures 0.2.0 (60 fps thread, 23 Dec 2026; 0.2.0 small fish thread, 1 Jan 2027): about 110 or 250 triangles from the export's last level (about 690), for what sees the schools a few
+## A school fish for small pictures 0.3.0 (60 fps thread, 23 Dec 2026; small fish thread, 1 Jan 2027; 0.3.0 its few corners look the way the whole skin does, 2 Jan): about 110 or 250 triangles from the export's last level (about 690), for what sees the schools a few
 ## pixels long: the water's mirror (SeaMirror), the map of the soft shadows (MoverShade, 3 cm a pixel), and the eye itself (FishSchool FAR_PX, FarLife).
 ## It is the same skin with fewer folds: corners that share a place are one corner whatever coat they wear, edges are taken away where the form loses least (meshoptimizer, by way of SurfaceTool), and then each
 ## corner gets the coat back from the piece of it that the face lies in. 0.1.0 joined corners box by box: the skin tore (a hole by the eye, a white slit under the belly, a fin in shards), which a mirror does
@@ -216,7 +216,7 @@ static func _fewer(a: Array, tris: int, fins: bool) -> Array:
 	if not fins: w = _skin(p, _shut(p, w), tris - on.size() / 3); w.append_array(on)
 	elif w.size() > 3 * tris: w = _fin_sheets(p, w, tris)
 	# the coat: the piece that most of a face's corners wear; a corner that has none of it takes that piece's nearest
-	var new := {}; var from := PackedInt32Array(); var stand := PackedInt32Array(); var idx := PackedInt32Array(); var lean := PackedVector3Array(); var lies := PackedFloat32Array()
+	var new := {}; var from := PackedInt32Array(); var stand := PackedInt32Array(); var idx := PackedInt32Array(); var skin := 0
 	var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var last := w.size() - on.size()
 	for t in range(0, w.size(), 3):
 		var votes := {}; var best := -1; var way := (p[w[t + 2]] - p[w[t]]).cross(p[w[t + 1]] - p[w[t]]); var large := way.length(); way = way.normalized()
@@ -231,11 +231,11 @@ static func _fewer(a: Array, tris: int, fins: bool) -> Array:
 			var q := w[t + c]; var who := -1; for j in wears[q]: if _root(patch, j) == best: who = j; break
 			if who < 0:
 				var near := 1e9; for j in v.size(): if _root(patch, j) == best and v[j].distance_squared_to(p[q]) < near: near = v[j].distance_squared_to(p[q]); who = j
-			var k := Vector2i(q, who); if not new.has(k): new[k] = from.size(); from.append(who); stand.append(q); lean.append(Vector3.ZERO); lies.append(0.0)
+			var k := Vector3i(q, who, 0 if fins else signi(roundi(way.z)) if absf(way.z) > 0.5 else 2 * signi(roundi(2.0 * way.y))); if not new.has(k): new[k] = from.size(); from.append(who); stand.append(q)
 			idx.append(new[k]); mean += nrm[who] / 3.0
 		# (where the gill cover lies over the body the skin goes back under itself, and what is left of that fold may lie on top, its inside out: it is drawn from both sides, so it takes the side its corners look to)
 		if not fins and way.dot(mean) < 0.0: way = -way; var l := idx.size() - 1; var x := idx[l]; idx[l] = idx[l - 1]; idx[l - 1] = x
-		for c in range(idx.size() - 3, idx.size()): lean[idx[c]] += (way - mean) * large; lies[idx[c]] += large
+		if t < last: skin = idx.size()
 	var b := []; b.resize(Mesh.ARRAY_MAX)
 	for k in Mesh.ARRAY_MAX:
 		if a[k] == null or k == Mesh.ARRAY_INDEX: continue
@@ -244,7 +244,36 @@ static func _fewer(a: Array, tris: int, fins: bool) -> Array:
 		b[k] = o
 	for i in from.size():
 		b[Mesh.ARRAY_VERTEX][i] = p[stand[i]]
-		# (a large face looks the way the skin it stands for looks on the whole, not the way its three corners do: at the keel they look straight down, and the lower flank shone white with the sand's light)
-		if not fins: b[Mesh.ARRAY_NORMAL][i] = (nrm[from[i]] + lean[i] / maxf(lies[i], 1e-12)).normalized()
+		if not fins: b[Mesh.ARRAY_NORMAL][i] = nrm[from[i]]
+	if not fins: b[Mesh.ARRAY_NORMAL] = _looks(b[Mesh.ARRAY_VERTEX], b[Mesh.ARRAY_NORMAL], idx, skin, v, nrm, ix, lined)
 	b[Mesh.ARRAY_INDEX] = idx
 	return b
+
+## The way the few corners look, so that every point of the large faces between them looks the way the real skin does there (least squares over seven points of each face). A corner's own way is that of one
+## point: at the keel straight down, and the lower flank shone white with the sand's light (1 Jan 2027); on the widest line of a trevally a quarter too far up, and its bright stripe lay along its middle (2 Jan).
+const POINTS: Array[Vector3] = [Vector3(0.34, 0.33, 0.33), Vector3(0.8, 0.1, 0.1), Vector3(0.1, 0.8, 0.1), Vector3(0.1, 0.1, 0.8), Vector3(0.45, 0.45, 0.1), Vector3(0.1, 0.45, 0.45), Vector3(0.45, 0.1, 0.45)]
+const NEAR := 0.02                   # body lengths: how far round a point the real skin is asked
+static func _looks(p: PackedVector3Array, n: PackedVector3Array, idx: PackedInt32Array, skin: int, v: PackedVector3Array, nrm: PackedVector3Array, ix: PackedInt32Array, lined: Dictionary) -> PackedVector3Array:
+	var cells := {}; var mid := PackedVector3Array(); var way_ := PackedVector3Array()      # the real skin: the middle of each of its faces, and the way that looks, as long as the face is large
+	for t in range(0, ix.size(), 3):
+		if lined.has(t): continue
+		var a := v[ix[t]]; var b := v[ix[t + 1]]; var c := v[ix[t + 2]]; var k := floori((a.x + b.x + c.x) / 3.0 / NEAR); if not cells.has(k): cells[k] = PackedInt32Array()
+		cells[k].append(mid.size()); mid.append((a + b + c) / 3.0); way_.append((nrm[ix[t]] + nrm[ix[t + 1]] + nrm[ix[t + 2]]).normalized() * (b - a).cross(c - a).length())
+	var want := PackedVector3Array(); var large := PackedFloat32Array()
+	for t in range(0, skin, 3):
+		var a := p[idx[t]]; var b := p[idx[t + 1]]; var c := p[idx[t + 2]]; var way := (c - a).cross(b - a); large.append(way.length()); way = way.normalized(); if way.dot(n[idx[t]] + n[idx[t + 1]] + n[idx[t + 2]]) < 0.0: way = -way
+		for w in POINTS:
+			var q := a * w.x + b * w.y + c * w.z; var sum := Vector3.ZERO; var at := floori(q.x / NEAR)
+			for k in range(at - 2, at + 3):
+				if not cells.has(k): continue
+				for j: int in cells[k]: if way_[j].dot(way) > 0.4 * way_[j].length(): sum += way_[j] * exp(-mid[j].distance_squared_to(q) / (NEAR * NEAR))
+			want.append(sum.normalized() if sum.length() > 1e-12 else way)
+	for turn in 16:
+		var off := PackedVector3Array(); off.resize(n.size()); var all := PackedFloat32Array(); all.resize(n.size())
+		for t in range(0, skin, 3):
+			for s in 7:
+				var w := POINTS[s]; var e := want[t / 3 * 7 + s] - (n[idx[t]] * w.x + n[idx[t + 1]] * w.y + n[idx[t + 2]] * w.z)
+				for c in 3: var g := w[c] * large[t / 3]; off[idx[t + c]] += e * g; all[idx[t + c]] += g
+		for i in n.size(): if all[i] > 0.0: n[i] += off[i] / all[i]
+	for i in n.size(): n[i] = n[i].normalized()
+	return n
