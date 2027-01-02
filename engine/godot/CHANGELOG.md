@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (asked by the caves thread, agreed with the light thread)
+- What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
+- Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
+- `tools/blockout/quick_stills.gd`: `{"hour": 14.6, "tick": 1200}` in a view's fifth part draws hours of one place in one run, under the same waves.
+- Not checked: with the kept shadows drawn, and on the Mac.
+
 ## The shade in the First Cave no longer jumps (2 Jan, film light thread; found in the whole-way film)
 - What you will see: swimming through the cave, the soft light on shaded rock and sand changes smoothly. Before, it jumped from one picture to the next where a room of the cave begins or ends.
 - CAUSE: Godot's even light is kept as exposed already (`env.ambient_light_energy`), and only `WorldRoot.apply` wrote it. While her eye opened (up to 1.4 stops since PR 1050) all shade stood still, then caught up in one picture at the next apply. `view_adapt` carries it along now, and tells the corals' own light (`look/own_light.gd`). `tests/test_level_light.gd` T33.
