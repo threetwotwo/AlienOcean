@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, speed thread): the kept shade is ready when a place has loaded, on slow machines too
+- `adapters/godot/kept_shade.gd` at_once: while a place loads, things are gathered without play's limit of 4 ms a picture. A cloud machine needed more than the 200 pictures it had for the calm garden ("0 tiles drawn while loading"), so its films and stills began on Godot's own shadow map, which leaves out a high roof near the eye (SUN_PANCAKE_M 1 m). The Mac was never slow enough (256 tiles in each run). Stills after a jump still need about 90 pictures.
+
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
 - What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
 - `creatures/shell/shrimp.py RECORD OUT --eggs`, record word `eggs` (README 1.9): her tail plates hang lower and wider round one soft body of eggs, seen through clear flanks. Without the word every shrimp keeps the shape it had. Replaces the beads under the hems.
