@@ -15,14 +15,18 @@ static func school(species: String, n: int, seed_: int, home: Vector3) -> FishSc
 	var c := FishSchool.new(); c.species_id = species; c.count = n; c.seed_ = seed_; c.home = home; c.threaded = false; c.thinks = load("res://blockout/told_sim.gd"); c.notices = false; c.process_mode = Node.PROCESS_MODE_DISABLED
 	return c
 
+var _yaw := PackedFloat32Array(); var _up := PackedFloat32Array(); var _was := PackedVector3Array()      # the way each looks as two angles, kept with e: worked back out of it each time they cost a third of the step
 func step(_env: Dictionary = {}) -> void:
-	t += dt; steps += 1; x_prev = x.duplicate(); var k := 1.0 - exp(-TURNS * dt)
+	t += dt; steps += 1; x_prev = x.duplicate(); var k := 1.0 - exp(-TURNS * dt); var nf := faces.size(); var ng := flees.size(); var tired := 1.6 * dt; var per := 1.0 / bl; var much := 6.0 * dt
+	if _yaw.size() != N: _yaw.resize(N); _up.resize(N); _was.resize(N); _was.fill(Vector3.INF)
 	for i in mini(N, pos.size()):
-		var was: Vector3 = e[i]; var go := vel[i]; var fast := go.length()
-		var to := go / fast if fast > hangs else faces[i] if i < faces.size() else was
-		var flat := Vector2(to.x, to.z).length(); var yaw := atan2(was.z, was.x); var up := lerpf(asin(clampf(was.y, -1.0, 1.0)), clampf(atan2(to.y, maxf(flat, 1e-3)), -STEEP, STEEP), k)
-		if flat > 0.2 * absf(to.y): yaw = lerp_angle(yaw, atan2(to.z, to.x), k)      # it turns about the upright: going straight up or down it keeps its heading
-		var now := Vector3(cos(yaw) * cos(up), sin(up), sin(yaw) * cos(up))
-		x[i] = (pos[i] - origin) / bl; e[i] = now; v[i] = fast / (bl * L[i])
-		s[i] = maxf(s[i] - 1.6 * dt, float(flees[i]) if i < flees.size() else 0.0); yaw_rate[i] = clampf(wrapf(atan2(-now.z, now.x) - atan2(-was.z, was.x), -PI, PI) / dt, -6.0, 6.0)
+		var was: Vector3 = e[i]
+		if was != _was[i]: _yaw[i] = atan2(was.z, was.x); _up[i] = asin(clampf(was.y, -1.0, 1.0))      # somebody else turned it
+		var go := vel[i]; var fast := go.length(); var y0 := _yaw[i]
+		var to := go / fast if fast > hangs else faces[i] if i < nf else was
+		var flat := sqrt(to.x * to.x + to.z * to.z); var up := lerpf(_up[i], clampf(atan2(to.y, maxf(flat, 1e-3)), -STEEP, STEEP), k); var yaw := y0
+		if flat > 0.2 * absf(to.y): yaw = lerp_angle(y0, atan2(to.z, to.x), k)      # it turns about the upright: going straight up or down it keeps its heading
+		var c := cos(up); var now := Vector3(cos(yaw) * c, sin(up), sin(yaw) * c)
+		x[i] = (pos[i] - origin) * per; e[i] = now; _was[i] = now; _yaw[i] = wrapf(yaw, -PI, PI); _up[i] = up; v[i] = fast / (bl * L[i])
+		s[i] = maxf(s[i] - tired, float(flees[i]) if i < ng else 0.0); yaw_rate[i] = clampf(y0 - yaw, -much, much) / dt
 func guard(_seg: Callable) -> void: pass
