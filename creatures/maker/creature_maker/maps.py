@@ -895,6 +895,8 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK and (PA.get('silvery') or (metal > LIP_MIRROR).any()):
         from .face import Face
         F_ = Face(form); k_ = 1.0 if PA.get('silvery') else np.clip(metal / LIP_MIRROR, 0, 1)      # (a fish that is silver by its marks alone, a sergeant major: as far as its lips are a mirror)
+        if mark_cover is not None and not F_.plate: mark_cover = np.max([np.zeros(nb)] + [g['core'][:nb] for L_, g in zip(PA['grown'], G) if L_.get('on')], axis=0)      # (round such lips only a mark of the lips' own counts as their colour: the turquoise that lies
+        # under a sergeant major's silver cheek stood bare round its mouth, mint green, 3 Jan 2027)
         col, metal, rough = soft_lips(col, metal, rough, k_ * F_.on_lips(P, 'fold'), k_ * F_.on_lips(P, 'rolls'), 0 if mark_cover is None else np.clip(mark_cover, 0, 1), plate=bool(F_.plate))
     if LK and LK.get('skin'):
         SK = skin.of_species(LK['skin'], rec.get('style'), PA.get('silvery'))

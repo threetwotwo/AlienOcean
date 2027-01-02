@@ -55,6 +55,7 @@ OVER = (0.05, 0.16)     # DEFAULT: ... and how much further out than its own pla
 LINE = 0.65        # DEFAULT: ... the half width of the dark line between them (record mouth.dark), x their radius
 BARE = (2.0, 3.2)  # DEFAULT: no scales nearer to the lips' line than the first, all of them from the second on, x the lips' radius
 LIPS = (0.25, 0.7) # DEFAULT: the lips' own colour is whole on their rolls and out this far off them, x their radius
+LIP_ROUND = (0.005, 0.009)      # DEFAULT (SL): ... and where there is no jaw plate, the soft skin right round the lips and their corners, likewise
 PLATE_FOLD = (0.003, 0.006)      # DEFAULT (SL): the fold of skin round the jaw plate's edge and end, whole this far off the plate and gone over this much more: it lies under the plate's rim, and as a mirror it was a chip of chrome when the jaw swung out (bluefin trevally biting, 2 Jan)
 LIP_LINE = (0.0012, 0.0095)    # MEASURED, LOW (living bluefin trevally, iNaturalist 307755714): the blue line over its upper lip and jaw plate: how far off their edge it is whole, and over how much more it fades up the cheek (SL)
 ARCH_EVEN = 0.0035  # DEFAULT (SL): the mouth's line is faired over this much of its length
@@ -253,7 +254,7 @@ class Face:
             bar = self.bar(q) if self.plate else np.full(len(q), 1.0); d = np.minimum(up, bar); end = (self.blade if self.plate else self.M)[-1, 0]; y = np.interp(q[:, 0], self.M[:, 0], self.M[:, 1])
             k[m] = sstep(d / LIP_LINE[0]) * (1 - sstep((d - LIP_LINE[0]) / LIP_LINE[1])) * sstep((q[:, 1] - y) / 0.004) * (1 - sstep((q[:, 0] - 0.8 * end) / (0.25 * end))); return k
         if part == 'fold' and not self.plate:      # (no jaw plate: the fold right round the lips and their corners. Left a mirror it was a chrome wire over the sergeant major's lip and a spark at its corner, 3 Jan 2027)
-            k[m] = np.maximum(k[m], 1 - sstep((d * self.rm - LIPS[0] * self.rm - PLATE_FOLD[0]) / PLATE_FOLD[1]))
+            k[m] = np.maximum(k[m], 1 - sstep((d * self.rm - LIPS[0] * self.rm - LIP_ROUND[0]) / LIP_ROUND[1]))
         if self.plate and part != 'rolls':      # (the upper lip of a perch-like fish is the front of its jaw plate: one colour to the plate's rear end)
             ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); k[m] = np.maximum(k[m], self.stands(ub) * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004) * (sstep((0.5 * PLATE_W - self.bar(q)) / PLATE_W) if part != 'fold' else 1 - sstep((self.bar(q) - PLATE_FOLD[0]) / PLATE_FOLD[1])))
         return k

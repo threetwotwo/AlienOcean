@@ -278,7 +278,7 @@ def test_lips_silver_by_a_mark_alone_are_skin_too():
     """a sergeant major's ground is no mirror, its marks are: its lips stayed chrome while the trevallies' became skin (2 Jan 2027). Lips that are no mirror keep what they have."""
     import inspect
     from creature_maker import maps
-    s = inspect.getsource(maps); i = s.index('col, metal, rough = soft_lips('); assert '(metal > LIP_MIRROR).any()' in s[i - 600:i]
+    s = inspect.getsource(maps); i = s.index('col, metal, rough = soft_lips('); assert '(metal > LIP_MIRROR).any()' in s[i - 1200:i]
     col = np.full((2, 3), .6); k = np.clip(np.array([0.5, 0.0]) / maps.LIP_MIRROR, 0, 1); c, M, R = maps.soft_lips(col, np.array([0.5, 0.0]), np.full(2, .3), k, k, np.ones(2)); assert M[0] < .2 and R[0] > .4 and R[1] == .3 and np.allclose(c[1], col[1])
 
 
