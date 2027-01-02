@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A clear shrimp with golden eggs, and males and females in the shrimp maker (2 Jan 2027, crustacean thread)
+- What you will see: in the calm garden the clear shrimp that cleans fish has a calmer, whole body: one warm belly of golden eggs in clear glass, a tail that holds together, a wider tail fan (Gary's card, 2 Jan: "Yes, put her in"). Supersedes the body of 29 Dec.
+- The maker of crabs and shrimps builds a male and a female from one record now (after Gary's "Let's add sexual dimorphism as well. Without it something's missing."). No pair is in the game yet: they wait for their own cards.
+- Rough: the finest feelers break into dots from half a metre; not seen at night, not timed on the Mac. Details: `engine/godot/CHANGELOG.md`.
+
 ## A fish that has seen her keeps an eye on her (2 Jan 2027, fish movement thread; found by the fish maker's thread)
 - `test_fish_senses.gd` F7 (no twitch) failed on main since 28 Dec (PR 856): 6 reversals of a fish's attention a minute, 4 allowed. CAUSE: she was lost at a hard line at the rim of its sight, and since each fish swims its own way the trevally really turns in arcs, so one degree of turn switched her on and off. Now the eye of a fish that is aware of her turns back after her by up to 20 degrees (ESTIMATE) before she is lost (`core/m31_school/fish_senses.gd` FOLLOW). 3 a minute. New check F15.
 - What changes in play: once a fish has seen her, she is out of its sight only within 10 degrees of straight behind it, not within 30.
