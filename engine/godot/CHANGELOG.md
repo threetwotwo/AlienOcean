@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, ecosystem thread): silver fish under the last arch before the Canyons (Gary: "Only the silver fish")
+- What you will see: in the shade under the last arch on the long way out a school of silver sweepers hangs, all facing one way, and opens as she swims through. In the Canyons the manta wears its real skin in play; until now it swam there as the grey stand-in blocks (`blockout/blockout_visitor.gd` 0.2.0).
+- WHY: the film of the whole way (2 Jan, `plans/whole_way_jan2`) found 20 s with nothing alive there.
+- Sweepers read as scattered specks at first: they faced her head on. They hang side on to her way now.
+- NOT in the game: a manta on that way too. It was ready and stays out by his choice, so that it is special to the Canyons. Its mind `core/m35_lives/passer.gd` 0.1.0 (any large slow animal that passes, each time on another line, comes and goes unseen, and looks at who hangs still) keeps its trial place `sandboxes/grey_passer`.
+- Tests: `tests/test_way_out.gd` (rows W1 to W9 in `sandboxes/calm_garden/PASS.md`). Not seen on the Mac, nor at night. The arch is being grown anew (rock thread): the school's place is fitted again then.
+- Two older checks that ran red: the calm garden's surgeonfish wait for a slow swimmer as they cross before her (`graze.gd` CROSS_SLOW), so their stripes read again; the clownfish family's F8 judges its own share of a drawn frame apart from the face and fins that every close fish needs (`school_node.gd`, 0.13 ms a fish on the cloud machine; with the speed thread).
 ## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; in the main game on Gary's card of 20:09 Bangkok, "Yes, put it in")
 - What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
 - WHY: both judges of the catalogue, 2 Jan, glass ball 66: "Towards the bottom the glass fades into a blurry dark edge"; "A crisp, thick rim".
