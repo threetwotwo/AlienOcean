@@ -9,6 +9,7 @@ extends "res://tools/perf_runner/place_time.gd"
 ## {"water": {"sand_far": 0.07}} there tries numbers of the level's own water ("water" in world_dress/light/*.json), several in one run
 ## views.json as in place_time.gd: [[name, [x, y, z], [look x, y, z], "eyes" or "her"], ...]; Env AO_FRAMES = frames a picture (14)
 func _run() -> void:
+	if OS.get_environment("AO_STANDS") != "" and not JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("AO_STANDS"))) is Dictionary: push_error("AO_STANDS is no file of stands"); quit(1); return      # (said before the eight minutes of loading)
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
 	m.ui.visible = false; var n := int(OS.get_environment("AO_FRAMES")) if OS.get_environment("AO_FRAMES") != "" else 14

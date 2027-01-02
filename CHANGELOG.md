@@ -4,11 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Far sand in the calm garden melts into the water's blue, no longer mint green (2 Jan 2027, garden picture thread; found in the film of the whole way) (PENDING Gary's yes)
+## Far sand in the calm garden melts into the water's blue, no longer mint green (2 Jan 2027, garden picture thread; found in the film of the whole way) (Gary's card 2 Jan, 10:55 AM Bangkok, "Put the blue far sand in the calm garden?": "Yes, put it in")
 - What you will see: sand more than about 20 metres off turns the water's own blue. Before it stood mint green in nearly every open view and read as another ground. Sand near her keeps its cream.
 - Root: a level's "sand_far" took only the red out of the floor's paint with distance (`look/ground_surface.gdshader`), and cream without red is green. Now the yellow goes with it. Measured at 14:36: far dunes green/blue .96 before the water's .84; now .83 before .79. Only the calm garden uses the number (.07); every other place is drawn as before.
 - Five lines "index_count == 0" less in the log while the garden loads: `world_dress/shadow_copy.gd` asked for a coarser shape of meshes that have no index before it turned them down. Nothing is drawn differently.
-- `tools/blockout/quick_stills.gd`: {"water": {"sand_far": 0.07}} in a view's fifth part tries numbers of a level's water, several in one run.
+- `tools/blockout/quick_stills.gd`: a view's fifth part may also try numbers of a level's water, {"water": {"sand_far": 0.07}}, its rooms of light, {"rooms": [...]}, and a sky, {"mood": "golden_hour"}, several in one run.
 
 ## The Canyons' floor is whole again before the cave, and one strange rock belongs (2 Jan 2027, caves thread)
 - What you will see: on the last 35 metres to the First Cave she swims over one bed of sand. Before, sharp scraps of grey rock and sand cut through each other. The big smooth grey rock on her left wears the same colour as the walls round it.
