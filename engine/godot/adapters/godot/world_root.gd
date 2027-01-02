@@ -186,13 +186,13 @@ const AGX_CON := 1.25
 ## "shade_water" how much of the water's own blue-green light a cast shadow still gets however closed in it is (0 = none on top: the deepest hollows go black; look/reef_light.gdshaderinc)
 ## "coral_lit" how far the corals take light as any round thing does, a sunny side and a shade side (0 = their pale coat glows along every outline), "coral_grain" 1 = their skin up close as fine bumps (0 = soft dents and ringed cups; look/coral_life.gdshaderinc)
 ## "slope" the slope of the waves overhead (rms) that widens the sun's disc: how soft a branch's shade has grown when it reaches the sand (left out = the lagoon's .09; a sheltered place .03: crisp)
-## "ev_dim" stops brighter by night, at dusk and in a storm under a sky that has its own numbers for below (dark corals close by need more than open water: at one setting the garden was black and the open sea a grey day)
+## "ev_dim" stops brighter by night, at dusk and in a storm under a sky that has its own numbers for below (dark corals close by need more than open water: at one setting the garden was black and the open sea a grey day); "ev_storm" the same for a storm alone, where a place needs more then than at night (left out = "ev_dim"; the coral trees, 16 m down: black in a storm, and by night they have lamps of their own)
 ## "night_glow" x the light the open water itself sends the eye in the full dark (1 = true; more = a deep blue night behind things, not black)
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_top": "", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "ev_sand": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
-	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "", "motes_near": "", "motes_churn": "", "motes_tint": "", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "lee": "", "stream": "", "stream_from": ""}
+	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "", "motes_near": "", "motes_churn": "", "motes_tint": "", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "ev_storm": "", "lee": "", "stream": "", "stream_from": ""}
 ## "stream" a steady current past this place, m/s, and "stream_from" where it comes from, degrees from north towards east (0 = from the north): the drifting specks show it (Motes.stream). What it does to her
 ## and to the fish is not in it: they still feel the lagoon's own water alone
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
@@ -320,11 +320,11 @@ func _set_motes() -> void:
 	if part > 0.0 and far == null: far = SnowFar.new(); far.motes = near; add_child(far)
 	if far: far.visible = part > 0.0; var f := far.material_override as ShaderMaterial; f.set_shader_parameter("share", part); f.set_shader_parameter("snow_k", k); f.set_shader_parameter("size_k", mm)
 ## How far one sees in the water: the place says how clear it is, the mood of the sky what the weather and the light make of that ("haze" in moods.json; a mood that says nothing leaves the place as it is).
-## silt: x the fine stuff that whitens the distance, clear: x the metres in front of her eye before it comes in, cdom: + yellow substance (greener, darker; what a storm washes off the land), glow: x how brightly the haze shines (thick haze under a bright sky dims itself: most of the light is spent before it reaches her)
-const HAZE_OWN := {"silt": 1.0, "clear": 1.0, "cdom": 0.0, "glow": 1.0}
+## silt: x the fine stuff that whitens the distance, clear: x the metres in front of her eye before it comes in, cdom: x the yellow substance (greener, darker; what a storm washes off the land), glow: x how brightly the haze shines (thick haze under a bright sky dims itself: most of the light is spent before it reaches her)
+const HAZE_OWN := {"silt": 1.0, "clear": 1.0, "cdom": 1.0, "glow": 1.0}
 func of_water(k: String, own: float) -> float:
-	var v := of_level(k, own); var h := lerpf(float(sky_mood.get("haze", {}).get(k, HAZE_OWN[k])), HAZE_OWN[k], room_says(k))      # (a cave whose own water the place describes keeps it: the weather stays outside)
-	return v + h if k == "cdom" else v * h
+	var h := lerpf(float(sky_mood.get("haze", {}).get(k, HAZE_OWN[k])), HAZE_OWN[k], room_says(k))      # (a cave whose own water the place describes keeps it: the weather stays outside)
+	return of_level(k, own) * h
 func _set_haze() -> void:
 	if _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	var c := of_water("cdom", _lw_own[1]); var s := of_water("silt", _lw_own[2]) * silt_left
@@ -1282,7 +1282,7 @@ func apply(cam_y: float) -> Dictionary:
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
-	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (_under("dim", 1.0) * maxf(of_level("ev_dim", 0.0) * nw, of_level("ev_storm", of_level("ev_dim", 0.0)) * float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
 	elif not under and interior_lux <= 0.0: bias += float(sky_mood.get("ev", 0.0))      # and seen from over the water, stops (1 Jan: a golden hour as bright as noon bleaches its own gold)
 	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
