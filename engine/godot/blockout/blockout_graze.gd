@@ -96,6 +96,7 @@ func plug_tick(dt: float, services) -> void:
 	var s = school.sim
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if far(): return
+	dt = school.due(dt); if dt == 0.0: ticks += 1; return
 	if ticks % 15 == 0: graze.night = smoothstep(3.2, -0.3, log(maxf(float(services.world_root.state.get("total", 1e4)), 1e-3)) / log(10.0))
 	school.advance(dt, false)
 	for q in s.felt:

@@ -5,7 +5,7 @@ extends Node3D
 const Hang := preload("res://core/m35_lives/hang.gd")
 const Told := preload("res://blockout/told_sim.gd")
 const SEEN := 32.0                       # m from its edge: farther off a cloud of finger-long fish is not drawn at all
-const NEAR := 10.0                       # m from its edge: farther off it lives at half the beat, and glides on between
+const NEAR := 10.0                       # m from its edge: farther off, or while nobody in it has her to mind (they only rock, once in 13 s), it lives at half the beat, and glides on between
 var _beat := 0.0
 var _held := 0.0                         # s since it last thought: the school takes a new pose from it at its own beat only and glides between two (school_node.gd _beat_s), so it thinks no oftener
 var mind = Hang.new(); var sim = mind; var species := ""; var rec := {}; var school: FishSchool; var awake := true; var tick_ms := 0.0; var ticks := 0
@@ -20,7 +20,7 @@ func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); var off: float = 0.0 if a == null else a.pos.distance_to(mind.mid) - maxf(mind.wide.x, mind.wide.z); awake = off < SEEN; school.visible = awake
 	if not awake or school.sim == null: return
 	if _beat == 0.0: _beat = school._beat_s
-	school._beat_s = _beat * (2.0 if off > NEAR else 1.0)
+	school._beat_s = _beat * (2.0 if off > NEAR or not mind.busy else 1.0)
 	_held += dt; if _held < school._beat_s - 1e-4 and not school.sim.pos.is_empty(): return
 	dt = _held; _held = 0.0
 	var u := Time.get_ticks_usec(); mind.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
@@ -33,3 +33,19 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(mind.mid) > maxf(mind.wide.x, mind.wide.z) + 20.0: return {}
 	var f: Dictionary = mind.focus(eye, fwd); if f.is_empty(): return {}
 	f.merge({"id": name, "species": species, "name": rec.get("label", "Glassy sweepers")}); return f
+
+## One fish of it, for Atlas's scan: the middle that observe_subject() tells of is empty water. id = "": one that hangs in the open, nearest to `near`; else that very one.
+func atlas_one(id: String, near: Vector3) -> Dictionary: return one_of(self, mind, species, rec.get("label", "Glassy sweepers"), id, near)
+static func one_of(node: Node, m, sp: String, label_: String, id: String, near: Vector3) -> Dictionary:
+	var s = node.school.sim if node.school != null else null; var i := -1
+	if s == null or s.pos.is_empty() or s.x.is_empty(): return {}
+	if id == "":
+		var far := INF
+		for q in m.pos.size():
+			var d: float = m.pos[q].distance_squared_to(near)
+			if d < far and _fled(m, q) == 0: far = d; i = q
+	elif id.begins_with(String(node.name) + "_"): i = int(id.get_slice("_", id.get_slice_count("_") - 1))
+	if i < 0 or i >= m.pos.size(): return {}
+	var long: float = s.L[i] * s.bl * node.school._p_size[i]
+	return {"id": "%s_%d" % [node.name, i], "species": sp, "name": label_, "pos": s.origin + s.x[i] * s.bl, "head": (s.e[i] as Vector3).normalized(), "long": long, "radius": long * 0.6, "calm": 1.0 - _fled(m, i), "doing": "hanging"}
+static func _fled(m, i: int) -> int: return int(m.flees[i] != 0) if m.get("flees") != null else 0

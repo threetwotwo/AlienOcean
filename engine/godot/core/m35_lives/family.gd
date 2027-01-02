@@ -11,7 +11,7 @@ const Turns := preload("res://core/m35_lives/turns.gd")
 const ALONE_M := 8.0                            # she is farther than this from their anemone: they live on in turns (turns.gd), all four at once
 enum State {HANG, NEST, MEET, CHASE, GIVE, EGGS, PEEK, GREET, HIDE, BED, FAN}
 const DOING := ["picking at what the water brings", "bathing in the tentacles", "standing before you", "sending the small one back", "giving way", "looking after the eggs", "coming half way", "coming to look at you", "gone in the tentacles", "wriggling deeper among the tentacles", "fanning the eggs with all it has"]
-const DEF := {"fid_m": 1.0, "calm_v": 0.9, "still_k": 0.25, "rush_k": 2.4, "trust_k": 0.35, "trust_s": 45.0, "notice_m": 2.6, "trust_loss": 0.5, "leash": 1.45, "hatch_s": 95.0, "eggs_n": 420}
+const DEF := {"fid_m": 1.0, "calm_v": 0.9, "still_k": 0.25, "rush_k": 2.4, "trust_k": 0.35, "trust_s": 45.0, "notice_m": 2.6, "trust_loss": 0.5, "leash": 1.45, "hatch_s": 95.0, "eggs_n": 420, "near": 1.0, "nests": []}      # near: how close over it they hang (1 = as over the great anemone, less over a low carpet); nests: where each bathes, m from the middle [x, y, z], first the mother's (a carpet's own hollows); empty = on a ring round the middle
 const SIZE := [0.120, 0.098, 0.074, 0.054]      # m, nose to tail
 const OUT := [0.72, 0.54, 0.37, 0.22]           # m from the anemone's middle: how far out each hangs
 const KNOWS := [0.0, 0.45, 0.60, 0.78]          # trust at which it comes to look at her
@@ -51,7 +51,7 @@ func setup(mid_: Vector3, r_: float, eggs_: Vector3, flow_: Vector3, seed_: int,
 	var many := _heirs()
 	for i in many:
 		var f := One.new(); f.i = i; f.len = SIZE[i] if gone < 0.0 else long_(i, gone); f.bold = g.bold[i]; f.lively = g.lively[i]; f.ph = _rng.randf() * TAU; f.az = [0.0, 0.9, -0.8, 0.2][i] + _rng.randf_range(-0.15, 0.15); var a := TAU * (i * 0.25 + 0.1)
-		f.nest = mid + Vector3(cos(a), 0, sin(a)) * r_crown * 0.45 + Vector3.UP * (0.02 + 0.3 * f.len); f.pos = f.nest; f.face = -flow; f.hold = 0.5 + i * 1.5; fish.append(f)
+		f.nest = mid + Vector3(cos(a), 0, sin(a)) * r_crown * 0.45 + Vector3.UP * (0.02 + 0.3 * f.len); f.nest = mid + Vector3(p.nests[i][0], p.nests[i][1], p.nests[i][2]) if i < p.nests.size() else f.nest; f.pos = f.nest; f.face = -flow; f.hold = 0.5 + i * 1.5; fish.append(f)
 
 ## Who is there `gone` days after she left, and how far each has come. Returns how many they are.
 func _heirs() -> int:
@@ -77,7 +77,7 @@ func _feel(f: One, why: String, k: float, to: Vector3) -> void:
 func _to(f: One, s: int, hold := 0.0) -> void: f.state = s; f.t = 0.0; f.hold = hold; f.speck = Vector3.INF
 func _flat(v: Vector3) -> Vector3: v.y = 0.0; return v.normalized() if v.length() > 1e-4 else -flow
 func _station(f: One) -> Vector3:
-	var d := (-flow).rotated(Vector3.UP, f.az + 0.35 * sin(t * 0.11 + f.ph)); var o: float = out_[f.i] + f.creep
+	var d := (-flow).rotated(Vector3.UP, f.az + 0.35 * sin(t * 0.11 + f.ph)); var o: float = out_[f.i] * float(p.near) + f.creep
 	return mid + d * o * 0.8 + Vector3.UP * (0.10 + o * 0.42 + 0.03 * sin(t * 0.6 + f.ph))
 
 ## her: her eyes; her_v: how fast she moves (m/s).
