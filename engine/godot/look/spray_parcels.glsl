@@ -56,7 +56,7 @@ void main() {
 	uint s = pcg(pcg(uint(at.x) + uint(at.y) * 4096u) ^ pcg(floatBitsToUint(P.Wind.w) * 2654435761u));      // (index and time each stirred first: added raw, one parcel drew the next one's spots a step later, and spray stood in rows of dots)
 	if (a.w >= 0.0) {
 		int kd = clamp(int(abs(b.w) / 50.0), 0, 2); float far50 = 50.0 * float(kd), sz = KIND[kd]; b.w -= sign(b.w) * far50;
-		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > (0.12 + 0.5 * rnd(who)) * sqrt(sz)) { lump = false; b.w = rnd(who) < 0.62 ? -2.4 : (rnd(who) < 0.5 ? 8.1 + 1.85 * rnd(who) * rnd(who) : 1.0 + 6.0 * rnd(who) * rnd(who)); }      // (torn)
+		uint own = pcg(uint(at.x) * 7919u + uint(at.y) * 104729u + 17u), who = own; bool lump = b.w > 10.0; if (lump && a.w > (0.12 + 0.5 * rnd(who)) * sqrt(sz)) { lump = false; b.w = rnd(who) < (kd == 1 ? 0.45 : 0.62) ? -2.4 : (rnd(who) < (kd == 1 ? 0.8 : 0.5) ? 8.1 + 1.85 * rnd(who) * rnd(who) : 1.0 + 6.0 * rnd(who) * rnd(who)); }      // (torn)
 		vec3 p = a.xyz, v = b.xyz; float vt = abs(b.w); if (b.w > 8.05 && !lump) vt = 13.0 + 7.0 * (b.w - 8.05); if (b.w < 0.0) { vt = max(vt * exp(-dt / 0.35), min(vt, 0.18 + 0.37 * float(own & 255u) / 255.0)); b.w = -vt; } float here = sea_height(p.xy), lee = here, back = here;
 		for (int k = 1; k < 4; k++) { float up = k == 1 ? 4.0 : (k == 2 ? 10.0 : 20.0); float h_ = sea_height(p.xy - wd * up); lee = max(lee, h_ - up / 6.0); back = k == 1 ? h_ : back; }      // the line that sinks from the crest upwind
 		{ float sd = sea_height(p.xy + 2.0 * vec2(-wd.y, wd.x)); imageStore(C, at, vec4(here, wd * (here - back) / 4.0 + vec2(-wd.y, wd.x) * (sd - here) / 2.0, 0.0)); }
@@ -97,9 +97,9 @@ void main() {
 		if (!up_) return;
 		vec2 x = P.Wash.xy + ((vec2(q) + vec2(rnd(s), rnd(s))) / 256.0 - 0.5) * P.Wash.z; float u = min(c.w, 9.0), f = rnd(s); vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0;
 		uint w_ = pcg(uint(floor(P.Wind.w * 2.5)) * 31u + uint(int(floor(x.x / 0.7)) + 4096) * 977u + uint(int(floor(x.y / 0.7)) + 4096) * 7919u); float tongue = float(w_ & 255u) / 255.0;      // (a few tongues lead)
-		vec3 v = vec3(-0.25 * c.yz + e.xy * 0.22 * u, u * mix(0.45, 1.05 + 2.1 * tongue * tongue * tongue, f) ); float kd = rnd(s) < 0.65 * smoothstep(3.0, 6.0, u) ? 0.0 : 50.0, k = rnd(s);      // (2 Jan 2027, by a photo of surf on rock: what one sees of a burst is single drops of one to four centimetres, a thin veil behind them. Mostly mist, it was a puff of smoke)
+		vec3 v = vec3(-0.25 * c.yz + e.xy * 0.22 * u, u * mix(0.45, 1.05 + 2.1 * tongue * tongue * tongue, f) ); float kd = rnd(s) < 0.65 * smoothstep(3.0, 6.0, u) ? 0.0 : 50.0, k = rnd(s);      // (2 Jan 2027, by a photo of surf on rock: a strike throws a connected white body, which tears into strings and drops within half a second and leaves a thin veil. Of single drops alone it was scattered salt, of mist alone a puff of smoke)
 		// (the storm's metre-wide clouds only where the sea is thrown up as in a storm: off a rock in a fair sea they crossed the picture as a fan of strokes)
-		imageStore(A, at, vec4(x, c.x + 0.05 + v.z * rnd(s) * dt, 0.0)); imageStore(B, at, vec4(v, k < 0.12 * smoothstep(0.3, 0.9, hard) ? 12.0 + kd : k < 0.52 ? 8.06 + 1.7 * pow(rnd(s), 2.5) + kd : k < 0.86 ? -mix(0.35, 2.2, rnd(s)) - kd : 1.0 + 7.0 * pow(rnd(s), 2.0) + kd)); return;
+		imageStore(A, at, vec4(x, c.x + 0.05 + v.z * rnd(s) * dt, 0.0)); imageStore(B, at, vec4(v, k < mix(0.10, 0.36, smoothstep(0.2, 0.8, hard)) ? 12.0 + kd : k < 0.76 ? 8.06 + 1.7 * pow(rnd(s), 2.5) + kd : k < 0.90 ? -mix(0.35, 2.2, rnd(s)) - kd : 1.0 + 7.0 * pow(rnd(s), 2.0) + kd)); return;
 	}
 	// else look at one spot of the sea; is it breaking there, this one may go up
 	vec2 X; vec4 f = vec4(0.0);      // (three looks: only one spot in twenty-five is breaking)

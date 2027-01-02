@@ -15,12 +15,13 @@ float grain_core(vec2 x) { vec2 d = abs(x - grain_at.xy) / max(grain_at.z, 1.0);
 // The map says how much foam lies there, softened to some six centimetres; what one sees of it is bubbles from a few millimetres to a hand, packed and opening one after the other, by the same grown tile as all near foam. (Each grain drawn as a white spot was rice on the water)
 vec4 grain_foam(vec2 x, float fp, out vec3 more) {
 	float t_ = grain_at.z / 2048.0, base = max(log2(max(fp, 1e-5) / t_), 1.3); vec2 uv = (x - grain_at.xy) / grain_at.z + 0.5;
-	vec4 g = textureLod(grain_map, uv, base); float d = 8.0 * g.r, wide = 8.0 * textureLod(grain_map, uv, base + 2.5).r; more = vec3(g.g, 1.0 - exp(-0.45 * d), wide); if (d < 0.01) return vec4(0.0);
+	vec4 g = textureLod(grain_map, uv, base); float d = 8.0 * g.r, wide = 8.0 * textureLod(grain_map, uv, base + 2.5).r; more = vec3(g.g, 1.0 - exp(-0.45 * d), wide); 
+	vec2 e_ = vec2(0.14, 0.0), s_ = vec2(wash_read(x + e_).w - wash_read(x - e_).w, wash_read(x + e_.yx).w - wash_read(x - e_.yx).w) / (2.0 * e_.x); vec4 here_ = wash_read(x); float z_ = here_.w, steep = smoothstep(0.7, 1.7, length(s_));
+	d = max(d, 1.3 * steep * smoothstep(0.05, 0.25, here_.y)); more.y = 1.0 - exp(-0.45 * d); if (d < 0.01) return vec4(0.0);      // (water that falls is full of air, whatever foam it brought)
 	float near_ = 1.0 - smoothstep(0.018, 0.085, fp), m = 1.0 - exp(-0.9 * d), w = clamp(6.0 * fp, 0.06, 0.5); 
 	vec4 o_ = textureLod(grain_ride, uv, 0.0); float h_ = fract(grain_at.w + 0.45 * sin(1.7 * x.x + 0.6 * x.y) + 0.45 * sin(1.9 * x.y - 0.9 * x.x + 1.3)), t1 = 1.0 - abs(2.0 * h_ - 1.0), sharp = mix(1.0, 1.0 / sqrt(t1 * t1 + (1.0 - t1) * (1.0 - t1)), clamp(length(o_.xy - o_.zw) * 12.0, 0.0, 1.0)); vec2 q = (x - o_.xy) / 0.8, r = (x - o_.zw) / 0.8;      // (the finest bubbles ride on the water, two sets in turns: one alone was drawn out to brush strokes. Mixed they would be flat: sharp)
 	vec4 a = 0.5 + sharp * (mix(texture(ww_skin, r), texture(ww_skin, q), t1) - 0.5), b = 0.5 + sharp * (mix(texture(ww_skin, r.yx / 2.9 + 0.37), texture(ww_skin, q.yx / 2.9 + 0.37), t1) - 0.5);
 	{      // where water falls the map, which looks straight down, would draw its foam out into feathers: there the bubbles are read from the side and come down with the water
-		vec2 e_ = vec2(0.14, 0.0); float z_ = wash_read(x).w; vec2 s_ = vec2(wash_read(x + e_).w - wash_read(x - e_).w, wash_read(x + e_.yx).w - wash_read(x - e_.yx).w) / (2.0 * e_.x); float steep = smoothstep(0.7, 1.7, length(s_));
 		if (steep > 0.0) {
 			float fell = fract(2.4 * sea_clock / 1.6), side = smoothstep(0.35, 0.65, abs(s_.x) / max(abs(s_.x) + abs(s_.y), 1e-3)); vec2 u1 = vec2(x.y / 0.9, z_ / 1.6 + fell), u2 = vec2(x.x / 0.9, z_ / 1.6 + fell); vec2 gx = fp / vec2(0.9, 0.0), gy = fp / vec2(0.0, 1.6);
 			vec4 c1 = mix(textureGrad(ww_skin, u2, vec2(gx.x, 0.0), vec2(0.0, 1.5 * gy.y)), textureGrad(ww_skin, u1, vec2(gx.x, 0.0), vec2(0.0, 1.5 * gy.y)), side), c2 = mix(textureGrad(ww_skin, 0.43 * u2 + 0.3, vec2(0.43 * gx.x, 0.0), vec2(0.0, 0.65 * gy.y)), textureGrad(ww_skin, 0.43 * u1 + 0.3, vec2(0.43 * gx.x, 0.0), vec2(0.0, 0.65 * gy.y)), side);
@@ -33,6 +34,7 @@ vec4 grain_foam(vec2 x, float fp, out vec3 more) {
 	float e = 1.5 * max(exp2(base) * t_, fp) / grain_at.z, h0 = 1.0 - exp(-0.35 * d), hx = 1.0 - exp(-2.8 * textureLod(grain_map, uv + vec2(e, 0.0), base).r), hy = 1.0 - exp(-2.8 * textureLod(grain_map, uv + vec2(0.0, e), base).r);      // (thick foam stands some centimetres over the water)
 	vec2 sl = vec2(hx - h0, hy - h0) * 0.26 / (e * grain_at.z) + near_ * (1.2 * (a.ba - 0.5) + 1.9 * (b.ab - 0.5) * smoothstep(0.2, 1.5, d));
 	vec3 sun_ = water_sun_air; float lee_ = smoothstep(0.15, 2.6, 8.0 * textureLod(grain_map, uv + normalize(vec2(sun_.x, -sun_.z) + vec2(1e-5, 0.0)) * (0.10 + 1.2 * e * grain_at.z) / grain_at.z, base + 0.7).r - d);      // (behind a thicker heap it lies in the heap's own shade)
-	return vec4(c, clamp((1.0 - 0.45 * lee_) * (0.42 + 0.34 * h0 + near_ * (0.70 * (a.g - 0.5) + 0.95 * (b.g - 0.5))), 0.06, 1.0), sl);
+	float sky_ = clamp((1.0 - 0.45 * lee_) * (0.42 + 0.34 * h0 + near_ * (0.70 * (a.g - 0.5) + 0.95 * (b.g - 0.5))), 0.06, 1.0); sky_ = mix(sky_, 1.0, 0.45 * (1.0 - sf_clear()));      // (under a closed sky light comes from all sides)
+	return vec4(c, sky_, sl);
 }
 #endif
