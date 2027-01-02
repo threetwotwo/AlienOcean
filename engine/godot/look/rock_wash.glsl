@@ -128,5 +128,6 @@ void main() {
 	 m = min(m, mix(m, b - 0.40, low));      // (a sheet thinner than a hand is the stone's too, and where the stone is dry no sea lies on it)
 	hang = h > 0.03 ? max(e, hang - way.w * at.w) : hang - way.w * at.w;
 	imageStore(top, p, vec4(m - T.x, h, a.w, m)); vec2 v = 0.5 * (a.yz + vec2(imageLoad(next_, in_(p - X1)).y, imageLoad(next_, in_(p - Y1)).z)); // how fast the water shoots up there m/s: a sea stopped by stone has nowhere else to go. From about 1.5 m/s it leaves the surface and flies (look/spray_parcels.glsl)
-	float shoots = fresh || at.w <= 0.0 || h < 0.10 || (rides && abs(b - imageLoad(bed, p).b) > 0.3) ? 0.0 : max(min(h - was.y, rides ? e - imageLoad(bed, p).b - was.y : 99.0), 0.0) / at.w * smoothstep(0.3, 0.8, imageLoad(bed, p).g); imageStore(flow, p, vec4(max(hang, -9.0), v, shoots));
+	float shoots = fresh || at.w <= 0.0 || h < 0.10 || (rides && abs(b - imageLoad(bed, p).b) > 0.3) ? 0.0 : max(min(h - was.y, rides ? e - imageLoad(bed, p).b - was.y : 99.0), 0.0) / at.w * smoothstep(0.3, 0.8, imageLoad(bed, p).g) * smoothstep(0.6, 2.4, k.w);      // (a pool that has just begun finds its level first: what it threw then hung over the ship as a cloud)
+	 imageStore(flow, p, vec4(max(hang, -9.0), v, shoots));
 }
