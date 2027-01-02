@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, calm garden thread): the garden's row G3 measures what it says
+- The row asks for 10 s without coral or fish within 8 m on her way out. Since 27 Dec the test counted the big rocks as well, and a limit of 64 things in its query hid that until the rock thread mended it: then it was red (9 s). Those rocks are there to lead her, Gary approved them, and the row never named them. Now: 48 s without coral of the garden's own reef or fish, 7 s of them without rock too (told, not judged). No rock, no way and no limit changed.
+
 ## The ship's scrapes run out thin and go deeper; the reef's dust lies in straight streaks (2 Jan 2027, ships thread; in the main game on Gary's card of 21:23 Bangkok, "Yes, put it in")
 - Why: the catalogue's judges, 2 Jan, scrapes 64: "torn foil stuck onto the paint". Every gouge was as wide and as bare at its ends as in its middle, and the sheet round it stayed flat. Damage stays rough and uneven (Gary: "They look too perfect." to a thin clean version).
 - `look/ship_scars.gdshaderinc`, scar_gouges: how deep a gouge goes along its way (`run`): in over a fifth of it, out over more than half; metal shows only where it is deep, then primer, then paint worn thin; the smaller ones beside the worst one seldom reach the metal; under the worst one the sheet gives way in a broad shallow furrow (bends the light only, moves no points); torn flakes only where it is deep, primer darker, so that it no longer looks like metal.

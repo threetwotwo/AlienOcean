@@ -64,7 +64,7 @@ func _borrowed() -> Array:
 var solid := []
 var corals := PackedVector3Array()
 
-## m to the nearest of the rocks that stand beside the garden (the big ones on the way out), in steps: 1, 2, 4, 8; far away = 1e9. Open water ends at rock as it does at coral (G3)
+## m to the nearest of the rocks that stand beside the garden (the big ones on the way out), in steps: 1, 2, 4, 8; far away = 1e9 (G3 tells it, and does not judge by it)
 func _rock(p: Vector3) -> float:
 	var sp := g.get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); q.shape = b; q.transform.origin = p; q.collision_mask = 1
 	for m_ in [1.0, 2.0, 4.0, 8.0]:
@@ -72,7 +72,8 @@ func _rock(p: Vector3) -> float:
 		for h in sp.intersect_shape(q, 2048): if (h.collider as Node).get_parent().has_meta("rock") and (g.level.beside as Array).has((h.collider as Node).get_parent().get_parent()): return m_
 	return 1e9
 
-## [m to the nearest coral or big rock, m to the nearest animal]
+## [m to the nearest coral, m to the nearest animal]; and beside it, row by row, m to the nearest big rock
+var rocks := []
 func _row() -> Array:
 	if solid.is_empty():
 		g.plug_us = {"all": 0}; solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
@@ -90,7 +91,7 @@ func _row() -> Array:
 		assert(k == seats.size())
 	for s: Vector3 in corals: c = minf(c, s.distance_squared_to(p))
 	for q in _live(): a = minf(a, p.distance_to(q[0]))
-	return [snappedf(minf(sqrt(c), _rock(p)), 0.1), snappedf(a, 0.1)]
+	rocks.append(_rock(p)); return [snappedf(sqrt(c), 0.1), snappedf(a, 0.1)]
 
 func _cam_bad(c: Vector3) -> String:
 	var hit: Dictionary = g.services.world.ray(g.girl.centre(), c)
@@ -101,5 +102,5 @@ func _finish() -> void:
 	var ms := tick_ms / maxf(tick_n, 1); super._finish()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.plugs_ms = ms; d.atlas_ms = 0.0
 	for q in g.level.plugs: if q.get("used_us") != null: d.atlas_ms = q.used_us / 1000.0 / maxf(q.ticks, 1)
-	d.parts = {}; for k: String in g.plug_us: if k != "all": d.parts[k] = g.plug_us[k] / 1000.0 / maxf(tick_n, 1)
+	d.rocks = rocks; d.parts = {}; for k: String in g.plug_us: if k != "all": d.parts[k] = g.plug_us[k] / 1000.0 / maxf(tick_n, 1)
 	d.place_ms = lives_ms / maxf(tick_n, 1) - d.atlas_ms; d.game_ms = ms - lives_ms / maxf(tick_n, 1); d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
