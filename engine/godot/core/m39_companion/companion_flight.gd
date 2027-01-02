@@ -9,6 +9,7 @@ const Ears := preload("res://core/m39_companion/atlas_ears.gd")
 
 const RADIUS := 0.36          # the ball it keeps free of rock (m): the Lop with his blades hanging is 0.76 wide
 const SIDE := 1.0; const UP := 0.55; const AHEAD := 1.1            # his place before her shoulder (m), all of him in the player's picture: lower and further back he hung half out of it
+const WIDE := Vector3(2.0, 0.40, 0.80); const WIDE_FROM := Vector2(0.5, 1.1); const WIDE_IN := 1.4; const WIDE_OUT := 0.7      # while she swims on he keeps out at the edge of her picture (side, up, ahead; m), so that she looks at the sea and not at him; between these speeds of hers (m/s); s half of the way out, and back to her shoulder
 const BUSY_SIDE := 0.85; const BUSY_BACK := 0.75; const BUSY_UP := 0.35      # and when she films: behind her
 const KEEP := 0.95; const LONG := 0.45; const YIELD := 1.5; const YIELD_ROCK := 1.6      # m from her body's line to his middle he never asks to go under (she is about 0.3 wide, his blades 0.4); half her line while she swims; 1/s how early he gives way
 const LEAD := 1.40; const LEAD_UP := 0.10; const LEAD_COST := 0.5      # where a way is too narrow for two it swims before her and lights it
@@ -33,19 +34,25 @@ var swap_t := 0.0; var bob := 0.0; var lost := false
 var look_at = null            # Vector3 it looks at, null = where she goes
 var errand = null             # Vector3 it goes to and waits at instead of its place beside her, null = none
 
-func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF; trail.clear(); by = Vector3.INF
+func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF; trail.clear(); by = Vector3.INF; wide = 0.0
 
 ## critically damped spring, exact for any dt -> [x, v]
 static func _spring(x: float, v: float, goal: float, half: float, dt: float) -> Array:
 	var w := 1.6784 / half; var d := x - goal; var k := v + w * d; var e := exp(-w * dt)
 	return [goal + (d + k * dt) * e, (v - w * k * dt) * e]
 
-func seat(her: Dictionary, s: float) -> Vector3:
+var wide := 0.0; var room_at := {}      # 0 = by her shoulder, 1 = out at the edge; whether a side has water for that
+func seat(her: Dictionary, s: float, w := wide) -> Vector3:
 	var f := Vector3(-sin(her.yaw), 0, -cos(her.yaw)); var r := Vector3(-f.z, 0, f.x)
 	if her.has("hull"): return her.pos + r * s * SHIP_SIDE + f * (her.hull + SHIP_AHEAD) + Vector3.UP * SHIP_UP
 	if her.get("busy", false): return her.pos + r * s * BUSY_SIDE - f * BUSY_BACK + Vector3.UP * BUSY_UP
 	if s == 0.0: return her.pos + f * LEAD + Vector3.UP * LEAD_UP
-	return her.pos + r * s * SIDE + f * AHEAD + Vector3.UP * UP
+	return her.pos + r * s * lerpf(SIDE, WIDE.x, w) + f * lerpf(AHEAD, WIDE.z, w) + Vector3.UP * lerpf(UP, WIDE.y, w)
+
+func _widen(dt: float, her: Dictionary) -> void:
+	var to := 0.0
+	if errand == null and side != 0.0 and not her.get("busy", false) and not her.has("hull"): to = smoothstep(WIDE_FROM.x, WIDE_FROM.y, her.vel.length()) * float(room_at.get(side, 1.0))
+	wide = lerpf(to, wide, pow(0.5, dt / (WIDE_IN if to > wide else WIDE_OUT)))
 
 ## how bad a side is: rock there now and in a moment (asked for in turns, see _ask_rock), and the line from the camera to her (every tick)
 func _cost(s: float, her: Dictionary) -> float:
@@ -54,10 +61,11 @@ func _cost(s: float, her: Dictionary) -> float:
 
 ## Asking the world for the nearest rock is nearly all he costs, so the three sides take turns: each is asked again after ASK seconds.
 func _ask_rock(dt: float, her: Dictionary, env) -> void:
-	if env == null: rock_at = {}; return
+	if env == null: rock_at = {}; room_at = {}; return
 	ask_t += dt
 	while ask_t > ASK / SIDES.size() - 1e-6 or rock_at.size() < SIDES.size():
-		var s: float = SIDES[ask_i]; ask_i = (ask_i + 1) % SIDES.size(); ask_t = maxf(0.0, ask_t - ASK / SIDES.size()); var p := seat(her, s); var c := 0.0
+		var s: float = SIDES[ask_i]; ask_i = (ask_i + 1) % SIDES.size(); ask_t = maxf(0.0, ask_t - ASK / SIDES.size()); var p := seat(her, s, 0.0); var c := 0.0
+		if s != 0.0 and her.vel.length() > WIDE_FROM.x: var q := seat(her, s, 1.0); room_at[s] = 0.0 if _in_rock(q, her, env) + _in_rock(q + her.vel * 1.2, her, env) > 0.0 else 1.0
 		if s != 0.0 and her.vel.length() > 0.03: for t in [0.7, 1.4, 2.1]: c = maxf(c, _in_rock(p + her.vel * t, her, env))      # where she will be in a moment: it makes room before the walls come
 		rock_at[s] = c + _in_rock(p, her, env)
 
@@ -81,7 +89,7 @@ var lift := 0.0; var tip := 0.0      # what his ears do to him as they stroke (a
 var ship_yaw := NAN      # which way the ship faced a tick ago
 func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vector3.ZERO) -> void:
 	bob += dt
-	_ask_rock(dt, her, env); var here := _cost(side, her); var best := side; var least := here
+	_ask_rock(dt, her, env); _widen(dt, her); var here := _cost(side, her); var best := side; var least := here
 	for s in [1.0, -1.0, 0.0]:
 		var c := _cost(s, her)
 		if c < least - 0.001: least = c; best = s

@@ -46,7 +46,10 @@ func _tick(dt: float, services) -> void:
 	_hold_still()
 
 ## She has filmed something he may not know yet (field_kit.gd): true = he takes it from here, and no line of text is needed.
-func met(s: Dictionary) -> bool: return atlas != null and begun and atlas.meets.met(s.species, s.id, float(s.get("radius", 0.1)) * 1.7)
+func met(s: Dictionary) -> bool:
+	for n in get_tree().get_nodes_in_group("observe_subjects"):
+		if String(n.name) == String(s.id) and n.has_method("atlas_one") and n.atlas_one("", s.get("pos", Vector3.ZERO)).is_empty(): return false      # a group of which he can't have one
+	return atlas != null and begun and atlas.meets.met(s.species, s.id, float(s.get("radius", 0.1)) * 1.7)
 
 ## The animal he is after, as it is now. Asked from right above where it was last, looking down: of a whole school the scene then answers with that very one.
 var _of: Node = null
@@ -54,12 +57,13 @@ func _new_one() -> Dictionary:
 	var q: Dictionary = atlas.meets.wants()
 	if q.is_empty(): _of = null; return {}
 	if q.at.is_finite() and is_instance_valid(_of):
-		var s: Dictionary = _of.observe_subject(q.at + Vector3.UP * 0.6, Vector3.DOWN); return _as_fish(s) if s.get("id", "") == q.id else {}
+		var s: Dictionary = _of.atlas_one(q.id, q.at) if _of.has_method("atlas_one") else _of.observe_subject(q.at + Vector3.UP * 0.6, Vector3.DOWN); return _as_fish(s) if s.get("id", "") == q.id else {}
 	if atlas.meets._wait > 0.0: return {}
 	var best := {}; var far := INF; var p: Vector3 = atlas.flight.pos
 	for n in get_tree().get_nodes_in_group("observe_subjects"):      # any calm one of its kind will do
 		for way: Vector3 in [_game.girl.eye_point().direction_to(p), -_game.cam.global_basis.z if _game.cam != null else Vector3.FORWARD]:
 			var s: Dictionary = n.observe_subject(_game.girl.eye_point(), way)
+			if s.get("species", "") == q.species and n.has_method("atlas_one"): s = n.atlas_one("", p)      # of a group: the one nearest to him
 			if s.get("species", "") == q.species and s.get("calm", 0.0) > 0.5 and s.pos.distance_to(p) < far: far = s.pos.distance_to(p); best = s; _of = n
 	if not best.is_empty() and _of.has_method("broadside"): best.head = _of.broadside(best.id); best.side = true      # (how it will hang while he looks at it)
 	return _as_fish(best)
@@ -81,9 +85,9 @@ func _process(dt: float) -> void:
 	var k = atlas.meets
 	if k.find != null and k.find != _lit:
 		_lit = k.find; var q := fish_of(); var school = q[0].get("school") if not q.is_empty() else null
-		if school != null:
-			if light == null: light = Light.new(); add_child(light)
-			light.begin(school, q[1])
+		if light == null and (school != null or not q.is_empty() and q[0].has_method("atlas_body")): light = Light.new(); add_child(light)
+		if school != null: light.begin(school, q[1])
+		elif not q.is_empty() and q[0].has_method("atlas_body"): var b: Dictionary = q[0].atlas_body(); light.begin_body(b.mesh, b.turn, q[1])
 	if _game.cam != null and _game.cam.get("lean_at") != null: _game.cam.lean_at = _to_see(k)
 	if light == null or light.level <= 0.0: return
 	if k.find == null: light.stop()

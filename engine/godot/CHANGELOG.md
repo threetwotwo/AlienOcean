@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, companions thread): Atlas finds the way through rock, and leaves her the view
+- Asked for by the caves thread (Atlas into the Canyons) and by the thread that films the whole way.
+- `core/m39_companion/companion_flight.gd`: rock between them: takes the way she came (`_her_way`; stood behind a wall until she was 17 m off, now 3.7 m at most). Keeps up in a stream (`LATE`; 7.6 m behind before). While she swims on it keeps out at the edge of her picture (`WIDE`: 2.0 m aside instead of 1.0), where there is water for that, and comes back to her shoulder when she stops: it hung right before what she swims to. Tests P9, P10.
+- `core/m39_companion/atlas_meets.gd`: the dart to a new species goes round her (`PAST_HER`; went through her). Test M15.
+- A group (a colony over a coral, a hanging cloud, flashlight fish) told Atlas only its middle, which is empty water, and a colony gave the scan's light no body: `atlas_one()`, `atlas_body()` in `blockout/blockout_colony.gd`, `blockout_hang.gd`, `blockout_lamps.gd`; `atlas_light.gd` `begin_body()`. Eels and sleeping sharks keep the line of text. Tests AL8, AL9, T8.
+- Cost in the cloud .22 to .25 ms a tick (.26 to .28 before). `tools/atlas_way.gd` follows Atlas on the Canyons' own visits.
+- Rough: animals in a shell are still scanned without the light. Not looked at in pictures, not timed on the Mac.
 ## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
 - `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
 - `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.

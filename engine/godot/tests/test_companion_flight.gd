@@ -1,5 +1,5 @@
 ## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
-## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets|straight]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets|straight|front]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 var bad := 0
@@ -63,6 +63,17 @@ func run(k: String, hz: int, fault: String) -> Dictionary:
 ## how far p lies from where the 60 Hz one was within a tick of the slowest rate: a choice (which side) falls on a tick, up to 1/30 s apart
 static func _off(p: Vector3, at: Array) -> float:
 	var v: Vector3 = at[1] / 30.0; var u := clampf((p - at[0]).dot(v) / maxf(v.length_squared(), 1e-9), -1.0, 1.0); return p.distance_to(at[0] + v * u)
+
+## She swims on for 12 s, then stops: how far aside he stands as her camera sees him (degrees), while she swims and 4 s after.
+func cruise(hz: int, v: float, s: float, fault: String) -> Array:
+	var f = Flight.new(); var dt := 1.0 / hz; var p := Vector3(0, -4, 0); var o := [90.0, 0.0]; f.place(f.seat({"pos": p, "yaw": 0.0}, s)); f.side = s
+	for i in int(18 * hz):
+		var go := i < 12 * hz; var vel := Vector3(0, 0, -v) if go else Vector3.ZERO; p += vel * dt; var cam := p + Vector3(0, 0.7, 2.6)
+		if fault == "front": f.wide = 0.0
+		f.step(dt, {"pos": p, "vel": vel, "yaw": 0.0, "look": Vector3.FORWARD, "cam": cam, "busy": false}); var d: Vector3 = f.pos - cam; var a := rad_to_deg(atan2(absf(d.x), -d.z))
+		if i > 5 * hz and go: o[0] = minf(o[0], a)
+		if i == 16 * hz: o[1] = a
+	return o
 
 ## A ship: she swims past it as it waits, climbs in at 10 s, drives off (5.6 m/s, two bends), stops at 30 s, climbs out at 34 s and swims away. He never enters its ball, and while it drives he is before it.
 func ship(hz: int, fault: String) -> Dictionary:
@@ -151,5 +162,7 @@ func _initialize() -> void:
 		ok("P4 the same path at every rate: " + k, worst < 0.05, "%.3f m" % worst)
 	for hz in [30, 60, 120]:
 		for v in [0.8, 1.2, 2.0]: var q := shaft(hz, v, fault); ok("P9 rock between them: he comes round by the way she took, %d a second, %.1f m/s" % [hz, v], q[0] < 3.0 and q[1] > Flight.RADIUS - 0.01, "%.1f m from her at most, %.2f m from rock" % q)
+	for hz in [30, 60, 120]:
+		for v in [1.2, 3.0]: for s in [1.0, -1.0]: var q := cruise(hz, v, s, fault); ok("P10 she swims on: he keeps out at the edge of her picture, and is back by her shoulder when she stops, %d a second, %.1f m/s, side %d" % [hz, v, s], q[0] > 27.0 and q[1] < 20.0, "%.0f degrees aside, then %.0f" % q)
 	var c := gap(fault); ok("P7 close to rock he asks little, and only as wide as the nearest stone", c[0] < 4.0 and c[1] < 0.05 and c[2] > Flight.RADIUS - 0.01, "%.1f questions a tick, %.2f of them wide, rock %.2f m" % c)
 	print("COMPANION FLIGHT ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))
