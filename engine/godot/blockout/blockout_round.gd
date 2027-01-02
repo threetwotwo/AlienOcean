@@ -32,7 +32,7 @@ func _ready() -> void:
 ## The game's own fish for the round.
 func _body() -> void:
 	var at := Vector3.ZERO; for q in rec.way: at += _w(q) / rec.way.size()
-	school = FishSchool.new(); school.species_id = String(rec.body); school.count = int(rec.get("params", {}).get("n", Round.DEF.n)); school.seed_ = int(rec.get("seed", 1)); school.home = at; school.threaded = false; school.thinks = Sim; school.notices = false; school.near_px = 260.0; school.bank_gain = 0.2
+	school = FishSchool.new(); school.species_id = String(rec.body); school.count = int(rec.get("params", {}).get("n", Round.DEF.n)); school.forms = rec.get("forms", {}); school.seed_ = int(rec.get("seed", 1)); school.home = at; school.threaded = false; school.thinks = Sim; school.notices = false; school.near_px = 260.0; school.bank_gain = 0.2
 	school.process_mode = Node.PROCESS_MODE_DISABLED; add_child(school)
 func _feed() -> void:
 	var s = school.sim; s.brain = round_; _fed = true
@@ -82,6 +82,9 @@ func _process(d: float) -> void:
 	for i in round_.fish.size():
 		var f = round_.fish[i]; var b := Basis.looking_at(f.face, Vector3.UP) * Basis(Vector3.UP, 0.10 * sin(_t * (2.0 + 3.0 * f.vel.length()) + f.ph)); _mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * (0.9 + 0.2 * f.bold)), f.pos))
 
-func observe_subject(eye: Vector3, _fwd: Vector3) -> Dictionary:
+func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if not _set or round_.mid().distance_to(eye) > 24.0: return {}
+	if school != null and _fed: for i: int in school.forms:      # the old one and the young one by themselves, when she is close and looks right at them
+		var f = round_.fish[i]; var d: Vector3 = f.pos - eye; var l: float = school.grown(i, float(rec.get("long", 0.45)))
+		if d.length() < 6.0 and fwd.dot(d.normalized()) > 0.985: return {"id": "round_%d" % i, "species": rec.species, "name": school.called(i, rec.label), "pos": f.pos, "head": f.face, "long": l, "radius": l * 0.6, "calm": 0.1 if round_.state == Round.SHY else 1.0, "doing": Round.DOING[round_.state] if f.by == null else "keeping close to a grown one"}
 	return {"id": "round", "species": rec.species, "name": rec.label, "pos": round_.mid(), "radius": 1.3, "calm": 0.1 if round_.state == Round.SHY else 1.0, "doing": Round.DOING[round_.state]}

@@ -179,6 +179,9 @@ func add_school(cfg: Dictionary) -> Node:
 	s.path_phase_m = float(cfg.get("path_phase", 0.0))
 	s.lead_frac = float(cfg.get("lead_frac", 0.1))
 	s.home_radius_m = float(cfg.get("home_r", -1.0))
+	if cfg.has("forms"): s.forms = cfg.forms                # some of them wear another life's body: young, old, egg-full, rare, male (school_node.gd)
+	if cfg.has("wears"): s.wears = String(cfg.wears)
+	s.label = String(cfg.get("label", "")); s.doing = String(cfg.get("doing", s.doing))      # named = she can film it
 	if cfg.has("curious"): s.curious = float(cfg.curious)
 	if cfg.has("spawn_len"): s.spawn_len_m = float(cfg.spawn_len)
 	if cfg.has("body_m"): s.body_m = float(cfg.body_m)     # e.g. a juvenile school of a species whose export is the adult

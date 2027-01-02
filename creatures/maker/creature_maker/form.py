@@ -1110,9 +1110,14 @@ class Form:
 
     def sd_flank(self, P):
         """distance to the skin of the flank a side fin stands on: the loft with the fin's fleshy base on it, without what lies over both (the covers' edges, face.relief)."""
-        P = np.asarray(P, float); Q = P.reshape(-1, 3); d = self.sd_body(Q); m = np.abs(d) < 0.05
-        if m.any(): q = Q[m]; t = np.clip(np.abs(q[:, 2]) / (0.35 * np.maximum(self.HW(np.clip(q[:, 0], 0, 1)), 1e-3)), 0, 1); d[m] -= self.flesh_rise(q) * t * t * (3 - 2 * t)
-        return d.reshape(P.shape[:-1])
+        P = np.asarray(P, float); Q = P.reshape(-1, 3)
+        def raw(Q):
+            d = self.sd_body(Q); m = np.abs(d) < 0.05
+            if m.any(): q = Q[m]; t = np.clip(np.abs(q[:, 2]) / (0.35 * np.maximum(self.HW(np.clip(q[:, 0], 0, 1)), 1e-3)), 0, 1); d[m] -= self.flesh_rise(q) * t * t * (3 - 2 * t)
+            return d
+        # over its own slope: on a thin tall body the loft's value grows 2.5 times as fast as the way to the skin (young longfin batfish; 1.8 on the grown one), and the foot of its side fin folded up
+        d = raw(Q); e = 4e-4; g = np.stack([raw(Q + e * np.eye(3)[k]) - d for k in range(3)], -1) / e
+        return (d / np.maximum(np.linalg.norm(g, axis=1), 1.0)).reshape(P.shape[:-1])
 
     def skin_ring(self, r=RING_R):
         """best plane of the skin ring round the left eye, as the scans measure it: (degrees above horizontal, degrees
