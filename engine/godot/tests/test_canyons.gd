@@ -7,14 +7,19 @@ func _record() -> String: return "res://sandboxes/canyons/profile.json"
 ## The First Cave's three sharks are alive here (record key "heap"), no longer a colony at rest.
 func _heap(): return g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("heap") != null)[0]
 func _subject(sp: String) -> Dictionary:
-	if sp != "nurse_shark": return super._subject(sp)
+	sp = _worn(sp); if sp != "nurse_shark": return super._subject(sp)
 	var eye: Vector3 = g.girl.eye_point(); var best := {}; var near := INF
 	for k in _heap().skins:
 		var q: Dictionary = k.observe_subject(eye, Vector3.FORWARD)
 		if not q.is_empty() and eye.distance_to(q.pos) < near: near = eye.distance_to(q.pos); best = q
 	return best
+## The plain chromis and damselfish of the grey level are finished sergeant damselfish here (sandboxes/canyons/hover.json).
+func _worn(sp: String) -> String: return "sergeant_damselfish" if sp in ["chromis", "damselfish"] else sp
 ## Sweepers hang in three places of the Canyons; these tests mean those of the First Cave, whichever way they are made (a colony, or the record's "hang").
 func _col(sp: String):
+	if _worn(sp) == "sergeant_damselfish":      # of the groups over the corals the one nearest to her
+		var fs: Array = g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("species") == "sergeant_damselfish"); var me: Vector3 = g.girl.eye_point()
+		fs.sort_custom(func(a, b): return a.sim.middle.distance_to(me) < b.sim.middle.distance_to(me)); return fs[0]
 	if sp != "glassy_sweeper": return super._col(sp)
 	var all: Array = g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("species") == sp); var cave := w(19, -19.5, -12)
 	all.sort_custom(func(a, b): return a.sim.middle.distance_to(cave) < b.sim.middle.distance_to(cave)); return all[0]

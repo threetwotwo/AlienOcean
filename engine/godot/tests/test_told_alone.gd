@@ -16,6 +16,30 @@ var bad := 0
 func say(name: String, ok: bool, text: String) -> void: bad += int(not ok); print("%s %-4s %s" % ["PASS" if ok else "FAIL", name, text])
 func _initialize() -> void: go.call_deferred()
 
+## Damselfish over a coral (blockout_hover.gd): the same mind as the plain colony, drawn in the finished fish.
+func hover(desk: Desk, her: Who, dt: float) -> void:
+	var homes := PackedVector3Array(); var covers := PackedVector3Array(); her.pos = Vector3(9, -10, 0); her.vel = Vector3.ZERO
+	for i in 16: homes.append(Vector3(0.5 * sin(i * 2.4), -9.5 + 0.06 * i, 0.5 * cos(i * 2.4))); covers.append(Vector3(0.3 * sin(i * 2.4), -10.5, 0.3 * cos(i * 2.4)))
+	var n = load("res://blockout/blockout_hover.gd").new(); n.setup("fish", homes, covers, 5, {"species": "sergeant_damselfish", "label": "Sergeant damselfish", "body": "damsel", "fish": {"long": 0.14}}); root.add_child(n)
+	for k in 400: if n.school.sim == null: await process_frame
+	var off := 0.0; var leap := 0.0; var fast := 0.0; var was := PackedVector3Array(); var hid := 0.0; var us := 0; var long := Vector2(9, 0)
+	for k in 3000:
+		var t := k * dt
+		if t > 25.0 and t < 28.0: her.pos = Vector3(9.0 - 3.0 * (t - 25.0), -9, 0); her.vel = Vector3(-3, 0, 0)
+		elif t >= 30.0: her.pos = Vector3(9, -10, 0); her.vel = Vector3.ZERO
+		var u := Time.get_ticks_usec(); n.plug_tick(dt, desk); us += Time.get_ticks_usec() - u; n.school.draw_now(0.0, dt); var s = n.school.sim
+		if t > 27.0 and t < 29.0: hid = maxf(hid, 1.0 - n.sim.out_share())
+		if k < 60: continue
+		var now := PackedVector3Array()
+		for i in 16:
+			var q: Vector4 = n._hangs_at(i); var at: Vector3 = s.origin + s.x[i] * s.bl; off = maxf(off, at.distance_to(Vector3(q.x, q.y, q.z))); var l: float = s.L[i] * s.bl * n.school._p_size[i]; long = Vector2(minf(long.x, l), maxf(long.y, l)); now.append(at)
+			fast = maxf(fast, n._vel[i].length())
+			if not was.is_empty() and t < 24.0: leap = maxf(leap, at.distance_to(was[i]))
+		was = now
+	say("T9", off < 0.25 and fast < 6.0 and leap < 0.02 and hid > 0.9 and long.x > 0.115 and long.y < 0.165, "damselfish over a coral: drawn where their mind has them to %.3f m (the dive), never a leap of more than %.3f m while calm, %.0f %% hide when she rushes in, at %.1f m/s at most, %.3f to %.3f m long" % [off, leap, 100 * hid, fast, long.x, long.y])
+	var f: Dictionary = n.atlas_one("", Vector3.ZERO); say("T10", not f.is_empty() and n.atlas_one(f.id, Vector3.ZERO).id == f.id and not n.observe_subject(Vector3(4, -9, 0), Vector3.LEFT).is_empty(), "Atlas can take one of them, and she can film them")
+	print("hover: %.3f ms a tick for 16" % (us / 3000.0 / 1000.0)); n.queue_free()
+
 func go() -> void:
 	await process_frame
 	var desk := Desk.new(); var her: Who = desk.actors.who; var dt := 1.0 / 60.0
@@ -38,6 +62,7 @@ func go() -> void:
 	say("T3", rad_to_deg(turned / moving) < 25.0 and steep < 42.0, "it swims where its nose points: %.0f degrees off in the middle, never steeper than %.0f" % [rad_to_deg(turned / moving), steep])
 	one("flashlight fish", n, n.lamps.pos)
 	print("lamps: %.2f ms a tick for %d" % [us / 3600.0 / 1000.0, n.lamps.n]); n.queue_free()
+	await hover(desk, her, dt)
 	n = load("res://blockout/blockout_hang.gd").new(); n.setup({"seed": 2, "body": "glassysweeper", "at": [0, 0, -10], "wide": [2.2, 1.6, 0.8], "looks": 0, "params": {"n": 300}}, 0.0); root.add_child(n); her.pos = Vector3(8, -10, 0); her.vel = Vector3.ZERO
 	for k in 400: if n.school.sim == null: await process_frame
 	var near := INF; var calm := 0.0; var fastest := 0.0; var jerk := 0.0; var tight := INF; var fled := 0.0; var back := 0.0; var was := PackedVector3Array(); var still := 0.0

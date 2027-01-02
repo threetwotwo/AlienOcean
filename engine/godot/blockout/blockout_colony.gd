@@ -166,12 +166,7 @@ func _draw_all() -> void:
 			var bs := Basis(Vector3.UP, ya + 0.10 * sin(_t * 5.0) * smoothstep(0.0, 0.2, 1.0 - o)) * Basis(Vector3.RIGHT, (0.10 * bond + 0.05 * sin(_t * 1.3 + ph)) * (1.0 if body == null else 0.2 + 0.8 * (1.0 - o)))      # (a real body lies on the sand and only breathes)
 			_mm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * long), cover[i].lerp(h, o) + arc))
 		else:                 # hangs picking at the water; its cover is a branch (or the dark under the ledge)
-			var th := _t * _haste; var w := Vector3(sin(th * 0.7 + ph), 0.5 * sin(th * 0.9 + ph * 2.0), cos(th * 0.6 + ph * 1.7)) * _sway * o
-			var p: Vector3 = cover[i].lerp(h, o) + w
-			var y2 := yaw + _turn * sin(th * 0.5 + ph)
-			if i % 4 == 0 and bond > 0.0 and kind == "fish":      # the ones that guard the eggs: down on one branch, fanning
-				var nest := cover[0] + Vector3(0.45 * sin(ph * 5.0), 0.75 + 0.12 * sin(ph * 9.0), 0.45 * cos(ph * 5.0))
-				p = p.lerp(nest + Vector3(0, 0.03 * sin(_t * 9.0 + ph), 0), bond * o); y2 = lerp_angle(y2, atan2(p.x - cover[0].x, p.z - cover[0].z), bond)
+			var q := _hangs_at(i); var p := Vector3(q.x, q.y, q.z); var y2 := q.w; var th := _t * _haste
 			var bf := Basis(Vector3.UP, y2) * Basis(Vector3.RIGHT, 0.9 * (1.0 - o) * o * 4.0)
 			if _roll != 0.0: bf = bf * Basis(Vector3.BACK, (_roll + 0.5 * sin(th * 0.8 + ph * 3.0)) * (1.0 - bond) * o)      # a leaf that turns over in the water, until it is a fish
 			if guest != Vector3.INF and i % 3 != 2: p = p.lerp(guest + Vector3(sin(ph * 7.0 + _t * 0.6) * 0.34, 0.24 * sin(ph * 11.0 + _t * 0.8), cos(ph * 5.0 + _t * 0.5) * 0.34), _busy * o); y2 = lerp_angle(y2, atan2(p.x - guest.x, p.z - guest.z), _busy)      # cleaners go to work on whoever hangs there
@@ -179,6 +174,16 @@ func _draw_all() -> void:
 			if i == _seen: _seen_tr = Transform3D(bf, p)
 			_mm.set_instance_transform(i, Transform3D(bf if sim.away[i] == 0 else Basis.from_scale(Vector3.ONE * 1e-4), p))
 	_placed = true
+
+## fish, roof: where the i-th one is now, and its heading (w, rad)
+func _hangs_at(i: int) -> Vector4:
+	var o: float = sim.out[i]; var ph: float = _ph[i]; var th := _t * _haste
+	var p: Vector3 = cover[i].lerp(sim.home[i], o) + Vector3(sin(th * 0.7 + ph), 0.5 * sin(th * 0.9 + ph * 2.0), cos(th * 0.6 + ph * 1.7)) * _sway * o
+	var y2 := atan2(-flow.x, -flow.z) + _turn * sin(th * 0.5 + ph)
+	if i % 4 == 0 and bond > 0.0 and kind == "fish":      # the ones that guard the eggs: down on one branch, fanning
+		var nest := cover[0] + Vector3(0.45 * sin(ph * 5.0), 0.75 + 0.12 * sin(ph * 9.0), 0.45 * cos(ph * 5.0))
+		p = p.lerp(nest + Vector3(0, 0.03 * sin(_t * 9.0 + ph), 0), bond * o); y2 = lerp_angle(y2, atan2(p.x - cover[0].x, p.z - cover[0].z), bond)
+	return Vector4(p.x, p.y, p.z, y2)
 
 ## A ribbon standing in a slow curve, head bent over into the water (-Z), its foot at the origin.
 func _eel_mesh() -> Mesh:
