@@ -200,6 +200,12 @@ def test_the_inside_of_a_lip_takes_the_mouths_own_colour():
     m = w[G[:n + 1]][:, full]; assert (np.diff(m, axis=0) > 0).all() and np.allclose(m[-1], 1), m
 
 
+def test_the_mouths_colour_reaches_no_further_out_where_the_rows_lie_apart():
+    """toward the corner of a long mouth the lower lip's rows lie nearly twice as far apart, and the colour went out with them (bigeye trevally, 2 Jan 2027)"""
+    V, faces, uv, tags, grid = ring(); S = grid['skin']; L = NM._length(V, S); reach = lambda V: np.where(NM.lip_in(V, grid)[S] > 0, NM._length(V, S), 0).max(0)
+    far = V.copy(); far[S[1:, :3]] = V[S[0, :3]] + 3 * (V[S[1:, :3]] - V[S[0, :3]]); was, now = reach(V), reach(far); assert now[:3].max() <= 1.5 * np.median(was), (was, now)
+
+
 def test_the_lining_behind_the_lip_is_no_skin_again():
     """a hard pale thread round the corner of a wide open mouth: the plain map's lining begins in the lip's skin, but this level's own lip has gone over into the mouth's tissue by then (snapper, 29 Dec)"""
     from creature_maker.blender import interior as IN

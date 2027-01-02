@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The bigeye trevally has its own mouth (2 Jan 2027, close fish thread; Gary's card 10:33Z: "Yes, put it in")
+- What you will see: its mouth runs back to under the middle of its big eye and slants, the lower jaw is twice as deep and stands a little ahead, the lips are thinner and the upper jaw ends in a clear blade. It bites wide. It wore the bluefin trevally's mouth before: short, flat and a little sad.
+- Measured on seven living bigeye trevallies (ids in creatures/tracer/living/bigeye_trevally.json; looked at and measured only).
+- Shared maker, for any fish: a mouth that reaches behind the old jaw joint takes the whole jaw with it (living file `mouth.joint`, species_tracer/living.py move_joint); the lower jaw can stand ahead of the upper (record `mouth.lead`, pose.py jaw_lead), pushed along the mouth's own line, so no slit opens; the mouth's pink goes as far out on a lip near the corner as elsewhere (cage/near_mouth.py lip_in).
+- All close fish: a pink stain on the lower lip beside the corner, in a bite. The skin that the upper jaw's blade covers while the mouth is shut mirrored the mouth's pink as it opened; only the lip's rim does now (fish/creature_school.gdshader lip_sees).
+- Replaces caranx_sexfasciatus_nemo r1_jan2 by r2_mouth_jan2.
+
 ## No spray seen through the water (2 Jan 2027, motes thread)
 - What you will see: under water in a storm over deep water there are no white streaks beside her any more.
 - Cause: the spray that a storm tears off the waves (adapters/godot/spray_parcels.gd) was drawn for an eye under the water too, in front of everything and without the water between. It is not drawn there now, as the other spray never was. Found by the light and fish school threads, who took it for specks. Test: test_storm_dress.gd SD8, SD9 (fails without the mend).

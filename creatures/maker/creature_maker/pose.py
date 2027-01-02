@@ -67,6 +67,21 @@ def corner_blend(V, rec, J):
     return smooth(np.linalg.norm(V[:, :2] - R, axis=1) / hinge)
 
 
+LEAD_ROUND = (0.25, 1.8)      # DEFAULT, ESTIMATE: a lower lip that stands ahead is round: so much of the lead on the line where the lips meet, all of it so far under it (x the lead). All of it on the line stood out as a shelf with a sharp edge (bigeye trevally, 2 Jan 2027)
+
+
+def jaw_lead(C, V, rec):
+    """where each point of the cage stands ahead of the place the head's outline gives it (n x 3: what to add), for a fish whose lower jaw is longer than its upper one (record mouth.lead: by how much, a share of
+    the length, at the chin's tip; a living bigeye trevally's leads by .007 to .012, 2 Jan 2027). A longer jaw is the same jaw drawn out from its joint: all of it at the tip, nothing at the joint, and nothing
+    on the upper one. The outline alone cannot say it: a snout is one round nose to it, and a line drawn back over the mouth made a beak of both lips. The export lays it on the finished levels (skin, lining, gum and teeth
+    alike, by the jaw's own weights), so every map and fold that was measured on the plain head stays where it was."""
+    k = float((rec.get('mouth') or {}).get('lead') or 0.0); V = np.asarray(V, float)
+    if not k: return np.zeros((len(V), 3))
+    tip, J = float(V[np.array(C['openings']['mouth_rows'][0]), 0].min()), float(rec['jaw_joint'][0]); go = k * np.asarray(jaw_weights(C, V, rec), float) * np.clip((J - V[:, 0]) / (J - tip), 0, 1)
+    L = np.asarray(rec['mouth']['line'], float); L = L[np.argsort(L[:, 0])]; fall = np.interp(V[:, 0], L[:, 0], -np.gradient(L[:, 1], L[:, 0]))
+    t = np.clip((np.interp(V[:, 0], L[:, 0], L[:, 1]) - V[:, 1]) / (LEAD_ROUND[1] * k), 0, 1); go = go * (1 - (1 - LEAD_ROUND[0]) * (1 - t) ** 2); return np.c_[-go, go * np.maximum(fall, 0), 0 * go]      # (up the mouth's own line, which falls toward its corner: pushed level, the lower lip came away from the upper one and a pink slit stood open along the side)
+
+
 def jaw_weights(C, V, rec, fade_end=None):
     """one field in the side view (x, y), the same for the skin and for the lining under it. The jaw turns about an axis
     across the body, so a field that does not change with z moves the skin and the lining under it together: a wall keeps
