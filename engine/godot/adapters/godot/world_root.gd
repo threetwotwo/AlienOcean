@@ -292,7 +292,7 @@ func _white_under() -> Vector3:
 	var w: Vector3 = UNDER_WHITE.get(place, Vector3.ONE); w.y = of_level("white_green", w.y)
 	# (what it gives back more than true is meant for the depth whose red the eye still gives back too. Below that the light has no red left, and more green on top made her suit and white paint bottle green)
 	var z := water.level - get_viewport().get_camera_3d().global_position.y if is_inside_tree() and get_viewport().get_camera_3d() else 0.0
-	w.y = lerpf(w.y, minf(w.y, 1.0), smoothstep(light_neutral_z, 1.5 * light_neutral_z, z)); return w
+	w.y = lerpf(w.y, minf(w.y, 1.0), smoothstep(light_neutral_z, 1.25 * light_neutral_z, z)); return w
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 ## HER EYE TAKES TIME (29 Dec 2026, Gary's card "The way out only"): a room's "ev" is where her eye ends up, not where it is at once. From the dark into the bright it needs a moment to close, so the way out of a cave glares and then settles.
 ## Into the dark it opens at once, by place, as before: slower (ROOM_DARK 3 x as long, as real eyes, or 1.5 x) left the First Cave too dark while she crossed it; four blind judges and Gary kept the old way in.

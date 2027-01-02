@@ -110,9 +110,9 @@ void main() {
 
 #ifdef STEP_THINK
 vec3 nearest(Actor a, vec3 q) { return a.ah.w <= 0.0 ? a.pr.xyz : a.pr.xyz + a.ah.xyz * clamp(dot(q - a.pr.xyz, a.ah.xyz), -a.ah.w, a.ah.w); }
-float aware(float aw, Actor a, vec3 fwd, vec3 off, float dt) {      // fish_senses.gd update_fast
+float aware(float aw, Actor a, vec3 fwd, vec3 off, float dt) {      // fish_senses.gd update_fast (0.119: FOLLOW, who has seen her keeps an eye on her)
 	float d = length(off), to = 0.0, rate = 0.0;
-	if (a.s0.x > 0.0 && (d < 1e-4 || dot(fwd, off / max(d, 1e-9)) >= a.s1.x)) { float s = d >= 1e-4 ? clamp((a.s0.x - d) / (0.25 * a.s0.x), 0.0, 1.0) : 1.0; if (s > to) { to = s; rate = 6.0; } }
+	if (a.s0.x > 0.0 && (d < 1e-4 || dot(fwd, off / max(d, 1e-9)) >= a.s1.x - 0.119 * smoothstep(0.05, 0.25, aw))) { float s = d >= 1e-4 ? clamp((a.s0.x - d) / (0.25 * a.s0.x), 0.0, 1.0) : 1.0; if (s > to) { to = s; rate = 6.0; } }
 	if (a.s0.y > 0.0) { float s = clamp((a.s0.y - d) / (0.3 * a.s0.y), 0.0, 1.0); if (s > to) { to = s; rate = 8.0; } }
 	if (a.s0.z > 0.0) { float s = min(clamp((a.s0.z - 20.0 * log(max(d, 1.0)) / log(10.0) - a.s0.w) / 20.0, 0.0, 1.0), ALERT); if (s > to) { to = s; rate = 4.0; } }
 	if (to > aw) return to + (aw - to) * exp(-rate * dt);
