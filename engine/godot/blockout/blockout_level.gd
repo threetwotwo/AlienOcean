@@ -5,12 +5,12 @@
 ##   ground   {file, nx, ny, x0, y0, cell, trail = [[x, y, half width], ...] pale moving sand}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
 ##            "rock": [colour, colour of its cracks]: where the ground is steep and no wall covers it, it shows as rock of this colour (the default grey-brown stood as a strange stone among the Canyons' lilac walls)
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
-##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish; or over: [x, y, z] in a real coral, with at: [x, y, z]), flow_deg, params, seed}]
+##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   days     whole days for the animals of `lives`, that go on while she is away (blockout_days.gd, core/m37_days)
-##   bodies   {species: file}: the real body the colonies of that species wear here (1 unit long, nose to -Z; without the file the plain shape); or {species: {body: a school species, species, label, fish}}: fish over a coral in the finished form of that one, under its own name (blockout_hover.gd)
+##   bodies   {species: file}: the real body the colonies of that species wear here (1 unit long, nose to -Z; without the file the plain shape)
 ##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...], shapes: [[x, y], ...]}: taken out of them
 ##   family   four clownfish with ranks, and their anemone (blockout_family.gd, core/m35_lives/family.gd)
 ##   perch    who sits on that anemone: the porcelain crab (blockout_perch.gd)
@@ -146,9 +146,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var homes := PackedVector3Array(); var covers := PackedVector3Array()
 		for a in c.at:
 			var x := float(a[0]); var z := -float(a[1]); var y_ := float(a[1])
-			if c.kind == "fish" and c.has("over"):      # at: [x, y, z], each its own spot over a real coral, into which it dives (tools/blockout/hover_places.gd)
-				var q := world(a, surface_y); var ov := world(c.over, surface_y); homes.append(q); covers.append(Vector3(lerpf(ov.x, q.x, 0.45), ov.y, lerpf(ov.z, q.z, 0.45)))
-			elif c.kind == "fish":
+			if c.kind == "fish":
 				var k: Array = c.coral
 				var foot: float = height.call(float(k[0]), -float(k[1]))
 				homes.append(Vector3(x, foot + float(a[2]), z))
@@ -159,11 +157,9 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 				var q := world(a, surface_y); homes.append(q); var hd: Array = c.get("away", []); covers.append(q + (Vector3(float(hd[0]), float(hd[2]), -float(hd[1])) if hd.size() == 3 else Vector3(0.9 * sin(x * 7.0), 0.45, 0.9 * cos(y_ * 7.0))))
 			else:
 				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
-		var wb: Variant = c.get("body", rec.get("bodies", {}).get(c.species, "")); if wb is Dictionary: c = c.merged(wb, true); wb = wb.body
-		var wears := String(wb)
-		var n = load("res://blockout/blockout_hover.gd").new() if wears != "" and not wears.begins_with("res://") else Colony.new()
+		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
-		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "body": wears, "beds": c.get("beds", []), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
+		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "body": c.get("body", rec.get("bodies", {}).get(c.species, "")), "beds": c.get("beds", []), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
 	var nth := 0
 	for v in rec.get("visitors", []):
