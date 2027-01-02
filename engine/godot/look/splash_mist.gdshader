@@ -29,7 +29,7 @@ void vertex() {
 		if (CAMERA_POSITION_WORLD.y > level && !sp_dry(p, 0.05)) {
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z; if (z > 0.1) {
 				float l = length(vv.xy), out_ = 1.0 + min(mix(0.10, 0.07, wide_) * l, mix(1.6, mix(0.15, 1.3, smoothstep(0.15, 0.9, t / T)), wide_)); vec2 up = l > 0.05 ? vv.xy / l : vec2(0.0, 1.0), sd = vec2(up.y, -up.x), c = VERTEX.xy * 2.0; vec2 o = sd * c.x * R + up * c.y * R * out_; vp.xy += o;
-				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = sp_from(), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
+				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = sp_from(), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky); mid = mix(sunny, mid, mix(0.35, 1.0, wide_));      // (a small puff lets the sun right through: its far side is no darker than the near one. Shaded like a cloud it was mauve smoke)
 				float th = mix(0.28, 0.95, wide_) * hard * mix(0.45, 1.0, f) * thin * (root ? 1.5 : mix(1.0, mix(1.0, 0.32, smoothstep(0.4, mix(1.5, 6.0, hard), p.y - q.at.y)), wide_)) * smoothstep(0.02, 0.12, t) * smoothstep(0.6, 2.2, z / (0.3 + R)) * much;      // (one that comes to the lens thins: no veil before the eye)
 				v_a = vec4(mid * water_exposure, th); v_b = vec4((sunny - mid) * water_exposure, float(sp_mix(s + u) & 4095u) + (wide_ > 0.5 ? 4096.0 : 0.0)); v_c = vec4(dot(lv.xy, sd), dot(lv.xy, up), t / T, out_); v_q = vec4(c, p.y + (INV_VIEW_MATRIX * vec4(o, 0.0, 0.0)).y - level, R);
 				POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);

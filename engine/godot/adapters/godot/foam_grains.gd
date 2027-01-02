@@ -7,7 +7,7 @@ class_name FoamGrains extends RefCounted
 const M := 2048; const H := 1024; const F := 256; const MIPS := 6; const TURN := 0.7; const COUNT := (M * M + M * M / 64) * 4
 static var on := OS.get_environment("AO_FOAM_GRAINS") != "0"; static var hers := OS.get_environment("AO_HER_GRAINS") != "0"
 ## what a swimmer's foam is, where no rock and no ship is washed: its life s, its largest holes as a share of how wide a wake she leaves, how many layers thick where it is beaten, how fast its holes open m/s, how large one raft is beside a rock's; how many rafts at work, how large the square m. (AO_HER_FOAM=life,holes,layers,open,raft: for trying)
-static var HER := Array(OS.get_environment("AO_HER_FOAM").split_floats(",", false)) if OS.get_environment("AO_HER_FOAM") != "" else [3.5, 0.7, 0.9, 0.2, 0.25]
+static var HER := Array(OS.get_environment("AO_HER_FOAM").split_floats(",", false)) if OS.get_environment("AO_HER_FOAM") != "" else [3.5, 0.7, 1.7, 0.2, 0.25]
 const HER_MANY := 98304; const HER_WIDE := 19.2
 static var now: FoamGrains = null      # the one that her pool and a rock's share
 var touch: TouchPool = null; var _hole := -1.0; var _life := -1.0; var _lay := -1.0; var _open := -1.0; var _raft := 1.0; var _had := 0

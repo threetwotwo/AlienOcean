@@ -109,7 +109,7 @@ void carrying(ivec3 id) {
 		if (n1 > 8.0) { n1 = lump(vec3(x / (0.30 * W), w.z * 2.1)).x; n2 = lump(vec3(x / (0.12 * W) + 9.0, w.z * 3.4)).x; }
 		float c = smoothstep(1.15, 0.65, d / R + 0.55 * n1 + 0.25 * n2) * abs(e.y); a.xy = mix(a.xy, (e.y < 0.0 ? v : 0.12 * v + 0.20 * length(v) * o_ / R) / max(dt, 1e-3), 0.5 * c);      // (along with the body, and out to both sides: the hole it leaves is filled from below. Without that all foam ran together into one white line behind a slow swimmer)
 		 a.z = max(a.z, e.z * c * (0.85 + 0.5 * n1));
-		float f = c * e.w; a.w = max(a.w, min(1.05 * f, 1.0)); o.x = max(o.x, clamp(f * (1.0 + 0.9 * n1 + 0.5 * n2), 0.0, 1.3)); o.y = max(o.y, f); if (e.y > 0.0 || abs(wash.w) < 0.5) fresh = max(fresh, smoothstep(0.40, 1.0, f * (1.0 + 0.9 * n1 + 0.5 * n2)));      // (along the edge of a thing with a pool of its own, that one tells the white)
+		float f = c * e.w; a.w = max(a.w, min(1.05 * f, 1.0)); o.x = max(o.x, clamp(f * (1.0 + 0.9 * n1 + 0.5 * n2), 0.0, 1.3)); o.y = max(o.y, f); if (e.y > 0.0 || abs(wash.w) < 0.5) fresh = max(fresh, smoothstep(0.52, 1.12, f * (1.0 + 0.9 * n1 + 0.5 * n2)));      // (along the edge of a thing with a pool of its own, that one tells the white)
 	}
 	o.x *= exp(-14.0 * dt * own);      // (where the body itself goes through the top no foam lies: it lay on her back and hid her)
 	o.zw = (o.zw + go * dt) * exp(-dt / 9.0) * (keep > 0.0 ? 1.0 : 0.0);      // (how far this water was carried: what is drawn on it rides along. Everywhere, not only under foam: the open sea's own foam parts round her too)

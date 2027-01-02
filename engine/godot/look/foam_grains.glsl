@@ -92,10 +92,11 @@ void main() {
 		vec2 us = uw + (vec2(rnd(own), rnd(own)) - 0.5) * 10.0 / float(M); const float b = 5.0 / float(M); vec2 dm = 8.0 * vec2(textureLod(map_was, us + vec2(b, 0.0), 2.0).r - textureLod(map_was, us - vec2(b, 0.0), 2.0).r, textureLod(map_was, us + vec2(0.0, b), 2.0).r - textureLod(map_was, us - vec2(0.0, b), 2.0).r);
 		v -= push.y * dm / (1.0 + length(dm)) * smoothstep(1.2, 2.6, have);
 		const float b3 = 7.0 / float(M); vec2 dl = 8.0 * vec2(textureLod(map_was, us + vec2(b3, 0.0), 3.0).r - textureLod(map_was, us - vec2(b3, 0.0), 3.0).r, textureLod(map_was, us + vec2(0.0, b3), 3.0).r - textureLod(map_was, us - vec2(0.0, b3), 3.0).r);
-		v += push.z * dl / (0.15 + length(dl)) * (1.0 - smoothstep(0.5, 1.5, have)) * smoothstep(0.5, 2.0, q.w);
+		v += push.z * (more.y < 0.5 ? 0.35 : 1.0) * dl / (0.15 + length(dl)) * (1.0 - smoothstep(0.5, 1.5, have)) * smoothstep(0.5, 2.0, q.w);
 	}
 	q.xy += v * dt; q.w += dt; uv = (q.xy - at.xy) / at.z + 0.5;
-	float life = k.y * mix(0.5, 1.9, mine * mine); q.z -= dt / life * (hole ? 0.6 : mix(2.6, 0.7, smoothstep(0.15, 1.3, have)) + 0.5 * max(have - 4.0, 0.0)) * (1.0 + 6.0 * smoothstep(0.02, 0.0, f.w));      // (thin foam dies first, and what is left on dry stone)
+	bool small_ = more.y < 0.5; float life = k.y * (small_ ? mix(0.12, 2.0, mine * mine) : mix(0.5, 1.9, mine * mine));      // (a swimmer's: most of it is gone within a second, little stays for five: bright at her feet and thin soon after. All of one age it grew whiter away from her)
+	 q.z -= dt / life * (hole ? 0.6 : mix(2.6, 0.7, smoothstep(0.15, 1.3, have)) + 0.5 * max(have - 4.0, 0.0)) * (1.0 + 6.0 * smoothstep(0.02, 0.0, f.w));      // (thin foam dies first, and what is left on dry stone)
 	if (q.z <= 0.0 || any(lessThan(uv, vec2(0.006))) || any(greaterThan(uv, vec2(0.994)))) { g[i] = vec4(0.0); return; }
 	g[i] = q;
 	if (hole) {
@@ -103,7 +104,7 @@ void main() {
 		for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { ivec2 p = m + ivec2(x, y); if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, ivec2(H)))) continue; float in_ = R - t * length(vec2(p) - c); if (in_ > 0.0) atomicMax(o[p.y * H + p.x], uint(in_ * 65536.0)); }
 		return;
 	}
-	float mass = more.y * mix(0.45, 1.7, mine2 * mine2) * smoothstep(0.0, 0.35, q.z) * smoothstep(0.0, 0.12, q.w), young = exp(-q.w / 1.1); vec2 c = uv * float(M) - 0.5; ivec2 m = ivec2(floor(c + 0.5)); vec2 d = c - vec2(m), a0 = 0.5 * (0.5 - d) * (0.5 - d), a1 = 0.75 - d * d, a2 = 0.5 * (0.5 + d) * (0.5 + d); float wx[3] = float[](a0.x, a1.x, a2.x), wy[3] = float[](a0.y, a1.y, a2.y);
+	float mass = more.y * mix(0.45, 1.7, mine2 * mine2) * smoothstep(0.0, 0.35, q.z) * smoothstep(0.0, more.y < 0.5 ? 0.04 : 0.12, q.w), young = exp(-q.w / 1.1); vec2 c = uv * float(M) - 0.5; ivec2 m = ivec2(floor(c + 0.5)); vec2 d = c - vec2(m), a0 = 0.5 * (0.5 - d) * (0.5 - d), a1 = 0.75 - d * d, a2 = 0.5 * (0.5 + d) * (0.5 + d); float wx[3] = float[](a0.x, a1.x, a2.x), wy[3] = float[](a0.y, a1.y, a2.y);
 	{ ivec2 a = clamp((m - 2) >> 3, ivec2(0), ivec2(M / 8 - 1)), b = clamp((m + 2) >> 3, ivec2(0), ivec2(M / 8 - 1)); for (int y = a.y; y <= b.y; y++) for (int x = a.x; x <= b.x; x++) n[M * M + y * (M / 8) + x] = 1u; }      // (which squares of the map have anything in them)
 	for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) { ivec2 p = m + ivec2(x - 1, y - 1); if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, ivec2(M)))) continue; uint a = uint(wx[x] * wy[y] * mass * AREA * ONE + 0.5); atomicAdd(n[p.y * M + p.x], a | (uint(float(a) * young) << 16u)); }
 }
