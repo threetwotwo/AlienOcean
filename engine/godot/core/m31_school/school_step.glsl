@@ -203,7 +203,7 @@ void main() {
 		} else if (kind == 0 && u.o.x > 0.0 && sp_m < u.o.y && t - max(me.tt.x, me.tt.y) > aT * 0.7) {
 			if (d_m > u.o.z * nerve && d_m < u.o.w) { float hl = max(length(off_m.xz), 1e-6); vec3 hz = vec3(off_m.x, 0.0, off_m.z), tang = vec3(-hz.z, 0.0, hz.x) / hl; acc = (tang * 1.05 + hz / hl * ((u.p.x * nerve - hl) * 0.28)) * u.o.x * me.own.w; acc.y = (ay + 0.25) * 0.25 * u.o.x * me.own.w; }
 		}
-		if (acc != vec3(0.0)) { vec3 ab = acc * rf / bl; float apar = dot(ab, ei); Si += (ab - ei * apar) / max(vi * u.f.y, 0.3); dvv += apar; }
+		if (acc != vec3(0.0)) { vec3 ab = acc * rf / bl; float apar = dot(ab, ei); if (kind != 2 && kind != 3 && apar > 0.0) apar *= clamp((1.2 * v0i - vi) / (0.2 * v0i), 0.0, 1.0); Si += (ab - ei * apar) / max(vi * u.f.y, 0.3); dvv += apar; }
 		if (kind == 2 || dp >= R_) continue;
 		vec3 ph = length(av) > 1e-6 ? normalize(av) : -unit(pv), side = pv - ph * dot(pv, ph); if (length(side) <= 1e-6) { side = cross(ei, vec3(0, 1, 0)); side -= pv * (dot(side, pv) / max(dot(pv, pv), 1e-12)); }
 		side = length(side) > 1e-6 ? normalize(side) : vec3(0.0); vec3 fv = unit(unit(pv) * 0.6 + side * 0.8), F; float gain = 1.0 - dp / R_, closing = max(dot(av, pv / max(dp, 1e-6)), 0.0);

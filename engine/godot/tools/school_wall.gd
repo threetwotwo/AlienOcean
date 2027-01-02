@@ -1,0 +1,77 @@
+## School wall 0.1.0 (thread "Fill the sea with huge fish schools", 2 Jan 2027): a school of thousands round a swimmer in open water, no place to load: a deep floor, the sea's own light and haze, one camera.
+## --like: whose light and water; --ring: the school's way is a ring of so many metres round her; --high: how far over and under her it swims
+## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/school_wall.gd -- --out DIR [--n 3000] [--at 20,24 (seconds swum when a picture is taken)] [--film SECONDS] [--size W H] [--eye x y z] [--to x y z] [--r home radius m] [--old (today's FishSchool)] [--girl] [--set '{"rule": value}'] [--look '{..}']
+extends SceneTree
+
+const Crowd := preload("res://adapters/godot/school_crowd.gd")
+var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--live": "0", "--sunny": "1", "--name": "at"}
+var v3 := {"--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1)}; var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
+
+func _initialize() -> void:
+	var u := OS.get_cmdline_user_args()
+	for k in u.size():
+		if a.has(u[k]): a[u[k]] = u[k + 1]
+		if v3.has(u[k]): v3[u[k]] = Vector3(float(u[k + 1]), float(u[k + 2]), float(u[k + 3]))
+		if u[k] == "--size": size_ = Vector2i(int(u[k + 1]), int(u[k + 2]))
+		if u[k] == "--old": old = true
+	DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"]); at = Array(a["--at"].split(",")).map(func(q): return float(q))
+	if a["--like"] != "":      # a place's own light and water, without the place and its clouds
+		var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--like"])); var sun: Dictionary = p.get("sun", {}).duplicate(); for k in ["places", "cloud_at", "cloud_t"]: sun.erase(k)
+		if a["--sunny"] == "1": sun["places"] = [{"at": [0, 0, -float(a["--down"])], "r": 60, "k": 1.5, "sunny": 1.0}]
+		var w: Dictionary = p.get("water", {}).duplicate(); w["depth"] = float(a["--floor"]) + LagoonWaterField.SURFACE_Y      # (its own floor, not the place's)
+		WorldRoot.set_light({"light": p.get("light", ""), "sun": sun, "water": w}, Transform3D(Basis.IDENTITY, Vector3(0.0, LagoonWaterField.SURFACE_Y, 0.0)), root); a["--hour"] = p.get("hour", 12.0)
+	wr = WorldRoot.new(); wr.floor_y = -float(a["--floor"]); root.add_child(wr); wr.hours = float(a["--hour"]); wr.tide_on = false; c = Vector3(0, wr.water.level - float(a["--down"]), 0)
+	cam = Camera3D.new(); root.add_child(cam); cam.fov = float(a["--fov"]); cam.position = c + v3["--eye"]; cam.look_at_from_position(cam.position, cam.position + v3["--to"]); wr.attach_camera(cam); root.add_child(wr.make_surface()); wr.apply(cam.position.y)
+	var stone := ShaderMaterial.new(); stone.shader = load("res://look/body_surface.gdshader"); stone.set_shader_parameter("masks_in_color", false); stone.set_shader_parameter("tint", Vector3(0.5, 0.44, 0.33))
+	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(600, 600); sand.mesh = pm; sand.position.y = wr.floor_y; sand.material_override = stone; root.add_child(sand)
+
+func _school() -> void:
+	s = FishSchool.new() if old else Crowd.new(); s.species_id = a["--species"]; s.count = int(a["--n"]); s.seed_ = int(a["--seed"]); s.body_m = float(a["--body"]); s.home_radius_m = float(a["--r"]); s.position = c
+	var bl: float = s.body_m if s.body_m > 0.0 else float(load("res://fish/creature_school_mesh.gd").load_species(load("res://fish/creature_school_mesh.gd").styled_id(Crowd.Species.params(s.species_id).asset), {}).bl_m); var mid := c.y - wr.floor_y
+	var set_ := {"depth_lo": (mid - float(a["--high"])) / bl, "depth_hi": (mid + float(a["--high"])) / bl}; set_.merge(JSON.parse_string(a["--set"]), true); s.overrides = set_
+	if float(a["--ring"]) > 0.0: var way := PackedVector3Array(); for k in 16: way.append(c + Vector3(cos(TAU * k / 16.0), 0.25 * sin(TAU * k / 8.0), sin(TAU * k / 16.0)) * float(a["--ring"])); s.path = way
+	if old: s.threaded = false; s.home = c; s.position = Vector3.ZERO
+	else: s.floor_y = -float(a["--floor"]); s.surf_y = wr.water.level
+	s.actors = [{"pos": cam.position, "vel": Vector3.ZERO, "radius": 0.3, "kind": "player"}]; root.add_child(s)
+
+## --live N: after the pictures it waits N s for DIR/next.json, {"--n": "5000", ...}: the same words again, other values, without starting anew (the first picture takes a minute of building programs, the next seconds)
+func _more() -> bool:
+	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
+	while not FileAccess.file_exists(f):
+		if Time.get_ticks_msec() - t0 >= 1000 * int(a["--live"]): return false
+		OS.delay_msec(100)
+	OS.delay_msec(100); var got: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f)); DirAccess.remove_absolute(f)
+	for k in got:
+		if v3.has(k): v3[k] = Vector3(got[k][0], got[k][1], got[k][2])
+		elif k == "--old": old = got[k]
+		else: a[k] = JSON.stringify(got[k]) if got[k] is Dictionary else str(got[k])
+	s.free(); cam.fov = float(a["--fov"]); cam.look_at_from_position(c + v3["--eye"], c + v3["--eye"] + v3["--to"]); at = Array(a["--at"].split(",")).map(func(q): return float(q)); held = -1; shots = 0; t = 0.0; _school(); return true
+
+func _process(d: float) -> bool:
+	n += 1; if n == 2: _school()
+	if n < 3: return false
+	wr.apply(cam.position.y)
+	if not old and not s._on: return false
+	if held < 0: _swim(at[0]); held = 0; return false      # (the chip's steps are 30 a second of theirs, whatever the picture's)
+	held += 1
+	if held < 8: return false
+	root.get_texture().get_image().save_png("%s/%s_%03d.png" % [a["--out"], a["--name"], int(t)]); shots += 1; held = 0
+	if not old and shots == 1: print("WALL set ", s.sim.p.depth_lo, " ", s.sim.p.depth_hi, " bl ", s.body_m, " origin ", s.sim.origin, " floor ", s.sim.floor_y, " surf ", s.sim.surf_y)
+	if not old: print("WALL ", a["--name"], " ", int(t), " s  ", s.numbers, "  levels ", s.levels, "  script %.2f ms" % s.ms); _plan()
+	if shots >= at.size(): return not _more()
+	_swim(at[shots]); return false
+
+func _swim(to: float) -> void:
+	if old: for k in roundi((to - t) * 30.0): s.advance(1.0 / 30.0, false)
+	else: s.settle(to - t)
+	t = to
+
+## the school from above and from the side, a dot a fish, 1 m = 20 px, her in the middle; and how full each eighth of the circle round her is
+func _plan() -> void:
+	if old: print("WALL round her: today's"); return
+	var f: PackedFloat32Array = s.rd.buffer_get_data(s.sim.newest()).to_float32_array(); var im := Image.create(800, 400, false, Image.FORMAT_RGB8); im.fill(Color(0, 0, 0.1)); var round_ := PackedInt32Array(); round_.resize(8); var near := 1e9
+	for i in s.count:
+		var x: Vector3 = Vector3(f[28 * i], f[28 * i + 1], f[28 * i + 2]) * s.body_m; near = minf(near, x.length()); round_[int(fposmod(atan2(x.z, x.x), TAU) / TAU * 7.999)] += 1
+		for q: Vector2i in [Vector2i(200 + int(x.x * 20), 200 + int(x.z * 20)), Vector2i(600 + int(x.x * 20), 200 - int(x.y * 20))]: if Rect2i(0 if q.x < 400 else 400, 0, 400, 400).has_point(q): im.set_pixelv(q, Color.WHITE)
+	for q in [200, 600]: im.fill_rect(Rect2i(q - 2, 198, 5, 5), Color.RED)
+	im.save_png("%s/%s_%03d_plan.png" % [a["--out"], a["--name"], int(t)]); print("WALL round her ", round_, "  nearest %.2f m" % near)
