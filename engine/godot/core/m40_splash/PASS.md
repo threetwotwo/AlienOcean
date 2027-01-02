@@ -87,6 +87,11 @@ Same rafts as a rock's, a quarter the size, born where her pool says water is be
 - HF5 what falls in leaves its white where it fell (over .05 m2).
 - HF6 who lies still in calm water makes none (under .01 m2).
 - HF7 one to two and a half metres behind her lies over 1.3 times the foam of four to five and a half (a critic saw the trail grow whiter away from her: .91 then).
+
+## What flies above a splash, as a picture (2 Jan 2027; tests/test_splash_look.gd, one blow of a dive on black)
+- SL1: of its single drops fewer than one in ten is darker in its middle than at its rim (now 6 %; the glass balls of before: 57 %).
+- SL2: its fine spray is drops with air between them: from one spot to those 3 and 5 spots off the light changes by .40 of itself and more (now .55; the soft puffs of before: .18).
+- SL3: a minute later nothing of it is drawn.
 - By picture (tools/wake_girl.gd, AT and CAM; DIVE=1 for the leap): threads are white, not grey tubes; old foam goes to lace from within; from below only air shows, no white ceiling; no white speckle in the sun's glitter.
 
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)

@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## What flies above a splash: strokes of light, white strings, fine drops (2 Jan 2027, splash thread; waits for Gary's card)
+Gary, 2 Jan: "Right direction. Improve white water." His words before: "Use real life references for all effects", "the sprays especially the ones in direct contact is still rough. Like ai coded."
+- What you will see: where the girl (or a dolphin, or the small ship) breaks the surface, white water stands up in frayed strings that are dark at the foot and bright at the tips, and round them flies a fan of very many fine drops and a few large ones. Before: glass rings, wires with an outline, and soft puffs of mauve smoke.
+- Root: every drop was drawn as a still ball of glass and every puff as torn noise on a card. Now a drop is what a film camera has of it, a soft stroke over half a picture's time (`look/splash_drops` 0.3.0), and a puff is the drops it is made of, each with its own size in metres, in a fan that points away from where it was thrown (`look/splash_mist` 0.5.0, `swarm`). When, where and how hard water is thrown is as before.
+- What flies takes the sun's colour as the foam does (it was grey over rosy foam in the evening). Round her foam the water is pale with sunken bubbles for a hand's width.
+- Checks: SL1 to SL3 in `tests/test_splash_look.gd`, in the nightly run; the old splash fails both of the first two.
+- Rough: a few strings still hang a little thick and smooth for a moment; her foam keeps one outline while the crown stands. Not timed on the Mac.
+
 ## Her own foam, carried by her own water (2 Jan 2027, splash thread; waits for Gary's card)
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the girl leaps, falls in or swims fast, the white spreads with the water, opens into a net, goes to lace and dies away over pale water. Before, a leap left one flat white patch that faded where it lay. Close to her eye the single bubbles show.

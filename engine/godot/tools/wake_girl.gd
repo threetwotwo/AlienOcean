@@ -15,8 +15,8 @@ func _aim(v: String, at: Vector3, turn: float) -> void: if not v in MINE: super.
 ## HOLD=s: at that second everything stands still and waits for a file OUT/go, one line of JSON: {"name": "a", "cams": ["over", "game"]} saves a_over.png, a_game.png with look/'s foam shaders as they stand now; "run": 0.5 lets her swim on so long first; {"quit": 1} ends it. (CAM=game keeps her own camera for "game")
 var hold := float(_env("HOLD", "0")); var jobs := []; var rest := 0; var kept := Transform3D(); var kept_fov := 70.0; var texts := {}
 func _look() -> void:
-	for f in ["foam_grains.gdshaderinc", "foam_near.gdshaderinc", "sea_touch_white.gdshaderinc"]:
-		var c := FileAccess.get_file_as_string("res://look/" + f); if texts.has(f) and texts[f] != c: load("res://look/" + f).code = c; print("WAKE read ", f)
+	for f in ["foam_grains.gdshaderinc", "foam_near.gdshaderinc", "sea_touch_white.gdshaderinc", "splash_events.gdshaderinc", "splash_drops.gdshader", "splash_sheet.gdshader", "splash_mist.gdshader"]:
+		var c := FileAccess.get_file_as_string("res://look/" + f); if texts.get(f, load("res://look/" + f).code) != c: load("res://look/" + f).code = c; print("WAKE read ", f)
 		texts[f] = c
 func _held() -> bool:
 	if rest > 0:
