@@ -188,6 +188,11 @@ float churn(vec3 x) {
 }
 uvec3 pcg(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 u01(uvec3 v) { return vec3(v) * (1.0 / 4294967296.0); }
+float cloud(vec3 x) {      // 0 .. 1, patches a hand or two wide that stay where they are
+	vec3 q = x * 3.4, i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); float m = 0.0;
+	for (int c = 0; c < 8; c++) { ivec3 o = ivec3(c & 1, (c >> 1) & 1, c >> 2); vec3 w = mix(1.0 - f, f, vec3(o)); m += w.x * w.y * w.z * float(pcg(uvec3(ivec3(i) + o + 4096)).x) / 4294967296.0; }
+	return smoothstep(0.5, 0.78, m);
+}
 void main() {
 	find_near(hd, 9.0 * hd); const float SKIN = 0.8;      // brightest is the torn water behind a body, not its skin, and the parts that face forward stay dark: so dolphins shine at night (Rohr, Latz et al., J. Exp. Biol. 201, 1998: nothing on beak, forehead and fins' front edges; a parted flow far more than a smooth one)
 	
@@ -225,6 +230,7 @@ void main() {
 	s *= (1.0 - in_) * still(rim) * (1.0 - smoothstep(-hd, hd, x.y - N.more.x)); s = mix(s, vec4(0.0), lessThan(s, vec4(1e-3)));
 	imageStore(to, p, s);
 	float torn = clamp(max(s.g, 0.0), 0.0, 1.0), odds = N.skin.w * dt * hd * hd * hd * (torn * torn + 0.10 * smoothstep(0.05, 0.4, s.b) * torn + N.more.z * rub * rub * 0.5) * still(rim) * (1.0 - 0.6 * slim);      // (a slim trail holds its sparks close together: as many as before would crowd it)
+	odds *= 3.0 * (0.12 + 2.2 * cloud(x));      // they come in clusters, where the water holds most of it
 	if (odds > 0.0 && in_ < 0.5) {
 		uvec3 h = pcg(uvec3(p) + uvec3(uint(N.cells.w)) * uvec3(71u, 1931u, 40503u)); vec3 g = u01(h);
 		if (g.x < odds) {

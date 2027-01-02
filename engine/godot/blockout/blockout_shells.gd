@@ -1,11 +1,11 @@
 ## Blockout shells 0.1.0 (blockout kit, crustacean thread, 27 Dec 2026): single small animals in a jointed shell (fish/shell_animal.gd), each on its own spot of wood or sand. A GameRoot plug, and things she can film.
-## Record "shells": a file with a list of {species, body: "banded_shrimp" | "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways,
+## Record "shells": a file with a list of {species, body: "banded_shrimp" | "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways, form: another body of the same kind ("eggs/": a mother who carries hers),
 ##   relief: the skin one sees under it (blockout/drawn_skin.gd)}. Written by tools/blockout/shells_place.gd.
 ## What it does: stands, now and then goes a little way and stands again. She comes near: it looks at her. She rushes near it: it draws back to the far side of its spot and waits until she is calm or gone.
 extends Node3D
 
 const Drawn := preload("res://blockout/drawn_skin.gd")
-const BODIES := {"banded_shrimp": "res://fish/banded_shrimp.gd", "boxer_crab": "res://fish/boxer_crab.gd", "cleaner_shrimp": "res://fish/cleaner_shrimp.gd", "harlequin_shrimp": "res://fish/harlequin_shrimp.gd"}
+const BODIES := {"anemone_shrimp": "res://fish/anemone_shrimp.gd", "banded_shrimp": "res://fish/banded_shrimp.gd", "boxer_crab": "res://fish/boxer_crab.gd", "cleaner_shrimp": "res://fish/cleaner_shrimp.gd", "harlequin_shrimp": "res://fish/harlequin_shrimp.gd"}
 const HALF := 5.0                         # m: from here on it lives every other tick, each in its turn (a step of it between two poses is under a pixel there)
 const FAR := 9.0                          # m from her eye: under ten pixels there: not drawn, and it waits
 const SEES := 2.2                         # m: it looks at her from here on
@@ -18,7 +18,7 @@ class One:
 	var d: Dictionary; var body: ShellAnimal; var relief: Drawn.Relief; var rng := RandomNumberGenerator.new()
 	var owed := 0.0                 # s since it last lived
 	var mind: ShellMind = null      # its own movement (fish/shell_mind.gd), where the level asks for it
-	var home: Vector3; var up: Vector3; var u: Vector3; var w: Vector3; var at := Vector2.ZERO; var goal := Vector2.ZERO; var face := 0.0; var turn := 0.0; var state := "rest"; var wait := 2.0; var pos := Vector3.ZERO
+	var home: Vector3; var up: Vector3; var u: Vector3; var w: Vector3; var at := Vector2.ZERO; var goal := Vector2.ZERO; var face := 0.0; var turn := 0.0; var state := "rest"; var wait := 2.0; var pos := Vector3.ZERO; var lean := Vector3.UP; var _stood := Vector2.INF
 	func start(q: Dictionary) -> void:
 		d = q; home = Vector3(d.p[0], d.p[1], d.p[2]); up = Vector3(d.up[0], d.up[1], d.up[2]).normalized(); relief = Drawn.Relief.new(d.relief); rng.seed = int(d.seed) * 77 + 5
 		var f := Vector3(d.face[0], d.face[1], d.face[2]); u = (f - up * f.dot(up)).normalized(); w = up.cross(u); pos = relief.at(home).p; wait = rng.randf_range(2.0, 6.0)
@@ -47,7 +47,8 @@ class One:
 			var step := goal - at; var v := body.top_speed() * (0.85 if state == "back" else 0.45)
 			if step.length() > 0.004: at += step.limit_length(v * dt)
 			if state == "walk" and not d.get("side", false) and step.length() > 0.01: turn = step.angle()      # a shrimp goes the way it looks, a crab sideways
-		face += clampf(wrapf(turn - face, -PI, PI), -1.5 * dt, 1.5 * dt); pos = relief.at(home + u * at.x + w * at.y).p
+		face += clampf(wrapf(turn - face, -PI, PI), -1.5 * dt, 1.5 * dt)
+		if at != _stood: _stood = at; pos = relief.at(home + u * at.x + w * at.y).p; lean = relief.at(pos, 0.02).n.slerp(up, 0.5)      # (it asks the ground only when it has gone somewhere)
 		if state == "back": body.feel("fright", 1.0, eye)
 		elif off < SEES: body.feel("her", clampf((SEES - off) / 0.8, 0.0, 1.0), eye)
 		else: body.feel("calm")
@@ -59,7 +60,7 @@ func _ready() -> void:
 	add_to_group("observe_subjects")
 	for q: Dictionary in (JSON.parse_string(FileAccess.get_file_as_string(_file)) as Dictionary).shells:
 		var o := One.new(); o.start(q); o.body = load(BODIES[q.body]).new(); add_child(o.body); o.body.top_level = true
-		if not o.body.dress("", int(q.seed), float(q.get("size", 1.0))): push_warning("Shells: no body for " + String(q.body))
+		if not o.body.dress(String(q.get("form", "")), int(q.seed), float(q.get("size", 1.0))): push_warning("Shells: no body for " + String(q.body))
 		o.body.ground = func(p: Vector3, _up: Vector3) -> Vector3: return o.relief.at(p).p
 		o.body.eye_at = func() -> Vector3: return _eye
 		o.own_way(q.body); ones.append(o)
@@ -77,7 +78,7 @@ func plug_tick(dt: float, services) -> void:
 		if o.mind != null:
 			o.owed += dt; if off > HALF and (ticks + i) % 2: continue
 			o.live(o.owed, _eye, a.pace if a != null else 0.0); o.owed = 0.0; continue
-		o.think(dt, _eye, a.pace if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.relief.at(o.pos, 0.02).n.slerp(o.up, 0.5), dt)
+		o.think(dt, _eye, a.pace if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.lean, dt)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:

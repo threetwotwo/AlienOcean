@@ -3,6 +3,7 @@
 ## to test an idea is data, never a script. Record ("kit-level/1"), metres, x east / y north / z up from the level's middle,
 ## z 0 = the water's surface:
 ##   ground   {file, nx, ny, x0, y0, cell, trail = [[x, y, half width], ...] pale moving sand}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
+##            "rock": [colour, colour of its cracks]: where the ground is steep and no wall covers it, it shows as rock of this colour (the default grey-brown stood as a strange stone among the Canyons' lilac walls)
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
@@ -117,12 +118,16 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		WorldRoot.set_light(rec, light_frame(surface_y), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	if lit.is_valid(): lit.call(fp)      # the world takes the light and the ground before anything is drawn
 	if rec.has("place"):
-		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.stone_sand_shade = float(sp.get("sand_shade", 0.8)); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
+		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.stone_form = float(sp.get("form", 0.0)); n.stone_sand_shade = float(sp.get("sand_shade", 0.8)); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	out.beside = []; var paint: Dictionary = rec.get("stones", {})
 	for q: String in rec.get("beside", []):
-		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_near = String(paint.get("near", "")); b.stone_shade = float(paint.get("shade", 1.0))
+		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_form = float(paint.get("form", 0.0)); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_near = String(paint.get("near", "")); b.stone_shade = float(paint.get("shade", 1.0))
 		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
 	var stones: Array[ShaderMaterial] = []; if rec.has("ledges"): stones = _ledges(parent, rec.ledges, surface_y)
+	if rec.get("ground", {}).has("rock"):      # its steep sides in the place's own stone
+		var r: Array = rec.ground.rock; var law: Shader = load("res://look/ground_surface.gdshader")
+		for q in parent.find_children("*", "MeshInstance3D", true, false):
+			if q.material_override is ShaderMaterial and q.material_override.shader == law: q.material_override.set_shader_parameter("cRock", WorldTextures.lin(r[0])); q.material_override.set_shader_parameter("cCrev", WorldTextures.lin(r[1]))
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if ScenePlaceS.cheap and parent.is_inside_tree():      # what wears the game's sand here: the fine sheets, then the ground under them (a place of its own has done its own: scene_place.gd)
 		var sand: Shader = load("res://look/ground_surface.gdshader"); var lies := parent.find_children("*", "MeshInstance3D", true, false).filter(func(q): return q.material_override is ShaderMaterial and q.material_override.shader == sand)
@@ -187,6 +192,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n = load("res://blockout/blockout_family.gd").new(); n.setup(rec.family, surface_y, height); parent.add_child(n); out.plugs.append(n)
 		if rec.has("perch"):                     # ... and who sits on that anemone (blockout_perch.gd)
 			var q = load("res://blockout/blockout_perch.gd").new(); q.setup(rec.perch, n, OS.get_environment("PERCH_WHO")); parent.add_child(q); out.plugs.append(q)
+	for more in rec.get("families", []):         # more such homes, each with its own fish and its own kind of anemone (record as "family")
+		var n = load("res://blockout/blockout_family.gd").new(); n.setup(more, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("meeting"):                       # a loose group of snappers, and the one that comes to look at her (blockout_meeting.gd)
 		var n = load("res://blockout/blockout_meeting.gd").new(); n.setup(rec.meeting, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("graze"):                         # a school that grazes the sunlit stones (blockout_graze.gd)

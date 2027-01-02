@@ -637,7 +637,7 @@ func _draw(alpha: float) -> void:
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt, eats.at.get(i, {}) if eats != null else {})
 		if acts: head.turned(i, -look_yaw[i] - _swung[i].x, -_bank[i] + _swung[i].y); head.put_head(lod, k, i, lod == 3 or head.farther); head.put_gaze(lod, k, head.gaze(i), head.skin(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.seat(head.stand(i)) if lod == 3 else 0.0, head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
-		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
+		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front - (eats.tug(i) if eats != null and not _boxed else 0.0), head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX and not KeptShade.holds(_size[i], pos.distance_squared_to(_at_eye)):
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
@@ -793,6 +793,7 @@ func _look(i: int, alpha: float, seen := true) -> void:
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
 	elif gait:
 		gait.show[i] = move_toward(gait.show[i], 1.0 if _sharp[i] == 2 or _px[i] >= _fine_px else 0.0, dt / FINE_S)
+		if not _boxed: gait.turns(i, yaw * free)
 		var q: Vector3 = gait.move(i, dt, vv, gain, _p_rate[i], st, look_nose[i] if i < look_nose.size() else 0.0)
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
 	elif not asset.is_empty():

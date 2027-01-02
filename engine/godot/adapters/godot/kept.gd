@@ -21,8 +21,14 @@ static func stamp_of(files: Array) -> String:
 	if not OS.has_feature("editor"): files = files + [OS.get_executable_path(), OS.get_executable_path().get_basename() + ".pck"]      # (a finished game packs its files: a new build is a new answer)
 	for p: String in files:
 		if not _age.has(p) or not p.ends_with(".gd"): var f := FileAccess.open(p, FileAccess.READ); _age[p] = "|%s %d %d" % [p.get_file(), FileAccess.get_modified_time(p) if f != null else 0, f.get_length() if f != null else -1]
-		s += _age[p]      # (a script is asked about once: it does not change while the game runs, and every answer names five of them)
+		s += _age[p] + _read_in(p)      # (a script is asked about once: it does not change while the game runs, and every answer names five of them)
 	return s
+## What Godot says it has read in of this file (its own note beside the reading: the sums of the file and of what came out). A new file that Godot has not read yet still gives the OLD fish: kept under the new file's date, that
+## answer stayed wrong for good (2 Jan 2027: a new cowfish with the old one's points, and no cowfish came)
+static func _read_in(p: String) -> String:
+	if p.ends_with(".gd") or not p.begins_with("res://") or not OS.has_feature("editor"): return ""
+	var at := "res://.godot/imported/%s-%s.md5" % [p.get_file(), p.md5_text()]
+	return FileAccess.get_file_as_string(at).md5_text() if FileAccess.file_exists(at) else ""
 
 ## A picture with its smaller copies (mips), packed (pack; normal = two channels, for a surface's slopes, their smaller copies brought back to length one: unit). null = there is no such picture
 static func map(path: String, normal := false, mips := true, pack := true, unit := true) -> Image:

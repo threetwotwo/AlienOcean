@@ -56,8 +56,8 @@ void vertex() {
 	if (CAMERA_POSITION_WORLD.y > sea_y && at.y < sea_y) {      // from over the sea the surface hides what is under it: the point stands just over the waves on the way to the eye, fainter (the waves scatter it), and only the side turned to the eye shows
 		v_k *= 0.6; vec3 up = CAMERA_POSITION_WORLD - at; float to = clamp((sea_y + 0.6 - at.y) / max(up.y, 1e-3), 0.0, 0.95); vec4 c = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at + up * to, 1.0);
 		POSITION.z = c.z / c.w * POSITION.w; if (dot(wn, up) < 0.0 && edge < 0.3) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
-		// a fin on the far side lies behind the trunk: its light does not come through the body (it was a bright spot on a diving dolphin's side)
-		if (bends && u < 0.75) { vec2 d = (inverse(MODEL_MATRIX) * vec4(up, 0.0)).xy; float t = -dot(VERTEX.xy, d) / max(dot(d, d), 1e-6); if (t > 0.0) v_k *= smoothstep(0.055, 0.1, length(VERTEX.xy + d * t) / len_m); }
+		// a fin on the far side lies behind the trunk: its light does not come through the body (it was a bright spot on a diving dolphin's side); nor does a back fin's lie on the back below it (a round spot there, 2 Jan 2027)
+		if (bends && u < 0.75) { vec2 d = (inverse(MODEL_MATRIX) * vec4(up, 0.0)).xy; float t = -dot(VERTEX.xy, d) / max(dot(d, d), 1e-6); v_k *= smoothstep(0.055, 0.1, length(VERTEX.xy + d * t) / len_m); }
 	}
 }
 // neon blue, never white (Gary, 29 Dec 2026: "the rim is burning hot white when it should be more very neon blue"): thousands of balls add up, and past the film's white every colour goes pale. So they do not add, they cover:
