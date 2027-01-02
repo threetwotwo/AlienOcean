@@ -3,7 +3,7 @@
 
 Gary, 28 Dec 2026: "Terrain like broken formation are getting low scores ... Any root fixes? Change in the approach or system?", "The terrain should be a character of is own. Take your breath away. Visual storytelling". Rocks made one at a time share no layer and no break, so nobody sees what happened. Here the
 beds belong to the whole form: the same bands run at the same height through every piece that still stands, tilt with every piece that leans, and both faces of a break are the one surface it broke along.
-Record: {"seed", "lo", "hi" (m, the place's own metres), "spine": [[y, z, half thickness, half depth, x], ...] (the form's middle line, across the way), "whole": [from, to] (the stretch of the spine no joint shaves: a bridge stays a bridge), "dip": [x, y], "thick": [thin, thick], "breaks": [{"at": [x, y, z], "n": [x, y, z]}, ...] (in order along the spine), "splits" (deep tall cracks), "lobe" (how much a bed bulges, .16), "pieces": [{"move": [x, y, z],
+Record: {"seed", "lo", "hi" (m, the place's own metres), "spine": [[y, z, half thickness, half depth, x], ...] (the form's middle line, across the way), "whole": [from, to] (the stretch of the spine no joint shaves: a bridge stays a bridge), "dip": [x, y], "thick": [thin, thick] (or "joints_at": [heights, m]), "breaks": [{"at": [x, y, z], "n": [x, y, z]}, ...] (in order along the spine), "splits" (deep tall cracks), "lobe" (how much a bed bulges, .16), "pieces": [{"move": [x, y, z],
 "turn": [ax, ay, az] in degrees, "about": [x, y, z]} | null, ...] (one more than breaks; null = it is gone, crumbs now)}
 Writes .npz: d (m, + inside), lo, h, and for the skin: run (its bed's number and how far up in it), fresh (1 = a break face), young (0).
 usage: event_grow.py <record.json> <out.npz> [--cell .06]
@@ -19,7 +19,7 @@ def turn(deg):
     a, b, c = np.radians(deg); X = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); Y = np.array([[np.cos(b), 0, np.sin(b)], [0, 1, 0], [-np.sin(b), 0, np.cos(b)]]); Z = np.array([[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]]); return Z @ Y @ X
 
 
-def strata(q, thick, rng, least=0.0, base=None):      # hard beds of unlike thickness, a thin soft one between them now and then: a rhythm, never a stack of boards
+def strata(q, thick, rng, least=0.0, base=None, at=None):      # hard beds of unlike thickness, a thin soft one between them now and then: a rhythm, never a stack of boards
     e, soft = [float(q.min()) - 1], []
     while e[-1] < q.max() + 1: s = len(soft) > 0 and not soft[-1] and rng.random() < 0.55; e.append(e[-1] + (rng.uniform(0.10, 0.22) if s else rng.uniform(*thick) * rng.choice([0.35, 0.8, 1.25, 1.9]))); soft.append(bool(s))
     if least > 0:      # two hard beds lie on each other with no soft one between: a thin one there is no bed but a fold, and three in a row hung like cloth round the foot of the door's rock (2 Jan 2027)
@@ -29,6 +29,10 @@ def strata(q, thick, rng, least=0.0, base=None):      # hard beds of unlike thic
             else: k += 1
     if base is not None:      # one thick bed under everything, its top at this height: a big rock stands on its strongest bed, and thin ones just above the sand read as folds
         k = [j for j in range(1, len(e)) if e[j] >= base][0]; e[1:k], soft[:k] = [], [False]
+    if at:      # the joints' heights said outright (m, in the middle of the form), a hand of soft stone in each: so none comes to lie just above the sand, and both sides of a gap have them where they are seen
+        e, soft = [float(q.min()) - 1], []
+        for a in sorted(at): w = rng.uniform(.10, .22); e += [a - w / 2, a + w / 2]; soft += [False, True]
+        e.append(float(q.max()) + 1); soft.append(False)
     e = np.array(e); i = np.clip(np.searchsorted(e, q, side='right') - 1, 0, len(soft) - 1); return i.astype(np.int16), ((q - e[i]) / (e[i + 1] - e[i])).astype(np.float32), np.array(soft), np.diff(e)
 
 
@@ -61,7 +65,7 @@ def grow(r, h=0.06, log=print):
     d, S, big, mid = plan_body(r, h, rng, shape, X, Y, Z, r.get('dip', [0.06, 0.10]), (lo + hi) / 2) if 'plan' in r else spine_body(r, h, rng, shape, X, Y, Z, y, z)
     az0 = r.get('joints', [0.35, 1.75])
     # its beds: one set for the whole form
-    dip = r.get('dip', [0.06, 0.10]); m0 = (lo + hi) / 2; q = (Z + dip[0] * (X - m0[0]) + dip[1] * (Y - m0[1]) + 0.30 * noise(flat, 7.0, h, rng)[..., None] + 0.035 * noise(flat, 1.4, h, rng)[..., None]).astype(np.float32); bed, rise, soft, tk = strata(q, r.get('thick', [0.6, 1.3]), rng, r.get('least_bed', 0.0), r.get('base')); q = None
+    dip = r.get('dip', [0.06, 0.10]); m0 = (lo + hi) / 2; q = (Z + dip[0] * (X - m0[0]) + dip[1] * (Y - m0[1]) + 0.30 * noise(flat, 7.0, h, rng)[..., None] + 0.035 * noise(flat, 1.4, h, rng)[..., None]).astype(np.float32); bed, rise, soft, tk = strata(q, r.get('thick', [0.6, 1.3]), rng, r.get('least_bed', 0.0), r.get('base'), r.get('joints_at')); q = None
     st = r.get('step', 0.24); go = np.where(soft, -0.34, rng.uniform(-1, 1, len(soft)) * st).astype(np.float32); edge = -(0.05 + 0.14 * np.clip(tk, 0, 1)) * 1.0; prof = np.abs(2 * rise - 1) ** 8; vary = np.clip(0.75 + 0.5 * noise(shape, [3.2, 3.2, 1.6], h, rng), 0.15, 1.3); vary = np.where(soft[bed], np.clip(vary, 0.35, 1.2), vary); d += (go[bed] + edge[bed].astype(np.float32) * prof) * vary; ns = np.where(soft, 1, rng.choice([1, 2, 3, 4], len(soft), p=[0.15, 0.2, 0.35, 0.3])); wob = np.clip(0.5 + 0.7 * noise(shape, [2.2, 2.2, 1.0], h, rng), 0, 1); d -= (r.get('leaves', 0.12) * (ns[bed] > 1) * np.abs(2 * ((rise ** 1.15 * ns[bed]) % 1) - 1) ** 6 * wob).astype(np.float32); del vary, prof, wob      # some beds are packets of thinner ones: they tell how large the rest is
     lob = noise((shape[0], shape[1], len(soft)), [2.8, 2.8, h * 0.9], h, rng) * r.get('lobe', 0.16); d += np.take_along_axis(lob, np.broadcast_to(bed, shape).astype(np.int64), 2) * (~soft[bed]); del lob
     # joints cut each hard bed into blocks, another set in every bed; some stand back, a few are gone. Without them beds swell evenly, like cloth (two blind judges, 28 Dec)
