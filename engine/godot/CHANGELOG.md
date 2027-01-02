@@ -14,6 +14,11 @@
 - THE MAP'S EDGE, same change: where nobody has been the left display's map ended in a hard wavy line with an amber dotted rim, like torn paper; one saw it at the display's corners nearly all the time. Causes: what is known was kept as yes or no, and a place without a height counted as the height of the surface, so the edge was drawn as a cliff with its bright shore line.
   `look/ship_map_keep.gdshader` now keeps how well a place is known (g; r = height times g), lays each new look over the old one softly (11 m), and `look/ship_map.gdshaderinc` (`map_by`) takes unseen ground beside a place as level. The map goes dark as a lamp's light ends.
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the first corals before the Canyons' door
+- What you will see: the Canyons' corals no longer begin at a line. On the garden's last shelf before the door stand seven small ones, two of them tiny, led by an orange fan like those on the Canyons' own first walls. The new arch and all other rock on the way out stay bare: three corals were tried on the arch's far leg, and two blind judges found them stuck on.
+- `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
+- `tests/calm_garden_check.py`: the corals and moss of the parts beside a level are counted and looked at for their foot too (G8, G12); a part may be corals alone. `tools/blockout/quick_stills.gd`: AO_STAY=1 keeps the loaded level and waits for the next list of pictures (next.json), "parts" builds a part anew from another file: five tries of a coral group in one loading.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count finds rest by itself
 - `handover_count` row HC4 looks at the six pictures just before she is taken to the next view, wherever that falls, so the row need not be moved each time the garden grows (found by the garden picture thread). 80 pictures are recorded, not 75.
 
