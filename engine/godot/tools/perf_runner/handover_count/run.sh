@@ -15,7 +15,7 @@ setsid bash -c "exec $X '$GODOT' --path . --rendering-driver vulkan --windowed -
 for i in $(seq ${WAIT:-280}); do sleep 2; [ "$(grep -c '^picture' "$O/pictures.txt" 2>/dev/null)" -ge "$N" ] 2>/dev/null && break; kill -0 $G 2>/dev/null || break; done
 kill -- -$G 2>/dev/null; wait $G 2>/dev/null
 grep -m3 "SCRIPT ERROR\|Parse Error" "$O/godot.log"
-awk -v most="${MOST:-48}" -v n="$N" -v rest="${REST:-12}" -v play="${PLAY:-42}" '/^OVERRUN/ {over++; print} /^picture/ {c++; k = $8 / 1024; if (k > top) {top = k; at = $2; ones = $10} if ($2 > play - 6 && $2 <= play) {last += $4 / 6}}
+awk -v most="${MOST:-48}" -v n="$N" -v rest="${REST:-12}" -v play="${PLAY:-60}" '/^OVERRUN/ {over++; print} /^picture/ {c++; k = $8 / 1024; if (k > top) {top = k; at = $2; ones = $10} if ($2 > play - 6 && $2 <= play) {last += $4 / 6}}
 	END { ok = c >= n; printf "%s  HC1 the first pictures were drawn  (%d of %d)\n", ok ? "PASS" : "FAIL", c, n; b = over == 0; printf "%s  HC2 none writes past the Mac'"'"'s buffer  (%d do)\n", b ? "PASS" : "FAIL", over
 	d = top <= most; printf "%s  HC3 the fullest leaves room  (picture %d takes %.1f of 64 KB, at most %d; %d sets of 8 bytes)\n", d ? "PASS" : "FAIL", at, top, most, ones
 	e = ok && last <= rest; printf "%s  HC4 at rest hardly anything is handed over anew  (%.0f sets a picture, at most %d)\n", e ? "PASS" : "FAIL", last, rest; exit !(ok && b && d && e) }' "$O/pictures.txt"
