@@ -81,8 +81,7 @@ const MAP_SKIN := 0.9       # a copy for the maps keeps at least this share of t
 static func for_maps(mesh: Mesh, s: float, err := MAP_ERR) -> ArrayMesh:
 	var out := ArrayMesh.new(); var size := mesh.get_aabb().get_longest_axis_size(); var n := 0; var full := 0
 	for si in mesh.get_surface_count():
-		var a := mesh.surface_get_arrays(si); if a[Mesh.ARRAY_INDEX] == null: return null
-		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var ix := tool.generate_lod(err / s / size, 0)
+		var tool := SurfaceTool.new(); tool.create_from(mesh, si); var ix := tool.generate_lod(err / s / size, 0); var a := mesh.surface_get_arrays(si); if a[Mesh.ARRAY_INDEX] == null: return null
 		full += a[Mesh.ARRAY_INDEX].size(); n += ix.size(); if ix.is_empty(): return null
 		a[Mesh.ARRAY_INDEX] = ix; tool = SurfaceTool.new(); tool.create_from_arrays(a); tool.deindex(); tool.index()      # (only the corners it uses)
 		if CornerOrder.on: tool.optimize_indices_for_cache()
