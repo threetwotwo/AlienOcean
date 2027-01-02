@@ -29,7 +29,7 @@ var _tick := 0
 var pools: Array = []    # of Pool
 
 class Pool:
-	var top := Vector3.ZERO; var deep := 0.0; var far := PackedFloat32Array(); var felt := -1.0; var over := 0.0; var lip := -1; var node: MeshInstance3D; var hits: Array = []; var area := 0.004; var form := PackedFloat32Array(); var shown := PackedFloat32Array(); var turn := 0.0; var last := 0.0; var rings := true; var calm := false      # (calm: it is drawn in the form it has)
+	var top := Vector3.ZERO; var deep := 0.0; var far := PackedFloat32Array(); var felt := -1.0; var over := 0.0; var lip := -1; var node: MeshInstance3D; var hits: Array = []; var area := 0.004; var at := Vector3.ZERO; var full := -1.0; var form := PackedFloat32Array(); var shown := PackedFloat32Array(); var turn := 0.0; var last := 0.0; var rings := true; var calm := false      # (calm: it is drawn in the form it has)
 
 func _init(b: Bubbles) -> void: bub = b; top_level = true; name = "RoofAir"
 
@@ -76,7 +76,8 @@ func _on(slot: int, at: Vector3, when: float, legs: int, a: float, seed_: float,
 	var to := at + up / s * STEP; var q := _roof(to, 0.35, 0.60); var edge := q.is_empty()
 	if not edge: to = (q.position as Vector3) - Vector3(0, a * 0.55, 0)
 	if not edge and to.y < at.y + 0.004: bub.end_slide(slot, when); _gather(h.position, a, when); return      # over the top
-	for k in 3:      # a pool on the way takes it in
+	var close := pools.any(func(o: Pool) -> bool: return absf(o.top.x - at.x) < REACH + STEP and absf(o.top.z - at.z) < REACH + STEP and absf(o.top.y - at.y) < 1.0)
+	for k in (3 if close else 0):      # a pool on the way takes it in
 		var m := at.lerp(to, (k + 1) / 3.0)
 		if not edge and _pool_at(m) != null: to = m; break
 	var way := to - at; var l := way.length(); var v := clampf(2.0 * sqrt(9.81 * a * maxf(way.y / l, 0.02)), 0.05, FASTEST)
@@ -142,12 +143,13 @@ func _pool_step(q: Pool, dt: float, t: float) -> void:
 	var fresh := not q.node.visible
 	if not fresh and (_tick + q.get_instance_id()) % 4 != 0 and bub.girl != null and bub._prev_head.origin.distance_squared_to(q.top) > NEAR * NEAR: return
 	var m := q.node.material_override as ShaderMaterial; var y := q.top.y - q.deep; var at := Vector3(q.top.x, y, q.top.z)
-	q.node.global_position = q.node.global_position.lerp(at, 1.0 - exp(-dt * 6.0)) if q.node.visible else at; q.node.visible = true
+	if fresh or q.at.distance_squared_to(at) > 1e-8: q.at = at if fresh else q.at.lerp(at, 1.0 - exp(-dt * 6.0)); q.node.global_position = q.at; q.node.visible = true
 	if fresh or q.rings:
 		q.rings = false; var hits := PackedVector4Array(); for h in q.hits: hits.append(Vector4(h[0].x, h[0].z, t - h[1], h[2])); q.rings = q.rings or t - h[1] < RING_S
 		while hits.size() < 4: hits.append(Vector4(0, 0, 99, 0))
 		m.set_shader_parameter("hits", hits)
-	m.set_shader_parameter("now", fposmod(t, 600.0)); m.set_shader_parameter("full", smoothstep(THIN * 0.5, THIN, q.deep) * smoothstep(0.006, 0.018, q.area))
+	m.set_shader_parameter("now", fposmod(t, 600.0)); var full := smoothstep(THIN * 0.5, THIN, q.deep) * smoothstep(0.006, 0.018, q.area)
+	if fresh or absf(full - q.full) > 0.002: q.full = full; m.set_shader_parameter("full", full)
 
 ## the pool's outline at its level: how far it is to the rock on every side. Where there is none it runs over: that is its lip
 func _feel(q: Pool) -> void:
