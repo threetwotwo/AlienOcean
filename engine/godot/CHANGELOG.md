@@ -5,6 +5,7 @@
 - CAUSE of the green and the pasted look: creatures read their water from a table that knew only the lagoon. `look/water_light_direct` `wd_water`, `wd_sand_drawn`, `wd_haze`; table 0.3.0 (a sixth block: the open sea's light); `look/water_physics` `w_behind`; `look/creature_light` `creature_behind`. Checks: `tests/test_water_light_table.gd` W11, W12, `tests/run_fish_in_water.sh` (fish turned to water must vanish; FAULT=1).
 - Small fish: `creature_school_mesh.gd` `far_eye`, `belly_fins`, `belly_sink`, `side_fins_clear`; shader FIN_SHADE (the body shades its own fins), `fin_edge`; fade by Gary's photo (SMALL_THING 2, CL_SMALL_CLEAR .2). `tests/test_belly_fins.gd`.
 - `core/m31_school/school_sim.gd`: a school that circles her keeps to 1.2 times its cruise (it raced at 3.4). `tests/test_school.gd` S11 "pace".
+- Trevallies swim level (`school_species.json` pitch_max_deg 25, as every other species had; 50 was the default). A record's `huge` block says what a school of thousands changes (`school_species.gd` `by_size`): S61. A cowfish's smallest body keeps its tail (`far_mesh.gd` `_reach`, L13).
 - Rough: the bluefin's blue fins and yellow side fins are not the photo's fish (a bigeye trevally is being grown); glassy sweepers are still solid pink; thousands come from the huge schools thread.
 
 ## 0.6.0-dev (1 Jan 2027, small fish thread): a far fish is the same fish as a near one (Gary 30 Dec: "Fish looks pasted/fake, it's an old problem")
