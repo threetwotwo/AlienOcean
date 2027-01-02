@@ -2,6 +2,7 @@
 ## PLACE=res://sandboxes/calm_garden/profile.json   HER=x,y,z: where the girl waits (what lives there wakes round her)   EYES=name:x,y,z,x,y,z[,view angle];...: where from, where to, in the place's own measure (x right, y away, z over the sea)
 ## OUT=dir W HH   AFTER=game seconds before the first picture   SETTLE=pictures drawn before one is kept   LIVE=file: stays open and takes orders, KEY=value lines (EYES=…, TAG=…, QUIT=1)   SHUT=0..1: the clownfish family's anemone folded in so far
 ## FLOOR=x,y,z: how high the firm ground lies round that spot, cm over it, every 5 cm (rows: farther away first), to seat something that grows
+## SEAT=x,y,z SEAT_OUT=file.json [SEAT_R=metres]: the rock round that spot as something that grows flat on it needs it (creatures/soft/carpet.py `ground`): its frame (y out of the rock, z downhill) and heights every 2.5 cm. Needs no picture: --headless
 ## FRESH=dir KIND=anemone_magnifica: that soft animal's bodies and skin read anew there with every order (tools/soft_fresh.gd)
 ## FRESH_SHELL=anemone_shrimp: the shell animals of that kind get their bodies anew with the order (import the new .glb first)
 ## The calm garden needs about 33 GB in the cloud: nothing beside it.
@@ -58,6 +59,7 @@ func _process(_d: float) -> bool:
 	if i >= 0:
 		var n := String(eyes[i]).get_slice(":", 0); if DisplayServer.get_name() != "headless": root.get_texture().get_image().save_png("%s/%s%s.png" % [_env("OUT", "/tmp/place_look"), n, _env("TAG", "")])
 		print("LOOK ", n, " ", Time.get_ticks_msec() / 1000, ", game second %.1f" % g.clock.t); if _env("TELL", "") == "1": _tell()
+		if _env("SEAT", "") != "": _seat(_at(_env("SEAT", "").split_floats(","), 0), float(_env("SEAT_R", "0.4")), _env("SEAT_OUT", "/tmp/seat.json"))
 		if _env("FLOOR", "") != "": _floor(_at(_env("FLOOR", "").split_floats(","), 0))
 	i += 1
 	if i >= eyes.size():
@@ -77,6 +79,19 @@ func _tell() -> void:
 		if not is_instance_valid(q): continue
 		if q.name == "Family": for f in q.family.fish: print("  clownfish ", f.i, " ", q.family.DOING[f.state], " at ", own.call(f.pos), " ticks ", q.ticks, " drawn ", q.drawn)
 		if q.name == "Perch": for o in q.ones: print("  ", o.d.animal, " at ", own.call(o.body.global_position), " seen " if o.body.visible else " not seen ", o.mind.act if o.mind != null else "-")
+
+func _seat(at: Vector3, r: float, file: String) -> void:
+	var space := root.world_3d.direct_space_state; var ask := func(a: Vector3, b: Vector3): return space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 0xFFFFFFFF, [g.girl.body.get_rid()]))
+	var up := Vector3.ZERO; var mid := Vector3.ZERO; var n := 0
+	for i in 400:
+		var a := i * 2.39996; var q := sqrt(i / 400.0) * r; var p := at + Vector3(cos(a) * q, 0, sin(a) * q); var h = ask.call(p + Vector3.UP * 0.9, p - Vector3.UP * 0.9); if h: up += h.normal; if q < 0.12: mid += h.position; n += 1
+	up = up.normalized(); mid /= maxi(n, 1); var z := (Vector3.DOWN - up * Vector3.DOWN.dot(up)).normalized(); var b := Basis(up.cross(z), up, z); var st := 0.025; var k := int(ceil(1.5 * r / st)); var rows := []; var miss := 0
+	for i in range(-k, k + 1):
+		var row := []
+		for j in range(-k, k + 1):
+			var p := mid + b.x * (i * st) + b.z * (j * st); var h = ask.call(p + up * 0.5, p - up * 0.8); row.append(snappedf((h.position - mid).dot(up), 0.0005) if h else -0.8); miss += 0 if h else 1
+		rows.append(row)
+	FileAccess.open(file, FileAccess.WRITE).store_string(JSON.stringify({"at": [mid.x, mid.y - LagoonWaterField.SURFACE_Y, mid.z], "x": [b.x.x, b.x.y, b.x.z], "y": [up.x, up.y, up.z], "z": [z.x, z.y, z.z], "up": [b.x.y, up.y, z.y], "x0": -k * st, "z0": -k * st, "step": st, "rows": rows})); print("SEAT ", file, " leans %.0f degrees, missed %d of %d" % [rad_to_deg(up.angle_to(Vector3.UP)), miss, rows.size() * rows.size()])
 
 func _floor(at: Vector3) -> void:
 	var space := root.world_3d.direct_space_state

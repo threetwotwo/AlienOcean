@@ -7107,6 +7107,34 @@
    "built_by": "creatures/soft/soft_life.py"
   },
   {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft.glb",
+   "md5": "2b89ec156f0d596dc7aeb4a596b4aa45",
+   "bytes": 7673228,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_LOD1.glb",
+   "md5": "c0284947fc2115de0949bf9293ac1c28",
+   "bytes": 1404372,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_LOD2.glb",
+   "md5": "54bd4b07e753b77302486bf9f7b2dc80",
+   "bytes": 457212,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_close.glb",
+   "md5": "0fbba19bd937de40c8585a3c3b65198a",
+   "bytes": 12591408,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
    "path": "engine/godot/assets/creatures/lantern_sponge/a.glb",
    "md5": "265a625e80e204519a05fce4a19fab3c",
    "bytes": 389296,
