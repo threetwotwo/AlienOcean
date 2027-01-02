@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (2 Jan 2027, garden picture thread; asked by the caves thread, agreed with the light thread)
+- What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
+- Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
+- `tools/blockout/quick_stills.gd`: `{"hour": 14.6, "tick": 1200}` in a view's fifth part draws hours of one place in one run, under the same waves.
+- Not checked: with the kept shadows drawn, and on the Mac.
+
 ## Three anemone shrimps at the foot of the big anemones in the calm garden (2 Jan 2027, crustacean thread; Gary's card "Put these new anemone shrimps in the calm garden?", 07:48 Bangkok: "Yes, put them in")
 
 - What you will see: on the flat rock in front of the big anemones on the sand, three small honey-brown shrimps with round pearl shields, tails straight up, swaying them from side to side. They turn to her when she stops, and draw back from a rush.

@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (asked by the caves thread, agreed with the light thread)
+- What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
+- Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
+- `tools/blockout/quick_stills.gd`: `{"hour": 14.6, "tick": 1200}` in a view's fifth part draws hours of one place in one run, under the same waves.
+- Not checked: with the kept shadows drawn, and on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
 - `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
 - `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.
