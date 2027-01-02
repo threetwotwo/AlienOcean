@@ -14,7 +14,7 @@
     "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.16, "rest_hz": 1.2},
     "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 1, "steer": 8, "brake": 10}}},
   "caranx_sexfasciatus": {
-   "breath": {"is": "pumps slowly when it stands; on the move it stops pumping and swims with its mouth ajar, the water runs through", "hz": 1.0, "jaw": 0.14, "throat": 0.4, "cover": 0.46, "lag": 0.3, "work": 0.55, "ram": [0.7, 1.05], "ajar": 0.06},
+   "breath": {"is": "pumps slowly when it stands; on the move it stops pumping and holds its lips a crack apart, the water runs through (Gary's photo of their school, 28 Dec 2026: every mouth all but shut)", "hz": 1.0, "jaw": 0.14, "throat": 0.4, "cover": 0.46, "lag": 0.3, "work": 0.55, "ram": [0.7, 1.05], "ajar": 0.06},
    "is": "never stops: stiff body, only the tail end beats, a run of small quick beats, a short fast coast, long banked arcs like a plane, now and then a rush",
    "goes": {"rate": 75, "up": 0.7, "down": 1.6, "noise": 0.25, "together": 1.0, "acts": {
     "run": {"w": 6, "s": [1.8, 3.2], "v": [1.6, 1.9], "turn": [5, 35], "then": "coast"},

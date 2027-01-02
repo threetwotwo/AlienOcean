@@ -45,9 +45,9 @@ void vertex() {
 	v_eye.x = v_cam.y < water_y ? 1.0 : 0.0;                    // the eye itself under the wave (not only a pixel's lens)
 	if (v_cam.y >= water_y) v_cam.y = water_y - 0.01;           // a lens may be under here though the eye is over the wave
 	float z0 = water_y - v_cam.y; v_eye.y = sea_bathy_depth(v_cam.xz);
-	v_eye.z = sea_bathy_ss(20.0, 120.0, v_eye.y);               // past the reef: the open ocean's water (as sea_top)
+	v_eye.z = sea_ocean_share(v_eye.y);               // past the reef: the open ocean's water (as sea_top)
 	v_eye.w = w_unified_w(z0);
-	WEye e = w_eye(z0, v_eye.z, sea_bathy_ss(20.0, 120.0, max(v_eye.y, z0)));
+	WEye e = w_eye(z0, v_eye.z, sea_ocean_share(max(v_eye.y, z0)));
 	v_sun = e.sun; v_sky = e.sky; v_lobe = e.lobe; v_deep = e.deep; v_deep_u = e.deep_u; v_god = god_sun(z0);
 }
 
@@ -110,7 +110,7 @@ void fragment() {
 		// (look thread 12 Dec, coherence 'two waters': probed at the ray's end, min(L, 300 m), a level ray out through the reef pass
 		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
-		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
+		float ocean = max(v_eye.z, sea_ocean_share(sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
 		eye.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// Is there a floor under this ray? Not when the eye is below the lagoon floor (down a reef wall), nor where the floor map
 		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
