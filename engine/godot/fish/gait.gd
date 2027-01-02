@@ -163,12 +163,13 @@ func rays(i: int) -> Vector2:
 ## How far the busier of the two leans (rad).
 func rays_far(i: int) -> float: return deg_to_rad(_r_deg) * _ray_p[i] * show[i] if waves > 0.0 else 0.0
 ## The back (spiny, soft), belly and tail fins as this species carries them; w = as any fish would; sit = how far it is seated: the belly fin lies down under it.
+## `spiny` in its record = a back spine that lies shut in its groove (1) until it is raised, and then stands as it was drawn (a triggerfish locks it: its warning at the nest).
 ## `fast` in its record = how far they lie down (soft, belly) when the tail alone drives it, `open` = how the tail stands when it beats (a boxfish keeps it furled until then).
 func carried(w: Color, sit := 0.0, raised := 0.0, i := -1) -> Color:
 	if raised > 0.01: w.r = lerpf(w.r, -0.5, raised); w.g = lerpf(w.g, -0.15, raised); w.b = lerpf(w.b, -0.1, raised)
 	if sit > 0.0: w.b = lerpf(w.b, 0.95, sit); w.a = lerpf(w.a, 0.45, sit)
 	if fold.is_empty(): return w
-	var c := Color(w.r, fold.get("soft", w.g), fold.get("belly", w.b), fold.get("tail", w.a))
+	var c := Color(lerpf(fold.spiny, 0.0, raised) if fold.has("spiny") else w.r, fold.get("soft", w.g), fold.get("belly", w.b), fold.get("tail", w.a))
 	if i < 0 or not _furls: return c
 	if fold.has("fast"): c.g = lerpf(c.g, fold.fast[0], _laid[i]); c.b = lerpf(c.b, fold.fast[1], _laid[i])
 	if fold.has("open"): c.a = lerpf(c.a, fold.open, smoothstep(0.05, 0.45, _tail[i]))

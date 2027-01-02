@@ -1,10 +1,10 @@
 {
- "species": "bigeye trevally",
+ "species": "bigeye_trevally",
  "hand": {
-  "mouth.dark": 0.6,
+  "mouth.dark": 0.85,
   "mouth.grown": 1.0,
-  "mouth.maxilla_show": 0.75,
-  "mouth.plate_edge": 1.7,
+  "mouth.maxilla_show": 1.0,
+  "mouth.plate_edge": 2.2,
   "outline.hw": [
    [
     0.0,
@@ -275,6 +275,26 @@
    "id": "iNaturalist 260269653",
    "license": "cc-by-nc",
    "view": "side"
+  },
+  {
+   "id": "iNaturalist 467370475",
+   "license": "cc-by-nc",
+   "view": "side, mouth"
+  },
+  {
+   "id": "iNaturalist 603180547",
+   "license": "cc-by-nc",
+   "view": "side, mouth"
+  },
+  {
+   "id": "iNaturalist 707632033",
+   "license": "cc-by-nc",
+   "view": "side, mouth"
+  },
+  {
+   "id": "iNaturalist 607377802",
+   "license": "cc-by-nc",
+   "view": "side, mouth"
   }
  ],
  "top": [
@@ -283,8 +303,16 @@
    0.0055
   ],
   [
+   0.006,
+   0.0215
+  ],
+  [
    0.012,
-   0.0319
+   0.0305
+  ],
+  [
+   0.02,
+   0.0435
   ],
   [
    0.05,
@@ -342,27 +370,43 @@
  "bot": [
   [
    0,
-   0.0
+   -0.004
+  ],
+  [
+   0.006,
+   -0.0185
   ],
   [
    0.012,
-   -0.02
+   -0.026
+  ],
+  [
+   0.02,
+   -0.0325
+  ],
+  [
+   0.03,
+   -0.0387
   ],
   [
    0.05,
-   -0.041
+   -0.0487
+  ],
+  [
+   0.075,
+   -0.0595
   ],
   [
    0.1,
-   -0.0619
+   -0.069
   ],
   [
    0.15,
-   -0.0774
+   -0.0835
   ],
   [
    0.2,
-   -0.0901
+   -0.0945
   ],
   [
    0.3,
@@ -405,7 +449,7 @@
    -0.0164
   ]
  ],
- "bot_from": "2 Jan: the same three, the edge above the anal fin read along its pale foot line; times .91 as the back",
+ "bot_from": "2 Jan: the same three, the edge above the anal fin read along its pale foot line; times .91 as the back; the head 2 Jan, evening: the lower jaw is .023 to .028 deep under the mouth's line from its tip on, on seven (it was half that: the line lay at the head's very bottom)",
  "eye": {
   "x": 0.112,
   "y": 0.058,
@@ -759,26 +803,31 @@
  },
  "eye_from": "2 Jan: the same three: centre .086 to .135, ring .029 to .038; a bluefin has .024. fwd: the bluefin's, ESTIMATE",
  "mouth": {
-  "corner": [
-   0.086,
-   -0.036
+  "joint": [
+   0.126,
+   -0.033
   ],
-  "front": -0.006,
-  "fall": 1.2,
+  "corner": [
+   0.112,
+   -0.047
+  ],
+  "front": 0.007,
+  "fall": 1.45,
+  "lead": 0.0065,
   "roll": [
-   0.0013,
-   0.0012
+   0.0009,
+   0.0009
   ],
   "lip_up": [
-   0.021,
-   0.016
+   0.01,
+   0.006
   ],
   "lip_low": [
-   0.0199,
-   0.0141
+   0.0105,
+   0.0095
   ]
  },
- "mouth_from": "2 Jan: corner .078 to .09 behind the tip, .03 to .044 under it: the bluefin's place; lips and jaws are the bluefin's, ESTIMATE",
+ "mouth_from": "2 Jan, evening: seven living ones, tip to tail root: the lips' line ends under the eye's middle (.005 ahead of it to .015 behind), .084 to .125 under it (median .105), starts .034 to .068 under it (median .045); the upper jaw's blade ends .011 behind the eye's middle; the lower jaw leads by .007 to .012; the upper lip's strip .010 tall, the lower's .012. joint: as far behind and over the corner as the bluefin's, ESTIMATE",
  "nostrils": {
   "A": [
    0.043,
