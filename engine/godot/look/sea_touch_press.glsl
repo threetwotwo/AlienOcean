@@ -17,6 +17,7 @@ layout(set = 0, binding = 4, std140) uniform Params {
 	vec4 src[SRC];       // x, y, depth m, volume m3 that came there (minus = left); depth < 0: a drop's dimple, -radius m, depth m
 	vec4 fsrc[FOAM];     // x, y, radius m, cover per step
 };
+// SWIM_WAKE (2 Jan 2027): the foam goes on its way in look/sea_touch_wake.glsl, which wants to know only how much broke here
 const int N = 256;
 const float SIZE[3] = float[](5.0, 20.0, 72.0);      // TouchPool.SIZE
 float wrap(float x, float L) { return x - L * floor(x / L + 0.5); }
@@ -42,6 +43,9 @@ void main() {
 		float d = max(src[i].z, 1.25 * dx), q = dot(r, r) + d * d;
 		h += src[i].w * d / (6.2831853 * q * sqrt(q)) * (1.0 - smoothstep(0.16, 0.48, sqrt(dot(r, r)) / L));      // softly out before the square's edge: a hard end there is a step in the water, a ring drawn with compasses
 	}
+#ifdef SWIM_WAKE
+	imageStore(work, id, vec4(h, f, brk, 0.0));
+#else
 	// the foam rides on the flow at the top
 	float sp = length(u); u *= min(1.0, 3.0 / max(sp, 1e-3)); vec2 was = (vec2(p) + 0.5 - u * dt / dx) / float(N);
 	vec4 o = textureLod(foam_was, vec3(was, float(l)), 0.0) * vec4(keep, keep, 1.0, 1.0); vec2 run = o.zw + u * dt;
@@ -52,4 +56,5 @@ void main() {
 	o.x = min(o.x + add * (1.0 - 0.7 * min(o.x, 1.0)), 1.15); o.y = mix(o.y * exp(-dt / 0.8), 1.0, clamp(add / max(o.x, 1e-3), 0.0, 1.0));
 	o.zw = o.x > 1e-3 ? run : vec2(0.0);      // (new foam takes its place in what lies there and rides along with it. Its own start was mixed in, and round a thing that keeps making foam the whole pattern was drawn back and let go, over and over: it jiggled)
 	imageStore(work, id, vec4(h, f, 0.0, 0.0)); imageStore(foam_now, id, o);
+#endif
 }

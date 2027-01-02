@@ -27,7 +27,7 @@ void vertex() {
 float vn(vec2 p, uint w) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); uint x = uint(int(i.x) + 4096), y = uint(int(i.y) + 4096);
 	return mix(mix(sp_rnd(x * 7919u + y + w, 1u), sp_rnd((x + 1u) * 7919u + y + w, 1u), f.x), mix(sp_rnd(x * 7919u + y + 1u + w, 1u), sp_rnd((x + 1u) * 7919u + y + 1u + w, 1u), f.x), f.y); }
 void fragment() {
-	if (v_l.a < 0.05) discard;
+	if (v_l.a < 0.05 || sp_dry(v_w, 0.0)) discard;
 	uint w = uint(v_n.x); vec2 p = vec2(v_s.x * 5.0, v_s.y * 26.0);      // (round it, and along the way it was thrown: ropes run along)
 	float holes = 0.55 * vn(p, w) + 0.30 * vn(p * vec2(2.7, 1.9) + 9.0, w + 3u) + 0.15 * vn(p * vec2(6.1, 4.2) + 4.0, w + 8u), thin = v_s.w * (v_n.y > 0.5 ? 1.0 : 1.35);      // (what a dive throws tears sooner than a bow's skin, which is fed all the time)
 	float left = holes - mix(-0.05, 0.86, clamp(thin, 0.0, 1.0)); float px = fwidth(left) + 0.012, a = smoothstep(0.0, px * 1.5, left);
