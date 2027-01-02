@@ -28,9 +28,8 @@ void main() {
 		vec4 q = vec4(vec3(i) + 0.5, 1.0); vec2 uv = vec2(dot(k.cu, q), dot(k.cv, q)), d = abs(uv - 0.5); float in_2 = 1.0 - smoothstep(0.46, 0.49, max(d.x, d.y));
 		if (in_2 > 0.0) {
 			float y = dot(k.ch, q), ny = -dot(nn, k.down.xyz), flat_ = smoothstep(0.62, 0.90, ny); vec2 o = vec2(dot(k.cu.xyz, nn), dot(k.cv.xyz, nn)); o = o / max(length(o), 1e-7) * (1.0 - flat_) / 256.0;
-			vec4 c = textureLod(climb, uv + o * 1.3, 0.0), c1 = textureLod(climb, uv - o, 0.0); float hang = textureLod(hangs, uv + o * 1.3, 0.0).r, roof = 1.0;
-			if (flat_ > 0.0) for (int j = 2; j < 40; j++) { ivec3 a = ivec3(floor(vec3(i) + 0.5 - k.down.xyz * float(j))); if (any(lessThan(a, ivec3(0))) || any(greaterThanEqual(a, n))) break; if (texelFetch(skin, a, 0).a > 0.5) { roof = 0.0; break; } }      // (the pool sees the stone from above: what lies under a ledge has none of its water)
-			under = max(under, in_2 * max(mix(max(smoothstep(0.006, 0.05, c1.g), smoothstep(-0.05, 0.35, hang - y)), smoothstep(0.004, 0.035, c.g) * roof, flat_), smoothstep(0.5 * k.cell, -0.5 * k.cell, y - c.a)));
+			vec4 c = textureLod(climb, uv + o * 1.3, 0.0), c1 = textureLod(climb, uv - o, 0.0); float hang = textureLod(hangs, uv + o * 1.3, 0.0).r, stood = 1.0 - smoothstep(0.25, 0.60, y - max(hang, textureLod(hangs, uv - o, 0.0).r));      // (never higher than the water there has stood: under a stone that leans out the pool goes on, and the roof over it stays dry)
+			under = max(under, in_2 * max(mix(max(stood * smoothstep(0.006, 0.05, c1.g), smoothstep(-0.05, 0.35, hang - y)), stood * smoothstep(0.004, 0.035, c.g), flat_), smoothstep(0.5 * k.cell, -0.5 * k.cell, y - c.a)));
 		}
 	}
 	// (start: 1 = it was dry, 2 = it has just come up, wet all over)

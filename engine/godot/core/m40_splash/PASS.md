@@ -67,6 +67,7 @@ Gary, 2 Jan: "Right direction. Continue" "Until you are happy" (of the rock), th
 - RW7 a raft at 5 m/s over a still sea: deck dry (under 2 cm), the sea beside it within 1.2 m. RW8 water on her deck behind a low wall stays there and goes along (over 90 % after 2.5 s, half of it on the fore half) and piles up forward when she stops (over 58 %). RW9 she comes up from 2 m under: nothing stands higher than 2.2 m, no hole, the deck drains (under 5 cm after 4 s).
 - RW10 what the pool beats white is foam in the touched water's own map: where the pool is white the map has foam (over 80 % of the places), none without a pool, and two seconds after the pool is gone more than a third of it is still there.
 - RW11 a hull told as balls has no hollow that holds water, and no gap between them that the sea could only enter from above.
+- RW12 a stone that leans out over the sea is a roof, not a wall: under it the water stands on what lies below (within 3 cm); a stone in the water line is solid to its top, also where two stones run into each other.
 - By picture (tools/storm_lab.gd THING=rock, and THING=ship CAM=deck): no folds of cloth, no towers, no white splinters, no closed white on thin water, and in a storm the foam it leaves is the sea's own (adapters/godot/sea_water.gd), not a net beside it. White never ends like a cut sheet: foam, lace, milky water, sea.
 
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)

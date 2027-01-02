@@ -25,7 +25,10 @@ func _init(of: FftSea = null) -> void:
 ## the rock: its triangles in the world, looked at from above, water_y the still sea's height
 func rest_on(n: Node3D, middle: Vector3, size: float, water_y: float) -> void:
 	var f := PackedVector3Array(); var own: Array = n.find_children("*", "MeshInstance3D", true, false); if n is MeshInstance3D: own.append(n)
-	for m: MeshInstance3D in own: if m.mesh != null and m.visible: f.append_array(m.global_transform * m.mesh.get_faces())
+	for m: MeshInstance3D in own:
+		if m.mesh == null or not m.visible: continue
+		var g: PackedVector3Array = m.global_transform * m.mesh.get_faces(); if m.global_transform.basis.determinant() < 0.0: g.reverse()      # (mirrored, its outside would be its inside)
+		f.append_array(g)
 	_finish(); now = self; still = water_y; _bed = PackedFloat32Array(); at = Vector4(middle.x, -middle.z, size, 1.0); _task = WorkerThreadPool.add_task(_look.bind(f, Vector2(middle.x, -middle.z), size, water_y, depth))
 
 ## a body that moves (a ship; 2 Jan 2027, Gary: "Climbing surfaces"): its top is read once in its own frame, then looked up as it lies at every step. move() each tick
@@ -78,7 +81,41 @@ func _formed(b: PackedFloat32Array, wide: float) -> void:
 	_form = out; _fresh = true
 
 func _look(f: PackedVector3Array, c: Vector2, size: float, water_y: float, deep: float) -> void:
-	var b := PackedFloat32Array(); b.resize(N * N); b.fill(-deep); _above(b, f, c, size, water_y, deep); bed_from(b, size, deep)
+	bed_from(solid(f, c, size, water_y, deep), size, deep)
+
+## what the water stands on or against in every column (2 Jan 2027): a rock that leans out over the sea, or has a hole in it, is not solid from its top down. Read from above only, the sea had no place under the overhang: a flat white band stood there, and a white plug in the hole.
+## All the skins a column passes, from the top down: in by one that looks up, out by one that looks down. What lets the water through under it (its underside above the still sea) is a roof and does not count; the top of the next stone below does
+static func solid(f: PackedVector3Array, c: Vector2, size: float, water_y: float, deep: float) -> PackedFloat32Array:
+	var k: float = float(N) / size; var half: float = 0.5 * float(N) - 0.5 + 0.0137; var hy: float = half + 0.0171; var n: int = f.size(); var i: int = 0; var s := PackedInt64Array()      # (the small shifts: no column runs exactly along an edge, where it would count twice)
+	while i < n:
+		var p: Vector3 = f[i]; var q: Vector3 = f[i + 1]; var r: Vector3 = f[i + 2]; i += 3
+		var ax: float = (p.x - c.x) * k + half; var ay: float = (-p.z - c.y) * k + hy; var bx: float = (q.x - c.x) * k + half; var by: float = (-q.z - c.y) * k + hy; var cx: float = (r.x - c.x) * k + half; var cy: float = (-r.z - c.y) * k + hy
+		var ah: float = p.y - water_y; var bh: float = q.y - water_y; var ch: float = r.y - water_y; if maxf(ah, maxf(bh, ch)) < -deep: continue
+		var x0: int = maxi(ceili(minf(ax, minf(bx, cx))), 0); var x1: int = mini(floori(maxf(ax, maxf(bx, cx))), N - 1); var y0: int = maxi(ceili(minf(ay, minf(by, cy))), 0); var y1: int = mini(floori(maxf(ay, maxf(by, cy))), N - 1)
+		var det: float = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if absf(det) < 1e-9: continue
+		var up: int = 1 if det < 0.0 else 0      # (an outside runs clockwise in this engine)
+		for y: int in range(y0, y1 + 1):
+			for x: int in range(x0, x1 + 1):
+				var fx: float = float(x) - cx; var fy: float = float(y) - cy; var u: float = ((by - cy) * fx + (cx - bx) * fy) / det; var v: float = ((cy - ay) * fx + (ax - cx) * fy) / det
+				if u < 0.0 or v < 0.0 or u + v > 1.0: continue
+				var h: float = u * ah + v * bh + (1.0 - u - v) * ch; var j: int = y * N + x; s.append((j << 32) | (int((h + 1000.0) * 1000.0) << 1) | up)
+	s.sort(); var b := PackedFloat32Array(); b.resize(N * N); b.fill(-deep); i = s.size() - 1
+	while i >= 0:
+		var j: int = s[i] >> 32; var inside: int = 0; var top: float = -deep; var done := false
+		while i >= 0 and (s[i] >> 32) == j:
+			var h: float = float((s[i] & 0xffffffff) >> 1) * 0.001 - 1000.0
+			if not done:
+				if (s[i] & 1) == 1:
+					if inside == 0: top = h
+					inside += 1
+				elif inside > 0:
+					inside -= 1
+					if inside == 0:
+						if h > 0.0: top = -deep
+						else: done = true
+			i -= 1
+		b[j] = maxf(top, -deep)
+	return b
 
 func _above(b: PackedFloat32Array, f: PackedVector3Array, c: Vector2, size: float, water_y: float, deep: float) -> void:
 	var k: float = float(N) / size; var half: float = 0.5 * float(N) - 0.5; var n: int = f.size()

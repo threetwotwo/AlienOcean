@@ -55,18 +55,19 @@ func _run() -> void:
 	# a wave that has climbed: in the half of the world where x < 0 water stands on the lower plate, 15 cm deep; the thing is turned a quarter, so that a muddle of its axes with the world's would show
 	box.rotation.y = PI / 2.0; var held8 := []; RenderingServer.call_on_render_thread(func() -> void:
 		var f := RDTextureFormat.new(); f.width = 16; f.height = 16; f.format = RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT; f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT; var d := PackedFloat32Array(); var e := PackedFloat32Array()
-		for k in 256: d.append_array([0.0, 0.15 if k % 16 < 8 else 0.0, 0.0, -9.0]); e.append_array([-9.0, 0.0, 0.0, 0.0])
+		for k in 256: d.append_array([0.0, 0.15 if k % 16 < 8 else 0.0, 0.0, -9.0]); e.append_array([7.30 if k % 16 < 8 else -9.0, 0.0, 0.0, 0.0])      # (its top 15 cm over the plate's, both over the still sea)
 		held8.append(RenderingServer.get_rendering_device().texture_create(f, RDTextureView.new(), [e.to_byte_array()]))
 		held8.append(RenderingServer.get_rendering_device().texture_create(f, RDTextureView.new(), [d.to_byte_array()])))
 	for k in 30: w.tick(0.1, y, true)
 	await process_frame; await process_frame; WetBody.climbs["test"] = {"top": held8[1], "flow": held8[0], "at": Vector4(box.position.x, -box.position.z, 4.0, 1.0), "still": -5.0}
 	var side := func(i: int, sgn: float, lo: float, hi: float) -> bool: var p: Vector3 = box.global_basis * (at7.call(i) as Vector3); return p.y > lo and p.y < hi and p.x * sgn > 0.05 and maxf(absf(p.x), absf(p.z)) > 0.42
 	var lee8 := func(i: int) -> bool: var p: Vector3 = box.global_basis * (at7.call(i) as Vector3); return p.y > 0.08 and p.y < 0.3 and p.x < -0.05 and maxf(absf(p.x), absf(p.z)) < 0.2
+	var over8 := func(i: int) -> bool: var p: Vector3 = box.global_basis * (at7.call(i) as Vector3); return p.y > 0.9 and p.x < -0.05
 	for k in 6: w.tick(0.1, y, true); await process_frame
-	s = await _cells(w); var l8 := _mean(s, 3, side.bind(-1.0, 0.08, 0.3)); var r8 := _mean(s, 3, side.bind(1.0, 0.08, 0.3)); var roof8 := _mean(s, 3, lee8); WetBody.climbs.clear()
+	s = await _cells(w); var l8 := _mean(s, 3, side.bind(-1.0, 0.08, 0.3)); var r8 := _mean(s, 3, side.bind(1.0, 0.08, 0.3)); var roof8 := _mean(s, 3, lee8); var top8 := _mean(s, 3, over8); WetBody.climbs.clear()
 	for k in 100: w.tick(0.1, y, true); if k % 20 == 0: await process_frame
 	s = await _cells(w); var e8 := _mean(s, 3, side.bind(-1.0, -0.3, 0.3)); box.rotation.y = 0.0
-	check("RW8 water that has climbed it wets what it covers and no more, and runs off when it is gone", l8 > 0.8 and r8 < 0.4 and roof8 < 0.5 * l8 and e8 < 0.6 * l8, "under it %.2f, beside it %.2f, under the roof %.2f, 10 s later %.2f" % [l8, r8, roof8, e8])
+	check("RW8 water that has climbed it wets what it covers and no more, and runs off when it is gone", l8 > 0.8 and r8 < 0.4 and roof8 > 0.5 * l8 and top8 < r8 + 0.08 and e8 < 0.6 * l8, "under it %.2f, beside it %.2f, under the roof %.2f, on the roof %.2f, 10 s later %.2f" % [l8, r8, roof8, top8, e8])
 	RenderingServer.call_on_render_thread(func() -> void: RenderingServer.get_rendering_device().free_rid(held8[0]); RenderingServer.get_rendering_device().free_rid(held8[1]))
 	ear.bad = ""; var mi2 := MeshInstance3D.new(); mi2.mesh = BoxMesh.new(); mi2.position = Vector3(0, 3, 0); root.add_child(mi2); var said := []
 	for f in ["rock_surface", "painted_shell", "ship_ball", "ship_ball_within", "girl_light", "girl_hair"]:

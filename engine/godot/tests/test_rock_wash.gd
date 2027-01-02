@@ -5,6 +5,7 @@
 ##   RW9 it comes up from 2 m under: the water runs off it and no spike is left standing
 ##   RW10 what it beats white becomes foam in the touched water's own map (look/sea_touch_wake.glsl): there where the pool is white, none without a pool, and old foam outlives the white that made it. FOAM=1: only this
 ##   RW11 a hull told as balls holds no water: whatever lies on her can run down to her side
+##   RW12 a stone that leans out over the sea is a roof, not a wall: under it the water stands on what lies below. A stone in the water line is solid to its top, also where two stones run into each other. SHAPE=1: only this
 ##   xvfb-run godot --path . --rendering-driver vulkan -s res://tests/test_rock_wash.gd
 extends SceneTree
 const N := RockWash.N; var bad := 0; var w: RockWash; var got := {}
@@ -35,8 +36,9 @@ func _one(t: float, read: bool) -> void:
 	var rd := RenderingServer.get_rendering_device(); w._step(rd, t)
 	if read: got[int(round(t * 30.0))] = [rd.texture_get_data(w._im.now, 0).to_float32_array(), rd.texture_get_data(w._im.top, 0)]
 func _run() -> void:
-	await process_frame; if OS.get_environment("FOAM") != "": _foams(); _hollows(); print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0); return
-	if OS.get_environment("RAFT") == "": _stones(); _foams(); _hollows()
+	await process_frame; if OS.get_environment("SHAPE") != "": _roofs(); print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0); return
+	if OS.get_environment("FOAM") != "": _foams(); _hollows(); print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0); return
+	if OS.get_environment("RAFT") == "": _stones(); _foams(); _hollows(); _roofs()
 	_raft(); print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
 func _hollows() -> void:
 	var r := RockWash.new(); var q := PackedFloat32Array(); for x in 4: for z in 3: q.append_array([x * 0.7 - 1.05, 0.1 * sin(5.0 * x + 3.0 * z), z * 0.7 - 0.7, 0.5])
@@ -47,6 +49,11 @@ func _hollows() -> void:
 		pits += 1 if low > h + 1e-5 else 0
 	var gap: float = f[(int((0.35 / 3.6 + 0.5) * N) * N + N / 2) * 4]      # (midway between four of them, where none reaches)
 	_say("RW11", on > 5000 and pits == 0 and gap > -90.0, "a hull of 12 balls: %d hollows in %d places; between four of them she stands at %.2f m" % [pits, on, gap])
+func _roofs() -> void:
+	var f := PackedVector3Array(); for q: Array in [[0, 3, 1.0], [0, -1, 1.5], [6, 0.2, 1.0], [-6, 0, 1.5], [-6, 1.2, 0.5]]: var m := SphereMesh.new(); m.radius = q[2]; m.height = 2.0 * q[2]; m.radial_segments = 48; m.rings = 24; f.append_array(Transform3D(Basis.IDENTITY, Vector3(q[0], q[1] + 7.0, 0)) * m.get_faces())
+	var t := Time.get_ticks_usec(); var b := RockWash.solid(f, Vector2.ZERO, 20.0, 7.0, 5.0); t = Time.get_ticks_usec() - t; var is_ := func(x: float) -> float: return b[128 * N + int(round(x / 20.0 * N + 127.5))]
+	var is_at := [is_.call(0.0), is_.call(6.0), is_.call(-6.0), is_.call(3.0)]; var hi := 0; for h: float in b: hi += int(h > 1.75)
+	_say("RW12", absf(is_at[0] - 0.5) < 0.03 and absf(is_at[1] - 1.2) < 0.03 and absf(is_at[2] - 1.7) < 0.03 and absf(is_at[3] + 5.0) < 0.01 and hi == 0, "under the roof %.2f m (0.50), a stone in the water line %.2f (1.20), two in each other %.2f (1.70), beside them %.2f (-5.00); %d places too high; %.0f ms" % (is_at + [hi, t / 1000.0]))
 func _foams() -> void:
 	var p := TouchPool.new(); RenderingServer.force_sync(); p.scale = 4.0; p.wide = 4.8; p.law = Vector4(TouchPool.LAW.x, 0.76, 16.0, 0.16); var size := 24.0
 	var none := [0.0]; for k in 30: p.step(1.0 / 30.0)
