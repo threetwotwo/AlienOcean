@@ -8,6 +8,28 @@
 - Tracer, for every traced fish: a mark's zone holds its whole outline; cut at height 1.3 it left a hole at the tip of the snout (test_coats.py).
 - Rough: folded, the spine still stands up a little. Not seen in motion in the game's light, not timed on the Mac.
 
+## The ship's scrapes run out thin and go deeper; the reef's dust lies in straight streaks (2 Jan 2027, ships thread; in the main game on Gary's card of 21:23 Bangkok, "Yes, put it in")
+- Why: the catalogue's judges, 2 Jan, scrapes 64: "torn foil stuck onto the paint". Every gouge was as wide and as bare at its ends as in its middle, and the sheet round it stayed flat. Damage stays rough and uneven (Gary: "They look too perfect." to a thin clean version).
+- `look/ship_scars.gdshaderinc`, scar_gouges: how deep a gouge goes along its way (`run`): in over a fifth of it, out over more than half; metal shows only where it is deep, then primer, then paint worn thin; the smaller ones beside the worst one seldom reach the metal; under the worst one the sheet gives way in a broad shallow furrow (bends the light only, moves no points); torn flakes only where it is deep, primer darker, so that it no longer looks like metal.
+- FAULT MENDED: the pale reef dust beside a fresh scrape was drawn in swirls like wood grain. Its streaks took one of their directions from the hull's own curve, which turns from point to point. Each patch now carries the side the hull looks to where the rock pressed (`lime_out`; core/m09_vessel/ship_scars.gd `side`), and there is less of it after a scrape.
+- Weight of the hull's paint: 20,647 instructions after 20,515 (+0.6 %). Tests: ship_scars 23, sub_model 34, ship_body 13, ship_thrift 8, still_programs 3, shader_slots 2. Seen near and from the side by day, near by moonlight, the whole ship. NOT timed on the Mac.
+
+## Her hand lies round the thrust lever as a resting hand does (2 Jan 2027, ships thread; in the main game on Gary's card of 21:22 Bangkok, "Yes, put it in")
+- Through her eyes only the back of her left hand showed on the lever: no thumb, no fingers, hardly the bar. Cause: the bar lay flat across (5 degrees), so the hand lay on it palm down.
+- The bar now rises 28 degrees to its inner end and comes 6 degrees nearer to her (`RAKE` in tools/small_sub/sub_b.py), and is 17 mm longer there for her thumb (`UPPER`). Record: grips L in core/m09_vessel/small_sub.json; the solver (core/m04_body/hand_grip.gd) finds the hold by itself. Her hands themselves are untouched.
+- The bar's black ends are closed: a hole of 2 mm had shown the yellow under them as a dot.
+- Models: assets/vessel/r37 (all three weights; hull and paint as before, same number of triangles).
+- THE MAP'S EDGE, same change: where nobody has been the left display's map ended in a hard wavy line with an amber dotted rim, like torn paper; one saw it at the display's corners nearly all the time. Causes: what is known was kept as yes or no, and a place without a height counted as the height of the surface, so the edge was drawn as a cliff with its bright shore line.
+  `look/ship_map_keep.gdshader` now keeps how well a place is known (g; r = height times g), lays each new look over the old one softly (11 m), and `look/ship_map.gdshaderinc` (`map_by`) takes unseen ground beside a place as level. The map goes dark as a lamp's light ends. Laid over means read first, so the picture's memory is wiped before the first look and after a jump (`ShipMap._take`, M5): without it a fresh start left broken numbers in there and the map stayed dark. The empty look before the sea floor map is ready is no longer taken.
+
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the first corals before the Canyons' door
+- What you will see: the Canyons' corals no longer begin at a line. On the garden's last shelf before the door stand seven small ones, two of them tiny, led by an orange fan like those on the Canyons' own first walls. The new arch and all other rock on the way out stay bare: three corals were tried on the arch's far leg, and two blind judges found them stuck on.
+- `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
+- `tests/calm_garden_check.py`: the corals and moss of the parts beside a level are counted and looked at for their foot too (G8, G12); a part may be corals alone. `tools/blockout/quick_stills.gd`: AO_STAY=1 keeps the loaded level and waits for the next list of pictures (next.json), "parts" builds a part anew from another file: five tries of a coral group in one loading.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count finds rest by itself
+- `handover_count` row HC4 looks at the six pictures just before she is taken to the next view, wherever that falls, so the row need not be moved each time the garden grows (found by the garden picture thread). 80 pictures are recorded, not 75.
+
 ## 0.6.0-dev (2 Jan 2027, ecosystem thread): silver fish under the last arch before the Canyons (Gary: "Only the silver fish")
 - What you will see: in the shade under the last arch on the long way out a school of silver sweepers hangs, all facing one way, and opens as she swims through. In the Canyons the manta wears its real skin in play; until now it swam there as the grey stand-in blocks (`blockout/blockout_visitor.gd` 0.2.0).
 - WHY: the film of the whole way (2 Jan, `plans/whole_way_jan2`) found 20 s with nothing alive there.
@@ -15,6 +37,7 @@
 - NOT in the game: a manta on that way too. It was ready and stays out by his choice, so that it is special to the Canyons. Its mind `core/m35_lives/passer.gd` 0.1.0 (any large slow animal that passes, each time on another line, comes and goes unseen, and looks at who hangs still) keeps its trial place `sandboxes/grey_passer`.
 - Tests: `tests/test_way_out.gd` (rows W1 to W9 in `sandboxes/calm_garden/PASS.md`). Not seen on the Mac, nor at night. The arch is being grown anew (rock thread): the school's place is fitted again then.
 - Two older checks that ran red: the calm garden's surgeonfish wait for a slow swimmer as they cross before her (`graze.gd` CROSS_SLOW), so their stripes read again; the clownfish family's F8 judges its own share of a drawn frame apart from the face and fins that every close fish needs (`school_node.gd`, 0.13 ms a fish on the cloud machine; with the speed thread).
+
 ## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; in the main game on Gary's card of 20:09 Bangkok, "Yes, put it in")
 - What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
 - WHY: both judges of the catalogue, 2 Jan, glass ball 66: "Towards the bottom the glass fades into a blurry dark edge"; "A crisp, thick rim".
@@ -173,11 +196,13 @@
 - `world_dress/garden_seagrass.json`: 3,319 small leaves in the sand pocket behind the wave, 0.50 m from the nearest rock (longest leaf 0.27 m); the patch at the way out is unchanged.
 - `tools/lagoon_dress/patch_ground.gd` measures what lies under a patch; `grow_kinds.py` 0.5.0 `--patch` keeps off rock and corals by it, and grows paddle alone with noodle radius 0.
 - Both patches lie in 7 full pieces instead of 35 squares (50 sets for the Mac instead of 245, same leaves). `handover_count` with them in passes whole (128 pictures): 46.6 KB at most, as without; 9 sets at rest. Work a tick: .88 ms with, .88 without (four runs in turn).
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the measuring tool says what the game holds in memory
 - `tools/perf_runner/place_time.gd` prints PLACE MEMORY when the place is built, when it is loaded and at each view. The calm garden, built, in the cloud: 3,951 MB on the card (pictures 3,267), 1,421 code and data. The 23 GB at which drawn runs of the whole garden are killed in the cloud are mostly the software renderer's programs. What a Mac takes for programs is not measured yet.
 
 ## 0.6.0-dev (2 Jan 2027, speed thread): the kept shade is ready when a place has loaded, on slow machines too
 - `adapters/godot/kept_shade.gd` at_once: while a place loads, things are gathered without play's limit of 4 ms a picture. A cloud machine needed more than the 200 pictures it had for the calm garden ("0 tiles drawn while loading"), so its films and stills began on Godot's own shadow map, which leaves out a high roof near the eye (SUN_PANCAKE_M 1 m). The Mac was never slow enough (256 tiles in each run). Stills after a jump still need about 90 pictures.
+
 ## The ship's scrapes are a few long gouges, cut through the layers of its coat (2 Jan, ships thread; in the main game on Gary's card of 11:01 Bangkok, "Yes, put it in")
 - What you will see: where the ship dragged along rock there are two to four long rough gouges that run one way, wide in one place and narrow in the next. Paint has broken off in flakes along their edges; the flakes show pale primer, the upper wall of the groove dark undercoat, the bottom brushed metal, and the paint round it is worn deeper orange. Before: a field of fine lines that knotted like wood grain wherever two marks met. Blows and dents stay as they were.
 - WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary, 2 Jan Bangkok: first version 06:13 "Yes, but fainter" and "Right direction. But may need layers and refinement"; second version, thin and clean, its edge following the depth of the groove, 06:24 "They look too perfect." "Last version was better". So this is the first version's shape, a quarter narrower, with layers in it.

@@ -14,7 +14,7 @@ const WORN := 2.40      # m2 of coat, about: the nearer it comes to that, the le
 const PANE := 8; const PANE_MOST := 0.6      # places on the glass, which never take one from the hull; and how deep its worst line may get: acrylic is soft, but it is polished again at the yard
 const WASH := 70.0; const FRESH := 4      # s in which the sea takes the lime down to a third; how many places can carry it at once
 var marks: Array[Dictionary] = []      # at, along (unit; the way it was dragged, zero = a straight blow), r (m), a (0..1, how much paint is gone)
-var fresh: Array[Dictionary] = []      # at, along, r, k (0..1)
+var fresh: Array[Dictionary] = []      # at, along, r, k (0..1), side: which way the hull looks there
 var sheets: Array[Image] = []; var sides: Array[Image] = []; var changed := false      # the box as pictures, one for each step back; the drawing side takes them when changed. sides: which way the hull looks where it was knocked (29 Dec 2026): the teeth of a rock cut planes that hold the way it went and the way it pressed, so scratches cross every bulge without bending, and nothing is torn on a side that the rock never saw
 var _wait := 0.0; var _calm := 0.0      # s until dragging takes off more; s until the same blow counts again
 
@@ -32,12 +32,12 @@ func touch(at: Vector3, into: float, along: Vector3, side := Vector3.ZERO, room 
 		var a := lerpf(LIGHT, CRASH, clampf((into - SOFT) / (HARD - SOFT), 0.0, 1.0)); _wait = 0.2; _calm = 0.3
 		if glass != Vector3.INF: _scratch(glass, glass_along, 0.45 * a, 0.45 * a)
 		if at == Vector3.INF: return true
-		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.10 + 0.17 * a, a, 1.0, side, room); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.14 + 0.18 * a, 0.3 + 0.7 * a); return true
+		_add(at, along / s if s > into * 0.7 and s > DRAG else Vector3.ZERO, 0.10 + 0.17 * a, a, 1.0, side, room); _lime(at, along / maxf(s, 1e-3) * clampf(s / 2.0, 0.0, 1.0), 0.14 + 0.18 * a, 0.3 + 0.7 * a, side); return true
 	if s > DRAG and _wait <= 0.0:
 		_wait = 0.2; var most := clampf(0.22 + 0.10 * s, 0.30, 0.72)
 		if glass != Vector3.INF: _scratch(glass, glass_along, 0.22 * most, most * 0.8)
 		if at == Vector3.INF: return true
-		_add(at, along / s, 0.10 + 0.10 * most, 0.22 * most, most, side, room); _lime(at, along / s, 0.12 + 0.12 * most, 0.3 + 0.6 * most); return true
+		_add(at, along / s, 0.10 + 0.10 * most, 0.22 * most, most, side, room); _lime(at, along / s, 0.12 + 0.12 * most, 0.3 + 0.6 * most, side); return true
 	return false
 
 ## the glass takes fine lines, the way it slid; a straight blow leaves a short one, for a rock never comes quite straight
@@ -78,11 +78,11 @@ func _add(at: Vector3, along: Vector3, r: float, a: float, most: float, side := 
 		marks.append(m)
 	_stamp(m)
 
-func _lime(at: Vector3, along: Vector3, r: float, k: float) -> void:
+func _lime(at: Vector3, along: Vector3, r: float, k: float, side: Vector3) -> void:
 	for f in fresh:
-		if (f.at as Vector3).distance_to(at) < r: f.k = maxf(f.k, k); f.along = along; f.r = maxf(f.r, r); return
+		if (f.at as Vector3).distance_to(at) < r: f.k = maxf(f.k, k); f.along = along; f.r = maxf(f.r, r); f.side = side; return
 	if fresh.size() >= FRESH: fresh.pop_front()
-	fresh.append({"at": at, "along": along, "r": r, "k": k})
+	fresh.append({"at": at, "along": along, "r": r, "k": k, "side": side})
 
 ## half its size in the hull's own axes, and the points of the box it reaches
 func _far(m: Dictionary) -> float: return maxf(m.r, minf((1.8 + 1.6 * float(m.a)) * float(m.r), LONG)) if m.along != Vector3.ZERO else float(m.r)

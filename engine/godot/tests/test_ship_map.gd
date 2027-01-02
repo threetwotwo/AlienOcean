@@ -1,6 +1,6 @@
 ## The ship's map on the left display (thread "Design and build the ships", 29 Dec 2026): do the signs stand where things are, does what is far wait at the rim, and does Atlas's picture take the map's place only for what is important. No picture is drawn here.
-## Run: godot --headless --path . --script res://tests/test_ship_map.gd [-- --fault north|clump|always]     exit 0 = all pass
-##   north: the map does not turn with the ship; clump: two signs at the rim may stand on each other; always: Atlas's picture comes up for every look of his
+## Run: godot --headless --path . --script res://tests/test_ship_map.gd [-- --fault north|clump|always|kept]     exit 0 = all pass
+##   north: the map does not turn with the ship; clump: two signs at the rim may stand on each other; always: Atlas's picture comes up for every look of his; kept: the picture's memory is never wiped
 extends SceneTree
 var fails := 0; var fault := ""
 func ok(b: bool, s: String) -> void: print(("PASS " if b else "FAIL ") + s); if not b: fails += 1
@@ -36,4 +36,9 @@ func _initialize() -> void:
 	ok(on == 0, "M4 ten seconds of small looks: the map stays (%d steps of his picture)" % on); on = 0
 	for i in 600: c._big = c.stays(1.0 / 60.0, i < 6); if c._big > 0.0: on += 1
 	ok(on / 60.0 > SubCockpit.HOLDS - 0.1 and on / 60.0 < SubCockpit.HOLDS + 0.3, "M4 one important look of a tenth of a second: his picture for %.1f s, then the map again" % (on / 60.0))
+	# M5: looks are laid over each other, so the picture's memory must be wiped before the first one and after a jump, or what a fresh start leaves in it (not a number) stays and the map is dark for ever (2 Jan 2027); and it must not be wiped on her way
+	m._vp = SubViewport.new(); m._vp.render_target_clear_mode = SubViewport.CLEAR_MODE_NEVER; m._pen = ShaderMaterial.new(); var wiped: Array[bool] = []
+	for p in [Vector2(104, 104), Vector2(112, 112), Vector2(112, 124), Vector2(-60, 20), Vector2(-60, 32)]:
+		m._take(null, p, 96.0); wiped.append(m._vp.render_target_clear_mode == SubViewport.CLEAR_MODE_ONCE and fault != "kept")
+	ok(wiped == ([true, false, false, true, false] as Array[bool]), "M5 the map's memory is wiped before the first look and after a jump, and never on her way %s" % [wiped]); m._vp.free()
 	m.free(); c.free(); print("SHIP MAP: %d fail" % fails); quit(fails)

@@ -26,14 +26,15 @@ def person(M,h,m):
     loft('p',[(-.02,0,0,.17*k,.12*k,.12*k,2.4),(.12*k,0,0,.155*k,.11*k,.11*k,2.4),(.30*k,0,0,.17*k,.12*k,.12*k,2.3),(.46*k,0,0,.19*k,.11*k,.11*k,2.3),(.54*k,0,0,.12*k,.08*k,.08*k,2),(.58*k,0,0,.06*k,.06*k,.06*k,2),(.66*k,0,0,.055*k,.055*k,.055*k,2)],m,M=M@Rt('Y',-90)@Rt('Y',4),n=40,k=60); ball('p',(.105*k,.082*k,.125*k),m,M@T(.0,0,.77*k),e=2.1)
 LEVER_L=(cb.CUP_[0],cb.CUP_[1],-.335); ARM=.178      # left: the thrust lever turns about this, so far from there to the middle of its grip
 STICK_R=(cb.CUP_[0]-.005,-cb.CUP_[1],-.300)      # right: the stick leans about this
+RAKE=Rt('X',-28).to_3x3()@Rt('Z',-6).to_3x3(); UPPER=.017      # the bar's inner end stands higher and a little nearer to her, as a resting hand lies: half turned, its thumb on top. So she sees thumb, first finger and the bar they go round, and not only the back of her hand (2 Jan 2027); and it is so much longer there, for the thumb
 @near(.0005)
 def thrust(p):
     """her left hand: the heavy one. A drum in the cup at the end of the seat's arm, a forged arm, a bar across it for the palm: ahead = ahead, back = astern, a notch in the middle. It is round and 36 mm thick where the palm lies, thinner to both ends, turned down toward the little finger as a resting hand lies"""
     c=Vector(LEVER_L); D=T(*c)@Rt('Z',90); lathe('drum',[(-.030,.001),(-.030,.040),(-.027,.0480),(-.020,.0535),(-.010,.0555),(0,.0560),(.010,.0555),(.020,.0535),(.027,.0480),(.030,.040),(.030,.001)],p['graph'],D,n=72,k=60)
     for s in (-1,1): lathe('drum_cap',[(.0290*s,.036),(.0330*s,.034),(.0345*s,.028),(.0345*s,.001)],p['satin'],D,n=40,k=14)
     i_=cb.CUP_[1]-cb.GRIP[1]; top=c+Vector((0,-i_,ARM)); loft('arm',[(.040,0,0,.0125,.018,.018,2.6),(.066,-.08*i_,0,.0110,.0160,.0160,2.8),(.092,-.34*i_,0,.0098,.0138,.0138,2.8),(.120,-.70*i_,0,.0092,.0122,.0122,2.8),(.146,-.93*i_,0,.0092,.0116,.0116,2.6),(ARM-.004,-i_,0,.0110,.0125,.0125,2.2)],p['graph'],M=T(*c)@Rt('Y',-90),n=40,k=40)
-    G=[top+Vector((-.007,.056,-.009)),top+Vector((-.0025,.030,-.003)),top,top+Vector((-.001,-.026,.001)),top+Vector((-.004,-.052,-.001))]; tube('grip',G,[.0138,.0168,.0182,.0174,.0146],p['ochre'],n=40,k=40)
-    for P,Q,r in ((G[0],G[1],.0162),(G[-1],G[-2],.0168)): J=gear.at(P,(P-Q).normalized()); lathe('grip_cap',[(-.0085,r-.0030),(-.0080,r-.0006),(-.0065,r+.0004),(.0075,r+.0006),(.0100,r-.0002),(.0142,r-.0042),(.0150,r-.0058),(.0154,.001)],p['satin'],J,n=44,k=34)
+    K=RAKE; G=[top+K@Vector(q) for q in ((-.007,.056,-.009),(-.0025,.030,-.003),(0,0,0),(-.0005,-.026,.0005),(-.0015,-.050,0),(-.003,-.050-UPPER,-.0015))]; tube('grip',G,[.0138,.0168,.0182,.0176,.0160,.0146],p['ochre'],n=40,k=40)
+    for P,Q,r in ((G[0],G[1],.0162),(G[-1],G[-2],.0168)): J=gear.at(P,(P-Q).normalized()); lathe('grip_cap',[(-.0085,r-.0030),(-.0080,r-.0006),(-.0065,r+.0004),(.0075,r+.0006),(.0100,r-.0002),(.0142,r-.0042),(.0150,r-.0058),(.0154,.0001)],p['satin'],J,n=44,k=34)
 @near(.0005)
 def stick(p):
     """her right hand: a side stick, as in an aircraft. Round where the palm lies, a shelf under the hand's heel, a hollow for each finger, 10 degrees ahead and 8 inward as a resting hand lies; a rubber boot closes its joint"""
