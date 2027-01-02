@@ -4,16 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The red cleaner shrimp with eggs looks after them (2 Jan 2027, crab and shrimp movement thread; waits for Gary's card)
+## The red cleaner shrimp with eggs looks after them (2 Jan 2027, crab and shrimp movement thread; Gary's card, 10:57 Bangkok: "Yes, put it in")
 - What you will see: she calls less than her mate and keeps her tail high. Her swimming legs beat in slow waves, the eggs sway with them, and every few seconds she lifts the whole tail and lets it down. Now and then one slim claw after the other reaches back under her, feels along the eggs and comes out to her mouth. After a fright she looks to them first.
 - HOW: record `cleaner_shrimp_eggs` ("like" her mate's) in `fish/shell_ways.json`, `_do_brood` and `_do_tend` in `fish/shell_ways.gd`.
+- All crabs and shrimps: two or more close to her take turns with the heavy part of their work and glide in between; feelers cost a third less. The pair at the leaning trees: .45 ms a tick.
 - Rough: the beat (1.1 a second) is an estimate. Not timed on the Mac, not filmed at the leaning trees.
 
-## The anemone shrimps swing their tails in their own way (2 Jan 2027, crab and shrimp movement thread; waits for Gary's card)
-- What you will see: the three at the foot of the big anemones no longer sway gently on the spot. Each swings its raised tail far over to one side, holds it there a moment and swings it to the other, hips going the other way, each in its own time. In between it takes a few quick steps or picks at the rock. When she comes near they turn their faces to her and wave faster; from a rush they flip backward, duck and peek.
-- HOW: a seventh record in `fish/shell_ways.json`; the swing is `_do_tailwave` in `fish/shell_ways.gd`. Named by movement alone with the other six: 84 of 84 clips. No part cuts into another (0 of 182 looks).
-- All crabs and shrimps: two or more close to her take turns with the whole of their work, in the ticks between only what goes fast moves on. Three anemone shrimps near her: .34 ms a tick, limit .40; without turns 1.25. Feelers, the dearest part, cost a third less.
-- Rough: how fast the tail swings (0.95 a second) is an estimate, no measured number was found. Filmed on the lagoon's rock, not beside the anemone. Not timed on the Mac, not looked at by night.
 ## A red cleaner shrimp that carries her eggs (2 Jan 2027, crustacean thread)
 - What you will see: at the two leaning trees a second red cleaner shrimp beside the first, with a deep yellow green belly of eggs under the red (Gary's card, 2 Jan: "Yes, put her in"; "Can the eggs be more prominent").
 - The shrimp maker knows mothers now: record word `eggs`, built with `--eggs`; her tail plates hang lower and wider round the eggs and one sees them through her clear flanks. Replaces the beads hung under the tail, which Gary had sent back.
