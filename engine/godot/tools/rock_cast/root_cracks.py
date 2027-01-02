@@ -15,12 +15,12 @@ def after(X, r, k, rng):      # the crack runs on past the root's end: 1.4 to 2.
 def cracks(z, X, r, k, seed=5):
     """-> S (n x 3, middle of the cracks on the stone), half width, depth"""
     P, N = z["P"].astype(float), z["N"].astype(float); tree = cKDTree(P); rng = np.random.default_rng(seed); on = lambda Q: (lambda i: (P[i].mean(1), N[i].mean(1)))(tree.query(Q, k=6)[1]); S, B, D = [], [], []
-    for j in np.unique(k): m = k == j; s, _ = on(X[m]); w = r[m]; u = np.linspace(0, 1, m.sum()); S.append(s); B.append(w * .86 + .01); D.append(np.clip(u * 3.0, 0, 1) * (.70 * w + .06))
+    for j in np.unique(k): m = k == j; s, _ = on(X[m]); w = r[m]; u = np.linspace(0, 1, m.sum()); S.append(s); B.append(w * .86 + .01); D.append(np.clip(u * 3.0, 0, 1) * (.25 * w + .02) + np.clip((u - .8) / .2, 0, 1) * .16)
     for p, t, a, w, w0, j in after(X, r, k, rng):
         q = on(p[None])[0][0]; L = []
         for i, b in enumerate(a):
             s, n = on(q[None]); s, n = s[0], n[0] / np.linalg.norm(n[0]); t = t - n * (t @ n); t /= np.linalg.norm(t); g = np.cross(n, t); d = t + g * np.tan(np.clip(b - (a[i - 1] if i else 0), -.5, .5)); t = d / np.linalg.norm(d); L.append(s); q = s + t * .06
-        L = np.array(L); u = np.linspace(0, 1, len(L)); S.append(L); B.append((w * .86 + .01) * (1 - u) ** .7 + .065 * (1 - .4 * u)); D.append((.70 * w + .15) * (1 - u) ** .6 + .02)
+        L = np.array(L); u = np.linspace(0, 1, len(L)); S.append(L); B.append((w * .86 + .01) * (1 - u) ** .7 + .065 * (1 - .4 * u)); D.append((.25 * w + .18) * (1 - u) ** .6 + .02)
     return np.vstack(S), np.concatenate(B), np.concatenate(D)
 def open_(Q, n, S, B, D):      # how deep each point Q of the stone goes in: round lips, steep sides, a narrow floor
     t = cKDTree(S); d, i = t.query(Q, k=8, distance_upper_bound=1.3); ok = np.isfinite(d); i = np.where(ok, i, 0); e = Q[:, None] - S[i]; h = (e * n[:, None]).sum(2); across = np.sqrt(np.maximum((e * e).sum(2) - h * h, 0)); v = np.where(ok & (np.abs(h) < .7), across / B[i], 9.); s = np.clip((1.22 - v) / .60, 0, 1); return (D[i] * s * s * (3 - 2 * s)).max(1)
