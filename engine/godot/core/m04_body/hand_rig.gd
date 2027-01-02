@@ -48,6 +48,15 @@ const OWN_APART := 0.16                    # and its fingers never press each ot
 const MCP_RANGE := Vector2(-8.0, 82.0)
 const PIP_RANGE := Vector2(2.0, 100.0)
 const DIP_RANGE := Vector2(0.0, 65.0)
+## (2 Jan 2027, "fingers straight as pegs") her own hand is never straight when it is free: a relaxed finger is an arch, its knuckle a little back, its two other joints a little bent, and the thumb bends in both of its own.
+## deg at curl 0 (the closed hand stays as it was): knuckle, middle joint, last joint; thumb's joints, towards the index finger, under the palm. ROW_MORE: how much more each finger after the index finger bends. On a
+## surface, in a reach and on a handle all of it goes (arch): there the thing she touches shapes her fingers
+const ARCH := Vector3(-7.0, 20.0, 8.0)
+const ARCH_THUMB := Vector3(14.0, 4.0, 6.0)
+const ROW_MORE := [-0.02, -0.01, 0.02, 0.05]
+const ARCH_HL := 0.35      # s: slowly, and not while the fingers still keep the surface they left (PLANE_KEEP): a finger that bends on the way out knocks on it again and flicks (test_body_stress B90)
+var arch := {"L": 1.0, "R": 1.0}
+var arch_v := {"L": 0.0, "R": 0.0}
 ## anatomical limits the solve keeps (J99 checks the drawn bones against them)
 const LIM_MCP := Vector2(-30.0, 90.0)
 const LIM_PIP := Vector2(0.0, 110.0)
@@ -404,6 +413,8 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		wander_w[k] = clampf(rw2.x, 0.0, 1.0); wander_wv[k] = rw2.y
 		var rs := BM.Crit.step(seek[k], seek_v[k], 1.0 if state == "surface" else 0.0, 0.0, HL, dt)
 		seek[k] = clampf(rs.x, 0.0, 1.0); seek_v[k] = rs.y
+		var ra := BM.Crit.step(arch[k], arch_v[k], 0.0 if not own_thumb or fault == "paddle" or state in ["surface", "reach", "grip"] or since_touch[k] < PLANE_KEEP else 1.0, 0.0, ARCH_HL, dt)
+		arch[k] = clampf(ra.x, 0.0, 1.0); arch_v[k] = ra.y
 		var to_cup := Vector2(work[3], work[4]) * float(work[0]) if not work.is_empty() and state == "stroke" else Vector2.ZERO
 		for i in 2: var rc := BM.Crit.step(cup[k][i], cup_v[k][i], to_cup[i], 0.0, hl, dt); cup[k][i] = rc.x; cup_v[k][i] = rc.y
 		# (28 Dec) and each finger's own share of the work, eased in and out with it
@@ -420,6 +431,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var lens: Array = f[2]
 			var rad: float = f[3]
 			var c := clampf((curl[k] + float(f[5]) * (0.5 + curl[k])) if not own_thumb else (maxf(curl[k] * OWN_CURL, OWN_LONG.x + OWN_LONG.y * curl[k]) + float(OWN_ROW[PLACE[nm]]) * (0.5 + curl[k])), 0.0, 1.0)
+			c = clampf(c + float(ROW_MORE[PLACE[nm]]) * float(arch[k]), 0.0, 1.0)
 			# each finger wanders a little on its own (fingers are not one block)
 			c = clampf(c + wander_w[k] * 0.025 * sin(t * (0.9 + 0.17 * kn.x * 100.0) + kn.x * 300.0 + (0.0 if k == "L" else 1.1)), 0.0, 1.0)
 			if calm > 0.0: c = c + mind.play(k, PLACE[nm]) * calm
@@ -428,6 +440,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var cj := _trail(k + nm, c, float(PLACE[nm]), dt, cup[k].x + cup[k].y * (float(PLACE[nm]) - 1.5) / 1.5, slow) if own_thumb else Vector3.ONE * c
 			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, cj.x), lerpf(PIP_RANGE.x, PIP_RANGE.y, maxf(cj.y, 0.0)), 0.0)
 			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, maxf(cj.z, 0.0))
+			a += ARCH * Vector3(1.0 - clampf(cj.x, 0.0, 1.0), 1.0 - clampf(cj.y, 0.0, 1.0), 1.0 - clampf(cj.z, 0.0, 1.0)) * float(arch[k])
 			a.x += float(knuckle.get(k + nm, 0.0))
 			if fault == "paddle": a = Vector3.ZERO; abd = 0.0
 			var kl := Vector3(kn.x * ts, kn.y, knuckle_z)
@@ -458,8 +471,8 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		var ta := Vector3(0.0, lerpf(6.0, 32.0, tc), lerpf(8.0, 45.0, tc)) if fault != "paddle" else Vector3.ZERO
 		if own_thumb and fault != "paddle":
 			# her own thumb: from where the artist let it rest, nearer to the index finger and under the palm as the hand closes
-			var cj := _trail(k + "thumb", clampf(tc + float(mine[4]) * own_w + (mind.play(k, 4) * calm if calm > 0.0 else 0.0), 0.0, 1.0), -1.0, dt, 0.0, slow); var B := Basis(Vector3(0, 0, 1), deg_to_rad(lerpf(THUMB_IN.x, THUMB_IN.y, cj.x))) * Basis(Vector3(0, 1, 0), deg_to_rad(lerpf(THUMB_UNDER.x, THUMB_UNDER.y, cj.x))) * thumb_rest
-			dt0 = B.y * Vector3(ts, 1, 1); tn = B.z * Vector3(ts, 1, 1); ta = Vector3(0.0, lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.y), lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.z))
+			var cj := _trail(k + "thumb", clampf(tc + float(mine[4]) * own_w + (mind.play(k, 4) * calm if calm > 0.0 else 0.0), 0.0, 1.0), -1.0, dt, 0.0, slow); var at := Vector3(ARCH_THUMB.y * (1.0 - cj.x), ARCH_THUMB.z * (1.0 - cj.x), ARCH_THUMB.x) * float(arch[k]); var B := Basis(Vector3(0, 0, 1), deg_to_rad(lerpf(THUMB_IN.x, THUMB_IN.y, cj.x) + at.x)) * Basis(Vector3(0, 1, 0), deg_to_rad(lerpf(THUMB_UNDER.x, THUMB_UNDER.y, cj.x) + at.y)) * thumb_rest
+			dt0 = B.y * Vector3(ts, 1, 1); tn = B.z * Vector3(ts, 1, 1); ta = Vector3(0.0, lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.y) + at.z * (1.0 - cj.y), lerpf(THUMB_BEND.x, THUMB_BEND.y, cj.z) + at.z * (1.0 - cj.z))
 		var tp0 := thumb_cmc * Vector3(ts, 1, 1)
 		var tlens := thumb_len
 		var td0 := (hx.basis * dt0).normalized()

@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hands: soft knuckles and fingers that bend a little (2 Jan 2027, girl model thread)
+- What you will see: her fingers are no straight pegs any more. Each one has a soft pad under every bone and a small waist at every joint, the back of her hand has four low round knuckles, the thumb has a middle and a round end, and the palm a full ball and a hollow. When her hand is free in the water every finger rests in a slight bow, the little finger most, the index finger least, and the thumb bends in both its joints.
+- HOW: shape in `tools/girl_light/hands.py` (FINGER, THUMB_, BOW, RISE, DIP, SIDE, SOFT; README "Soft knuckles and a slight bend"). The bow is motion, not shape: `ARCH`, `ARCH_THUMB`, `ROW_MORE` in `core/m04_body/hand_rig.gd`, gone while she reaches, touches or holds, and for a second after she lets go of rock. Joints and finger lengths are the same, so every grip and touch stays where it was. Store: `light_r26.tar`, supersedes the hands of `light_r25.tar` and `light_r19.tar`; her face, hair and suit are the same bytes.
+- ROOT CAUSE mended on the way: `hands.py` dropped the normals of her face's shapes each time it ran (they had been put back by hand after it).
+- A very thick bar (60 mm) in a window: the thumb cut 4 mm into the bar's foot just before it lay still. ROOT CAUSE: the search for its way ended at .9 of it; now .97 (`core/m04_body/hand_grip.gd` `_thumb`, test N13).
+- Learnt: half a millimetre of form on a finger is not seen, one and a half is; over that it turns bony, and bony hands look old.
+- Tests: test_girl_hands 49, test_girl_touch 37, test_girl_gentle 9 (new Q4: no finger is ever straight; planted fault `-- --fault=paddle`), and all the girl's other tests.
+
 ## Her hair, cleaned up (2 Jan 2027, girl model thread)
 - Gary, 2 Jan: "Clean up the hair". Card, 2 Jan 06:00 Bangkok: "Yes, put it in".
 - What you will see: the same hair, moving the same way. Close up no more torn lines where two bundles cross, no pale splinters on her crown, the curl grows out of her crown by itself with no torn bits round its foot, no pale stump behind her right ear cup, no chips of hair along the headband.

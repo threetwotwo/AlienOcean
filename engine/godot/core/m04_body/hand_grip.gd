@@ -319,6 +319,7 @@ func _thumb(wishes: Array, bar: Array, fingers: Dictionary, on_bar: bool, come: 
 	# it waits where the thing passes by it into the hand: beside the index finger, or down at the thing's near side, whence it can go round it without going
 	# through it. And it swings from there by as little as is needed
 	if bar.is_empty(): return [best, [0.0, 0.0, 0.0, 0.0, 0.0], THUMB_OPEN]
+	# (looked at up to its last moment, .97: until 2 Jan 2027 it ended at .9, and round a 60 mm bar in a window the thumb cut 4 mm into the bar's foot just before it lay still)
 	var ready := []; var swing := []; var least := INF; var on: Vector3 = bar[0]
 	for from: Array in ([THUMB_DOWN, THUMB_OPEN] if best[1] < -30.0 else [THUMB_OPEN, THUMB_DOWN]):
 		var wait := func(a: Array) -> float:
@@ -330,7 +331,7 @@ func _thumb(wishes: Array, bar: Array, fingers: Dictionary, on_bar: bool, come: 
 		var a := _down(wait, [from], 16.0, 1.5)
 		var way := func(v: Array) -> float:
 			var c := 0.0
-			for t: float in [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]: c += maxf(0.0, inside.call(thumb_pose(thumb_way(a, best, v, t))) - 4.0 * t)
+			for t: float in [0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 0.97]: c += maxf(0.0, inside.call(thumb_pose(thumb_way(a, best, v, t))) - 4.0 * t)
 			for i in 5: c += 0.012 * v[i] * v[i]
 			return c
 		var v := _down(way, [[0.0, 0.0, 0.0, 0.0, 0.0]], 16.0, 3.0, [1, 3, 4, 0], 48.0); var c: float = way.call(v) + wait.call(a)
