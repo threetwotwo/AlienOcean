@@ -63,6 +63,13 @@ func _schools(list: Array) -> void:
 			print("LAB school ", q.species, " ", s.sim.N, "  %.1f ms a step" % (float(Time.get_ticks_msec() - t0) / maxf(30.0 * float(q.get("secs", 30.0)), 1.0)), "  ", s.metrics())
 	for s in schools: s.paused = false; s.advance(1.0 / 30.0, true); s.paused = true
 
+func _skins(L: Dictionary) -> void:
+	for q in root.find_children("*", "MultiMeshInstance3D", true, false) if L.has("skins") or _was_skins else []:      # {"skins": {"cl_small_thing": 0.0}}: numbers of every fish's skin that has them, the schools' too; null puts them back
+		if q.multimesh == null or q.multimesh.mesh == null or (q.get_parent() == far and not L.get("far_skins", false)): continue
+		for i in q.multimesh.mesh.get_surface_count():
+			var sm = q.multimesh.mesh.surface_get_material(i); if sm is ShaderMaterial and sm.shader.code.contains("creature_light"): for k in L.get("skins", {"cl_small_thing": 1.0}): if sm.get_shader_parameter("cl_own_fill") == 1.0: sm.set_shader_parameter(k, L.get("skins", {"cl_small_thing": 1.0})[k])
+	_was_skins = L.has("skins")
+
 func _more() -> bool:
 	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
 	while not FileAccess.file_exists(f):
@@ -99,7 +106,7 @@ func _process(_d: float) -> bool:
 
 func _lay(L: Dictionary) -> void:
 	if far != null: far.free(); far = null
-	if L.get("none", false): return
+	if L.get("none", false): _skins(L); return
 	var path := String(L.get("script", "res://adapters/godot/far_life.gd"))
 	if L.get("fresh", false):
 		for p in ["res://look/creature_light.gdshaderinc", "res://fish/far_fish.gdshader", "res://fish/creature_school.gdshader"]: var r = load(p); r.code = FileAccess.get_file_as_string(p)
@@ -116,11 +123,7 @@ func _lay(L: Dictionary) -> void:
 	for q in far.find_children("*", "MultiMeshInstance3D", true, false) if L.has("mat") or _was_mat else []:      # numbers of their skins, for this look alone
 		for i in q.multimesh.mesh.get_surface_count(): for k in L.get("mat", {}): q.multimesh.mesh.surface_get_material(i).set_shader_parameter(k, L.mat[k])
 	_was_mat = L.has("mat")
-	for q in root.find_children("*", "MultiMeshInstance3D", true, false) if L.has("skins") or _was_skins else []:      # {"skins": {"cl_small_thing": 0.0}}: numbers of every fish's skin that has them, the schools' too; null puts them back
-		if q.multimesh == null or q.multimesh.mesh == null or (q.get_parent() == far and not L.get("far_skins", false)): continue
-		for i in q.multimesh.mesh.get_surface_count():
-			var sm = q.multimesh.mesh.surface_get_material(i); if sm is ShaderMaterial and sm.shader.code.contains("creature_light"): for k in L.get("skins", {"cl_small_thing": 1.0}): if sm.get_shader_parameter("cl_own_fill") == 1.0: sm.set_shader_parameter(k, L.get("skins", {"cl_small_thing": 1.0})[k])
-	_was_skins = L.has("skins")
+	_skins(L)
 	if L.has("paint"):
 		var c := Color(String(L.paint)); var put := "void fragment() { ALBEDO = vec3(%f, %f, %f); }" % [c.r * 3.0, c.g * 3.0, c.b * 3.0]
 		for q in far.find_children("*", "MultiMeshInstance3D", true, false):

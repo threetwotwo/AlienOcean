@@ -138,6 +138,7 @@ uniform float tex_bias = 0.0;
 uniform float px_small = 0.0;
 uniform vec2 px_small_len = vec2(240.0, 80.0);
 uniform float px_small_bias = 1.0;
+uniform float fin_edge = 0.0;      // (fins) ... and a fin turned to the eye by less than this (a sine) is not drawn on a small fish
 // THE EYE OF A FISH SOME METRES OFF (2 Jan 2027, silver schools; Gary's trevally school: every fish, however small, has its dark pupil in a pale ring). The levels past the first wear one small map of 300 to
 // 700 points for the whole fish, its eye some 10 of them, and read it a step softer still (mark_bias): pupil, iris and the brown round it ran together into an orange square. far_eye: its middle (x, y at
 // rest, body lengths), 0, its radius (0 = as the map has it); far_iris: the iris' mean colour and the pupil's share of the radius; far_rim: the bright ring round the pupil (creature_school_mesh.gd far_eye)
@@ -590,11 +591,14 @@ void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 
 uniform float fan_on = 0.0;
 uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pectoral, pelvic; the left fin's (z < 0 here), the right is its mirror
 uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
-uniform vec3 fan_far[2];       // a whole stroke: lift, how far the first and the last ray turn apart (rad)
+uniform vec3 fan_far[2];       // pectoral, a whole stroke: lift, how far the first and the last ray turn apart (rad); pelvic: how far it turns back to lie on the belly (rad), its length
 uniform float fan_wing = 0.0;  // 1 = this species' side fins beat up and down as wings (28 Dec, fish/gait.gd: wrasses, surgeonfish, the moorish idol); they stood off and swung to and fro like oars on every fish
 const float WING_MOST = 1.05;   // DEFAULT (rad)
 uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body and up as it comes back: so far (rad) where its tip hangs a whole stroke behind
 
+const float BELLY_ROOT = 4.0;  // (the skin's weights give a belly fin's root a tenth of its own way, for the sway of a soft fin: here only its foot in the skin stays behind)
+const float BELLY_IN = 0.7;    // ... and the two come together under the middle of the belly (creature_school_mesh.gd BELLY_IN)
+const float BELLY_SHUT = 0.7;  // DEFAULT, ESTIMATE: a belly fin laid back is this much narrower than spread
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
 
 void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float larger) {
@@ -605,6 +609,10 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 	float up = f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z, wide = d.w * m.z, by = floor(up / 16.0);      // (head_motion.gd bent: the lift, and how far the tip hangs behind)
 	up = (up - 16.0 * by) * fan_far[f].x * m.z; by = by > 0.5 ? (0.01 * by - 1.28) * m.z : 0.0; float down = by * fan_sweep * sign(fan_far[f].y); by *= FAN_LONG * fan_far[f].x;
 	V += (a.x + a.y) * larger * (V - (a.x * fan_pv[2 * f] + a.y * fan_pv[2 * f + 1]) / (a.x + a.y) * m);      // (this fish's own fins: longer or shorter from the bone out)
+	if (f == 1) {      // the pair under the belly: 0 = laid back along it, its rays drawn together, 1 = as it stands when the fish hangs, more = held out ahead (creature_school_mesh.gd belly_fins)
+		float W = min(BELLY_ROOT * (a.x + a.y), 1.0), open = d.z - 16.0 * floor(d.z / 16.0), turn = W * (open - 1.0) * fan_far[1].x; const vec3 Z = vec3(0.0, 0.0, 1.0); vec3 p = fan_pv[2] * m, c = fan_axes[3] * m, q = V - p;
+		float back = W * clamp(1.0 - open, 0.0, 1.0); q -= c * dot(q, c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; V = p + turn3(q, Z, turn); N = normalize(turn3(N, Z, turn)); T = normalize(turn3(T, Z, turn)); return;
+	}
 	vec3 u = fan_axes[2 * f] * m, o = fan_axes[2 * f + 1] * m, v = V, n = N, t = T; float r = 1.0 - a.x - a.y; V *= r; N *= r; T *= r;      // (r below 0 is right: head_pose)
 	if (f == 0 && fan_wing > 0.5) {
 		// a wing: the fin comes off the body, turns about its own length until its first ray leads and its face lies level, and beats about the fish's long axis, the tip behind the root, the
@@ -738,7 +746,7 @@ void vertex() {
 		}
 		if (fan_on > 0.5) {
 			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
-			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
+			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0 || fan_far[1].x != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		}
 		if (fold_on > 0.5) {
 			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0); vec4 own = CUSTOM3;
@@ -1000,6 +1008,8 @@ void fragment() {
 	if (far_fin) discard;
 #endif
 #else
+	// a fin has no thickness: seen along its edge on a small fish it is less than a pixel wide and came out as a torn thread of full colour hanging from the fish (a whole school of them, 2 Jan 2027)
+	if (fin_edge > 0.0 && cl_small > 0.0 && web > 0.5 && abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)) < fin_edge * cl_small) discard;
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 #endif
