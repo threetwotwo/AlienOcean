@@ -95,7 +95,7 @@ func _guests(her: Vector3, dt: float) -> void:
 	if _guest_t < 0.8 or state_t < 3.5 or state_t > float(p.ring_s) - float(p.look_s) or _seen >= 3: return
 	var l := fish.duplicate(); l.sort_custom(func(a, b): return a.bold > b.bold); var f: Fish = l[_seen]; var side := _ahead.cross(Vector3.UP); var w := signf((f.pos - her).dot(side)); var q := Vector3.ZERO
 	for k in [w, -w]:      # beside her face, on the side it is on: before her it would be hidden by her own head
-		q = _ahead * 1.15 + side * k * 0.85 + Vector3.UP * 0.5
+		q = _ahead * 0.95 + side * k * 1.25 + Vector3.UP * 0.55
 		if not free.is_valid() or free.call(f.pos, her + q, 0.35): _guest = f; break
 	_seen += 1; _guest_t = 0.0; _guest_at = q
 	if _guest != null: _say("looks at her")
