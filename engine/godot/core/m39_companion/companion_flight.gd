@@ -51,7 +51,7 @@ func seat(her: Dictionary, s: float, w := wide) -> Vector3:
 	return at.lerp(her.pos + r * s * GUIDE.x + to_lead * GUIDE.z + Vector3.UP * GUIDE.y, guide) if guide > 0.001 else at
 
 ## By night: where he leads her. On a way of the place if one runs on from here the way she goes, else straight on; turned to softly, so that his place never leaps from one way to another.
-const GUIDE := Vector3(0.45, 0.50, 3.3)      # m aside, over and before her: over her head in her picture, his trail runs back toward her
+const GUIDE := Vector3(1.4, 0.35, 2.6)      # m aside, over and before her. Straight before her (0.45 aside, 3.3 ahead) she looked along his trail: a comet, and no Atlas in it; from a little aside his body and ears stand clear before it
 const WAY_NEAR := 6.0; const WAY_TURN := 0.45      # m she may be off a way; how much of her direction it must share (a cosine)
 var guide := 0.0; var to_lead := Vector3.FORWARD
 func _lead_to(dt: float, her: Dictionary) -> void:
@@ -105,7 +105,7 @@ func _ask_rock(dt: float, her: Dictionary, env) -> void:
 	while ask_t > ASK / SIDES.size() - 1e-6 or rock_at.size() < SIDES.size():
 		var s: float = SIDES[ask_i]; ask_i = (ask_i + 1) % SIDES.size(); ask_t = maxf(0.0, ask_t - ASK / SIDES.size()); var p := seat(her, s, 0.0); var c := 0.0
 		if s != 0.0 and her.vel.length() > WIDE_FROM.x: var q := seat(her, s, 1.0); room_at[s] = 0.0 if _in_rock(q, her, env) + _in_rock(q + her.vel * 1.2, her, env) > 0.0 else 1.0
-		if s != 0.0 and her.vel.length() > 0.03: for t in [0.7, 1.4, 2.1]: c = maxf(c, _in_rock(p + her.vel * t, her, env))      # where she will be in a moment: it makes room before the walls come
+		if s != 0.0 and her.vel.length() > 0.03: for t in [0.7, 1.4, 2.1]: c = maxf(c, _in_rock(p + her.vel * t * (1.0 - 0.75 * guide), her, env))      # where she will be in a moment: it makes room before the walls come
 		rock_at[s] = c + _in_rock(p, her, env)
 
 func _in_rock(p: Vector3, her: Dictionary, env) -> float:

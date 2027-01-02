@@ -1,10 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
 ## 0.6.0-dev (2 Jan 2027, companions thread): by night Atlas swims before her and lights the way
-- What you will see: when the sea is dark and she swims on, Atlas goes about 3 m before her, over her head in the picture, and the glow it stirs up runs back to her. It turns where the way turns, before she does. By day, when she stops, films or rides: as before.
+- What you will see: when the sea is dark and she swims on, Atlas goes nearly 3 m before her and a little to one side, so that its body and ears stand clear of its trail, and the glow it stirs up runs back to her. It turns where the way turns, before she does. By day, when she stops, films or rides: as before.
 - WHY: past the garden's arch and in the Canyons a moonless night is nearly black (the whole-way film). Atlas's trail is light that is there already; no lamp is added.
 - `core/m39_companion/companion_flight.gd`: `her.night`, `her.ways`, `GUIDE`, `_lead_to()`. `adapters/godot/atlas_plug.gd`: night = the sky's light on the sea under `Plankton.DARK`, ways = the record's. Test P11, fault "blind".
-- Measured on the night swims of garden and Canyons: in view and 3.0 to 3.5 m before her, .36 m from rock at the nearest.
+- Measured on the night swims of garden and Canyons: in view and 2.3 to 3.3 m from her, .36 m from rock at the nearest; straight before her only where the rock leaves no room beside.
 - Rough: where no way is written down Atlas only goes where she goes. Not on the Mac.
 ## 0.6.0-dev: the silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
 - What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
