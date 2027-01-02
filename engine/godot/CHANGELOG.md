@@ -1,5 +1,17 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## Her adjusting eye no longer washes out the coral trees (2 Jan, film light thread; found by the giant coral thread)
+- What you will see: the giant coral trees are as deep and dark in the shade as in the pictures of 29 Dec again. Caves, arches and the garden stay as they are.
+- CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
+- Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
+
+## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
+- `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
+- `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.
+- It leans its back away from her while it digs (`leans()`), blows its sand outward, and the cloud has clumps (`blockout_silt.gdshader` `rough`).
+- LOADING: the garden's animals are handed to the card in two goes (`blockout_level.gd`): 30 of 64 KB at most, was 51.
+- Rough: small in her camera while it digs, smaller when it peeps out. Not looked at or timed on the Mac.
+- `world_dress/calm_garden_digger.json` baked again. `tests/test_dwell_garden.gd --stop digger --who slow|rushed`: D11.
 ## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
 - What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
 - WHY: Gary, 2 Jan 01:16 Bangkok, on the night picture: "Why is night so bright". Cause: since 28 Dec her eye opened to the dark while she sat in the ship (`dark_eye`): 1.55 stops on open sand under a plain night sky, 2.57 in the garden at 18:30, half a stop under the game's own skies. And from dusk on the light has no red left, so orange paint had nothing to show and the sea's blue shine lay on top as grey.

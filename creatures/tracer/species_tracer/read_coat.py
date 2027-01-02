@@ -341,7 +341,7 @@ def by_eye(LV, M):
     from . import coats
     from .one_photo import calm
     a = np.linspace(0, 2 * np.pi, 20, endpoint=False); dark = min((m['lab'] for m in M), key=lambda c: c[0], default=[14.0, 0, 0])
-    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush', 'heart', 'dense') if k in q}), q.get('lab', dark), [along(o).round(4).tolist() for o in q['above']] if q.get('above') else [heights(LV, along(o if q.get('as_drawn') else calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
+    out = [coats._mark(dict(name=q['name'], fins=bool(q.get('fins')), living=lies(LV, q), **{k: q[k] for k in ('fade_SL', 'airbrush', 'heart', 'dense', 'shine', 'own_hue') if k in q}), q.get('lab', dark), [along(o).round(4).tolist() for o in q['above']] if q.get('above') else [heights(LV, along(o if q.get('as_drawn') else calm(o))).round(4).tolist() for o in q['outlines']] if q.get('outlines') else [np.round(np.c_[s + ds * np.cos(a), h + dh * np.sin(a)], 4).tolist() for s, h, ds, dh in q['dots']], 'MEASURED, by eye: ' + q['from']) for q in LV.get('marks_seen', [])]
     for m, q in zip(out, LV.get('marks_seen', [])):
         if q.get('above'): m['prepattern']['above'] = True; m['run_on'] = False
         if m['run_on']: m['prepattern']['seen'] = [seen(LV, o).round(4).tolist() for o in m['prepattern']['outlines']]

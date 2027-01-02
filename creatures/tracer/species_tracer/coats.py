@@ -134,6 +134,8 @@ def _mark(L, lab, O, origin):
     if L.get('heart'): m['heart'] = L['heart']      # (a second colour inside it: the maker's coat/grown.hearted)
     if L.get('dense') is not None: m['dense'] = float(L['dense'])      # (how much light it stops where it lies on a fin: the maker's fins._run_on)
     if L.get('step'): m['step'] = L['step'][0]
+    for k in ('shine', 'own_hue'):      # (on a silver fish: how much of the mirror still shows through it; its colour as it was read)
+        if L.get(k) is not None: m[k] = L[k]
     return m
 
 
