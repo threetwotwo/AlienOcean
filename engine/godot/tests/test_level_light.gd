@@ -24,6 +24,7 @@
 ##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
+##   T34 a room that is the day's only ("by_day") gives way to the level's own light at night
 ##   T33 the soft light in the shade follows her eye in every picture
 ##   T32 what a level adds in the finish counts as seen by her eye
 ##   T31 her eye's meter opens only under something, by day, in shallow water; where a level's rooms name their stops, up to those
@@ -175,6 +176,10 @@ func _bounce(level: Node) -> void:
 	wr.apply(LagoonWaterField.SURFACE_Y - 5.0); var ex0 := wr.exposure; var even := wr.env.ambient_light_energy / ex0; var off := 0.0
 	for i in 40: wr.view_adapt(1.0, 0.1, 5.0); off = maxf(off, absf(wr.env.ambient_light_energy / wr.exposure / even - 1.0))
 	_say("T33 her eye turned up closes to %.2f of its opening, and the shade's soft light with it (off by %.4f at most)" % [wr.exposure / ex0, off], wr.exposure < 0.9 * ex0 and off < 1e-3)
+	# T34: a room of the day's light only
+	WorldRoot.set_light({"water": {"silt": 1.0}, "rooms": [{"what": "a door", "at": [0, 0, -5], "r": 8, "edge": 5, "by_day": true, "water": {"silt": 2.0}}]}, Transform3D.IDENTITY, level); var silty := []; var was_h := wr.hours; var was_m := wr.sky_mood; wr.sky_mood = {}
+	for h: float in [14.0, 1.0, 14.0]: wr.hours = h; wr.apply(LagoonWaterField.SURFACE_Y - 5.0); WorldRoot.room_step(Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0)); silty.append(snappedf(WorldRoot.of_level("silt", 9.0), 0.01))
+	wr.hours = was_h; wr.sky_mood = was_m; wr.apply(LagoonWaterField.SURFACE_Y - 5.0); _say("T34 a room of the day's light only, by day, at night, by day: %s" % [silty], silty[0] == 2.0 and silty[1] < 1.3 and silty[2] == 2.0)
 	# T27: a swim at 3 m a second from the open into the hall and back, her eye on its own pace; then a leap, then the switch off
 	var kept := WorldRoot.ROOM_EYE; var into := []; var hall := Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0); var over := 0.0
 	for pace: float in [2.5, 0.0]:
