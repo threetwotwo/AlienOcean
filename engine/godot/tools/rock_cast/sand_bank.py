@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sand_bank.py 0.9.0 (rock cast, 28 Dec 2026): the sand that has drifted against the rocks of a level.
+"""sand_bank.py 0.9.2 (rock cast, 1 Jan 2027): the sand that has drifted against the rocks of a level.
 
 Rock that meets the sand along a clean line looks set down on it, however deep it sits (three fresh looks at the way's landmarks, 27 Dec: "no sand is banked against any base"). The old reef kit gave each rock a skirt of its own
 (tools/lagoon_dress/export_pieces.py habitat.bank); a rock of the cast lies on any side, so here the bank is grown for the place: one for all stones that stand together, over the ground as it is drawn there.
@@ -191,6 +191,10 @@ def bank(shells, ground, tree, rng, reef=(), blocks=(), clear=(), dunes=(), over
     stay = np.ones(shape)
     for x, y, r, *out in clear: open_ = np.clip((np.hypot(a[0] + np.arange(n[0]) * C - x, (a[1] + np.arange(n[1]) * C - y)[:, None]) - r) / (out[0] if out else 1.4), 0, 1); open_ = open_ * open_ * (3 - 2 * open_); h = h * open_; over_low = over_low * open_; stay = stay * open_      # a place that must stay as it is (a root's foot, a den): the drift thins out over 1.4 m before it (over .8 m its edge stood steeper than sand can)
     h = np.maximum(h * h / (h + TOE), over_low)
+    if C < 0.1:      # a low bit of rock that comes through alone, by less than a hand, looks like a flat scrap of paint on the sand: it goes under, whole (1 Jan, two judges)
+        through = foot & (hi > h - 0.02); lab, cnt = ND.label(through, np.ones((3, 3))); scrap = np.zeros(shape, bool)
+        if cnt: scrap = ((np.bincount(lab.ravel(), minlength=cnt + 1) * C * C < 0.15) & (np.r_[9.0, ND.maximum(hi - h, lab, np.arange(1, cnt + 1))] < 0.08))[lab] & through
+        if scrap.any(): h = np.maximum(h, ND.gaussian_filter(ND.grey_dilation(np.where(scrap, hi + 0.06, 0), 9), 1.5) * near_free)
     shows = foot & ~flat & (hi > h + 0.05); dark = 1 - np.clip((0.8 * W - d) / (0.4 * W), 0, 1) * (SKY * hidden(np.where(shows, hi, -9.0) + G, G + h, C) + (lee[5] if len(lee) > 5 else LINE) * (crevice(shows, hi - h, C) if lee else 1) * (np.exp(-ND.distance_transform_edt(~shows) * C / 0.12) if shows.any() else 0))
     over = ND.gaussian_filter(((lo > roof) & (hi > -90) & (lo < 0.9)).astype(float), 1.5); dark = np.minimum(dark, 1 - 0.45 * over); dark[shows] = np.minimum(dark[shows], 0.62)
     lies = ((h > 0.001) | foot | ((dark < 0.99) & (stay > 0.5))) & (ND.distance_transform_edt(foot) * C < (99 if C < 0.1 else 8 * C)); off = ND.distance_transform_cdt(~lies, 'chessboard'); live = (off <= 2) & ~bare; down = 0.025 * off; rim = np.clip((ND.distance_transform_edt(lies) - 1) / 4, 0, 1); rim = rim * rim * (3 - 2 * rim); dark = 1 - (1 - dark) * rim      # it thins out until it lies along the ground, then runs two cells on, under the drawn sand: cut off where it was still 2 cm thick, its edge stood out as a stair of cells, a jagged line on the sand. (Under a boulder it goes right through: left open there, a hollow of the ledge at her start showed the bare ground through the drift. Under an island 1.6 m are enough)
@@ -213,14 +217,19 @@ def rise(tops, sand, path, c=0.2, beside=None):
     R = R[::-1]; L = L[::-1]; open(path, 'wb').write(np.array([lo[0], -(lo[1] + (n[1] - 1) * c), c, n[0], n[1]], '<f4').tobytes() + np.stack([R, L], -1).astype('<f2').tobytes()); print('%s: %d x %d, up to %.2f m' % (path, n[0], n[1], R.max()))      # (rows run north to south, as the game's z does)
 
 
-def laid(old):
-    """The drifts that stay (--keep) as rise() wants them: with only the new ones in its file, every other rock of the place was told that no sand has drifted there, and no sand ran up over its foot (28 Dec)."""
+def laid(old, shells=()):
+    """The drifts that stay (--keep) as rise() wants them: with only the new ones in its file, every other rock of the place was told that no sand has drifted there, and no sand ran up over its foot (28 Dec).
+    shells: the stones that stand in them. A drift goes on under its rock, and there it is dark; what the rock's skin has to know is the shade of the open sand beside it, as bank() says it. Read straight from the file, a kept rock wore sand half as light as the sand at its foot (0.9.1)."""
     if not len(old['F']): return []      # (every drift is laid anew)
     V = old['POSITION'][:, [0, 2, 1]].astype(float) * [1, -1, 1]; F = old['F']; lab = connected_components(coo_matrix((np.ones(2 * len(F)), (F[:, [0, 1]].ravel(), F[:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; out = []; C = 0.09
     for q in range(lab.max() + 1):
         k = lab == q
         if k.sum() < 60: continue      # (a crumb of a drift: its neighbour's edge)
         f = F[k[F[:, 0]]]; a = V[k, :2].min(0); n = np.ceil((V[k, :2].max(0) - a) / C).astype(int) + 1; h = np.full((n[1], n[0]), -99.0); lay_down(V, f, *a, C, np.full(h.shape, 99.0), h); light = np.full(h.shape, -99.0); lay_down(np.c_[V[:, :2], old['TEXCOORD_1'][:, 0]], f, *a, C, np.full(h.shape, 99.0), light); out.append((a, C, np.where(h < -90, np.nan, h), np.where(light < -90, 1.0, light)))
+        a, C, h, light = out[-1]; top = np.full(h.shape, -99.0)
+        for v, t in shells: lay_down(v, t[((v[t][:, :, :2].max(1) > a) & (v[t][:, :, :2].min(1) < a + C * n)).all(1)], *a, C, np.full(h.shape, 99.0), top)
+        shows = top > np.nan_to_num(h, nan=-99) + 0.05
+        if shows.any() and not shows.all(): out[-1] = (a, C, h, light[tuple(ND.distance_transform_edt(shows, return_indices=True)[1])])
     return out
 
 
@@ -261,7 +270,7 @@ def main():
     def lie(rows): return [(v @ A[:, :3].T + A[:, 3], f) for s in rows for A in [np.array(s['at'], float).reshape(3, 4)] for v, f in [cast.shell(s['piece'])]]
     shells = lie(S); old = None
     if a.keep:
-        again, gone = beside(shells, lie(mine(a.was)), S, mine(a.was), ground); S, shells = [S[i] for i in again], [shells[i] for i in again]; old = whole(a.keep); V = old['POSITION'] * [1, 1, -1]; lab = connected_components(coo_matrix((np.ones(2 * len(old['F'])), (old['F'][:, [0, 1]].ravel(), old['F'][:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; V = V[:, [0, 2, 1]]
+        again, gone = beside(shells, lie(mine(a.was)), S, mine(a.was), ground); stay = [q for i, q in enumerate(shells) if i not in again]; S, shells = [S[i] for i in again], [shells[i] for i in again]; old = whole(a.keep); V = old['POSITION'] * [1, 1, -1]; lab = connected_components(coo_matrix((np.ones(2 * len(old['F'])), (old['F'][:, [0, 1]].ravel(), old['F'][:, [1, 2]].ravel())), (len(V),) * 2), False)[1]; V = V[:, [0, 2, 1]]
         out_ = np.bincount(lab, gone(V)) / np.bincount(lab) > .5; k = ~out_[lab]; f = old['F'][k[old['F'][:, 0]]]; u, q = np.unique(f, return_inverse=True); print('kept as they are: %d of %d corners; laid anew: %d stones' % (len(u), len(V), len(S))); old = {n: v[u] for n, v in old.items() if n != 'F'} | {'F': q.reshape(-1, 3)}
     out = []; tops = []; rng = np.random.default_rng(3); reef = []; roots = []; also = json.load(open(a.also or a.laid))
     if a.corals: from perch import points; R = json.load(open(a.laid))['reef']; reef = [points(f if os.path.exists(f) else e['file'].replace('res:/', res)) @ M[:, :3].T + M[:, 3] for e in R if '/kf_' in e['file'] for f in [os.path.join(res, e['file']).replace('.glb', '_l1.glb')] for M in np.array(e['at'], float).reshape(-1, 3, 4)]
@@ -274,7 +283,7 @@ def main():
     for q in groups([(v[:, :2].min(0), v[:, :2].max(0)) for v, _ in shells]):
         M = [np.array(S[i]['at'], float).reshape(3, 4) for i in q]; rng = np.random.default_rng(3) if also.get('over') else rng; b = bank([shells[i] for i in q], ground, tree, rng, reef, [(field[S[i]['piece']], m[:, :3], m[:, 3]) for i, m in zip(q, M)] if all(S[i]['piece'] in field for i in q) else (), *(also.get(w, []) for w in ('clear', 'dunes', 'over', 'lee')), roots=roots)
         if b is not None: out.append(b[0]); tops.append(b[1])
-    tops += laid(old) if old else []      # (--keep; --beside has a file of its own)
+    tops += laid(old, stay) if old else []      # (--keep; --beside has a file of its own)
     rise(tops, Sand(a.level), os.path.splitext(a.out)[0] + '.sand', beside=a.beside and os.path.splitext(a.beside)[0] + '.sand'); old = whole(a.beside) if a.beside else old; n = np.cumsum([0] + [len(b[0]) for b in out]); V, N, col, dark = (np.concatenate([b[k] for b in out]) for k in range(4)); F = np.concatenate([b[4] + o for b, o in zip(out, n)]); y = lambda P: np.stack([P[:, 0], P[:, 2], -P[:, 1]], 1)
     new = {'POSITION': y(V), 'NORMAL': y(N), 'COLOR_0': col, 'TEXCOORD_0': V[:, :2], 'TEXCOORD_1': np.c_[dark, np.where(fine(V), 2.0, dark)], 'F': F}
     if old and not a.apart: new = {n: np.concatenate([old[n], v + (len(old['POSITION']) if n == 'F' else 0)]) for n, v in new.items()}

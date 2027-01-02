@@ -14,6 +14,7 @@ func _initialize() -> void:
 	OS.set_environment("DEEP", _env("DEEP", "8")); who = _env("WHO", "dolphin"); super._initialize(); speed = float(_env("SPEED", {"dolphin": "7", "ship": "3", "line": "2"}.get(who, "0")))
 	at.clear(); for s in _env("AT", "").split(",", false): at.append(float(s))
 	touch = SeaTouch.new(); root.add_child(touch); bub.queue_free(); bub = Bubbles.new(); root.add_child(bub); bub.services = sv; touch.log_on = true; touch.went_in.connect(bub.drag_in)
+	if SeaTouch.CLOUD: wr._surface.add_child(SprayParcels.new(wr._surface.fft))      # AO_SPLASH_CLOUD=1: cloud foam and flown spray for everybody
 	grey.shader = load("res://look/body_surface.gdshader"); grey.set_shader_parameter("masks_in_color", false); grey.set_shader_parameter("tint", Vector3(0.30, 0.33, 0.37)); grey.set_shader_parameter("roughness_base", 0.35)
 	match who:
 		"dolphin":

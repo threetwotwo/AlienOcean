@@ -70,6 +70,16 @@ def test_a_bar_with_step_is_toothed_by_whole_scales():
     assert cut(0.0)[0] > k + 0.15
 
 
+def test_a_bar_that_melts_runs_out_over_a_scale():
+    """record `melt`: the scales that lie across the bar's side wear tones in between, inside and outside it nothing changes, and the bar keeps its breadth. Planted: melt 0 (the cut edge, "stamped on")."""
+    P, mid, SID, shp = scaled(); d = 0.06 - np.abs(P[:, 0] - 0.21 + 0.05 * P[:, 1]); c = np.clip(d / 0.004 + 0.5, 0, 1); one = np.ones(len(P)); i = np.unique(SID, return_inverse=True)[1]; n = np.bincount(i)
+    share = np.bincount(i, c) / n; across = (n > 0.8 * np.median(n)) & (share > 0.12) & (share < 0.88)
+    def off(melt):
+        a, _ = skin.lace(P, c, None, mid, one, 0.03, K, step=0.75, SIDS=[SID], melt=melt); return np.abs((np.bincount(i, a) / n - share)[across]).mean(), a
+    e, a = off(0.9); assert e < 0.05 and abs(a.mean() / c.mean() - 1) < 0.06 and a[d > 0.03].min() > 0.95 and a[d < -0.03].max() < 0.05, e      # (a scale's tone is as dark as the bar covers it)
+    assert off(0.0)[0] > 0.12
+
+
 def test_a_mark_that_runs_out_is_a_net_all_the_way():
     P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); a, _ = skin.lace(P, c, None, mid, np.ones(len(P)), 0.03, K, fade=0.04); half = (c > 0.35) & (c < 0.65)
     assert a[half & (mid > 0.7)].mean() < 0.1 and a[half & (mid < 0.05)].mean() > 0.9
@@ -164,6 +174,16 @@ def test_what_lies_under_the_skin_does_not_dye_a_coat():
     finally: skin.HUE_HOLD = hold
     try: skin.UNDYED = 0.0; assert shift(olive) > 2.0, shift(olive)      # planted: the reds left to add up
     finally: skin.UNDYED = keep
+
+
+def test_green_swallows_the_red_under_it():
+    """29 Dec: a moon wrasse's green flank had a brown smear round each side fin's root, where the skin is thin and the flesh shines through. Under green a red shows as a darker green."""
+    green = (0.06, 0.16, 0.10); P, hs, col, _ = flank(green); n = len(P); meat = [np.full(n, 1.0), np.zeros(n)]
+    def look(): L = skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.9), np.full(n, 0.6), meat=meat)); return L - skin.to_lab(col)
+    d, was = look(), skin.SWALLOW
+    try: skin.SWALLOW = (0.0, *was[1:]); p = look()      # planted: added up as numbers
+    finally: skin.SWALLOW = was
+    assert np.percentile(d[:, 1], 95) < 3 < 6 < np.percentile(p[:, 1], 95) and d[:, 0].mean() < p[:, 0].mean(), (np.percentile(d[:, 1], 95), np.percentile(p[:, 1], 95), d[:, 0].mean(), p[:, 0].mean())
 
 
 def test_a_species_says_how_far_blood_reddens_its_bare_skin():
@@ -695,3 +715,13 @@ def test_a_reader_draws_a_brow_from_above():
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tracer')); from species_tracer import read_coat as RC
     LV = dict(top=[[0, .1], [1, .1]], bot=[[0, -.1], [1, -.1]], marks_seen=[dict(name='a', lab=[80, 0, 0], fins=True, above=[[[.05, .02], [.3, .02], [.3, .01], [.05, .01]]], **{'from': 'x'})])
     m, = RC.by_eye(LV, []); o = np.array(m['prepattern']['outlines'][0]); assert m['prepattern']['above'] is True and not m['run_on'] and o[:, 1].min() == .01 and o[:, 1].max() == .02 and [.3, .02] in o.tolist()
+
+
+def test_the_brows_colour_runs_down_to_the_mouth():
+    from creature_maker.maps import over_mouth, LIP_TOP, LIP_PAST
+    line = [[0.0, 0.01], [0.15, -0.045]]; y = lambda x: 0.01 - 0.055 / 0.15 * x
+    P = lambda x, d: np.array([[x, y(x) + d, 0.0]]); hd = np.array([-0.3])
+    assert over_mouth(hd, P(0.03, 0.017), line, 1.0)[0] == LIP_TOP and over_mouth(hd, P(0.03, -0.001), line, 1.0)[0] == -0.3      # whole over the upper jaw, nothing under the lips' line
+    assert over_mouth(hd, P(0.15 + LIP_PAST[1], 0.04), line, 1.0)[0] == -0.3 and over_mouth(np.array([0.9]), P(0.03, 0.04), line, 1.0)[0] == 0.9      # the cheek behind the corner and the brow as they were
+    x = np.linspace(0.001, 0.3, 400); q = over_mouth(np.full(400, -0.3), np.stack([x, y(x) + 0.04, 0 * x], 1), line, 1.0); assert np.abs(np.diff(q)).max() < 0.01      # no upright line at the corner
+    assert np.allclose(over_mouth(hd, P(0.08, 0.02), line, 0.0), hd)

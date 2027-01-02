@@ -22,6 +22,8 @@ uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest
 #endif
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
+global uniform sampler2D water_floor_height : filter_linear;      // the ground as drawn round the eye (adapters/godot/sea_floor_map.gd): for rays past the last of it
+global uniform vec4 water_floor_org;
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
@@ -71,7 +73,7 @@ void fragment() {
 	bool near_line = sea_on > 0.5 && abs(cam0.y - water_y) < 2.0 * sea_mom_r.w + 1.0;
 	bool under_px = near_line ? sea_lens_over(sea_isl(pn), water_y) < SEA_LENS_HAIR : v_eye.x > 0.5;      // (far from the surface: the eye's side)
 #endif
-	if (!under_px) { ALBEDO = scene; }
+	if (!under_px) { discard; }      // (29 Dec: it painted the picture as it was before anything see-through back over the sky, and with an eye within a metre or two of the sea every star was gone)
 	else {
 		float depth = texture(depth_tex, SCREEN_UV).r;
 		vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
@@ -137,8 +139,16 @@ void fragment() {
 				// (28 Dec 2026, Gary: "a very dark band in the horizon") that sand lies as low as the ground this way has fallen, and is lit and veiled as drawn
 				// ground there is. It was a flat sheet at the level's own floor, just under her, dimmed by the share the ground had fallen: its light was
 				// lost, a dark band between the horizon and the last ground. Only where the world's own depth says there is none (none) does it go
+				// (29 Dec 2026: a pale strip on the horizon with an eye a hand over the level's floor and a slope ahead) the ray came past all drawn ground, so it cannot end on sand this near:
+				// where it would land over drawn ground that lies lower, it goes on down to that ground's height, and lands again
+				float H = max(water_y - water_floor_y + fell, 0.05);
+				if (water_floor_org.w > 0.5) for (int k = 0; k < 4; k++) {
+					vec2 uv = (cam.xz + d.xz * fd - water_floor_org.xy) / water_floor_org.z + 0.5; if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) break;
+					vec4 h = textureLod(water_floor_height, uv, 0.0); float real = h.a > 0.5 ? water_y - h.r / max(h.g, 1e-4) : 0.0; if (real < max(H, z0 + 0.05) + 0.2) break;
+					H = real; fd = (H - z0) / -d.y;
+				}
 				Lt = min(fd, L); Lg = Lt; Ls = Lt / max(1.0 - none, Lt / 1e4); L = min(Ls, L);
-				scene = w_floor_nits_at(max(water_y - water_floor_y, 0.05) + fell) * water_exposure * (1.0 - none); sea = w_sea_share(d, z0, Lt, none);
+				scene = w_floor_nits_at(H) * water_exposure * (1.0 - none); sea = w_sea_share(d, z0, Lt, none);
 			} else if (!has_floor) {
 				// the abyss: endless water, its own light field (Unreal M_OO_Abyss DEEP), nothing behind it
 				scene = vec3(0.0); Ls = 1e4;

@@ -12,6 +12,7 @@
 ##   bodies   {species: file}: the real body the colonies of that species wear here (1 unit long, nose to -Z; without the file the plain shape)
 ##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...], shapes: [[x, y], ...]}: taken out of them
 ##   family   four clownfish with ranks, and their anemone (blockout_family.gd, core/m35_lives/family.gd)
+##   perch    who sits on that anemone: the porcelain crab (blockout_perch.gd)
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
 ##   graze    a small school that picks at sunlit stones and moves on together (blockout_graze.gd, core/m35_lives/graze.gd)
 ##   dwell    a few fish that keep to one place all day: large eyes under a roof, a digger on its sand (blockout_dwell.gd, core/m35_lives/shade.gd, digger.gd)
@@ -51,7 +52,7 @@ static func load_record(path: String) -> Dictionary:
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); _leave_out(rec); _leave_out(more); rec.erase("more"); b.merge(rec, true)
-		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
+		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not _less(q, rec.less[k]))
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		for q: String in Array(rec.get("beside", [])) + Array(more.get("beside", [])): _beside(b, String(b["_dir"]).path_join(q))      # (paths count from the base's folder, as all its files do)
 		return b
@@ -64,6 +65,14 @@ static func _leave_out(rec: Dictionary) -> void:
 	var off := OS.get_environment("AO_PARTS_OFF").split(",", false); for k: String in ["ledges", "forest"]: if k in off: rec.erase(k)
 	if off.is_empty() or not rec.has("beside"): return
 	rec["beside"] = Array(rec.beside).filter(func(q: String) -> bool: return not q.get_file().get_basename() in off)
+
+## Is this thing of the base's among those the level leaves out ("less": {list: [...]})? A species' name leaves out all of its groups; {"species": s, "near": [x, y], "m": 12} only the one whose first animal is that near (28 Dec 2026).
+static func _less(q, out: Array) -> bool:
+	if not q is Dictionary: return [q[2][0], q[2][1]] in out
+	for o in out:
+		if o is String and o == q.get("species"): return true
+		if o is Dictionary and o.species == q.get("species") and q.has("at") and Vector2(q.at[0][0], q.at[0][1]).distance_to(Vector2(o.near[0], o.near[1])) < float(o.m): return true
+	return false
 
 ## A part of the place that is built and changed on its own (its file: "scene-place/1") says itself which ways lead through it and where the sun must stand on it; so the record that names it stays one line longer.
 static func _beside(rec: Dictionary, file: String) -> void:
@@ -108,10 +117,10 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		WorldRoot.set_light(rec, light_frame(surface_y), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	if lit.is_valid(): lit.call(fp)      # the world takes the light and the ground before anything is drawn
 	if rec.has("place"):
-		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.stone_sand_shade = float(sp.get("sand_shade", 0.8)); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
+		var n := ScenePlaceS.new(); n.field = fp; parent.add_child(n); var sp: Dictionary = rec.get("stones", {}); n.stone_paint = Vector3(float(sp.get("paint", 1.0)), float(sp.get("deep", 1.0)), float(sp.get("floor", 0.0))); n.stone_sand = String(sp.get("sand", "")); n.stone_form = float(sp.get("form", 0.0)); n.stone_sand_shade = float(sp.get("sand_shade", 0.8)); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	out.beside = []; var paint: Dictionary = rec.get("stones", {})
 	for q: String in rec.get("beside", []):
-		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_shade = float(paint.get("shade", 1.0))
+		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_form = float(paint.get("form", 0.0)); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_near = String(paint.get("near", "")); b.stone_shade = float(paint.get("shade", 1.0))
 		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
 	var stones: Array[ShaderMaterial] = []; if rec.has("ledges"): stones = _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
@@ -176,12 +185,15 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n = load("res://blockout/blockout_round.gd").new(); n.setup(rec.round, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("family"):                        # a clownfish family in its anemone, with the game's own fish and faces (blockout_family.gd)
 		var n = load("res://blockout/blockout_family.gd").new(); n.setup(rec.family, surface_y, height); parent.add_child(n); out.plugs.append(n)
+		if rec.has("perch"):                     # ... and who sits on that anemone (blockout_perch.gd)
+			var q = load("res://blockout/blockout_perch.gd").new(); q.setup(rec.perch, n, OS.get_environment("PERCH_WHO")); parent.add_child(q); out.plugs.append(q)
 	if rec.has("meeting"):                       # a loose group of snappers, and the one that comes to look at her (blockout_meeting.gd)
 		var n = load("res://blockout/blockout_meeting.gd").new(); n.setup(rec.meeting, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("graze"):                         # a school that grazes the sunlit stones (blockout_graze.gd)
 		var n = load("res://blockout/blockout_graze.gd").new(); n.setup(rec.graze, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	if rec.has("shells"):                        # single shrimps and crabs, each on its own spot (blockout_shells.gd)
 		var n = load("res://blockout/blockout_shells.gd").new(); n.setup(String(rec.shells)); parent.add_child(n); out.plugs.append(n)
+	if rec.has("place") and rec.has("dwell") and parent.is_inside_tree(): FirstPicture.rest(parent.get_tree())      # the animals in two goes: in one picture the garden's took 50.7 of 64 KB (tools/perf_runner/handover_count, 1 Jan 2027)
 	for q in rec.get("dwell", []):               # a few fish that keep to one place all day (blockout_dwell.gd)
 		var n = load("res://blockout/blockout_dwell.gd").new(); n.setup(q, surface_y, String(rec.get("_dir", "res://"))); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("duo", []):                 # two small walkers that share a hollow (blockout_duo.gd)
@@ -238,7 +250,7 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> Array[Sh
 	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
 	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0)))
 	if q.has("crust"):      # (before the copies for "other" are made; a program of its own, so no other rock carries it)
-		var sh := Shader.new(); sh.code = mat.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CRUST"); sh.set_meta("made_from", mat.shader.resource_path); mat.shader = sh; _crust(mat, q.crust)
+		mat.shader = ProgramOf.text(mat.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define CRUST"), mat.shader); _crust(mat, q.crust)
 	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
 	for o: Dictionary in q.get("other", []):
 		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_top_own", 1.0); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
@@ -246,7 +258,7 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> Array[Sh
 		m.set_shader_parameter("paint_floor", float(o.get("floor", 0.0)))      # "floor": as in "stones": in the shade it is never painted darker
 		if o.has("one"): m.set_shader_parameter("wide_one", float(o.one))
 		if o.has("holes"):      # "holes": metres its pits go down; a program of its own, so no other rock carries it
-			var sh := Shader.new(); sh.code = m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define WIDE_HOLES"); m.shader = sh; m.set_shader_parameter("wide_holes", float(o.holes))
+			m.shader = ProgramOf.text(m.shader.code.replace("shader_type spatial;", "shader_type spatial;\n#define WIDE_HOLES"), m.shader); m.set_shader_parameter("wide_holes", float(o.holes))
 		if o.has("top_soft"): m.set_shader_parameter("wide_top_soft", float(o.top_soft))
 		other.append([String(o.begins), m])
 	c.free()

@@ -46,6 +46,12 @@ vec3 place_share(vec3 p, vec3 n) {
 	if (reef_light_k.w < 0.0) return vec3(1.0);
 	float z = max(water_y - p.y, 0.0), up = 0.5 + 0.5 * n.y; return w_fill_here(p, n, z, up) / max(w_ratio_at(z, up), vec3(1e-6));
 }
+// What a pale edge, a wet film or a mirror may take of the open water's light at this spot, never more than all of it: fr is what w_fill_here gave for the side the light comes from.
+// Without it the sky's own white stood on her and on Atlas in the dark of a cave (1 Jan 2027)
+vec3 w_sheen_here(vec3 fr, float z, float up) { return min(fr / max(shade_eye(w_ratio_at(z, up), z), vec3(1e-6)), vec3(1.0)); }      // (the open water seen by the same eye, so out there it is 1)
+// How open the sea lies round this spot, 0 to 1. Sun that went round a shadow (scattered by the water, through cloth, skin or hair) comes from there: our looks give a shadowed side a fixed share of
+// the sun, right under open water, but in a closed hall they shone with sun that never came in (Atlas flat white, her suit as by day). light(): at = mix(sun_att, at, v_sea)
+float w_sea_round(vec3 here) { return smoothstep(0.15, 0.70, dot(here, vec3(0.2126, 0.7152, 0.0722))); }
 // The light itself (nits per unit albedo) from the six sides of one point, +x -x +y -y +z -z, for a body small beside the grid's steps: worked out at its corners (vertex()), mixed pixel by pixel
 // with place_light_of. Asking place_share itself again and again doubled a near fish's program (9 times 10 looks into the grid; 24 Dec, tools/m1_weight). Only where there is such a grid
 void place_sides(vec3 p, out vec3 e[6]) {

@@ -10,7 +10,7 @@ import bpy,numpy as np,kit,thin,paint,sub_b as sub
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
 OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); BALL=os.environ.get('BALL'); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); g3=lambda q,s=1: (-q[1]*s,q[2],-q[0]); AX,TJ,c_=sub.ch.AX,sub.ch.TJ,np.array(sub.ch.PORT); TIP=TJ+np.array(sub.ch.RAM[1]); RB=np.array(sub.ch.RAM[0]); both=lambda n,p: {n+'_l':g3(p),n+'_r':g3(p,-1)}
-NODES=dict(body=(0,0,0),room=(0,0,0),**both('pod',AX),**both('prop',AX+[-.99,0,0]),**both('lamp',AX),tail=g3(TJ),boot=g3(TJ),**both('ram',RB),**both('rod',TIP),lid=g3((sub.ch.LID[0]+sub.ch.LID[1],0,-.13)),plug=g3(sub.HINGE),**both('charge',(-1.0,1.0,-.45)),flap=g3(sub.cb.HINGE),charm=g3(sub.HOOK),keepsake=g3(sub.HOOK),line=(0,0,0),**{a+k:g3(M.translation) for k,M in sub.KEY.items() for a in ('key_','on_')},on_beam=g3(sub.KEY['lamps'].translation),rest_l=g3((sub.cb.DRIVER[0]+sub.cb.REST[0],sub.cb.REST[1],sub.cb.Z0+sub.cb.REST[2][0])),rest_r=g3((sub.cb.DRIVER[0]+sub.cb.REST[0],-sub.cb.REST[1],sub.cb.Z0+sub.cb.REST[2][1])),stick_l=g3(sub.LEVER_L),stick_r=g3(sub.STICK_R),**{k:g3(sub.wh.seat(*w).translation) for k,w in zip(('wheel_l','wheel_r','wheel_t'),sub.wh.WAY)}); FORM_NODE=dict(cowl='pod',lampshell='lamp',tail_root='tail',fan='tail',boot='boot',cover_lid='lid'); PARTS={}
+NODES=dict(body=(0,0,0),room=(0,0,0),**both('pod',AX),**both('prop',AX+[-.99,0,0]),**both('lamp',AX),tail=g3(TJ),boot=g3(TJ),**both('ram',RB),**both('rod',TIP),lid=g3((sub.ch.LID[0]+sub.ch.LID[1],0,-.13)),plug=g3(sub.HINGE),**both('charge',(-1.0,1.0,-.45)),flap=g3(sub.cb.HINGE),charm=g3(sub.HOOK),keepsake=g3(sub.HOOK),line=(0,0,0),**{a+k:g3(M.translation) for a,L in (('key_',sub.KEY),('on_',sub.BESIDE)) for k,M in L.items()},on_end=g3(sub.KEY['lamps'].translation),on_slot=g3(sub.KEY['watch'].translation),rest_l=g3((sub.cb.DRIVER[0]+sub.cb.REST[0],sub.cb.REST[1],sub.cb.Z0+sub.cb.REST[2][0])),rest_r=g3((sub.cb.DRIVER[0]+sub.cb.REST[0],-sub.cb.REST[1],sub.cb.Z0+sub.cb.REST[2][1])),stick_l=g3(sub.LEVER_L),stick_r=g3(sub.STICK_R),**{k:g3(sub.wh.seat(*w).translation) for k,w in zip(('wheel_l','wheel_r','wheel_t'),sub.wh.WAY)}); FORM_NODE=dict(cowl='pod',lampshell='lamp',tail_root='tail',fan='tail',boot='boot',cover_lid='lid'); PARTS={}
 HULL=('cover_top','cover_low','cover_rib','cover_lid','cowl','lampshell','tail_root')      # the big outer forms: the solid balls of the record are measured against them
 OUTSIDE=('body','pod_l','pod_r','prop_l','prop_r','lamp_l','lamp_r','tail','boot','ram_l','ram_r','rod_l','rod_r','lid','wheel_l','wheel_r','wheel_t')
 def middle(f,X,F,N):
@@ -25,6 +25,8 @@ def collect(ratio):
         fine=None
         if n in sub.FIELDS:      # the big forms: what lies hidden in another one goes first, then the rest is thinned; each point keeps the fine form's place and light
             X,F=sub.RAW[n]; F=np.vstack([F[:,[0,1,2]],F[:,[0,2,3]]]); hid=sub.ch.hidden(X) if n=='chassis' else sub.ch.FORMS['chassis'](*X.T)<-.008 if n in HULL[:4] else np.zeros(len(X),bool); F=F[~hid[F].all(1)]; half=n in sub.ch.FORMS; F=F[(X[F,1]>-1e-6).all(1)] if half else F; F=thin.trim(F) if half else F; u,F=np.unique(F,return_inverse=True); X=X[u]; X,F,fine,off=thin.thin(X,F.reshape(-1,3),sub.ch.normals(sub.FIELDS[n],X),round(q*(1 if half else 2)*len(sub.RAW[n][1])))
+            if half: F=F[~thin.crumbs(X,F)]
+            if n in EVEN: X,F,fine=thin.even(X,F,sub.FIELDS[n],EVEN[n][LOD])
             if half and n not in ('cowl','lampshell'): X,fine=middle(sub.FIELDS[n],X,F,fine)      # one half is thinned, the other is its mirror picture: both wear one skin
         elif q<1:      # the shared parts come finer than the game needs
             t=bpy.data.objects.new('thin',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=q; bpy.context.view_layer.update(); g=bpy.context.evaluated_depsgraph_get(); me2=bpy.data.meshes.new_from_object(t.evaluated_get(g)); bpy.data.objects.remove(t); g=bpy.context.evaluated_depsgraph_get(); me=me2
@@ -43,15 +45,20 @@ def collect(ratio):
         if n in sub.ch.FORMS: node=FORM_NODE.get(n,'body'); two=node in ('pod','lamp'); node,other=(node+'_l',node+'_r') if two else (node,node)
         if s=='shell' and node in OUTSIDE: s='hull'; e=-1. if m.name in ('m_ti','titanium') else e      # what is bolted on outside wears the same paint, bare metal is bare metal
         E_=(np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1))); PARTS[n]=PARTS.get(n,0)+len(F)*(2 if n in sub.ch.FORMS else 1)
+        if n=='nr': E_[1][:,0]=.42      # the number is paint like the coat under it: it chips with it (look/ship_scars.gdshaderinc tells stuffs by how rough they are)
         if n in ('dash','crook','bezel','plate','key_bar','rail','key_well','stick_head','grip_cap','drum_cap','stick_ring','thumb_ring'): E_[0][:,:3]*=.42**.5      # it lies open to the sky under the glass: as dark as the cockpit Gary knew ("I prefer the black from the previous cockpit")
+        if n in ('key','key_arm'): E_[0][:,:3]*=.66**.5      # the sun falls right on them
+        if n=='key_pale': E_[0][:,:3]=np.sqrt([.46,.43,.36])      # ivory: in the hull's own white it shone like a lamp by day
         if n=='dash': B_=sub.cb.stage(np.c_[-V[:,2],-V[:,0],V[:,1]]); E_[0][B_,:3]=np.sqrt([.0021,.0030,.0040]); E_[1][B_,0]=1.      # behind the displays it is black, whatever light falls in (1 = no shine at all)
+        if n=='dash': E_[1][:,1]=np.where(B_,0.,np.clip(.5+sub.cb.root_of(np.c_[-V[:,2],-V[:,0],V[:,1]])*4.,0,1))      # it has no glow of its own: here stands how far the seam is where the cases grow out of the base
         if n=='fan':      # the soft fan lets light through where it is thin: dark at its root, sea green at its edge
             x_,z_=-V[:,2]-sub.ch.TJ[0],V[:,1]-sub.ch.TJ[2]; k_=np.clip(np.hypot(x_,z_)/np.maximum(sub.ch.edge(np.degrees(np.arctan2(z_,-x_))),.2),0,1)[:,None]; k_=np.clip((k_-.30)/.72,0,1)**1.7; c_0=np.array([.012,.022,.030]); c_1=np.array([.045,.200,.225]); E_=(np.c_[np.sqrt(c_0+(c_1-c_0)*k_),np.ones(len(V))],np.c_[np.full(len(V),r),.9*k_])
         if n in sub.ch.FORMS: M_=np.array([-1.,1,1]); P.setdefault((node,s),[]).append((V,N,F,*E_,n+':l')); P.setdefault((other,s),[]).append((V*M_,N*M_,F[:,::-1],E_[0].copy(),E_[1].copy(),n+':r'))
         else: P.setdefault((node,s),[]).append((V,N,F,*E_,n))
     return P
 CAST=dict(chassis=.20,cover_top=.32,cover_low=.12,cover_rib=.40,cover_lid=.035,cowl=.30,lampshell=.10,tail_root=.10,fan=.05,boot=.05,sofa=.060,sofa_shell=.060,sofa_flap=.012,sofa_base=.02,pilot=.20,pilot_shell=.19,pilot_foot=.05,rest=.045,mat_=.02)      # the big forms' shares of the triangles set for them
-CLOSE=dict(dash=(11000,2200,420),pilot=(3600,1100,260),pilot_shell=(3200,1000,240),pilot_foot=(900,360,110),rest=(850,260,60))      # she sits half a metre from them: many more than their size would ask for
+CLOSE=dict(dash=(7600,2300,420),pilot=(3600,1100,260),pilot_shell=(3200,1000,240),pilot_foot=(900,360,110),rest=(850,260,60))      # she sits half a metre from them: many more than their size would ask for
+EVEN=dict(dash=(.080,.13,.30)); LOD=0      # m: no edge longer than that, where the light glides over padded hide
 GLOW=('m_lamp','m_stat','lamp','status','shine')
 def join(L):
     k=np.cumsum([0]+[len(q[0]) for q in L]); return [np.vstack([q[0] for q in L]),np.vstack([q[1] for q in L]),np.vstack([q[2]+a for q,a in zip(L,k)]),np.vstack([q[3] for q in L]),np.vstack([q[4] for q in L])]
@@ -63,6 +70,8 @@ def openness(J,rays=40,reach=1.3,only=None):      # part of the half ball over a
             for d in D@np.array([u,w,n]):
                 r=T.ray_cast(o,Vector(d),reach)[3]; h+=1. if r is None else (r/reach)**.7
             q[3][a,3]=h/rays
+        soft=np.abs(q[4][:,0]-.62)<.004      # the dashboard's hide: forty rays a point leave specks, and on black leather each speck is a crease
+        for _ in range(4 if soft.any() else 0): E=np.vstack([q[2][:,[0,1]],q[2][:,[1,2]],q[2][:,[2,0]]]); E=np.vstack([E,E[:,::-1]]); E=E[soft[E].all(1)]; a_=np.bincount(E[:,0],q[3][E[:,1],3],len(soft)); c_n=np.bincount(E[:,0],minlength=len(soft)); k_=soft&(c_n>0); q[3][k_,3]=.4*q[3][k_,3]+.6*a_[k_]/c_n[k_]
         E=np.vstack([q[2][:,[0,1]],q[2][:,[1,2]],q[2][:,[2,0]]]); E=np.vstack([E,E[:,::-1]]); o_=q[3][:,3].copy(); hi=np.zeros(len(o_)); lo=np.ones(len(o_)); np.maximum.at(hi,E[:,0],o_[E[:,1]]); np.minimum.at(lo,E[:,0],o_[E[:,1]]); k_=np.unique(E[:,0]); q[3][k_,3]=np.clip(o_,lo,hi)[k_]      # one point whose rays slipped through another part shone as a blue dot in the black: none is more open than all its neighbours, none less
 def read(path):      # a model written by glb(), as collect() and join() hold it
     b=open(path,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]; J={}
@@ -70,6 +79,15 @@ def read(path):      # a model written by glb(), as collect() and join() hold it
     for q in j['nodes']:
         for p in j['meshes'][q['mesh']]['primitives']: a=p['attributes']; J[q['name'],j['materials'][p['material']]['name']]=[get(a['POSITION'])+np.array(q['translation']),get(a['NORMAL']),get(p['indices']),get(a['COLOR_0'])/255.,get(a['TEXCOORD_0'])]+([get(a['TEXCOORD_1'])] if 'TEXCOORD_1' in a else [])
     return J
+def refront(old,new):      # BALL=...: what is new goes onto the hull that stays: its lamps get a new front, scraps of skin come off
+    for k,q in old.items():
+        if k[1]=='hull' and len(q)>5:
+            F=q[2]; skin=(q[5][F[:,0],0]>=0); bad=np.zeros(len(F),bool); bad[skin]=thin.crumbs(q[0],F[skin])
+            if k[0][:5]=='lamp_': p=q[0]-np.array(NODES[k[0]]); f=(q[5][:,0]<0)&(-p[:,2]>sub.gear.FRONT['x'])&(np.hypot(p[:,0],p[:,1])<sub.gear.FRONT['r']); bad|=f[F].all(1)
+            F=F[~bad]; u,F=np.unique(F,return_inverse=True); print(f'  {k[0]}: {bad.sum()} old triangles off'); q=[q[0][u],q[1][u],F.reshape(-1,3),q[3][u],q[4][u],q[5][u]]
+            if k in new: a=new[k]; a[3][:,3]=1.; n=len(q[0]); q=[np.vstack([q[i],a[i] if i!=2 else a[2]+n]) for i in range(5)]+[np.vstack([q[5],np.full((len(a[0]),2),-1.)])]
+            old[k]=q
+    return {**old,**{k:v for k,v in new.items() if k not in old or k[1]!='hull'}}
 def glb(path,J):
     B=b''; views=[]; acc=[]; meshes=[]; nodes=[]; mats=sorted({k[1] for k in J})
     def put(a,ct,ty,target,norm=False):
@@ -88,14 +106,15 @@ def glb(path,J):
     j=json.dumps(dict(asset=dict(version='2.0',generator='small_sub/build.py'),scene=0,scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,materials=[dict(name=m) for m in mats],accessors=acc,bufferViews=views,buffers=[dict(byteLength=len(B))]),separators=(',',':')).encode(); j+=b' '*(-len(j)%4); B+=b'\0'*(-len(B)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('lamp','blade','hub','vane','duct','handle','foot','nr','guard','spiral')
-MID=('bolt','gw_key','gw_nut','key_sign','thumb_ring','key_well','halo')      # not seen from 11 m
-FAR=(*MID,'crook','thread','thumb','stick_boot','stick_ring','drum_cap','rest_rod','mat_','grip_cap','bezel','plate','rail','stick_head','rod','roller','hold','grip_out','eye_foot','eye_ring','valve','spiral','guard','nose_ring','duct_band','duct_lip','air','handle','screen','lamp_house','foot','nr','key','key_arm','key_cup','key_bar','on_call','on_lamps','on_beam','on_sonar','on_watch','boot','bead','scallop','hook','vane','gw_key','gw_mark','gw_nut','gw_axle','gw_bridge','gw_band','gw_ear','gy_pin','gy_pin2','gy_cup','gy_spot','gy_nut','gy_axle','gy_glass','gy_root','gy_grip','gy_line')      # too small to be seen from the far model's distance
+MID=('on_call','on_lamps','on_sonar','on_watch','on_end','on_slot','plate','bolt','gw_key','gw_nut','thumb_ring','key_well','halo')      # not seen from 11 m
+FAR=(*MID,'crook','thread','thumb','stick_boot','stick_ring','drum_cap','rest_rod','mat_','grip_cap','bezel','plate','rail','stick_head','rod','roller','hold','grip_out','eye_foot','eye_ring','valve','spiral','guard','nose_ring','duct_band','duct_lip','air','handle','screen','lamp_house','foot','nr','key','key_arm','key_ball','key_bar','key_pale','on_call','on_lamps','on_sonar','on_watch','on_end','on_slot','boot','bead','scallop','hook','vane','gw_key','gw_mark','gw_nut','gw_axle','gw_bridge','gw_band','gw_ear','gy_pin','gy_pin2','gy_cup','gy_spot','gy_nut','gy_axle','gy_glass','gy_root','gy_grip','gy_line')      # too small to be seen from the far model's distance
 for lod,(err,small,cast) in enumerate(((.0036,.45,18900),(.012,.18,9300),(.05,.06,3200))):
     if ONLY is not None and lod!=ONLY: continue
+    LOD=lod
     t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build('ball' if BALL else ''); bpy.context.view_layer.update(); P=collect(lambda n: CLOSE[n][lod] if n in CLOSE else cast*CAST[n] if n in CAST else small if n.split('_')[0] in FINE else 1)
     if lod: P={k:[q for q in L if q[5].split(':')[0] not in (FAR if lod==2 else MID)] for k,L in P.items()}
     J={k:join(L) for k,L in P.items() if L}; NEW=None
-    if BALL: NEW=list(J); rides={k[0] for k in J}|{'ground'}; J={**{k:v for k,v in read(f'{BALL}/small_sub_{lod}.glb').items() if k[0] not in rides},**J}; [shutil.copy(f'{BALL}/small_sub_{lod}_{q}.png',OUTD) for q in 'mn' if lod<2 and os.path.abspath(BALL)!=os.path.abspath(OUTD)]
+    if BALL: NEW=[k for k in J if k[0][:5]!='lamp_']; rides={k[0] for k in NEW}|{'ground'}; J=refront({k:v for k,v in read(f'{BALL}/small_sub_{lod}.glb').items() if k[0] not in rides},J); [shutil.copy(f'{BALL}/small_sub_{lod}_{q}.png',OUTD) for q in 'mn' if lod<2 and os.path.abspath(BALL)!=os.path.abspath(OUTD)]
     openness(J,40 if lod<2 else 24,only=NEW)
     for k in J:
         if k[0]=='keepsake' and len(J[k][3]): J[k][3][:,3]=1.      # its ribs are finer than the rays can tell: they only gave it specks

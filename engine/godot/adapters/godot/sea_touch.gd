@@ -10,6 +10,7 @@ extends Node3D
 
 static var ON := OS.get_environment("AO_SEA_TOUCH") != "0"
 static var now: SeaTouch = null
+static var CLOUD := OS.get_environment("AO_SPLASH_CLOUD") == "1"      # everybody's foam is the storm's cloud foam and everybody's fine spray flies as its parcels (29 Dec; not in the game before Gary has seen it beside the splash he approved)
 const ROWS := 384           # (her hardest leap throws about 250 in two seconds, a ship in a storm 50 a second)
 const EACH := SplashFlight.EACH
 const MIST := 8               # puffs of fine spray a row (a small body uses 5)
@@ -30,7 +31,7 @@ var _drops: MultiMeshInstance3D; var _sheet: MultiMeshInstance3D; var _mist: Mul
 var _land: Array = []        # [when, where, radius, how much white, dimple m]
 var _later: Array = []; var _jet := -1       # rows still to come (the jet), the last of them
 var _whites: Array = []; var _dimples: Array = []; var _hollows: Array = []
-var _flying := -INF; var _us := 0; var _who := 0
+var _flying := -INF; var _flown := -1.0; var _us := 0; var _who := 0
 var rng := RandomNumberGenerator.new()
 signal went_in(id: String, at: Vector3, v: Vector3, r: float, share: float)      # a part broke the surface there: Bubbles drags air down with it
 
@@ -38,7 +39,7 @@ static func declare_globals() -> void:
 	if Engine.has_meta("touch_globals"): return
 	Engine.set_meta("touch_globals", true); var rs := RenderingServer
 	rs.global_shader_parameter_add("sea_touch_top", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null); rs.global_shader_parameter_add("sea_touch_white", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null)
-	rs.global_shader_parameter_add("sea_touch_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sea_touch_at2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	rs.global_shader_parameter_add("plankton_glow", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO); rs.global_shader_parameter_add("sea_touch_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO); rs.global_shader_parameter_add("sea_touch_at2", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 func _init() -> void:
 	name = "SeaTouch"; rng.seed = 0x5ea; _when.resize(ROWS); declare_globals(); pool = TouchPool.new(); _tex = ImageTexture.create_from_image(_img)
@@ -66,10 +67,10 @@ static var _dry := {}        # and back
 static func coat(sh: Shader) -> Shader:
 	if not ON: return sh
 	if not _wet.has(sh):
-		var w := Shader.new(); w.code = sh.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH"); w.set_meta("made_from", sh.get_meta("made_from", sh.resource_path)); _wet[sh] = w; _dry[w] = sh
+		var w := Shader.new(); w.code = sh.code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_TOUCH" + ("\n#define SEA_TOUCH_CLOUD" if CLOUD else "")); w.set_meta("made_from", sh.get_meta("made_from", sh.resource_path)); _wet[sh] = w; _dry[w] = sh
 	return _wet[sh] if worn else sh
 static func join(m: ShaderMaterial) -> void:
-	_coats = _coats.filter(func(q): return q.get_ref() != null); _coats.append(weakref(m)); m.shader = coat(m.shader)
+	_coats = _coats.filter(func(q): return q.get_ref() != null); _coats.append(weakref(m)); m.shader = coat(m.shader); if CLOUD: m.set_shader_parameter("ww_veil", WhiteWater.skin("foam_cloud"))
 static func wear(wet: bool) -> void:
 	if wet == worn or not ON: return
 	worn = wet
@@ -77,7 +78,8 @@ static func wear(wet: bool) -> void:
 		var m: ShaderMaterial = q.get_ref(); var sh: Shader = (_wet if wet else _dry).get(m.shader) if m != null else null
 		if sh != null: m.shader = sh      # (one that a check has given a program of its own keeps it)
 
-func _exit_tree() -> void: if now == self: now = null; wear(false)
+func _exit_tree() -> void:
+	if now == self: now = null; wear(false); _planes.clear(); _tell_plane()
 func _enter_tree() -> void: now = self
 
 static func sunk(x: float) -> float: return 0.0 if x <= -1.0 else 1.0 if x >= 1.0 else (2.0 + 3.0 * x - x * x * x) * 0.25      # share of a ball under water, its middle x radii down
@@ -104,9 +106,28 @@ func move(id: String, p: PackedVector3Array, r: PackedFloat32Array, vol: PackedF
 		if absf(s1) < rr * 0.9: _laps(b, i, p[i], s1, wy, Vector3(up, 0.35 * flat, 0.8 * sqrt(b.orb)).length(), dt, t)
 		_run_off(b, i, dt, t, s1)
 	if b.hole > 0.0 and t - b.hole_t > 0.05: _closes(b, t)
+	if far: _planes.erase(id)
+	else: _plane(id, p, r, water_y)
 	_us += Time.get_ticks_usec() - us
 
-func gone(id: String) -> void: _bodies.erase(id)
+func gone(id: String) -> void: _bodies.erase(id); _planes.erase(id)
+
+## how the sea stands round the body nearest the eye, for the light that bends there (look/port_view.gdshaderinc sea_level_at): its middle, its reach, the water's height and tilt. It comes in as the body nears the surface
+static var here := Vector4.ZERO; static var tilt := Vector4.ZERO
+const PLANE_R := Vector2(3.0, 6.0)      # m: a longer body lies over waves that bend within its own length, no plane tells those (a ship of 62 m lost its stern in the sea): for it the still level, as before
+var _planes := {}            # id -> [here, tilt, when]
+func _plane(id: String, p: PackedVector3Array, r: PackedFloat32Array, water_y: Callable) -> void:
+	var m := Vector3.ZERO; for q in p: m += q / p.size()
+	var R := 0.0; for i in p.size(): R = maxf(R, m.distance_to(p[i]) + r[i])
+	var y: float = water_y.call(m.x, m.z); var k := (1.0 - smoothstep(1.0, 2.0, absf(m.y - y) / R)) * (1.0 - smoothstep(PLANE_R.x, PLANE_R.y, R)); if k <= 0.0: _planes.erase(id); return
+	var e := 0.6 * R; var gx: float = (water_y.call(m.x + e, m.z) - water_y.call(m.x - e, m.z)) / (2.0 * e); var gz: float = (water_y.call(m.x, m.z + e) - water_y.call(m.x, m.z - e)) / (2.0 * e)
+	_planes[id] = [Vector4(m.x, m.z, R, y), Vector4(gx, gz, k, 0.0), t_]
+func _tell_plane() -> void:
+	var best := [Vector4.ZERO, Vector4.ZERO]; var near := INF; var eye := _eye()
+	for id in _planes.keys(): if t_ - _planes[id][2] > 0.25: _planes.erase(id)      # (no longer followed)
+	for q: Array in _planes.values(): var d := Vector2(q[0].x - eye.x, q[0].y - eye.z).length_squared(); if d < near: near = d; best = q
+	if best[0] == here and best[1] == tilt: return
+	here = best[0]; tilt = best[1]; RenderingServer.global_shader_parameter_set(&"sea_here", here); RenderingServer.global_shader_parameter_set(&"sea_here_tilt", tilt)
 ## where the water is hollow behind a body that went in just now, else p
 func hollow(id: String, p: Vector3) -> Vector3: var b: Dictionary = _bodies.get(id, {}); return b.last_at if not b.is_empty() and t_ - b.hole_t < 0.6 else p
 
@@ -235,6 +256,7 @@ func _throw(b: Dictionary, i: int, at: Vector3, t: float, v: Vector3, r: float, 
 	b.nth[i] += 1; var e := _put(q, y); if kind != 2: b.row[i] = e; b.row_t[i] = t
 
 func _put(q: Dictionary, y := INF) -> int:
+	if SprayParcels.now and (q.r > 1.0 or CLOUD) and q.kind != 2: SprayParcels.now.throw_(q, LagoonWaterField.SURFACE_Y)      # (a ship's: flown one by one with the storm's own spray)
 	touched(q.t); var e := _slot; _slot = (_slot + 1) % ROWS; thrown += 1; _new = true; _when[e] = q.t + SplashFlight.life(q.u); _fly = mini(_fly + 1, ROWS); _flying = maxf(_flying, q.t + SplashFlight.life(q.u)); var at: Vector3 = q.at
 	q.clock = q.t - zero; _img.set_pixel(0, e, Color(at.x, at.y, at.z, q.t - zero)); _img.set_pixel(1, e, Color(q.v.x, q.v.y, q.v.z, q.r)); _img.set_pixel(2, e, Color(q.u, q.rise, q.drop, q.kind)); _img.set_pixel(3, e, Color(q.before, q.who, q.lean, q.bias))
 	if log_on: q.slot = e; log.append(q)
@@ -281,7 +303,11 @@ func flush() -> void:
 	for q in _dimples: pool.dimple(q[0], q[1], q[2])
 	_dimples.clear(); _whites.clear(); _hollows.clear(); if _dt > 0.0: pool.step(minf(_dt, 0.05)); _dt = 0.0
 	if _new: _tex.update(_img); _new = false
-	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; if not flying: _fly = 0; return
+	var flying := t_ < _flying; _drops.visible = flying; _sheet.visible = flying; _mist.visible = flying; var fl_ := 0.0 if SprayParcels.now == null else 2.0 if CLOUD else 1.0
+	if flying and fl_ != _flown:
+		_flown = fl_
+		for m: ShaderMaterial in _mats: m.set_shader_parameter("flown", fl_)      # (only when it changes)
+	if not flying: _fly = 0; return
 	while _fly > 0 and _when[posmod(_slot - _fly, ROWS)] < t_: _fly -= 1
 	_drops.multimesh.visible_instance_count = _fly * EACH; _sheet.multimesh.visible_instance_count = _fly; _mist.multimesh.visible_instance_count = _fly * MIST
 	for m: ShaderMaterial in _mats: m.set_shader_parameter("now", t_ - zero); m.set_shader_parameter("newest", posmod(_slot - 1, ROWS)); m.set_shader_parameter("wind", SplashFlight.wind)
@@ -326,7 +352,7 @@ func _follow() -> void:
 	RenderingServer.global_shader_parameter_set("sea_touch_at", Vector4(m[0].x, m[0].y, m[1].x, m[1].y)); RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4(m[2].x, m[2].y, pool.scale, 1.0))
 var _last := -INF
 
-func _process(_d: float) -> void: flush()
+func _process(_d: float) -> void: flush(); _tell_plane()
 
 # ------------------------------------------------------------------ in the game
 var services = null; var girl = null

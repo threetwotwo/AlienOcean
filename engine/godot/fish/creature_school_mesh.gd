@@ -98,13 +98,13 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 const SKIN_DEEP := 0.2
 const _NEMO_BODY := {"cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
-	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0, "pale_fill": 1.0}
+	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.65, "mirror_lobe_small": 0.0, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0, "pale_fill": 1.0}
 const _NEMO_FINS := {"cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "far_only": 1.0, "mirror_neutral": 1.0}
 ##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
 const _FOOT := ["skin_deep", "under_shade", "pale_fill", "silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
-##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
-##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
+##   At arm's length (22 Dec): the lift and the dark back were tuned on a fish of 30-60 px; they go as the fish fills the view (far_only). The silver's softness stays (2 Jan): platelets
+##     scatter as widely near as far. As one sharp mirror each leaning scale showed either the sand or the open water, and where the two meet a trevally's side flaked like old paint. The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
 const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0, "scale_mirror": 1.0,
 	# (24 Dec) the wet film's broad light on the shoulder (look/creature_light cl_sheen: a third as bright as white paper in the sun; none on the fins: each ray's own muscle in a fin's foot took it as a bead), and the whole of the sun's shadow: the breast fin
@@ -192,6 +192,7 @@ static func _gather(sc: Node, swim: Dictionary) -> Dictionary:
 					g.t.append_array(PackedFloat32Array([ts[4 * k], ts[4 * k + 1], ts[4 * k + 2], ts[4 * k + 3]]))
 				else:
 					g.t.append_array(PackedFloat32Array([1, 0, 0, 1]))
+			if m.get_blend_shape_count() >= 2 * MOUTH_SHAPES: _mouth_shapes(m, si, vs, xf, g)
 			var ids = arr[Mesh.ARRAY_INDEX]
 			if ids == null:
 				for k in vs.size(): g.idx.append(base + k)
@@ -237,6 +238,12 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
 			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
 			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
+			# how tightly the skin turns, read by the maker over the skin itself (cage/near.py film_tight): the wet film's clean line lies there
+			var tight: bool = key.begins_with("body") and _style_extras(g.src) != "" and g.src.get_meta("extras").alien_ocean.has("film_tight")
+			if tight:
+				var u2 := PackedVector2Array(); u2.resize(v2.size())
+				for k in u2.size(): u2[k].x = 1.0 - g.col[k].a
+				arr2[Mesh.ARRAY_TEX_UV2] = u2
 			var lip_in = g.src.get_meta("extras").alien_ocean.get("lip_in") if key.begins_with("body") and _style_extras(g.src) != "" else null      # (how far the skin inside the lips has gone over into the mouth's own tissue, and that tissue's colour)
 			if lip_in is Array: arr2[Mesh.ARRAY_COLOR] = g.col
 			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
@@ -253,6 +260,8 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# ... and so does the inside of its mouth (maker interior.near_lining, 28 Dec): the same trap, a lining drawn all black with the plain mouth's map
 			var mk: String = key + "@near" if li == 3 and (key.begins_with("fins") or key == "interior") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x)); mats[mk].set_shader_parameter("lip_wide", lip_wide); mats[mk].set_shader_parameter("lip_line", Vector4(corner.x, corner.y, lip_front.x, lip_front.y))
+			if tight: mats[mk].set_shader_parameter("film_tight", 1.0)
+			if g.has("mouth"): mats[mk].set_shader_parameter("mouth_tex", mouth_picture(g, bl)); mats[mk].set_shader_parameter("mouth_on", 1.0)
 			if lip_in is Array: mats[mk].set_shader_parameter("lip_rose", Vector4(lip_in[0], lip_in[1], lip_in[2], 1.0))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key == "fins" and li == 3 and _style_extras(g.src) == "nemo" and g.src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"): mats[mk].set_shader_parameter("fin_clear", 1.0)
@@ -312,6 +321,7 @@ static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
 	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); sm.set_shader_parameter("eye_lip", float(dm.get("lip", 0.0) if dm.get("lip") != null else 0.0)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))
 	var ho = dm.get("hole"); if ho != null: sm.set_shader_parameter("eye_hole", Vector4(ho[0], deg_to_rad(ho[1]), ho[2], ho[3])); sm.set_shader_parameter("eye_flat", Vector4(ho[4], ho[5], ho[6] if ho.size() > 7 else 0.0, ho[7] if ho.size() > 7 else 0.0) if ho.size() > 5 else Vector4(0, 1, 0, 0))      # (packed since 28 Dec)
+	if dm.get("lip_to") != null: sm.set_shader_parameter("eye_lip_to", Vector2.from_angle(deg_to_rad(float(dm.lip_to))))      # (packed since 30 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 	if dm.has("socket_ring"): var ring := PackedVector3Array(); for c in dm.socket_ring: ring.append(Vector3(c[0], c[1], c[2])); sm.set_shader_parameter("eye_ring", ring); sm.set_shader_parameter("eye_ring_on", 1.0)      # (packed since 27 Dec)
 
@@ -337,19 +347,27 @@ const MOUTH_MOOD := 0.18      # DEFAULT: how far the corners go at the strongest
 const MOUTH_BEHIND := 0.8     # DEFAULT: behind the corner it runs out over this share of the mouth's length ...
 const MOUTH_BESIDE := 0.6     # DEFAULT: ... and above and below it over this one
 const EYE_KEEPS := Vector2(1.15, 1.9)     # DEFAULT: the skin out to x radii of the eye keeps still, from y on it follows the mouth
-## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
-static func mouth_corner(gs: Array, bl: float) -> Vector2:
-	var s := Vector2.ZERO; var n := 0
+## The least weight that counts as "held by the corner's bone": nine tenths, or on a short stiff mouth, whose corner shares its bone with the jaw all along
+## (triggerfish: 0.89 at most; two points of its older pack had just reached 0.9), nearly the most it has. 256 = no such bone.
+static func corner_held(gs: Array) -> int:
+	var most := 0
 	for g in gs:
 		if g.c1.size() < 4 * g.v.size(): continue
-		for k in g.v.size(): if g.c1[4 * k] >= 230: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
+		for k in g.v.size(): most = maxi(most, g.c1[4 * k])
+	return 230 if most >= 230 else int(0.97 * most) if most > 128 else 256
+## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
+static func mouth_corner(gs: Array, bl: float) -> Vector2:
+	var s := Vector2.ZERO; var n := 0; var held := corner_held(gs)
+	for g in gs:
+		if g.c1.size() < 4 * g.v.size(): continue
+		for k in g.v.size(): if g.c1[4 * k] >= held: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
 	return s / n if n > 0 else Vector2.ZERO
 ## How far to the side those corners lie (body lengths). 0 = no jaw.
 static func mouth_wide(gs: Array, bl: float) -> float:
-	var s := 0.0; var n := 0
+	var s := 0.0; var n := 0; var held := corner_held(gs)
 	for g in gs:
 		if g.c1.size() < 4 * g.v.size(): continue
-		for k in g.v.size(): if g.c1[4 * k] >= 230: s += absf(g.v[k].z) / bl; n += 1
+		for k in g.v.size(): if g.c1[4 * k] >= held: s += absf(g.v[k].z) / bl; n += 1
 	return s / n if n > 0 else 0.0
 ## Where the mouth begins in front (x, y, the school's frame): the top of the skin that the jaw holds, in the first tenth of the mouth. ZERO = no jaw.
 static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
@@ -359,7 +377,7 @@ static func mouth_front(gs: Array, bl: float, corner: Vector2) -> Vector2:
 		if g.c0.size() < 4 * g.v.size(): continue
 		for k in g.v.size():
 			var q := Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl)
-			if g.c0[4 * k] > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
+			if (g.jaw[k] if g.has("jaw") else g.c0[4 * k]) > 128 and q.x > 0.5 - 0.1 * l and q.y > best.y: best = q
 	return best if best.y > -INF else Vector2.ZERO
 
 ## The eye seen from the side: its middle (x, y, the school's frame) and its radius.
@@ -374,6 +392,37 @@ static func mouth_weights(v: PackedVector3Array, c1: PackedByteArray, at: Vector
 		var u := (0.5 - v[k].x) / l; var h := minf(absf(v[k].y - at.y) / (MOUTH_BESIDE * l), 1.0); var w := clampf(u, 0.0, 1.0); w = w * w if u < 1.0 else 1.0 - smoothstep(1.0, 1.0 + MOUTH_BEHIND, u)
 		if eye.z > 0.0: w *= smoothstep(EYE_KEEPS.x, EYE_KEEPS.y, Vector2(v[k].x - eye.x, v[k].y - eye.y).length() / eye.z)
 		c1[4 * k + 3] = roundi(255.0 * w * (1.0 - h * h) * (1.0 - h * h))
+
+## The linked mouth's shapes (maker mouth_system.py: morph targets 0 .. 7 move a point, 8 .. 15 its normal), for the points that move: 16 texels each, and in CUSTOM0 (whose bones these points no longer need)
+## the number of a point's own sixteen, from 1; 0 = it keeps still.
+const MOUTH_SHAPES := 8
+const MOUTH_WIDE := 1024      # texels a row: 64 points
+static func _mouth_shapes(m: Mesh, si: int, vs: PackedVector3Array, xf: Transform3D, g: Dictionary) -> void:
+	var bs := m.surface_get_blend_shape_arrays(si); var n := vs.size(); var a: int = g.c0.size() - 4 * n; var moves := PackedInt32Array(); var on := PackedByteArray(); on.resize(n)
+	var jw: PackedByteArray = g.get("jaw", PackedByteArray()); jw.resize(a / 4 + n)      # (the lips are found by what hangs on the lower jaw, and that place is about to hold the points' numbers)
+	var rel: bool = m is ArrayMesh and (m as ArrayMesh).blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE; var far: PackedVector3Array = PackedVector3Array(); far.resize(n)
+	if not rel: far = vs
+	for s in MOUTH_SHAPES:
+		var q: PackedVector3Array = bs[s][Mesh.ARRAY_VERTEX]
+		for k in n: if on[k] == 0 and (q[k] - far[k]).length_squared() > 1e-14: on[k] = 1
+	if not g.has("mouth"): g.mouth = PackedFloat32Array(); g.mouths = 0
+	var first: int = g.mouths
+	for k in n:
+		var id := 0
+		if on[k] == 1: moves.append(k); id = first + moves.size()
+		jw[a / 4 + k] = g.c0[a + 4 * k]
+		g.c0[a + 4 * k] = id & 255; g.c0[a + 4 * k + 1] = (id >> 8) & 255; g.c0[a + 4 * k + 2] = id >> 16; g.c0[a + 4 * k + 3] = 0
+	var o: PackedFloat32Array = g.mouth; o.resize(o.size() + moves.size() * 8 * MOUTH_SHAPES); var b := xf.basis
+	for s in 2 * MOUTH_SHAPES:
+		var q: PackedVector3Array = bs[s][Mesh.ARRAY_VERTEX]
+		for j in moves.size(): var d: Vector3 = b * (q[moves[j]] - far[moves[j]]); var at := 4 * (2 * MOUTH_SHAPES * (first + j) + s); o[at] = d.x; o[at + 1] = d.y; o[at + 2] = d.z
+	g.jaw = jw; g.mouth = o; g.mouths = first + moves.size()
+
+## ... as a picture the shader reads, in the school's frame.
+static func mouth_picture(g: Dictionary, bl: float) -> ImageTexture:
+	var o: PackedFloat32Array = g.mouth.duplicate(); var n := o.size() / 4
+	for t in n: var f := 1.0 / bl if t % 16 < MOUTH_SHAPES else 1.0; o[4 * t] *= -f; o[4 * t + 1] *= f; o[4 * t + 2] *= -f
+	var h := ceili(float(n) / MOUTH_WIDE); o.resize(4 * MOUTH_WIDE * h); var im := Image.create_from_data(MOUTH_WIDE, h, false, Image.FORMAT_RGBAF, o.to_byte_array()); im.convert(Image.FORMAT_RGBAH); return ImageTexture.create_from_image(im)
 
 ## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
 ## its lower fan, a byte each.
@@ -543,7 +592,7 @@ static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> vo
 	var sg := signf((ax.call(hb.jaw.axis_gltf) as Vector3).z); var gape: float = float(hm.reach_deg.jaw)
 	sm.set_shader_parameter("head_far", Vector4(far.x * sg, far.y * sg, far.z, far.w * -sg)); sm.set_shader_parameter("jaw_pv", xy.call(hb.jaw.pivot_m))
 	if hb.has("hyoid"): sm.set_shader_parameter("hy_pv", xy.call(hb.hyoid.pivot_m)); sm.set_shader_parameter("hy_share", float(hb.hyoid.share))
-	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector2Array(); rc.resize(17)
+	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector4Array(); rc.resize(17)
 	for nm in ["maxilla", "premax", "rictus"]:
 		if not hb.has(nm): continue
 		var b: Dictionary = hb[nm]; sm.set_shader_parameter("mx_pv", xy.call(b.pivot_m)); var s1 := signf((ax.call(b.axis_gltf) as Vector3).z)
@@ -552,9 +601,9 @@ static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> vo
 			var t := deg_to_rad(lerpf(b.turn_deg[i], b.turn_deg[i + 1], f)) * s1
 			var mv := Vector2()
 			if b.has("slide_m"): mv = Vector2(-lerpf(b.slide_m[i][0], b.slide_m[i + 1][0], f), lerpf(b.slide_m[i][1], b.slide_m[i + 1][1], f)) / bl
-			if nm == "maxilla": tab[k].x = t
+			if nm == "maxilla": tab[k].x = t; rc[k].z = mv.x; rc[k].w = mv.y      # (its head glides as well as turns; none in a pack of before 29 Dec)
 			elif nm == "premax": tab[k].y = t; tab[k].z = mv.x; tab[k].w = mv.y
-			else: rc[k] = mv      # (its turn is the jaw's)
+			else: rc[k].x = mv.x; rc[k].y = mv.y      # (its turn is the jaw's)
 	sm.set_shader_parameter("uj_table", tab); sm.set_shader_parameter("rc_table", rc)
 	if hb.has("opercleL"):
 		sm.set_shader_parameter("cov_pv", at.call(hb.opercleL.pivot_m)); sm.set_shader_parameter("cov_ax", ax.call(hb.opercleL.axis_gltf))
@@ -797,7 +846,7 @@ static func wave_points(rows: Array, lam := 1.0) -> PackedVector2Array:
 
 ## Swim playback from the extras. Speeds in BL/s.
 static func has_speed_envelopes(swim: Dictionary) -> bool:
-	return swim.get("wave", {}).get("envelopes_by_speed", []).size() > 0
+	return (swim.get("wave", {}).get("envelopes_by_speed", []) as Array).size() > 0
 
 ## Below this speed the maker's engine swims burst-and-coast phrases, not a steady wave (steady.U_min_BLps); 0 = none.
 static func u_min(swim: Dictionary) -> float:

@@ -3,7 +3,7 @@
 ## Gary, 28 Dec 2026: "What is useful is the one that shows how close the ship is to a surface, like in thalassa"; "Also one more display for Atlas camera feed"; "Displays are too small"; "Clear the middle part ... displays should be placed left and right of the screen";
 ## "Player should spend time looking at the ocean not the displays": they stay dim until something matters, and in the quiet watch they are out.
 ## Prior work: Thalassa v20.19 src/style/cockpit-mfd.js, kora-feed.js, core/silent-observation.js. This file feels what is round the ship; the displays read it.
-##   var c := Cockpit.new(); c.setup(vessel_rig); a tick: c.step(dt, on)      c.ping() sends the sonar out      c.quiet = 0 .. 1: how far the quiet watch has put the displays out
+##   var c := Cockpit.new(); c.setup(vessel_rig); a tick: c.step(dt, on, start), start = the clock by which the ship wakes (core/m09_vessel/ship_start.gd)      c.ping() sends the sonar out      c.quiet = 0 .. 1: how far the quiet watch has put the displays out
 ## A tick feels 48 rays of floor and 3 of the ring; the page with the words for who climbs in is drawn when it changes.
 class_name SubCockpit
 extends Node3D
@@ -20,10 +20,12 @@ const INK := Color("efe6d2"); const SOFT := Color("a59c86"); const LINE := Color
 
 var v = null
 var ring := PackedFloat32Array()      # m of free water beyond the hull, DIRS ways round, from ahead clockwise
-var depth := 0.0; var under := 60.0; var over := ROOM; var glow := 0.0; var open := 0.0; var knock := 0.0; var lit := 1.0
+var depth := 0.0; var under := 60.0; var over := ROOM; var glow := 0.0; var open := Vector2.ONE; var tube := Vector2.ONE; var waking: RefCounted = null; var knock := 0.0; var lit := 1.0
 var found := []      # what the sonar met: {pos, r, age}
 var sonar := -1.0      # m the sonar's ring has gone; below 0 = none out
 var quiet := 0.0; var shine := 0.0      # the quiet watch puts the displays out; how bright they are then
+var night := 1.0      # how bright the two displays stand: 1 by day, NIGHT in the dark, where they outshone the sea ahead (2 Jan 2027; the ship sets it, vessel_rig.gd _shine)
+const NIGHT := 0.6
 var card := []; var _card := 0.0      # what the sub tells who climbs in: [key, word]; s it has stood there
 const CARD := 9.0
 var _near := PackedFloat32Array(); var _calm := 0.0; var _his := 0.0; var _wait := 0.0; var _met := {}; var _d := 0; var _ball := SphereShape3D.new(); var _side := PhysicsShapeQueryParameters3D.new()
@@ -31,6 +33,7 @@ var _h := PackedFloat32Array(); var _img: Image; var _tex: ImageTexture; var _i 
 var lens: AtlasLens = null      # Atlas is the ship's eyes: what his camera sees stands on the left screen (atlas_lens.gd)
 var feed := {}      # what he shows and what he looks at (core/m39_companion/atlas_feed.gd)
 var sea: SmallSea = null      # the right display
+var map: ShipMap = null      # the left one, unless Atlas has something to show
 var _page: SubViewport; var _dial: Control; var _mat: ShaderMaterial; var _font: Font; var _far: Label3D; var _screen: MeshInstance3D; var _drawn := false; var _up := PhysicsRayQueryParameters3D.new()
 
 ## how display i lies in its case (0 = Atlas's picture, 1 = the small sea): turned to the point the cases were built to look at (record "eye", tools/small_sub/cabin.py EYE), so far before its middle
@@ -48,7 +51,7 @@ func setup(rig) -> void:
 	var pl := QuadMesh.new(); pl.size = Vector2(s.size[0], s.size[1]); _screen = MeshInstance3D.new(); _screen.mesh = pl; _screen.transform = lies(s, 0); _screen.visibility_range_end = 14.0; _screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mat = ShaderMaterial.new(); _mat.shader = load("res://look/sub_screen.gdshader"); _mat.set_shader_parameter("page", _page.get_texture()); _mat.set_shader_parameter("size", pl.size); _screen.material_override = _mat; add_child(_screen)
 	_far = Label3D.new(); _far.font = _font; _far.font_size = 96; _far.pixel_size = 0.0195 / (96 * SmallSea.CAP); _far.outline_size = 14; _far.shaded = false; _far.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _far.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM; _far.position = Vector3(pl.size.x * 0.5 - 0.034, pl.size.y * -0.5 + 0.026 - _font.get_descent(96) * _far.pixel_size, 0.001); _far.visibility_range_end = NEAR; _far.render_priority = 2; _far.outline_render_priority = 1; _screen.add_child(_far)
-	sea = SmallSea.new(); add_child(sea); sea.setup(self, s); _up.collision_mask = 1
+	sea = SmallSea.new(); add_child(sea); sea.setup(self, s); map = ShipMap.new(); add_child(map); map.setup(self, _screen, _mat); _up.collision_mask = 1
 
 ## how far the sonar has gathered itself, 1 = ready; how close rock is round the sub, 24 directions, 0 free .. 1 close
 func ready() -> float: return 1.0 - _wait / SONAR_WAIT
@@ -60,41 +63,48 @@ func ping() -> bool:
 	if _wait > 0.0 or shine <= 0.0: return false
 	sonar = 0.0; _wait = SONAR_WAIT; _met.clear(); _calm = 0.0; return true
 
-func step(dt: float, on: bool) -> void:
-	glow = move_toward(glow, 1.0 if on else 0.0, dt / 0.35); open = move_toward(open, 1.0 if on else 0.0, dt / 1.5)      # lit at once, then the picture opens from the sub outward
+## glow: it feels what is round it (as soon as she comes in, so the pictures are true when they open); tube, open: left and right screen, how far each has struck and its picture has opened
+func step(dt: float, on: bool, s) -> void:
+	_n += 1; waking = s; glow = move_toward(glow, 1.0 if on else 0.0, dt / 0.35); open = s.open; tube = s.tube
 	var cam := get_viewport().get_camera_3d()
 	var f: Transform3D = v.frame(); var top: float = v.sub.config.surface_y; depth = maxf(top - f.origin.y, 0.0) if top < 1e5 else 0.0; under = v.room_below()
-	shine = glow * (1.0 - smoothstep(0.0, 0.7, quiet)); _see(dt, on and quiet < 0.7)
+	shine = glow * (1.0 - smoothstep(0.0, 0.7, quiet)); _see(dt, on and quiet < 0.7 and tube.x > 0.0); map.step(dt, on); _mat.set_shader_parameter("tube", tube.x)
 	if glow <= 0.0: found.clear(); sonar = -1.0; _card = 0.0; return
 	_feel_floor(f.origin); _feel_ring(v.cabin()); _listen(dt, f.origin)
 	_up.exclude = v._wq.exclude; _up.from = f.origin + Vector3.UP * TOP; _up.to = _up.from + Vector3.UP * ROOM; var roof := get_world_3d().direct_space_state.intersect_ray(_up); over = (roof.position as Vector3).y - _up.from.y if not roof.is_empty() else ROOM
 	knock = maxf(knock * exp(-2.2 * dt), clampf(v.sub.shake * 2.5, 0.0, 1.0))
 	var least := _least()
 	if under < LOW: least = under
-	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or open < 1.0 else _calm + dt
+	_calm = 0.0 if least < CLOSE or knock > 0.05 or sonar >= 0.0 or not found.is_empty() or minf(open.x, open.y) < 1.0 else _calm + dt
 	lit += ((REST if _calm > REST_AFTER else 1.0) - lit) * (1.0 - exp(-(1.2 if _calm > 0.0 else 9.0) * dt))
-	var his := maxf(lit, 1.0 if _far.visible else 0.0); _his += (his - _his) * (1.0 - exp(-2.0 * dt)); _mat.set_shader_parameter("glow", shine * lerpf(0.6, 1.0, _his)); sea.step(dt)      # his picture is bright while he looks at something
-	_card += dt; _n += 1; var words := not card.is_empty() and _card < CARD; _mat.set_shader_parameter("words", 1.0 if words else 0.0)
+	var his := maxf(lit, 1.0 if _far.visible else 0.0); _his += (his - _his) * (1.0 - exp(-2.0 * dt)); _mat.set_shader_parameter("glow", shine * night * lerpf(0.6, 1.0, _his)); sea.step(dt)      # his picture is bright while he looks at something
+	if s.has_been("ready"): _card += dt
+	var words := not card.is_empty() and _card > 0.0 and _card < CARD; _mat.set_shader_parameter("words", smoothstep(0.0, 0.3, _card) if words else 0.0)
 	if _n % EVERY == 0: _img.set_data(CELLS, CELLS, false, Image.FORMAT_RF, _h.to_byte_array()); _tex.update(_img)
 	if (words and _n % EVERY == 0 or not _drawn) and cam != null and cam.global_position.distance_to(f.origin) < NEAR: _drawn = true; _dial.queue_redraw(); _page.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 const DRY := 1.22      # m round the ball's middle: air, no water
 var _motes: GeometryInstance3D = null
 func _process(_dt: float) -> void:
-	if sea != null: sea.draw()
+	if sea != null: sea.draw(); map.draw()
 	if _motes == null and v.game != null and v.game.world_root != null: _motes = v.game.world_root.get_node_or_null("Motes")
 	if _motes != null: var at: Vector3 = v.body.global_position; (_motes.material_override as ShaderMaterial).set_shader_parameter("dry", Vector4(at.x, at.y, at.z, DRY))      # the sea's drifting specks stay outside her cabin
 
+const HOLDS := 1.5      # s his picture stays when what mattered is over: he looks at it for 5 s and more himself (atlas_mind.gd HOLDS_BIG), and the way ahead through his eye tells her less than the map
+var _big := 0.0      # s it still stays: the map makes room only for what is worth it (Gary, 29 Dec 2026: "Switch to atlas feed only when something important catches her eye"); he says what that is (atlas_feed.gd "big")
+func stays(dt: float, big: bool) -> float: return HOLDS if big else maxf(_big - dt, 0.0)
+
 ## what his camera sees, on the left screen while she sits before it: he says what and when (Atlas.feed), atlas_lens.gd draws it, and only while the screen itself is in her picture
 func _see(dt: float, on: bool) -> void:
-	var a = v.atlas if is_instance_valid(v.atlas) and v.atlas.has_method("feed") else null; feed = a.feed(dt, on) if a != null else {}
+	var a = v.atlas if is_instance_valid(v.atlas) and v.atlas.has_method("feed") else null
+	_big = stays(dt, on and float(feed.get("big", 0.0)) > 0.5); feed = a.feed(dt, on and _big > 0.0) if a != null else {}
 	if lens == null:
 		if a == null or not on: return
 		lens = AtlasLens.new(); add_child(lens); lens.setup(v.game.world_root); _mat.set_shader_parameter("seen", lens.picture())
 	var cam := get_viewport().get_camera_3d(); var at := _screen.global_position
 	lens.show_feed(dt, feed if not feed.is_empty() else {"lit": 0.0, "live": false}, cam != null and cam.is_position_in_frustum(at) and cam.global_position.distance_to(at) < NEAR and _screen.global_basis.z.dot(cam.global_position - at) > 0.0)
 	_mat.set_shader_parameter("iris", smoothstep(0.0, 1.0, lens.k)); _mat.set_shader_parameter("mark", lens.mark); _mat.set_shader_parameter("shut", float(feed.get("shut", 0.0)))
-	var m := float(feed.get("far", -1.0)); _far.visible = m >= 0.0 and lens.k > 0.5 and shine > 0.0 and (card.is_empty() or _card > CARD)
+	var m := float(feed.get("far", -1.0)); _far.visible = m >= 0.0 and lens.k > 0.5 and shine > 0.0 and tube.x >= 1.0 and (card.is_empty() or _card > CARD)
 	if _far.visible: var t := _m(m); _far.modulate = Color(INK.r * shine, INK.g * shine, INK.b * shine, 1.0); _far.outline_modulate = Color(0, 0.02, 0.025, 0.7); if t != _far.text: _far.text = t
 func _least() -> float:
 	var m := ROOM

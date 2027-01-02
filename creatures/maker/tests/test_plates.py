@@ -80,3 +80,9 @@ def test_spots_are_strung_along_a_line_and_on_its_twin():
     class Low(Box):
         sec = staticmethod(lambda x: tuple(np.full_like(np.asarray(x, float), v) for v in (0., .2, .2)))      # (the same skin on a case a fifth lower: the roof stands off it, as a horn's foot does)
     assert plates.layer(P, w, V, F, Low)[P[:, 1] > .249].max() > .99
+
+
+def test_a_belly_has_plates_of_its_own_colour_and_they_are_the_flanks_run_on():
+    """zone.h: a layer that lies on the belly alone, on the same plates as a layer over the whole case (a cowfish's gold belly was bare, 29 Dec 2026). Planted: without zone.h it lies on the roof too."""
+    w = dict(size=.09, seed=3, draw='seam', wide=.006, soft=.003); low = dict(w, zone=dict(h=[[0, -2, -.8], [1, -2, -.8]])); made = {}; a = plates.layer(P, w, V, F, Box, made=made); b = plates.layer(P, low, V, F, Box, made=made); h = plates.height(Box, P)
+    assert len(made) == 1 and b[h > -.7].max() == 0 and np.allclose(b[h < -.9], a[h < -.9]) and b.max() > .9 and a[h > .9].max() > .9

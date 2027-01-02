@@ -1131,6 +1131,7 @@ def join_median(ms, form):
 BARE_STALK = 0.015  # ESTIMATE from photos (SL): the shortest bare stalk between the last ray of a back or belly fin and the tail's root (angelfish, moorish idol: 0.015-0.03)
 POLY_STEP = 0.0005  # DEFAULT (SL): well under the soft edge a band is drawn with
 RIM_SWAY = 0.22     # MEASURED on living clownfish (iNaturalist 744599, 376831713, 194085211): the tail's black 0.016 to 0.031 of the length wide on one fin, the side fin's 0.014 to 0.027: a rim is this share of its width wider or narrower from one stretch to the next (0.12: one even ribbon, blind judge 30, 27 Dec)
+HEART_WIDE, HEART_ROOT, HEART_RAGGED = 0.62, 0.45, 0.22      # ESTIMATE from photos (moon wrasses from above and ahead, 1 Jan): a tongue of colour along a fin's rays is broadest at this share of its length, this share of that at its beginning, and its beginning is ragged over so much of the rays
 RIM_BITE = 0.15     # ESTIMATE from the same: where the black meets the clear film it runs out along single hairs of the fin by up to this share of the clear rim's width
 RIM_FRAY = 0.5, 0.35      # ESTIMATE from the same: over the outer part (this share of its width) the film between the tips runs out to nothing, and over this one the tips thin away: hairs of uneven length, no cut edge round the fish
 RIM_WORN = 0.2      # DEFAULT: ... and that film itself is worn back by up to this share of the rim's width, here more and there less: with no two hairs alike it ended in one cut line instead
@@ -1300,7 +1301,7 @@ def _run_on(rec):
                 if seen is not None: return _smooth_ring(np.asarray(seen, float))
                 x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return _smooth_ring(np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)])
-            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on']), np.asarray(top, float)))
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on']), np.asarray(top, float), float(L.get('dense') or 0)))      # (dense, 0 .. 1: so much of the light its pigment stops where it lies on a fin, for a white that is no glass: a clownfish's, packed with crystals)
     return out
 
 
@@ -1576,6 +1577,12 @@ def build_fins(form, rec, out, tris_left=None):
             dark_ = LEAD_LINES * np.clip(hair_l[m], 0, 1) * np.clip(tv[m] / 0.35, 0, 1) * (fan is not None); deep_ = (rec['paint'].get('fins_ray') or {}).get(key)      # (the dark lines between the strands run on through a soft band, in the rays' own colour or a deeper shade of the band's: laid flat over them a trevally's silver was sprayed on, blind judge, 27 Dec)
             for a_, e_, r_ in bands_[::-1]:
                 k_ = np.clip((e_ - dl) / r_['soft'] + 0.5, 0, 1); s_ = (dark_ * (r_['soft'] > 0.004))[:, None]; rgb_ = np.array(r_['rgb']) * (1 - s_) + (np.array(deep_) if deep_ is not None else 0.45 * np.array(r_['rgb'])) * s_; held[m] = np.maximum(held[m], k_ * (np.clip((dl - a_) / 0.002 + 0.5, 0, 1) if r_ is not lead[0] else 1.0) * (r_['soft'] > 0.004)); col[m] = col[m] * (1 - k_[:, None]) + rgb_ * k_[:, None]
+        heart = (rec['paint'].get('fins_heart') or {}).get(key)
+        if heart:      # a tongue of another pigment along the rays: it grows in ray by ray, is broadest past its middle, and closes in a round end before `over`'s second number (past 1 it runs out over the fin's edge)
+            (r0_, r1_), (o0, o1) = heart['rays'], heart['over']; x_ = np.clip((tv - o0) / (o1 - o0), 0, 1); wide = np.sqrt(np.clip(1 - ((x_ - HEART_WIDE) / (1 - HEART_WIDE)) ** 2, 0, 1)) * (x_ > HEART_WIDE) + (1 - (1 - HEART_ROOT) * (1 - x_ / HEART_WIDE) ** 2) * (x_ <= HEART_WIDE)
+            k_ = np.clip((0.5 * (r1_ - r0_) * wide * (1 + 0.25 * (line_ - 0.5)) - np.abs(su - 0.5 * (r0_ + r1_))) / heart['soft'] + 0.5, 0, 1) * np.clip((tv - o0 - HEART_RAGGED * (0.5 - 0.5 * line_ - 0.3 * ray)) / (0.5 * HEART_RAGGED) + 0.5, 0, 1); k_ = k_ * k_ * (3 - 2 * k_); held = np.maximum(held, k_)
+            own_ = np.maximum(np.array(heart['rgb']), 1e-4) ** (1 + 0.9 * np.maximum(thick - gd_ * tv, 0))[..., None] * (lit ** 1.5)[..., None] if LF else np.array(heart['rgb']) * (1 - rd_ * ray)[..., None]      # (its rays and strands as the fin round it has them, without the fin's deeper tip: a yellow went olive there)
+            col = col * (1 - k_[..., None]) + own_ * k_[..., None]
         if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
             e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
             de = np.linalg.norm(q - e_, axis=-1); u_ = ph / max(nr - 1, 1); ends = RIM_ENDS + (1 - RIM_ENDS) * np.clip(np.minimum(u_, 1 - u_) / 0.14, 0, 1) ** 0.7; sway = ends * (1 + RIM_SWAY * np.sin(ph * 1.1 + 0.6) * np.sin(ph * 0.37 + 1))
@@ -1598,15 +1605,15 @@ def build_fins(form, rec, out, tris_left=None):
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
         ink_ = np.zeros_like(tv)      # (how much of the light a band's own pigment stops: black all of it, white and yellow none)
-        for poly, rgb, rgb_edge, w_, soft_, up_, top_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+        for poly, rgb, rgb_edge, w_, soft_, up_, top_, dense_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
             soft_ = soft_ if up_ > 1 else max(soft_, RUN_SOFT); d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
             if not g_.any() or not (key == 'caudal' or _off_body(form, O_) or _stands_in(ROOTS[key.rstrip('0123456789')], O_)): continue
             if up_ <= 1:      # (a bar that runs on into a fin's foot only lies between its rays: it goes by their lines, keeps their light and dark and melts into the fin. Laid flat with an edge it was a blue disc on a sergeant major's back fin, 27 Dec)
                 rgb = top_ if key.startswith('dorsal') else rgb; lit_ = col.sum(-1); near_ = m & (tv < up_ + 0.2); rgb = rgb * np.clip(lit_ / max(float(np.median(lit_[near_])) if near_.any() else 1.0, 1e-4), 0.6, 1.6)[..., None]; rgb_edge = rgb
-            d_[g_] = _poly_sd(O_, q[g_]) + (RUN_SOFT * (line_[g_] - 0.5) if up_ <= 1 else 0.0); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            d_[g_] = _poly_sd(O_, q[g_]) + (RUN_SOFT * (line_[g_] - 0.5) if up_ <= 1 else 0.0); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_; stops = lambda c: np.clip(1.25 - (c @ np.array([0.2126, 0.7152, 0.0722])) / INK_LETS, 0, 1); ink_ = ink_ * (1 - k_[..., 0]) + k_[..., 0] * stops(rgb_edge)      # (its dark margin stops the light as well: round a clownfish's white band it was blue glass)
             k_ = (np.clip(0.5 - d_ / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb * k_
             run_[m] = np.maximum(run_[m], k_[m][:, 0])
-            ink_ = ink_ * (1 - k_[..., 0]) + k_[..., 0] * np.clip(1.25 - (rgb @ np.array([0.2126, 0.7152, 0.0722])) / INK_LETS, 0, 1)
+            ink_ = ink_ * (1 - k_[..., 0]) + k_[..., 0] * np.maximum(stops(rgb), dense_)
             if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque

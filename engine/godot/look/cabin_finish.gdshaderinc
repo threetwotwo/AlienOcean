@@ -22,7 +22,13 @@ void cf_sewn(float d, float along, vec3 across, vec3 on, float rows, inout vec3 
 	base *= 1.0 - 0.55 * clamp(1.0 - abs(t) / 0.0012, 0.0, 1.0) * (1.0 - on_);      // it lies in its own small dent
 	base = mix(base, vec3(0.78, 0.40, 0.055) * (0.86 + 0.14 * sin((u + v * 1.6) * 6200.0) * clamp(0.0004 / px, 0.0, 1.0)), on_); lean = mix(lean, across * (rows > 1.5 ? sign(d) : 1.0) * v / R * 0.9 + on * sign(u) * q.x / R * 0.9, on_);
 }
+// Where a display's case grows out of the base, two hides are sewn together: the skin is drawn in along that line. root = m from it, over 0 on the base (the model carries it in UV.y of the hide: tools/small_sub/cabin.py root_of), g = which way it grows
+void cf_joined(float root, vec3 g, inout vec3 base, inout vec3 lean, inout float hide) {
+	float w = 0.0060; lean -= g * root / (w * w) * 0.0046 * exp(-root * root / (w * w)); base *= 1.0 - 0.72 * cf_line(root, 0.0010); hide *= smoothstep(0.0010, 0.0045, abs(root));
+}
 void cabin_finish(vec3 p, vec3 n, float open, inout vec3 base, inout vec2 sur, inout vec3 lean) {
+	float root = (sur.y - 0.5) * 0.25; if (sur.x > 0.601) sur.y = 0.0;      // nothing as dull as cloth and hide glows
+	vec3 px = dFdx(p), py = dFdy(p), up_ = cross(py, n), g_root = up_ * dFdx(root) + cross(n, px) * dFdy(root); g_root *= sign(dot(px, up_)) / max(length(g_root), 1e-9);
 	bool cloth = sur.x > 0.85 && sur.x < 0.97; bool dash = sur.x > 0.610 && sur.x < 0.630; if (!cloth && !dash) return;
 	float q = length(vec2(p.x, p.z - 0.02)); float th = atan(p.x, -p.z); float seam = 0.0; float thread = 0.0; float use = 0.0;
 	for (int i = 0; i < 6; i++) use = max(use, 1.0 - smoothstep(0.35, 1.0, length(p - worn[i].xyz) / max(worn[i].w, 1e-3)));
@@ -46,12 +52,13 @@ void cabin_finish(vec3 p, vec3 n, float open, inout vec3 base, inout vec2 sur, i
 		base *= mix(1.0, 0.80, use * (0.6 + 0.4 * grain)); sur.x = mix(sur.x, 0.70, use);
 	} else {
 		vec3 m = vec3(p.x > 0.0 ? -1.0 : 1.0, 1.0, 1.0), k = (face_of * vec4(p * m, 1.0)).xyz, kn = mat3(face_of) * (n * m); mat3 back = transpose(mat3(face_of)); float hide = 1.0; vec3 sewn = vec3(0.0);
-		// round the display and its keys: one face, let into the padding
-		vec2 e = k.xy - vec2(0.0, face_seam.z), q = abs(e) - face_seam.xy + face_seam.w; float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - face_seam.w; vec2 g = q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+		// round the display and its keys: one face, let into the padding; over the display it lies on the brow's front (tools/small_sub/cabin.py browed); on the side of the way ahead it draws in under the display, as the case does. Everywhere on it the hide faces her: over a round edge a seam drawn from the front breaks up
+		vec2 e = k.xy - vec2(0.0, face_seam.z), q = abs(e) - face_seam.xy + face_seam.w; float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - face_seam.w + 0.0205 * clamp((k.y + 0.17) / 0.27, 0.0, 1.1) + smoothstep(0.09, 0.20, -e.x) * (0.004 + 0.008 * smoothstep(0.02, 0.13, -k.y)); vec2 g = q.x > 0.0 && q.y > 0.0 ? normalize(q) : q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
 		float along = q.x <= 0.0 ? abs(e.x) : face_seam.x - face_seam.w + (q.y > 0.0 ? atan(q.x, q.y) * face_seam.w : 1.5708 * face_seam.w - q.y); g *= vec2(e.x < 0.0 ? -1.0 : 1.0, e.y < 0.0 ? -1.0 : 1.0);
-		if (kn.z > 0.15 && k.z > -0.09 && abs(d) < 0.030) cf_sewn(d / sqrt(max(1.0 - pow(dot(kn.xy, g), 2.0), 0.12)), along, back * vec3(g, 0.0) * m, back * vec3(-g.y, g.x, 0.0) * m, 1.0, base, sewn, hide);
-		// along the base, a hand behind its inner edge, from one armrest to the other
-		else if (n.y > 0.30) { float r = length(p.xz), side = smoothstep(0.279, 1.047, abs(th)), at = 0.930 + 0.035 * side; cf_sewn(r - at, th * at, vec3(p.x, 0.0, p.z) / r, vec3(-p.z, 0.0, p.x) / r, 2.0, base, sewn, hide); }
+		if (kn.z > 0.30 && k.z > -0.09 && root < 0.0 && abs(d) < 0.030) cf_sewn(d / sqrt(max(1.0 - pow(dot(kn.xy, g), 2.0), 0.12)), along, back * vec3(g, 0.0) * m, back * vec3(-g.y, g.x, 0.0) * m, 1.0, base, sewn, hide);
+		// along the base, a hand behind its inner edge, from the way ahead to the armrests and round their ends; where a case grows out of the base it ends in the seam that joins them
+		else if (root > 0.0) { float r = length(p.xz), side = smoothstep(0.279, 1.047, abs(th)), at = 0.930 + 0.035 * side; cf_sewn(r - at, th * at, vec3(p.x, 0.0, p.z) / r, vec3(-p.z, 0.0, p.x) / r, 2.0, base, sewn, hide); }
+		cf_joined(root, g_root, base, sewn, hide);
 		// its grain, seen from close by; from further off only that light breaks on it
 		vec3 a = abs(n); vec2 w = kn.z > 0.55 ? k.xy : a.y > a.x ? p.xz : p.zy; float near = 1.0 - smoothstep(0.0009, 0.0024, far); vec4 h = near > 0.0 ? cf_hide(w / 0.0042) : vec4(0.0, 0.0, 0.7, 0.5);
 		vec3 tilt = kn.z > 0.55 ? back * vec3(h.xy, 0.0) * m : a.y > a.x ? vec3(h.x, 0.0, h.y) : vec3(0.0, h.y, h.x); lean += sewn + tilt * 0.34 * near * hide;

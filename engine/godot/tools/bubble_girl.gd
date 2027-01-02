@@ -10,6 +10,7 @@ func _initialize() -> void:
 	super._initialize(); wr.water.level = 0.0      # (the drawn sea stood 2.4 m over the one she swims in until 28 Dec 2026)
 	bub = Bubbles.new(); root.add_child(bub); sv.water = sv; bub.services = sv; bub.girl = rig; rig.body._env_dict["on_splash"] = bub._on_splash
 	if SeaTouch.ON: touch = SeaTouch.new(); root.add_child(touch)
+	if SeaTouch.CLOUD: wr._surface.add_child(SprayParcels.new(wr._surface.fft))      # AO_SPLASH_CLOUD=1: the storm's cloud foam and flown spray for her too
 	for s in _env("AT", "").split(",", false): at.append(float(s))
 	if not at.is_empty(): to_ = 1e9
 ## a slab as rough as cave rock: 0.10 m of relief to the metre, growing as length^0.8 (arXiv 2611.12895)

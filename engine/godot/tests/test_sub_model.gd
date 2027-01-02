@@ -7,10 +7,14 @@
 ## SM14 the ball's glass is drawn as thick as it is built (tools/small_sub/chassis.py R, THICK), on the ball the model has (fault bubble: half as thick)
 ## SM6 every seat fits from her (1.45 m) to a tall man (1.87 m): the cushion 340 to 420 mm over the floor, his head 40 mm or more from the glass.  SM7 each grip of the driver is 28 to 40 mm thick (its lean adds up to 10).
 ## SM8 dish_free tells the truth: how far below level Atlas sees over the hull from the lid, every 15 degrees round (lifted in his dock: his lens 318 mm over the dish, 110 mm before his middle): never more than the model lets him, and at the record's own bearings at most 6 less.
-## SM15 nothing of the case stands before the left screen: it lies turned as its case was built (fault tilt: turned to a point 8 cm lower, as it was for half a day)
+## SM15 from her eye nothing stands before the two pictures: they lie turned as their case was built, and the brow over them hides nothing (fault tilt: turned to a point 8 cm lower, as it was for half a day; fault brow: an eye 20 cm higher, whose sight the brow would cut)
 ## SM16 the feelers it knows rock by tilt with the hull (fault upright: as until 29 Dec 2026; in a climb a foot was felt 25 cm beside where it is, and stood 16 cm deep in the fallen arch)
 ## SM17 near, middle and far model wear one coat, the builder's own (tools/small_sub/sub_b.py coat: the dye of her suit), and no other strong colour covers more of the hull (fault yellow: as until 29 Dec 2026)
-## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
+## SM18 each sign lies clear of its control and nearer to it than to any other: at least 8 mm and 1.8 times as far (Gary, 29 Dec 2026: "Need better spacing"; fault crowd: one pair moved 14 mm towards the next)
+## SM19 the hull's paint sheet lies nowhere on itself: until 29 Dec 2026 it did, and a piece of a gill slot's dark inside stood beside it like a crack (fault sheet: every hundredth triangle a little aside)
+## SM20 the orange coat keeps its own colour from dusk on, and by day it is left alone (fault grey: as until 2 Jan 2027)
+## SM21 night in shallow water stays night: her eye does not open there while she sits in the ship (fault glare: as until 2 Jan 2027)
+## Run: godot --headless --path . --script res://tests/test_sub_model.gd [-- --fault door|hands|low|thick|roof|off|dash|noon|bubble|tilt|upright|yellow|brow|crowd|sheet]      exit 0 = all pass; skipped (0) where assets/vessel is not fetched
 extends SceneTree
 const VesselRig_ := preload("res://adapters/godot/vessel_rig.gd"); const Aboard := preload("res://core/m09_vessel/aboard.gd"); const Cockpit_ := preload("res://adapters/godot/cockpit.gd")
 var fails := 0
@@ -120,6 +124,13 @@ func _initialize() -> void:
 	# the lamps throw what a lamp can: little beside the sun, all of it at dusk, by night, in the deep and under rock (exposures as measured on the open sand at 11, 15, 18 and 21 o'clock)
 	var by := func(ex: float, deep: float, sky := 1.0) -> float: return lerpf(1.0 if fault == "noon" else VesselRig_.LAMP_DAY, 1.0, VesselRig_.gloom(ex, deep, sky))
 	ok(maxf(by.call(0.000146, 5.0), by.call(0.000211, 8.0)) < 0.022 and minf(minf(by.call(0.0116, 5.0), by.call(13.2, 5.0)), minf(by.call(0.000146, 50.0), by.call(0.000146, 8.0, 0.1))) > 0.99, "SM13 lamps: %.0f %% of their light by day over the reef, all of it at dusk, by night, 50 m down and in a cave" % (100.0 * by.call(0.000211, 8.0)))
+	# her orange stays orange when the light has lost its red, and by day the paint is left alone (2 Jan 2027: grey brown from dusk on)
+	var hue := func(ex: float, deep: float) -> float: return 0.0 if fault == "grey" else VesselRig_.own_hue(VesselRig_.gloom(ex, deep))
+	var knows := "uniform float hue_k" in FileAccess.get_file_as_string("res://look/painted_shell.gdshader")
+	ok(knows and maxf(hue.call(0.000146, 5.0), hue.call(0.000211, 8.0)) < 0.02 and minf(hue.call(0.0116, 5.0), hue.call(13.2, 5.0)) > 0.9, "SM20 the coat keeps its own colour at dusk and by night (%.2f, %.2f), and is left alone by day (%.3f)" % [hue.call(0.0116, 5.0), hue.call(13.2, 5.0), hue.call(0.000211, 8.0)])
+	# a night in shallow water stays a night: her eye does not open there in the ship, and wide only where the sea shows nothing of the way, or in the quiet watch (Gary, 2 Jan 2027: "Why is night so bright")
+	var wide := func(deep: float, sky: float, quiet: float) -> float: return 4.0 if fault == "glare" else VesselRig_.eye_most(deep, sky, quiet)
+	ok(maxf(wide.call(5.0, 1.0, 0.0), wide.call(25.0, 1.0, 0.0)) <= 0.05 and minf(minf(wide.call(90.0, 1.0, 0.0), wide.call(8.0, 0.1, 0.0)), wide.call(5.0, 1.0, 1.0)) > 3.9, "SM21 her eye in the ship opens %.1f stops at most in shallow water, %.1f far down, %.1f under rock, %.1f in the quiet watch" % [wide.call(5.0, 1.0, 0.0), wide.call(90.0, 1.0, 0.0), wide.call(8.0, 0.1, 0.0), wide.call(5.0, 1.0, 1.0)])
 	var built := RegEx.create_from_string("(?m)^R=([.0-9]+); THICK=([.0-9]+)").search(FileAccess.get_file_as_string("res://tools/small_sub/chassis.py")); var wall: float = VesselRig_.WALL * (0.5 if fault == "bubble" else 1.0); var ball_ := 0.0
 	for k: String in pts: if k.get_slice("/", 1) == "glass": for v: Vector3 in pts[k]: ball_ = maxf(ball_, (v + at[k]).length())
 	ok(built != null and absf(float(built.get_string(2)) - wall) < 0.001 and absf(float(built.get_string(1)) - VesselRig_.WINDOW) < 0.001 and absf(ball_ - VesselRig_.WINDOW) < 0.004, "SM14 the glass is drawn %.0f mm thick on a ball of %.0f mm, the model's reaches %.0f; built %s" % [wall * 1000.0, VesselRig_.WINDOW * 1000.0, ball_ * 1000.0, built.get_string() if built else "?"])
@@ -128,7 +139,8 @@ func _initialize() -> void:
 		var q_ := Cockpit_.lies(sc_, i_); var hid := 0; var of_ := 0; var w_: float = sc_.size[0]; var h_: float = sc_.size[1]
 		for y in 7: for x in 9:
 			var e_ := Vector2((x - 4) / 8.0 * 0.92, (y - 3) / 6.0 * 0.92)
-			of_ += 1; var from_ := q_ * Vector3(e_.x * w_, e_.y * h_, 0.0); var to_e := from_ + q_.basis.z * 0.06; var hits := false
+			if Vector2(maxf(absf(e_.x) * w_ - w_ * 0.5 + 0.052, 0.0), maxf(absf(e_.y) * h_ - h_ * 0.5 + 0.052, 0.0)).length() > 0.046: continue      # its corners are round
+			of_ += 1; var from_ := q_ * Vector3(e_.x * w_, e_.y * h_, 0.0); var to_e := from_.lerp(Vector3(sc_.eye[0], float(sc_.eye[1]) + (0.20 if fault == "brow" else 0.0), sc_.eye[2]), 0.92); var hits := false
 			for k: String in pts:
 				if hits or not k.begins_with("room/") or k.ends_with("/glass"): continue
 				var v_: PackedVector3Array = pts[k]; var t_: PackedInt32Array = tri[k]; var o_: Vector3 = at[k]
@@ -161,4 +173,39 @@ func _initialize() -> void:
 		var most := ""; for k_: String in many: if most == "" or many[k_] > many[most]: most = k_
 		worn.append(most)
 	ok(coat != "" and worn.all(func(w: String) -> bool: return w != "" and absf(Color(w).r - Color(coat).r) + absf(Color(w).g - Color(coat).g) + absf(Color(w).b - Color(coat).b) < 0.02), "SM17 its coat is %s near, in the middle and far off: %s" % [coat, worn])
+	var lie := {}      # name -> its points, in the cabin
+	for w: String in rec.controls:
+		for k: String in ["key_" + w, "on_" + w]:
+			var all_ := PackedVector3Array()
+			for q: String in pts: if q.begins_with(k + "/"): for p: Vector3 in pts[q]: all_.append(p + at[q] + (Vector3(-0.0095, 0.0, 0.0102) if fault == "crowd" and w == "lamps" else Vector3.ZERO))
+			lie[k] = all_
+	var apart := func(p: String, q: String) -> float:
+		var d := INF
+		for u: Vector3 in lie[p]: for i in range(0, lie[q].size(), 3): d = minf(d, u.distance_squared_to(lie[q][i]))
+		return sqrt(d)
+	var own_ := INF; var next_ := INF
+	for w: String in rec.controls:
+		own_ = minf(own_, apart.call("on_" + w, "key_" + w))
+		for o: String in rec.controls: if o != w and rec.controls[o].hand == rec.controls[w].hand: next_ = minf(next_, apart.call("on_" + w, "key_" + o))
+	ok(own_ > 0.008 and next_ > 1.8 * own_, "SM18 a sign lies %.0f mm from its control, %.0f mm from the next one" % [own_ * 1000.0, next_ * 1000.0])
+	for lod in 2:
+		var w := _twice(lod, fault); ok(w.all > 50000 and w.twice < 0.0002 * w.all, "SM19 paint sheet %d: %d of %d dots lie under two triangles" % [lod, w.twice, w.all])
 	print("SUB MODEL ", fails, " failed"); quit(1 if fails > 0 else 0)
+
+## the right half's paint sheet (the left wears it mirrored), drawn with 512 dots a side: how many dots there are, how many lie well inside two triangles
+func _twice(lod: int, fault: String) -> Dictionary:
+	const S := 512; var seen := PackedByteArray(); seen.resize(S * S); var twice := 0; var all_ := 0; var root_: Node = (load("res://assets/vessel/small_sub_%d.glb" % lod) as PackedScene).instantiate()
+	for mi: MeshInstance3D in root_.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).contains("_l"): continue
+		for k in mi.mesh.get_surface_count():
+			if String(mi.mesh.surface_get_material(k).resource_name) != "hull": continue
+			var a := mi.mesh.surface_get_arrays(k); if a[Mesh.ARRAY_TEX_UV2] == null: continue
+			var u: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]; var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var f: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var side := mi.position.x
+			for i in range(0, f.size(), 3):
+				if u[f[i]].x < 0.0 or v[f[i]].x + v[f[i + 1]].x + v[f[i + 2]].x + 3.0 * side < 0.0: continue
+				var o := Vector2(3.0, 0.0) if fault == "sheet" and i % 300 == 0 else Vector2.ZERO; var p := u[f[i]] * S + o; var q := u[f[i + 1]] * S + o; var r := u[f[i + 2]] * S + o; var d := (q - p).cross(r - p); if absf(d) < 1e-6: continue
+				for y in range(maxi(0, ceili(minf(p.y, minf(q.y, r.y)) - 0.5)), mini(S - 1, floori(maxf(p.y, maxf(q.y, r.y)) - 0.5)) + 1):
+					for x in range(maxi(0, ceili(minf(p.x, minf(q.x, r.x)) - 0.5)), mini(S - 1, floori(maxf(p.x, maxf(q.x, r.x)) - 0.5)) + 1):
+						var c := Vector2(x + 0.5, y + 0.5) - p; var b1 := c.cross(r - p) / d; var b2 := (q - p).cross(c) / d; if b1 < 0.01 or b2 < 0.01 or b1 + b2 > 0.99: continue
+						all_ += 1; twice += int(seen[y * S + x] > 0); seen[y * S + x] = 1
+	root_.free(); return {"all": all_, "twice": twice}

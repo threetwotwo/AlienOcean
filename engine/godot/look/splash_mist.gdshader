@@ -9,6 +9,7 @@ render_mode unshaded, cull_disabled, skip_vertex_transform, depth_draw_never, fo
 #include "res://look/spray_shreds.gdshaderinc"
 const int EACH = 8;                  // SeaTouch.MIST
 uniform float much = 1.0;
+uniform float flown = 0.0;           // 1 = a ship's spray flies as parcels (look/spray_parcels): none of it here; 2 = everybody's
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 varying flat vec4 v_a;               // its light on the shaded side, how thick
 varying flat vec4 v_b;               // what its sunny side gains; its number
@@ -18,7 +19,7 @@ void vertex() {
 	int e = INSTANCE_ID / EACH, j = INSTANCE_ID - e * EACH; e = row_no(e); Row q = row_of(e); float t = now - q.t0; POSITION = vec4(2.0, 2.0, 2.0, 1.0); v_a = vec4(0.0); v_b = vec4(0.0); v_c = vec4(0.0); v_q = vec4(0.0);
 	float wide_ = smoothstep(0.3, 2.0, q.r), hard = mix(smoothstep(3.0, 14.0, q.u), smoothstep(1.5, 9.0, q.u), wide_); bool off = q.kind > 1.5 && q.kind < 2.5; uint s = uint(q.who * 16.0 + 0.5) * 131u, u = uint(j) + 640u; float h1 = sp_rnd(s, u), h2 = sp_rnd(s, u + 8u), h3 = sp_rnd(s, u + 16u), h4 = sp_rnd(s, u + 24u);
 	float T = min((0.18 + 0.05 * q.u + 0.5 * q.r) * mix(0.55, 1.0, h3), mix(0.65, 4.5, wide_)) * mix(1.0, mix(0.22, 1.0, h3 * h3 * h3), wide_);      // (a small body's spray is gone within a second: only a ship throws enough of it to hang and drift; most of that too is down again within a second, a few shreds fly on)
-	if (j > 4 && wide_ < 0.5) t = -1.0;      // (three more for a ship)
+	if (j > 4 && wide_ < 0.5 || wide_ > 0.5 && flown > 0.5 || flown > 1.5) t = -1.0;      // (three more for a ship)
 	if (t > 0.02 && t < T && hard > 0.0 && !off) {
 		float a = sp_gather(6.2831853 * (float(j) + h1) / float(EACH), q, 0.6), f = sp_finger(a, q), sp = q.u * f * mix(0.45, 0.95, h2); bool root = wide_ > 0.5 && j < 3; if (root) sp *= 0.38;      // (three of a ship's stay low and dense: the white wall stands in the water, it does not hang over it)
 		vec3 d = sp_dir(a), v = q.v * 0.4 + sp * (cos(q.rise) * d + vec3(0.0, sin(q.rise), 0.0));
@@ -28,7 +29,7 @@ void vertex() {
 		if (CAMERA_POSITION_WORLD.y > level) {
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z; if (z > 0.1) {
 				float l = length(vv.xy), out_ = 1.0 + min(mix(0.10, 0.07, wide_) * l, mix(1.6, mix(0.15, 1.3, smoothstep(0.15, 0.9, t / T)), wide_)); vec2 up = l > 0.05 ? vv.xy / l : vec2(0.0, 1.0), sd = vec2(up.y, -up.x), c = VERTEX.xy * 2.0; vec2 o = sd * c.x * R + up * c.y * R * out_; vp.xy += o;
-				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = normalize(water_sun_air), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
+				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = sp_from(), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);
 				float th = mix(0.28, 0.95, wide_) * hard * mix(0.45, 1.0, f) * thin * (root ? 1.5 : mix(1.0, mix(1.0, 0.32, smoothstep(0.4, mix(1.5, 6.0, hard), p.y - q.at.y)), wide_)) * smoothstep(0.02, 0.12, t) * smoothstep(0.6, 2.2, z / (0.3 + R)) * much;      // (one that comes to the lens thins: no veil before the eye)
 				v_a = vec4(mid * water_exposure, th); v_b = vec4((sunny - mid) * water_exposure, float(sp_mix(s + u) & 4095u) + (wide_ > 0.5 ? 4096.0 : 0.0)); v_c = vec4(dot(lv.xy, sd), dot(lv.xy, up), t / T, out_); v_q = vec4(c, p.y + (INV_VIEW_MATRIX * vec4(o, 0.0, 0.0)).y - level, R);
 				POSITION = PROJECTION_MATRIX * vec4(vp, 1.0);

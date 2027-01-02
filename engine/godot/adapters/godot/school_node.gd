@@ -141,7 +141,7 @@ var use_asset := true                   # draw the creature maker's export when 
 const WATCH_M := 2.5                    # DEFAULT: a fish follows a swimmer this near with its eyes
 var watch: Node3D = null                # what every near fish looks at (a cutscene, a key frame); null = swimmers near it
 var head = null                         # what each fish does with its mouth (fish/head_motion.gd; null = the export carries no head motion)
-var gait = null                         # which fins carry this species and how it holds itself (fish/gait.gd, core/m31_school/gaits.json); null = one law for all, as to 28 Dec
+var gait: Gait = null                   # which fins carry this species and how it holds itself (fish/gait.gd, core/m31_school/gaits.json); null = one law for all, as to 28 Dec
 var eats = null                         # how this species takes its food (fish/eats.gd); null = the one bite all shared to 28 Dec
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
@@ -273,7 +273,7 @@ func _ready() -> void:
 		_shadow.set_instance_shader_parameter("head_row", 4); _maps[0].set_instance_shader_parameter("head_row", 4)
 	var moves: Dictionary = Journey.record(String(rec0.get("asset", ""))) if not asset.is_empty() else {}
 	gait = Gait.new(moves.body, asset.swim, n, seed_) if moves.has("body") else null
-	if head != null: head.gait = gait
+	if head != null: head.gait = gait; if gait != null and gait.box > 0.0: head.shelled()
 	if gait != null: _set_waves()
 	eats = Eats.new(moves.eats, n, seed_) if moves.has("eats") and Eats.on and head != null else null
 	if eats != null: head.feeds(eats)
@@ -339,12 +339,12 @@ func _floor_below(x: float, y: float, z: float) -> float:
 	var h: Dictionary = wq.ray_down(x, z, y, 80.0)
 	return h.position.y if not h.is_empty() else -INF
 
-## The swept guard's ray (world metres): {point, normal} of the first face from a to b, or {}.
+## The swept guard's ray (world metres): {point, normal, on = whose it is} of the first face from a to b, or {}.
 func segment_hit(a: Vector3, b: Vector3) -> Dictionary:
 	if _seg == null: _seg = PhysicsRayQueryParameters3D.new()
 	_seg.collision_mask = collision_mask; _seg.from = a; _seg.to = b
 	var h := get_world_3d().direct_space_state.intersect_ray(_seg)
-	return {} if h.is_empty() else {"point": h.position, "normal": h.normal}
+	return {} if h.is_empty() else {"point": h.position, "normal": h.normal, "on": h.collider}
 
 func _snapshot_x() -> PackedVector3Array:
 	var out := PackedVector3Array(); out.resize(sim.N)
@@ -405,6 +405,10 @@ func _take_snapshot() -> void:
 	_d_v = sim.v.duplicate(); if eats != null and _d_nose.size() == sim.N: for i in sim.N: _d_v[i] = maxf(_d_v[i], sim.go.down_v[i])      # (what swims down to its food works for it)
 	_d_s = sim.s.duplicate(); _d_yaw = sim.yaw_rate.duplicate()
 
+## The first step of the whole game is thought here, not on another core: the schools' first steps start side by side, and a line that Godot 4.7 has never run must not be met by two cores at once
+## (tools/core_ops.py; the thinking has about 150 such lines, it reads its numbers from a dictionary: 1 Jan 2027).
+static var _thought := false
+const ALONE := 1 << 40      # _task when nobody has to be waited for
 func _threaded_step() -> void:
 	var t0 := Time.get_ticks_usec()
 	sim.step({})
@@ -454,7 +458,8 @@ func advance(delta: float, draw := true) -> void:
 			var t0 := Time.get_ticks_usec()
 			sim.world_queries(env())
 			main_ms += (Time.get_ticks_usec() - t0) / 1000.0
-			_task = WorkerThreadPool.add_task(_threaded_step, true, "fish school step")
+			if _thought: _task = WorkerThreadPool.add_task(_threaded_step, true, "fish school step")
+			else: _thought = true; _joined = true; _threaded_step(); _task = ALONE
 		# drawn one step behind the sim (the step in flight), interpolated over its interval
 		if draw: _draw(clampf(_acc / sim.dt, 0.0, 1.0))
 	else:
@@ -534,10 +539,11 @@ var _sharp := PackedByteArray()         # 2 = its face can be seen, 1 = drawn, t
 var _xf: Array[Transform3D] = []
 var _swung := PackedVector3Array()      # how its strokes turn it: how fast to its left (rad/s), how far its right side hangs down, how far to its left (rad)
 var _cd := PackedColorArray()
-var _bend_front := 1.0; var _bend_rear := 1.0; var _most_bend := 2.5; var _bend_k := 1.0; var _slow_bend := 0.3; var _turn_most := 2.15; var _yaw_most := 3.5; var _sway := 1.0; var _bank_k := 0.22; var _bank_most := 0.40; var _wings := false; var _waves := false      # how a turn's bend is shared out between the front of the body and the part behind the ribs
+var _bend_front := 1.0; var _bend_rear := 1.0; var _most_bend := 2.5; var _bend_k := 1.0; var _slow_bend := 0.3; var _turn_most := 2.15; var _yaw_most := 3.5; var _sway := 1.0; var _bank_k := 0.22; var _bank_most := 0.40; var _wings := false; var _waves := false; var _boxed := false      # how a turn's bend is shared out between the front of the body and the part behind the ribs
 var _strokes := false                   # its strokes swing and lift the drawn fish (not one that a story moves: that keeps its mouth where the story put it)
 var _at_alpha := 0.0; var _at_eye := Vector3.ZERO; var _at_planes: Array[Plane] = []; var _at_kpx := 1e9; var _at_cam := false
 
+## (nothing in here, nor in what it calls, may leave a side of an operator open, `x != null` least of all: two cores that meet such a line for the very first time together can crash Godot 4.7: tools/core_ops.py, 1 Jan 2027)
 func _pose(chunk: int) -> void:
 	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y; var bl: float = sim.bl; var L: PackedFloat64Array = sim.L
 	var has_asset := not asset.is_empty(); var has_near := _at_cam and _mm.size() > 3; var alpha := _at_alpha; var air := WorldRoot.sea_air
@@ -558,7 +564,7 @@ func _pose(chunk: int) -> void:
 		if lod == 2 and _at_cam: lod = pick_far(px, _shown[i], FAR_PX)
 		_want[i] = lod; _size[i] = r; _px[i] = px
 		var at := fish_basis(drawn_heading(i), _bank[i])
-		if _strokes and gait.show[i] > 0.0: var sw: Vector4 = gait.thrown(i); at = at * Basis.from_euler(Vector3(sw.z, sw.x, sw.y)); pos += at.y * sw.w * r; _swung[i] = Vector3((sw.x - _swung[i].z) / maxf(_draw_dt, 1e-3), sw.z, sw.x)      # (its strokes carry the whole fish)
+		if _strokes and gait.show[i] > 0.0: var sw: Vector4 = gait.thrown(i, _swim_ph[i]); at = at * Basis.from_euler(Vector3(sw.z, sw.x, sw.y)); pos += at.y * sw.w * r; _swung[i] = Vector3((sw.x - _swung[i].z) / maxf(_draw_dt, 1e-3), sw.z, sw.x)      # (its strokes carry the whole fish)
 		_xf[i] = Transform3D(at.scaled(Vector3(r, r, r)), pos)
 		_cd[i] = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
 
@@ -629,9 +635,9 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt, eats.at.get(i, {}) if eats != null else {})
-		if acts: head.turned(i, -look_yaw[i] - _swung[i].x, -_bank[i] + _swung[i].y); head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i), head.skin(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.seat(head.stand(i)) if lod == 3 else 0.0, head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
+		if acts: head.turned(i, -look_yaw[i] - _swung[i].x, -_bank[i] + _swung[i].y); head.put_head(lod, k, i, lod == 3 or head.farther); head.put_gaze(lod, k, head.gaze(i), head.skin(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.seat(head.stand(i)) if lod == 3 else 0.0, head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
-		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
+		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front - (eats.tug(i) if eats != null and not _boxed else 0.0), head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX and not KeptShade.holds(_size[i], pos.distance_squared_to(_at_eye)):
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
@@ -682,7 +688,7 @@ func _set_apart(on: bool) -> void:
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:
-	_strokes = gait != null and thinks == Sim and gait.sways; _bend_front = gait.front if gait != null else 1.0; _bend_rear = 2.0 - _bend_front; _most_bend = minf(gait.bend_most, _cap) if gait != null else _cap
+	_strokes = gait != null and thinks == Sim and gait.sways; _boxed = gait != null and gait.box > 0.0; _bend_front = 0.0 if _boxed else gait.front if gait != null else 1.0; _bend_rear = 1.0 if _boxed else 2.0 - _bend_front; _most_bend = minf(gait.bend_most, _cap) if gait != null else _cap
 	_wings = gait != null and gait.wing; _waves = gait != null and gait.waves > 0.0
 	if gait != null: _turn_most = gait.turn_max; _yaw_most = gait.turn_max + 3.0; _sway = gait.sway; _bank_k = gait.bank; _bank_most = gait.bank_cap; _bend_k = gait.bend; _slow_bend = SLOW_BEND
 	_beat_tab_u = PackedFloat64Array(); _beat_tab_f = PackedFloat64Array()
@@ -760,7 +766,7 @@ func _look(i: int, alpha: float, seen := true) -> void:
 	# each fish's own pose: a slow personal curl and roll that wander (Fable critique 28 Nov: "clones, same pose")
 	var curl := 0.0; var lean := 0.0
 	if vary_look:
-		var own: float = _sway * held.get(i, 1.0)
+		var own := _sway * float(held.get(i, 1.0))
 		curl = own * 0.35 * sin(_look_t * _p_w[4 * i] + _p_ph[4 * i])
 		lean = own * 0.12 * sin(_look_t * _p_w[4 * i + 1] + _p_ph[4 * i + 1])     # ~7 deg sway (schoollab v32), so the far wall glints
 		# heading spread (key frame v7c critique 28 Nov: "it still shares one heading"): each fish points up to 15 deg
@@ -780,21 +786,22 @@ func _look(i: int, alpha: float, seen := true) -> void:
 	var flash := (1.05 if yaw >= 0.0 else -1.05) * st
 	var kb: float = _k_bank_fast if st > 0.2 or over != 0.0 else _k_bank
 	_bank[i] += (clampf(yaw * _bank_k * bank_gain, -_bank_most, _bank_most) * free + lean + flash + roll - _bank[i]) * kb
-	look_bend[i] = clampf(-yaw / maxf(vv, _slow_bend) * free * _bend_k + curl, -_most_bend, _most_bend); look_rear[i] = HeadMotion.trail(look_rear[i], look_bend[i], vv, dt)
-	if gait != null and not seen: pass
-	elif gait != null and gait.show[i] == 0.0 and _sharp[i] != 2 and _px[i] < _fine_px:
+	look_bend[i] = clampf(-yaw / maxf(vv, _slow_bend) * free * _bend_k + curl, -_most_bend, _most_bend); look_rear[i] = gait.rudder(i, yaw * free) if _boxed else HeadMotion.trail(look_rear[i], look_bend[i], vv, dt)
+	if gait and not seen: pass
+	elif gait and gait.show[i] == 0.0 and _sharp[i] != 2 and _px[i] < _fine_px:
 		var q: Vector3 = gait.far(i, dt, vv, gain, _p_rate[i], st)
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
-	elif gait != null:
+	elif gait:
 		gait.show[i] = move_toward(gait.show[i], 1.0 if _sharp[i] == 2 or _px[i] >= _fine_px else 0.0, dt / FINE_S)
+		if not _boxed: gait.turns(i, yaw * free)
 		var q: Vector3 = gait.move(i, dt, vv, gain, _p_rate[i], st, look_nose[i] if i < look_nose.size() else 0.0)
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
 	elif not asset.is_empty():
 		look_u[i] = _swim_drive(i, vv)
 		look_amp[i] = _bc_k[i] * _amp_scale_u(look_u[i]) * _p_amp[i] * look_push[i] * (1.0 + 0.5 * st)
-		if head != null and head.rower: look_amp[i] *= lerpf(head.wave_left(vv), 1.0, clampf(2.0 * st, 0.0, 1.0))      # (a wrasse rows its way along with a quiet body; a startled one uses its tail)
+		if head and head.rower: look_amp[i] *= lerpf(head.wave_left(vv), 1.0, clampf(2.0 * st, 0.0, 1.0))      # (a wrasse rows its way along with a quiet body; a startled one uses its tail)
 	else:
-		var fb: float = (4.0 * vv / sim.L[i] + 4.0) / 3.0
+		var fb := (4.0 * vv / float(sim.L[i]) + 4.0) / 3.0
 		look_amp[i] = clampf(0.5 * 0.3 * vv / maxf(fb, 0.1), 0.02, 0.12) * _p_amp[i] * (1.0 + 0.8 * st)   # Strouhal 0.3
 		if smooth_look:
 			_swim_ph[i] = fmod(_swim_ph[i] + TAU * fb * _p_rate[i] * dt, TAU)   # phase advanced at the drawn rate
@@ -856,7 +863,7 @@ func drawn(i: int) -> Array:
 	var out: bool = _want[i] < 0; var r: float = sim.bl * sim.L[i] * _p_size[i]      # (outside the picture its pose is not worked out: where it swims then, without its strokes)
 	var xf: Transform3D = Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), _prev[i].lerp(_cur[i], _at_alpha)) if out else _xf[i]
 	var cd: Color = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if out else _cd[i]; var amp := cd.a; var bent := cd.b
-	if head != null and head.mood.feels(i) != "": xf.basis = _felt_turn(i, xf.basis); amp *= head.mood.stroke(i); bent = clampf(bent + head.mood.bend(i), -_cap, _cap)
+	if head != null and head.mood.feels(i) != "": xf.basis = _felt_turn(i, xf.basis); amp *= head.mood.stroke(i); bent = 0.0 if _boxed else clampf(bent + head.mood.bend(i), -_cap, _cap)
 	return [xf, cd.r, cd.g, bent, amp]
 
 ## How high a fish that sits stands over its seat (body lengths): its belly just off it, propped on its fins.
@@ -874,14 +881,28 @@ func wing(i: int) -> float: return gait.wings(i) if gait != null else 0.0
 func _set_waves() -> void:
 	for m in asset.meshes: for q in CreatureMesh.materials(m): _wave_uniforms(q)
 func _wave_uniforms(m: ShaderMaterial) -> void:
-	if m == null or m.get_shader_parameter("fold_on") == null and m.get_shader_parameter("fan_on") == null: return
-	m.set_shader_parameter("fan_wing", 1.0 if gait.wing else 0.0); m.set_shader_parameter("ray_waves", gait.waves)
-	if gait.stiff == 1.0 or m.has_meta("stiff"): return
+	if m == null: return
+	if m.get_shader_parameter("fold_on") != null or m.get_shader_parameter("fan_on") != null: m.set_shader_parameter("fan_wing", 1.0 if gait.wing else 0.0); m.set_shader_parameter("ray_waves", gait.waves)
+	if _box_uniforms(m) or gait.stiff == 1.0 or m.has_meta("stiff"): return      # (its skin, its eyes and its fins alike: until 28 Dec the fins alone, and their feet slid on the flank by up to a hundredth of its length)
 	m.set_meta("stiff", gait.stiff)
 	for w in ["wave_p0", "wave_p1", "wave_p2"]:      # (the points of the wave's curve, 15 steps from snout to tail: the front half keeps `stiff` of its swing)
 		var ps = m.get_shader_parameter(w)
 		if ps is PackedVector2Array: for j in ps.size(): ps[j] *= lerpf(gait.stiff, 1.0, smoothstep(0.35, 0.8, (j - 1) / 15.0))
 		m.set_shader_parameter(w, ps)
+
+## A fish in a hard shell: its swim is its stalk and tail turning on the shell's rear edge, no wave; no part of it before that bends, swells or lifts, in a turn as little as in a bite: the skull is a part of the
+## shell, and the gill is a slit in it (its cover opens a crack: SLIT of what the maker gives any fish).
+const SLIT := 0.12          # DEFAULT, ESTIMATE
+const STALK := 0.075        # MEASURED on both exports: the stalk's skin lies within 0.06 of its own line, the shell's rear edge and a cowfish's horns more than 0.11 off it (body lengths)
+func _box_uniforms(m: ShaderMaterial) -> bool:
+	if gait.box <= 0.0: return false
+	var ps := PackedVector2Array(); ps.resize(18); for j in 18: ps[j] = Vector2(tan(gait.flick) * maxf(j - 1 - 15.0 * gait.box - 1.0, 0.0) / 15.0, 0.0)
+	for w in ["wave_p0", "wave_p1", "wave_p2"]: m.set_shader_parameter(w, ps)
+	var bl: float = maxf(float(asset.swim.get("body_length_m", 1.0)), 1e-4)
+	m.set_shader_parameter("box_at", Vector3(gait.box, float(asset.swim.get("fin_fold", {}).get("caudal", {}).get("middle_m", 0.0)) / bl, STALK)); m.set_shader_parameter("spine_at", Vector4(0.5, 0.5, gait.box, gait.box + Gait.JOINT)); m.set_shader_parameter("flesh", 0.0); m.set_shader_parameter("nape_swell", 0.0)
+	var far = m.get_shader_parameter("head_far")
+	if far is Vector4 and not m.has_meta("boxed"): m.set_meta("boxed", 1); m.set_shader_parameter("head_far", Vector4(far.x, far.y, far.z * SLIT, 0.0))
+	return true
 
 ## The heading fish i is drawn with: the smoothed heading plus its own yaw and pitch offsets.
 func drawn_heading(i: int) -> Vector3:

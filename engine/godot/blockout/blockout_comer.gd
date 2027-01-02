@@ -35,10 +35,10 @@ func plug_ready(services) -> void: services.actors.add(String(name), "creature",
 
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); stir.tick(dt); _eye = a.pos if a != null else _eye
-	brain.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	brain.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	if float(services.world_root.state.get("total", 1e4)) < DARK:
 		if brain.state != 0 and brain.pos.distance_to(_eye) < 30.0: for k in 5: stir.stir(brain.body.back(brain.length * 0.2 * k), brain.vel * (1.0 + 0.18 * k), 0.24, dt)
-		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+		if a != null: stir.stir_her(a.pos, a.vel, dt)
 
 func _process(dt: float) -> void:
 	if brain.state == 0: skin.visible = false

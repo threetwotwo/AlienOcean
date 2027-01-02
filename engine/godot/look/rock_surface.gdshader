@@ -34,7 +34,13 @@ uniform float use_bake_bc = 0.0;
 // a rock of the cast (tools/rock_cast), which may lie on any side: its map holds no colour, only R = how high on the living body (seam 0 .. crown 1), G = its tone, B = the share of the quiet kind. The colour is the
 // place's (three shades of the ruling kind, three of its quiet kin) and the light follows the world's up, so what grows is always on top, whichever side that is
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float use_rc = 0.0;
+uniform float use_rc = 0.0; uniform float shade_form = 0.0;      // 1 = the soft light falls on every bump the sun falls on (a cave: most of it lies out of the sun); 0 = on the broad form alone
+#ifdef MOSS      // what grows on a rock in a dim place (tools/reef/kit/cave_moss.py): a program of its own (scene_place.gd _mossy), so no other rock carries it. The fourth channel of the rock's own map: .5 = bare, above it turf, below it crust, the farther the thicker. Small stones lie any side up: moss_up is that value for whatever faces up
+uniform float moss_k = 1.0; uniform float moss_up = 0.0; uniform float moss_high = 0.04; uniform float moss_fine = 1.0; uniform float moss_steep = 0.3; uniform sampler2D moss_map : filter_linear_mipmap, repeat_disable; uniform float moss_own = 0.0;      // 1 = this rock has a map of its own for it, as the fourth channel (tools/reef/kit/moss.py: the thin film that runs out from under raised moss)
+const float MOSS_NEAR = 9.0, MOSS_MOST = 0.9;
+uniform vec3 moss_turf = vec3(0.112, 0.104, 0.045); uniform vec3 moss_turf_deep = vec3(0.040, 0.040, 0.019);
+const vec3 MOSS_CRUST = vec3(0.130, 0.069, 0.069), MOSS_CRUST_DEEP = vec3(0.060, 0.025, 0.027);
+#endif
 uniform sampler2D sand_map : filter_nearest, repeat_disable;      // the level's ground itself, its height at every place of its grid (scene_place.gd). Fitted to each stone by a slope and a curve, as it was first, it missed by up to 24 cm under a bed 9 m long, and the bed stood on a grey plinth
 uniform vec4 sand_at = vec4(0.0);  // its corner x and z, the grid's width, 1 where it is known
 uniform sampler2D bank_map : filter_linear, repeat_disable;       // how much higher the drawn sand lies than that grid: its ripples, and what has drifted against the rocks (tools/rock_cast/sand_bank.py .sand)
@@ -50,6 +56,7 @@ uniform vec3 dust_c : source_color = vec3(0.74, 0.79, 0.66);      // measured ag
 uniform float dust_slope = 1.0;    // the sun sees this ground's slopes so many times steeper (ground_surface.gdshader slope_k): the dust on a hillside must be lit as the sand beside it, or it stands there as a white rim
 uniform float dust_k = 0.92;       // how closed it is; thin where real sand has drifted against the rock (scene_place.gd): a closed coat on a rock's own steep foot is a pale skirt with a hard edge, whatever its colour (27 Dec)
 uniform float dust_h = 0.022;     // m over the sand that wear its dust, more on what faces up and in its hollows (at .05 whole low slabs went pale, like a plaster cast: seen by the red fans, 27 Dec)
+uniform float life_shade : hint_range(0.0, 1.0) = 1.0;      // how much of its own shade is painted on it (what faces down or lies in a hollow: down to .4 of its colour, and always the quiet kind). Right for a stone she looks down on; under a roof that she swims below, where the water's own light is counted, it made the shade twice: black
 uniform vec3 life_crown : source_color; uniform vec3 life_body : source_color; uniform vec3 life_seam : source_color;
 uniform vec3 calm_crown : source_color; uniform vec3 calm_body : source_color; uniform vec3 calm_seam : source_color;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
@@ -124,7 +131,7 @@ void vertex() {
 // inside the near/weight branches had undefined derivatives, so the GPU read mip 0 of a 0.25 m tile: a stipple/moire on the brain
 // coral and the rock at 1-3 m (11 Dec close-ups).
 vec3 box_read(sampler2D bc, sampler2D orm, vec3 p, vec3 n, float tile, vec3 dpx, vec3 dpy) {
-	vec3 w = pow(abs(n), vec3(4.0)); w /= (w.x + w.y + w.z);
+	vec3 w = pow(max(abs(n), vec3(1e-4)), vec3(4.0)); w /= (w.x + w.y + w.z);
 	vec3 q = p / tile; vec3 gx = dpx / tile, gy = dpy / tile;
 	// z: the height for the screen-space bump, read 2 mips coarser (gradients x4): its dFdx/dFdy step per 2x2 pixel quad, so a height
 	// that still varies inside 4 px turns into a blocky moire (11 Dec brain close-up); smooth over 4 px it bumps cleanly.
@@ -158,10 +165,10 @@ float fresh(vec3 p) {      // 1 = rock that saw the water only lately: nothing h
 }
 
 vec3 life(vec3 rc, float open, float up) {      // tools/reef_rock/cover.py paint(), with the world's up in it
-	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
+	float sky = open * smoothstep(-0.75, 0.55, up); float quiet = clamp(rc.b + 0.85 * life_shade * (1.0 - smoothstep(-0.30, 0.25, up)), 0.0, 1.0);
 	vec3 crown = mix(life_crown, calm_crown, quiet), body = mix(life_body, calm_body, quiet), seam = mix(life_seam, calm_seam, quiet);
 	vec3 c = mix(mix(seam, body, smoothstep(-0.10, 0.40, rc.r)), crown, smoothstep(0.40, 1.0, rc.r) * (0.45 + 0.55 * smoothstep(0.25, 0.65, sky)));
-	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * (0.40 + 0.60 * smoothstep(0.02, 0.45, sky));
+	return c * (1.0 + 0.30 * (2.0 * rc.g - 1.0)) * mix(1.0, 0.40 + 0.60 * smoothstep(0.02, 0.45, sky), life_shade);
 }
 vec3 sand_here(vec2 p) {      // the sand's height, and how it rises to x and to z
 	vec2 q = clamp((p - sand_at.xy) / sand_at.z, vec2(0.0), vec2(textureSize(sand_map, 0)) - 1.001); ivec2 i = ivec2(q); vec2 f = q - vec2(i);
@@ -184,8 +191,12 @@ vec3 sand_up(vec2 g) {      // the way the sand faces at a stone's foot, as the 
 	g *= dust_slope * water_sand_slope; g *= min(1.0, 1.6 / max(length(g), 0.001)); return normalize(vec3(-g.x, 1.0, -g.y));      // (the sand, too, is never darker than .45 of a flat floor)
 }
 
+#ifdef MOSS
+// The moss's tufts, a pattern with no direction of its own: skirt_field read at a slant (height added to x and z) never changed along that slant, and every steep rock wore long streaks (First Cave, 1 Jan 2027)
+float moss_field(vec3 p) { return 0.5 + 0.18 * (sin(p.x * 3.1 + 1.7 * sin(p.y * 2.3)) + sin(p.y * 4.3 + 1.3 * sin(p.z * 3.7)) + sin(p.z * 3.7 + 1.5 * sin(p.x * 2.9))); }
+#endif
 void fragment() {
-	vec4 other = mate(wpos); vec3 rc0 = texture(bake_rc, UV).rgb; float open0 = texture(bake_orm, UV).b, up0 = wnorm.y;
+	vec4 other = mate(wpos); vec4 rc_own = texture(bake_rc, UV); vec3 rc0 = rc_own.rgb; float open0 = texture(bake_orm, UV).b, up0 = wnorm.y;
 	if (other.w > 0.0) {      // the colour both wear at the line comes from the place, not from either rock's map
 		float a = skirt_field(wpos.xz * 1.9 + wpos.yy * 1.3), b = skirt_field(wpos.zx * 4.7 - wpos.yy * 3.1); rc0 = mix(rc0, vec3(0.15 + 0.35 * a + 0.25 * b, 0.35 + 0.3 * b, rc0.b), 1.8 * other.w); open0 = mix(open0, 0.45, 1.8 * other.w); vec3 m = normalize(mix(wnorm, other.xyz, other.w)); up0 = m.y; NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(other.xyz, 0.0)).xyz, other.w));
 	}
@@ -200,6 +211,9 @@ void fragment() {
 	float px_m = max(length(opx), length(opy));
 	float tile_px = min(tile_a, top_mix > 0.5 ? tile_b : tile_a) / max(px_m, 1e-6);
 	nk *= smoothstep(grain_px.x, grain_px.y, tile_px);
+#ifdef MOSS
+	float tile_h = 0.5;      // the tile's own height here: what grows takes its fine grain from it
+#endif
 	if (nk > 0.002) {
 		vec3 n = normalize(onorm);
 		vec3 la = box_read(det_a_bc, det_a_orm, opos, n, tile_a, opx, opy);
@@ -211,6 +225,9 @@ void fragment() {
 		alb *= 1.0 + (ratio - 1.0) * nk;
 		// near bump from the tiles' height (surface gradient, Mikkelsen 2020): kf_family _finish bump_near
 		float h = (mix(lb.z, la.z, topm) - 0.5) * nk * bump_m * bump_k;
+#ifdef MOSS
+		tile_h = mix(0.5, mix(lb.z, la.z, topm), min(nk, 1.0));
+#endif
 		vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
@@ -218,7 +235,7 @@ void fragment() {
 	}
 	vec3 wn = wnorm; float wide_ao = 1.0, grit = 1.0;
 	if (wide_k > 0.0) {
-		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
+		vec3 n0 = normalize(onorm); vec3 w = pow(max(abs(n0), vec3(1e-4)), vec3(wide_one)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile, F = P / wide_top_soft, S = T / mix(1.0, wide_top_soft, wide_top_own * smoothstep(0.3, 0.7, n0.y));
 #ifdef WIDE_HOLES      // the tile's pits as real holes: the line of sight goes down into them to their own floor, so the near lip hides the foot and the far wall shows (blockout_level "holes"; its wide_c keeps in alpha how high the stone stands)
 		if (d < HOLES_M) {
 			vec3 nq = vec3(n0.x, -n0.y, n0.z), v = transpose(mat3(MODEL_MATRIX)) * (wpos - CAMERA_POSITION_WORLD) / max(d, 1e-4); v.y = -v.y; vec3 go = v / max(-dot(v, nq), 0.3) + nq; float full = wide_holes * smoothstep(HOLES_M, 0.6 * HOLES_M, d), at = 0.0, was = 0.0;
@@ -241,9 +258,24 @@ void fragment() {
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
 	float ao_c = texture(bake_orm, UV).r;
-	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
-	alb = paint_k * pow(max(alb, vec3(0.0)), vec3(paint_deep));
+	alb *= mix(1.0, pow(clamp(ao_c, 1e-4, 1.0), ao_albedo_pow), ao_albedo_k);
+	alb = paint_k * pow(max(alb, vec3(1e-4)), vec3(paint_deep));      // (never of nought: seabed_surface.gdshader PAINT_LEAST)
 	alb *= clamp(paint_floor / max(max(alb.r, max(alb.g, alb.b)), 0.004), 1.0, 6.0);
+#ifdef MOSS
+	{
+		float ma = moss_up > 0.0 ? mix(0.5, moss_up, smoothstep(0.05, 0.65, up0) * smoothstep(0.26, 0.62, 0.55 * skirt_field(wpos.xz * 1.7 + wpos.yy) + 0.20 * skirt_field(wpos.xz * 7.0 + wpos.yy * 5.0) + 0.25 * rc0.g)) : moss_own > 0.5 ? texture(moss_map, UV).r : rc_own.a;
+		float thick = abs(2.0 * ma - 1.0), turf = step(0.5, ma), near = turf * smoothstep(MOSS_NEAR, 0.5 * MOSS_NEAR, d);
+		// close by it stands up from the stone: soft cushions, fine tufts on them, and a rounded edge. Nothing of it is reckoned farther off
+		float tuft = 0.5; vec3 mx = dFdx(wpos), my = dFdy(wpos); float pm = moss_fine * (1.0 + 2.0 * shade_form) * sqrt(max(dot(mx, mx), dot(my, my)));      // how much rock one dot of the picture covers, metres (three times as careful where the soft light falls on the tufts too: in it the finest looked woven)
+		// each size of tuft leaves before a dot is as wide as half of it: finer than that the slope between two dots is chance, and the sunny side broke into light and dark dots (2 Jan 2027)
+		if (near > 0.0 && thick > 0.02) { vec3 q = wpos * 11.0, fit = 1.0 - smoothstep(vec3(0.5), vec3(1.8), pm * vec3(60.0, 230.0, 700.0)); tuft = 0.5 + 0.35 * fit.x * (moss_field(q) - 0.5); if (fit.y > 0.0) tuft += 0.45 * fit.y * (moss_field(q.yzx * 3.7 + 2.1 * moss_field(q * 1.9)) - 0.5) + 1.6 * fit.y * (tile_h - 0.5); if (fit.z > 0.0) tuft += 0.35 * fit.z * (moss_field(q * 9.3 + 3.0 * moss_field(q.zxy * 5.1)) - 0.5); }
+		float has = smoothstep(0.04, 0.75, thick + 0.5 * near * (tuft - 0.5) * smoothstep(0.02, 0.2, thick)), tone = clamp(0.5 + 1.6 * (rc0.g - 0.5) + 0.5 * (rc0.r - 0.4) + (1.7 - 0.8 * near) * (thick - 0.76) + 0.9 * near * (tuft - 0.5), 0.0, 1.0);
+		if (near > 0.0) { float h = moss_high * near * smoothstep(0.0, 0.6, has) * (0.5 + 0.5 * thick + 0.8 * (tuft - 0.5)); vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx); float det = dot(dpx, r1); vec3 lean = dFdx(h) * r1 + dFdy(h) * r2; lean /= sqrt(1.0 + shade_form * dot(lean, lean) / max(moss_steep * moss_steep * det * det, 1e-20)); NORMAL = normalize(abs(det) * NORMAL - sign(det) * lean);      // where thin moss ends its edge is a cliff finer than a dot, read two dots at a time: in the soft light it stood there as small stairs. No steeper than moss_steep
+		 }
+		alb *= 1.0 - 0.22 * near * smoothstep(0.0, 0.30, thick) * (1.0 - has);      // the stone right beside it lies in its shade
+		alb = mix(alb, mix(mix(MOSS_CRUST_DEEP, MOSS_CRUST, tone), mix(moss_turf_deep, moss_turf, tone), turf) * mix(0.55, 1.0, ao_c), moss_k * MOSS_MOST * has);
+	}
+#endif
 #ifdef CRUST
 	float grown = 0.0;
 	if (crust_k > 0.0) {      // what grows on this rock runs out over it (look/crust.gdshaderinc), in the paint, the warts and the light of look/giant_coral.gdshaderinc
@@ -256,7 +288,7 @@ void fragment() {
 				if (bead > 0.0) { q = warts(wpos + 3.7, 0.0135, 0.8); wn = normalize(wn - (q.yzw - gn * dot(q.yzw, gn)) * 0.3 * bead * grown); flesh *= 1.0 + bead * (0.85 * smoothstep(0.0, 0.5, q.x) - 0.42 - 0.55 * smoothstep(0.86, 0.97, q.x)); }
 				float many = 0.50 * thick * smoothstep(0.40, 0.90, c.line), R = 0.35 * 0.044, seen = 1.0 - smoothstep(0.30, 0.90, px / R), ring = 0.0; vec3 A = normalize(cross(gn, abs(gn.y) < 0.8 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), B = cross(gn, A); vec4 f = vec4(0.0); if (seen > 0.0 && many > 0.0) f = open_polyps(wpos, gn, A, B, many, 0.044, ring);
 				flesh *= 1.0 - 0.45 * ring * seen * (1.0 - f.x); flesh = mix(flesh, pale, mix(0.26 * many, f.x, seen)); flesh *= 1.0 - 0.55 * f.y * seen; wn = normalize(wn + (A * f.z + B * f.w) * 0.65 * seen);      // the flowers thin out over it
-				flesh = mix(flesh, pale, 0.08 * smoothstep(0.40, 0.70, ct_noise(wpos * 9.0 + 1.0).x) * exp(-max(c.in_m, 0.0) / 0.020) * clamp(0.012 / px, 0.0, 1.0)); float nv = clamp(dot(gn, normalize(CAMERA_POSITION_WORLD - wpos)), 0.3, 1.0); flesh = mix(flesh, mix(c.paint, pale, 0.45) * 1.05, 0.55 * (1.0 - exp(-(1.0 - exp(-0.1 / (nv * nv * nv))) / 0.55))); alb = mix(alb, flesh, grown); wide_ao = mix(wide_ao, 1.0, 0.8 * grown);      // (its growing edge is the palest; over all of it the coat of fine hairs, as on the wood)
+				flesh = mix(flesh, pale, 0.08 * smoothstep(0.40, 0.70, ct_noise(wpos * 9.0 + 1.0).x) * exp(-max(c.in_m, 0.0) / 0.020) * clamp(0.012 / px, 0.0, 1.0)); float nv = clamp(dot(gn, normalize(CAMERA_POSITION_WORLD - wpos)), 0.3, 1.0); flesh = mix(flesh, mix(c.paint, pale, 0.45) * 1.05, 0.55 * (1.0 - exp(-(1.0 - exp(-0.1 / (nv * nv * nv))) / 0.55)) * (1.0 - c.worn)); alb = mix(alb, flesh, grown); wide_ao = mix(wide_ao, 1.0, 0.8 * grown);      // (its growing edge is the palest; over it the coat of fine hairs, as on the wood)
 			}
 			NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 		}
@@ -277,6 +309,10 @@ void fragment() {
 	if (wide_k > 0.5) SPECULAR = 0.05;   // stone against water mirrors a tenth of what stone in air does (index 1.5 to 1.33: 0.4 %, not 4 %); at Godot's 4 % the bright water lay on shaded stone as a navy film (24 Dec)
 	float aob = orm.r * mix(1.0, (reef_light_k.w < 0.0 ? 0.35 + 0.65 * COLOR.a : 1.0) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen); a place with its own light grid knows that already
 	float z = max(water_y - wpos.y, 0.0);
+	if (shade_form > 0.0) {      // the soft light too falls on the whole surface: the moss's tufts and the rock's own baked forms bent only the sun, so out of the sun a wall close by was smooth as clay (2 Jan 2027)
+		vec2 m = (NORMAL_MAP.xy * 2.0 - 1.0) * NORMAL_MAP_DEPTH; vec3 full = normalize(TANGENT * m.x + BINORMAL * m.y + NORMAL * sqrt(max(1.0 - dot(m, m), 0.04)));
+		wn = normalize(wn + shade_form * ((INV_VIEW_MATRIX * vec4(full, 0.0)).xyz - wn));
+	}
 #ifdef CRUST      // (the light from all round falls on the crust's broad form, as on the coral's skin, and on every bump of the stone)
 	if (grown > 0.5) wn = normalize(wnorm);
 	float up = grown > 0.5 ? 0.5 + 0.5 * wn.y : w_up(wn), living = grown;

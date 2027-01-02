@@ -34,9 +34,11 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
 	"eye": [Vector3(0.05, 0.02, 1), 5.0, 0.0, 34.0], "eyeq": [Vector3(0.75, 0.1, 0.72), 5.0, 0.0, 34.0],      # (its eye alone, from so many eye radii)
+	"nose": [Vector3(0.75, 0.1, 0.72), 3.0, 0.0, 34.0],      # (its nostrils, two eye radii before the eye)
 	"stern": [Vector3(-0.1, 0.06, 1), 1.4, 0.92, 17.0], "sternq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.92, 18.0], "fan": [Vector3(-0.3, 0.06, 1), 1.4, 0.94, 25.0], "fanq": [Vector3(-0.85, 0.16, 0.7), 1.4, 0.95, 24.0],      # (the root of the tail and the tail whole, each from the side and from behind)
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"top": [Vector3(0.3, 1, 0.05), 1.7, 0.4, 26.0], "nape": [Vector3(0.75, 0.9, 0.3), 0.8, 0.28, 26.0],      # (from above: how the marks cross the back)
+	"keel": [Vector3(0.3, -1, 0.35), 2.4, 0.45, 26.0],      # (from below: a fish that tips on its nose to feed shows its belly)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
 	"mouth": [Vector3(0.4, 0.03, 1), 0.95, 0.075, 14.0], "chin": [Vector3(0.85, -0.5, 0.65), 1.05, 0.11, 16.0], "throat": [Vector3(0.3, -0.75, 0.75), 1.15, 0.18, 20.0],      # (lips and their corner; under the chin from ahead; the gill covers' meeting from below: through a longer lens, so that nothing swells)
 	"ahead": [Vector3(1, 0.03, 0.0), 2.4, 0.1, 17.0],      # (head-on, to lay beside a living fish met head-on: how wide, where the eyes sit and whether they lean in)
@@ -151,7 +153,7 @@ func _serve(file: String) -> void:
 	if o.has("sun"): OS.set_environment("AO_CLOSE_SUN", str(o.sun))
 	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); OS.set_environment("AO_CLOSE_FOLD", String(o.get("fold", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
-	if sh.code != inc: sh.code = inc; print("CLOSE new shader text")
+	if sh.code != inc: sh.code = inc; ProgramFit._made.clear(); ProgramFit._texts.clear(); print("CLOSE new shader text")      # (the fitted programs are kept by the shader, not by its text: they stayed the old ones)
 	if not o.get("reload", true): _order(); hold = 0; idle = false; print("CLOSE ORDER ", o); return      # (the same files: nothing is read again, each reading keeps its memory)
 	assets = {}
 	for id in ids:
@@ -208,7 +210,9 @@ func _next() -> bool:
 		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
 		if hs.get_slice_count("/") > 7: seat = HeadMotion.seat(float(hs.get_slice("/", 7)))
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, seat, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for q in CreatureMesh.materials(mm.mesh): q.set_shader_parameter("head_tex", hm.tex); q.set_shader_parameter("who_tex", wt)
+		if hs == "": hm.put_head(0, 0, 0)
+		else: hm.put(0, 0, d); hm.put_mouth(0, 0, HeadMotion.at_rest(d))
+		hm.put_light(0, 0, 1.0, 0, hard, seat, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for q in CreatureMesh.materials(mm.mesh): q.set_shader_parameter("head_tex", hm.tex); q.set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
 	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)
@@ -216,10 +220,10 @@ func _next() -> bool:
 	for i in mm.instance_count: sm.set_instance_transform(i, mm.get_instance_transform(i)); sm.set_instance_custom_data(i, mm.get_instance_custom_data(i))
 	shade.multimesh = sm; shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; shade.custom_aabb = shown.custom_aabb; shown.add_child(shade)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
-	if String(jobs[ji][1]).begins_with("eye"):
+	if String(jobs[ji][1]).begins_with("eye") or jobs[ji][1] == "nose":
 		for k in mm.mesh.get_surface_count():
 			var se = mm.mesh.surface_get_material(k).get_shader_parameter("seat_eye")
-			if se != null and se.w > 0.0: aim = mm.get_instance_transform(0) * Vector3(se.x, se.y, se.z); v = [v[0], float(v[1]) * se.w, 0.0, v[3]]; break
+			if se != null and se.w > 0.0: aim = mm.get_instance_transform(0) * Vector3(se.x, se.y, se.z); v = [v[0], float(v[1]) * se.w, 0.0, v[3]]; aim.x += 2.0 * se.w * bl if jobs[ji][1] == "nose" else 0.0; break
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(v[1]) * bl)      # (the lens's own near limit, 2 cm, wins over cam.near: it cut an 8 cm fish's cheek open)
 	cam.fov = float(v[3]) if v.size() > 3 else 50.0; g.world_root.set_fov(cam.fov); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
 	var dark := OS.get_environment("AO_CLOSE_DARK")

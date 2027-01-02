@@ -19,6 +19,8 @@ const REACH := 1.8       # m
 const THIN := 0.006      # m: air under rock lies at least as thick (its skin holds it so)
 const DEEP := 0.16       # m
 const SEEP := 0.00025    # m/s a pool sinks back into the rock
+const NEAR := 12.0       # m
+const RING_S := 2.2      # s (look/roof_air.gdshader draws a ring for 2)
 const MOST := 10         # pools at one time
 var bub: Bubbles
 var due: Array = []      # [when, slot, its birth, rec or null, place, legs so far, radius, seed, way out]
@@ -27,7 +29,7 @@ var _tick := 0
 var pools: Array = []    # of Pool
 
 class Pool:
-	var top := Vector3.ZERO; var deep := 0.0; var far := PackedFloat32Array(); var felt := -1.0; var over := 0.0; var lip := -1; var node: MeshInstance3D; var hits: Array = []; var area := 0.004; var form := PackedFloat32Array(); var shown := PackedFloat32Array(); var turn := 0.0; var last := 0.0; var calm := false      # (calm: it is drawn in the form it has)
+	var top := Vector3.ZERO; var deep := 0.0; var far := PackedFloat32Array(); var felt := -1.0; var over := 0.0; var lip := -1; var node: MeshInstance3D; var hits: Array = []; var area := 0.004; var form := PackedFloat32Array(); var shown := PackedFloat32Array(); var turn := 0.0; var last := 0.0; var rings := true; var calm := false      # (calm: it is drawn in the form it has)
 
 func _init(b: Bubbles) -> void: bub = b; top_level = true; name = "RoofAir"
 
@@ -38,12 +40,20 @@ func clear() -> void:
 ## a bubble is on its way to a roof: it meets it at that moment
 func arrive(rec: Dictionary) -> void: _put([float(rec.t0) + float(rec.t_cap), rec.slot, rec.t0, rec, Vector3.ZERO, 0, float(rec.a_cap), rec.seed, false])
 
-func _put(d: Array) -> void: due.append(d); next = minf(next, d[0])
+## kept in their order, the next one last (a breath has a hundred on their way, and one arrives at nearly every tick)
+func _put(d: Array) -> void:
+	var when: float = d[0]; var lo := 0; var hi := due.size()
+	while lo < hi:
+		var mid := (lo + hi) >> 1
+		if due[mid][0] > when: lo = mid + 1
+		else: hi = mid
+	due.insert(lo, d); next = due[-1][0]
 
 func step(dt: float, t: float) -> void:
 	if t >= next:
-		var now := due.filter(func(d: Array) -> bool: return d[0] <= t); due = due.filter(func(d: Array) -> bool: return d[0] > t); next = INF
-		for d in due: next = minf(next, d[0])
+		var now := []
+		while not due.is_empty() and due[-1][0] <= t: now.append(due.pop_back())
+		next = due[-1][0] if not due.is_empty() else INF
 		for d in now:
 			if absf(bub._rec_t0[d[1]] - d[2]) > 1e-4: continue      # its place was given away
 			var at: Vector3 = d[4]
@@ -74,14 +84,21 @@ func _on(slot: int, at: Vector3, when: float, legs: int, a: float, seed_: float,
 
 func _pool_at(p: Vector3) -> Pool:
 	for q: Pool in pools:
+		var up := p.y - q.top.y; if up > 0.4 or up < -0.4 or up <= -q.deep - 0.03: continue
 		var d := Vector2(p.x - q.top.x, p.z - q.top.z); var l := d.length()
-		if l < REACH and absf(p.y - q.top.y) < 0.4 and p.y > q.top.y - q.deep - 0.03 and (l < 0.08 or l < q.form[posmod(roundi(atan2(d.y, d.x) / TAU * RIM), RIM)]): return q
+		if l < REACH and (l < 0.08 or l < q.form[posmod(roundi(atan2(d.y, d.x) / TAU * RIM), RIM)]): return q
 	return null
 
 ## air that finds no way up from here: the pool of this hollow, or a new one at its highest point
+## (The rock does not move: where a climb from each CELL ends is remembered. Felt afresh for every bubble, 32 to 112 rays each, it was two fifths of all that bubbles cost in a cave: 1 Jan 2027)
+const CELL := 0.05       # m
+const KEPT := 3000
+var _tops := {}          # cell -> [the highest place from there, whether the climb was done]
 func _gather(p: Vector3, a: float, t: float) -> void:
+	var cell := Vector3i((p / CELL).round()); var known = _tops.get(cell)
 	var r := 0.12; var there := false
-	for k in 14:
+	if known != null: p = known[0]; there = known[1]
+	for k in (14 if known == null else 0):
 		var best := p
 		for i in 8:
 			var h := _roof(p + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * r, 0.2, 0.3)
@@ -90,6 +107,9 @@ func _gather(p: Vector3, a: float, t: float) -> void:
 			r *= 0.5
 			if r < 0.02: there = true; break
 		p = best
+	if known == null:
+		if _tops.size() >= KEPT: _tops.clear()
+		_tops[cell] = [p, there]
 	if not there and _pool_at(p) == null:      # a long way up still: on it goes (a pool on a slope would run out at its lower side for ever)
 		var at := p - Vector3(0, a * 0.55, 0); var slot := bub.slide(-1, at, Vector3.ZERO, a, 0.02, t, bub.rng.randf()); _put([t + 0.001, slot, t, null, at, 0, a, bub.rng.randf(), false]); return
 	var pool := _pool_at(p)
@@ -105,7 +125,7 @@ func _take(q: Pool, a: float, p: Vector3, t: float) -> void:
 	var v := 4.19 * a * a * a * SHARE; q.last = t
 	if q.lip >= 0 and q.deep >= q.felt - 0.0005: q.over += v
 	else: q.deep = minf(maxf(q.deep, THIN * 0.7) + v / maxf(q.area, 0.012), DEEP)
-	q.hits.push_front([p, t, clampf(a / 0.008, 0.3, 1.5)])
+	q.rings = true; q.hits.push_front([p, t, clampf(a / 0.008, 0.3, 1.5)])
 	if q.hits.size() > 4: q.hits.pop_back()
 
 func _pool_step(q: Pool, dt: float, t: float) -> void:
@@ -116,11 +136,16 @@ func _pool_step(q: Pool, dt: float, t: float) -> void:
 		q.deep = minf(q.deep, q.felt); var a := 0.0125; var one := 4.19 * a * a * a * SHARE
 		if q.over > one: q.over -= one; _spill(q, a, t)
 	if _tick % 3 == 0 and not q.calm: _draw_form(q, 0.16)
+	# its light and its rings: on every tick close by, on every fourth farther off (from there they are a glint). A ring is gone after RING_S: then there is nothing to hand over
+	var fresh := not q.node.visible
+	if not fresh and (_tick + q.get_instance_id()) % 4 != 0 and bub.girl != null and bub._prev_head.origin.distance_squared_to(q.top) > NEAR * NEAR: return
 	var m := q.node.material_override as ShaderMaterial; var y := q.top.y - q.deep; var at := Vector3(q.top.x, y, q.top.z)
 	q.node.global_position = q.node.global_position.lerp(at, 1.0 - exp(-dt * 6.0)) if q.node.visible else at; q.node.visible = true
-	var hits := PackedVector4Array(); for h in q.hits: hits.append(Vector4(h[0].x, h[0].z, t - h[1], h[2]))
-	while hits.size() < 4: hits.append(Vector4(0, 0, 99, 0))
-	m.set_shader_parameter("hits", hits); m.set_shader_parameter("now", fposmod(t, 600.0)); m.set_shader_parameter("full", smoothstep(THIN * 0.5, THIN, q.deep) * smoothstep(0.006, 0.018, q.area))
+	if fresh or q.rings:
+		q.rings = false; var hits := PackedVector4Array(); for h in q.hits: hits.append(Vector4(h[0].x, h[0].z, t - h[1], h[2])); q.rings = q.rings or t - h[1] < RING_S
+		while hits.size() < 4: hits.append(Vector4(0, 0, 99, 0))
+		m.set_shader_parameter("hits", hits)
+	m.set_shader_parameter("now", fposmod(t, 600.0)); m.set_shader_parameter("full", smoothstep(THIN * 0.5, THIN, q.deep) * smoothstep(0.006, 0.018, q.area))
 
 ## the pool's outline at its level: how far it is to the rock on every side. Where there is none it runs over: that is its lip
 func _feel(q: Pool) -> void:
@@ -153,16 +178,17 @@ func _round(far: PackedFloat32Array, turn: float) -> PackedFloat32Array:
 		var t := TAU * i / RIM + turn; out[i] = minf(sum / all, REACH) * (1.0 + 0.13 * sin(2.0 * t) + 0.07 * sin(3.0 * t + 1.7))
 	return out
 
+static var _round_it := PackedVector3Array(); static var _fan := PackedInt32Array()      # the same for every pool
 ## what is drawn follows its outline without a jump
 func _draw_form(q: Pool, k: float) -> void:
 	var off := 0.0
 	for i in RIM: off = maxf(off, absf(q.form[i] - q.shown[i]))
 	if off < 0.002 and q.node.mesh != null: q.calm = true; return
-	var v := PackedVector3Array([Vector3.ZERO]); var uv := PackedVector2Array([Vector2(0, 0.0)]); var x := PackedInt32Array(); var mean := 0.0
+	if _round_it.is_empty(): for i in RIM: _round_it.append(Vector3(cos(TAU * i / RIM), 0, sin(TAU * i / RIM))); _fan.append_array([0, i + 1, (i + 1) % RIM + 1])
+	var v := PackedVector3Array(); v.resize(RIM + 1); var uv := PackedVector2Array(); uv.resize(RIM + 1); var x := _fan; var mean := 0.0; var shown := q.shown; var form := q.form
 	for i in RIM:
-		q.shown[i] = lerpf(q.shown[i], q.form[i], k); var r := q.shown[i]; mean += r / RIM; var t := TAU * i / RIM
-		v.append(Vector3(cos(t), 0, sin(t)) * r); uv.append(Vector2(1, r)); x.append_array([0, i + 1, (i + 1) % RIM + 1])
-	uv[0].y = mean; var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = x
+		var r := lerpf(shown[i], form[i], k); shown[i] = r; mean += r; v[i + 1] = _round_it[i] * r; uv[i + 1] = Vector2(1, r)
+	q.shown = shown; uv[0].y = mean / RIM; var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_INDEX] = x
 	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); q.node.mesh = mesh
 
 func _spill(q: Pool, a: float, t: float) -> void:

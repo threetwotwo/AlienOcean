@@ -116,3 +116,40 @@ What the judges' notes taught on the last pass:
 
 ## Eyes stay free (crab.py, words `sight` and `swing` of the nets)
 A fan's hairs end where they would cross what the eyes look at: a cone in front of each eye, tried at rest and with the arm swung down and folded in, as it is while the crab feeds. In the lagoon hairs had lain across one eye, which no picture at rest shows.
+
+## Glass with a heart (1.3, the clear shrimp)
+- The first try copied the colour of one photo (green jelly). It sank into green coral and no longer read as this shrimp: judged worse than the old one. Red and white marks on clear glass are its sign; keep what is good in the old body.
+- "Milky plastic film" was the paint, not the light: `glass(k)` and organs are kept on the colours' curve, so .13 stands there as .4. A tint of the head and the muscle of the tail at .15 made a wall of milk. Now .01 and .05.
+- What lies inside must be dense and darker than one wants it: light and the clear walls before it make honey into cream. An orange liver and golden eggs under the belly (organ `eggs`: beads, each with its own bright point) are what one sees from a step away.
+- A rim that only mirrors the water beside it is not seen before that same water. `rim_light` and `rim_pow` in fish/shell_hair.gdshader give clear glass a bright unbroken outline (0 and 3.2 leave the others as they were).
+- Limb word `gape` [half way, at the tip]: how far the second finger of a small pincer stands off. Open tongs read as hands, closed ones as a felt pen.
+- The two long arms held out in front at the height of the chest made it another animal at a glance; hung down they were three more legs.
+- Walking legs carry few, uneven bands with clear stretches between; the arms keep all of theirs. Every limb banded alike is a tangle. Leg roots stand apart along the chest, or all legs come out of one knot.
+
+## A tail under the body (1.4, the porcelain crab)
+- `flap` in a crab's record: the tail folded under it, from behind the shell down and forward along the breast. `line`, `wide`, `thick`, `rings` (plates), `cup` (its sides bend in round the body: without it one looks between tail and body from behind, and it reads as a rolled sausage), `fan` (the small blades at its end). It begins INSIDE the shell, under its hind rim, or a gap shows.
+- Its bones are flapa, flapb, .. as in a limb, never a1 and tail: by those names the game knows a shrimp and moves plates a crab does not have.
+- The tiny last legs are a limb like any other (`pick`, three pieces and `pincer`), folded over the hind rim of the shell. Laid along the last walking leg they are cut by it whenever that leg wipes.
+- Under the belly it stands .07 over the ground at rest; lower, and it dips in when the crab ducks.
+
+## Eyes that sit in a head (1.5, all of them)
+- `eye.cup` = [how high its edge hangs over the eye in degrees above level, its edge below, how thick, how far the brow leans outward]. The skin of the stalk runs on round the ball and reaches farther over the top. Three blind judges out of three called the bare ball "a glued bead"; the cup answers it with form, and its edge lays its own shade on the ball (`eyecup` in shrimp.py). The brow leans to the OUTER side: gentle. The other way it scowls.
+- It is the edge of a shell, not a lid: it never moves on the eye and never blinks (Gary, 28 Dec, on the fish: no eyelids).
+- From .9 m on there is no cup in the mesh: the ball wears it as a picture, and where the picture's alpha is 0 the shader makes no eye (fish/shell.gdshader `wet`). Look at that level close up with LODM=.05 in tools/shell_shot.gd, or the cup pops off and on as she swims by unseen by us.
+- The bright window in the eye is white in its core with a blue hem and a soft edge. A flat blue disc reads as a sticker.
+- The pupil needs a colour round it that is clearly lighter than it is: deep gold beside a red brow, not brown.
+- Two round marks side by side anywhere near the face (mouth plates, arm joints) are a second face. Take them off.
+
+## A seat on a living thing (1.6, 29 Dec 2026)
+Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perch.gd` seats any shell animal on any soft one (SoftLife); `blockout/blockout_perch.gd` puts it into a level (record "perch"); stage `tools/shell_on_soft.gd`; test `tests/test_soft_perch.gd`.
+- An animal set down on the anemone's skin sinks out of sight: its arms are 9 cm long, the crab is 4. Set down higher it stands on air. What is true in life is a balance: it presses the arms down and stands on them. So the seat works out the arms beside it
+  with the shader's own curve, tries 8 heights, and takes the one where most feet find an arm and no arm goes through the shell.
+- First the arms gave way through LeafMovers, as they do to a passing fish. They stood a finger away from it all round, and three judges of three said: it hovers. An arm that is touched does not flee, it LIES against what touches it. So the skin is told who sits there (`SoftLife.sit`,
+  round capsules for shell and claws) and each arm leans just as far as it must to lie against him: need = thickness of both less the distance, over the lever of that place on the arm; three places along it, twice over (`make_room` in look/soft_life.gdshader, `_given` here: the same numbers, test SP6).
+- Each arm leans away from where the animal STANDS, by its own root, not only off the nearest part of him: pushed off the nearest part, arms crossed before his face. One more capsule before the face keeps it free; arms there lean outward only.
+- Soft shade (`rest_shade`) lies on the arms where he and his feet touch them, point by point: that and the closed nest took the hovering away.
+- An arm starts in the flesh with a wide foot (`rooted`): lit as the flesh it grows out of, dim between its neighbours. Without it the bared feet beside the crab looked sawn off: the first thing all three judges named.
+- It rides: each tick the arms under its feet are asked how far the water has leaned them, and the animal is carried by their mean (ShellAnimal.carry). One sum of the waves for all feet is enough: no foot strays more than 2 mm from its own arm.
+- Its soft shade lies on the skin between the arms (`shade_on`), not on the arms: laid over them it was a dark staircase.
+- White on cream is lost from a metre: the crab's coat went from straw to clean porcelain (`china`), its red drops stay. Dark between the arms does the rest.
+- Look for the seat with the neighbours in mind: each clownfish has its own place to hide. Ask the family where (`nest`), and sit between two of them.

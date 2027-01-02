@@ -94,7 +94,7 @@ func plug_tick(dt: float, services) -> void:
 		feel_trees(float(services.clock.hours)); skin = Giant.new().make({"name": "the giant", "length": 8.5, "body": bloom.giant}, {}, self); add_child(skin); var body_: MeshInstance3D = skin.bones.get_child(0); var wm := ShaderMaterial.new(); wm.shader = preload("res://blockout/blockout_whale.gdshader"); body_.material_override = wm; wm.set_shader_parameter("crowns", 0.35 * float(rec.get("wake", 0.0))); body_.custom_aabb = AABB(Vector3.ONE * -11.0, Vector3.ONE * 22.0)
 		_mat.set_shader_parameter("current", bloom.current); _mat.set_shader_parameter("crown_y", bloom.crown_y); _mat.set_shader_parameter("top_y", bloom.top_y); _mat.set_shader_parameter("egg_s", float(bloom.p.egg_s)); _mat.set_shader_parameter("wake", float(rec.get("wake", 0.0)))
 	var a = services.actors.player(); var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); _eye = a.pos if a != null else _eye
-	bloom.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	bloom.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	draw_new(dt)
 	_shine -= dt
 	if _shine <= 0.0:
@@ -108,7 +108,7 @@ func plug_tick(dt: float, services) -> void:
 	_mat.set_shader_parameter("now", bloom.t)
 	if sky < DARK:
 		if bloom.giant.pos.distance_to(_eye) < 45.0: for k in 6: stir.stir(bloom.giant.back(1.5 * k), bloom.giant.vel * (1.0 + 0.2 * k), 0.8, dt)
-		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+		if a != null: stir.stir_her(a.pos, a.vel, dt)
 func _pass(p: Vector3, v: Vector3, w: float) -> void:
 	_passed[_k] = Vector4(p.x, p.y, p.z, bloom.t); _pushed[_k] = Vector4(v.x, v.y, v.z, w); _k = (_k + 1) % 24; _mat.set_shader_parameter("passed", _passed); _mat.set_shader_parameter("pushed", _pushed)
 

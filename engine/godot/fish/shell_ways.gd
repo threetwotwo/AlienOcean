@@ -28,6 +28,7 @@ var gaze := Vector3(0, 0, -1); var look_at := Vector3.INF; var _hold := [0.0, 0.
 var food_at := Callable()             # (hand 0/1, n) -> a place in the world to pick at; unset: the ground before it
 var works_on := Vector3.INF           # a place it eats at (harlequin: the star)
 var curl_now := 0.0                   # set by a tail flip, past every easing
+var flap_now := 0.0; var flap := 0.0; var _flap := 0.0      # a tail folded under a crab: how far it is let down (0 shut, 1 out behind it); flap_now is set by a tail clap, past every easing
 var _pick := {}; var _pts := {}; var _rng := RandomNumberGenerator.new(); var _tw := {"n": 0, "at": 0.0, "side": 0}; var _row_ph := 0.0; var _flick := [0.0, 0.0]; var _flick_at := [0.4, 0.9]; var _polyp := [Vector3.ZERO, Vector3.ZERO]; var _thorax := Basis.IDENTITY; var _w := {}
 signal bit(at: Vector3)               # it has picked something up there
 
@@ -42,7 +43,7 @@ func _init(b_: ShellAnimal, kind: String, of_body: String, seed_ := 1) -> void:
 	for w in ["thorax", "a1", "a2", "a3"]:
 		for q: Vector3 in _pts.get(w, PackedVector3Array()): room = minf(room, (b.rest[w].y + q.y) / u)
 	room = clampf(room, 0.05, 3.0)
-	for role in ["arm", "hand", "jaw"]:
+	for role in ["arm", "hand", "jaw", "rear"]:
 		if not roles.has(role): continue
 		for s in ["_l", "_r"]:
 			var bones: Array = roles[role].map(func(q): return q + s); if bones.any(func(q): return not b.id.has(q)): continue
@@ -71,7 +72,7 @@ func act(dt: float) -> void:
 	for w in k_of.keys():
 		var want: float = todo.get(w, 0.0); k_of[w] = move_toward(k_of[w], want, dt / (0.10 if w in ["cower", "punch"] else 0.35)); since[w] += dt
 		if k_of[w] <= 0.0 and want <= 0.0: k_of.erase(w); since.erase(w); _pick.erase(w)
-	shift = Vector3.ZERO; tilt = Vector3.ZERO; curl = 0.0; fan = 0.0; row = 0.0; churn = 0.0; lash = 0.0; stalk = [Vector3.ZERO, Vector3.ZERO]; feel_ = [Vector3.ZERO, Vector3.ZERO]; fold = 0.0; net_on = 0.0; pinch = {}
+	shift = Vector3.ZERO; tilt = Vector3.ZERO; curl = 0.0; fan = 0.0; row = 0.0; churn = 0.0; lash = 0.0; flap = 0.0; stalk = [Vector3.ZERO, Vector3.ZERO]; feel_ = [Vector3.ZERO, Vector3.ZERO]; fold = 0.0; net_on = 0.0; pinch = {}
 	for L in limb.values(): L.there = false
 	_carriage(dt)
 	_owe += dt; _beat += 1; var every := 1 if b.seen_from < 1.2 else (2 if b.seen_from < 1.8 else 4)      # (from 2 m its limbs may cut 2 mm into each other within one dot of the picture)
@@ -90,7 +91,7 @@ func _carriage(_dt: float) -> void:
 	churn = maxf(churn, 0.12 + 0.12 * maxf(drift(7, 0.2), 0.0))
 	for j in 2:
 		var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j
-		for role: String in ["arm", "hand", "jaw"]:
+		for role: String in ["arm", "hand", "jaw", "rear"]:
 			var w: String = role + s; if not limb.has(w) or limb[w].leg != null: continue
 			if b.seen_from < 1.2 or _beat % 4 == 0 or not _sway.has(w): var q_ := role.length(); _sway[w] = Vector3(0.03 * drift(20 + 3 * j + q_, 0.16), 0.035 * drift(21 + 5 * j + q_, 0.13), 0.03 * drift(23 + 7 * j + q_, 0.15)) * u
 			limb[w].by((_sway[w] as Vector3) * life)
@@ -184,6 +185,24 @@ func _do_wipe(q: float, s: float, _dt: float) -> void:
 func _do_brush(q: float, s: float, _dt: float) -> void:
 	var role := _hands_for("hand"); _lend(role, q); curl += 1.05 * q; shift.y += 0.06 * q; tilt.x += 0.10 * q
 	for j in 2: var m := 1.0 - 2.0 * j; var c := 0.5 - 0.5 * cos(s * TAU * 0.9 + PI * j); var L: ShellLimb = limb[role + ["_l", "_r"][j]]; var a := _bone("leg3a_l") if not b.id.has("a3") else Vector3(0, _bone("a2").y, _bone("a2").z).lerp(_bone("a4"), c); a.x = -m * 0.10 * u; L.to(a + Vector3(-m * 0.08 * u, -0.46 * u, 0), q, false)
+## A crab's tiny last legs are its washcloth (Bauer 1981): they brush the back of the shell, then the tail, let down for it, then go in under the shell's side to the gills
+func _do_groom(q: float, s: float, _dt: float) -> void:
+	if not has("rear"): return
+	var f := fposmod(s, 5.4); var on_back := smoothstep(0.0, 0.3, f) * (1.0 - smoothstep(1.7, 2.0, f)); var on_tail := smoothstep(1.7, 2.1, f) * (1.0 - smoothstep(3.6, 3.9, f)); var on_gill := smoothstep(3.6, 3.9, f) * (1.0 - smoothstep(5.1, 5.4, f))
+	flap = maxf(flap, 0.85 * on_tail * q); shift.y += (0.05 + 0.20 * smoothstep(1.4, 1.8, f) * (1.0 - smoothstep(3.9, 4.3, f))) * q; tilt.x += (0.05 * on_back - 0.22 * smoothstep(1.4, 1.8, f) * (1.0 - smoothstep(3.9, 4.3, f))) * q; tilt.z += 0.07 * sin(s * TAU * 0.55) * on_gill * q
+	for j in 2:
+		var m := 1.0 - 2.0 * j; var c := 0.5 - 0.5 * cos(s * TAU * 1.6 + PI * j); var L: ShellLimb = limb["rear" + ["_l", "_r"][j]]
+		var back := _shell(Vector3(-m * 0.15, 0, lerpf(0.42, 0.22, c))) + Vector3(0, 0.03, 0) * u; var tail_ := _bone("flapb").lerp(_bone("flapc"), c) + Vector3(-m * (0.10 + 0.06 * c), 0.07, 0.02) * u if b.id.has("flapb") else back; var gill := L.p[0] + Vector3(-m * (0.12 + 0.05 * c), -0.05, -0.12 - 0.10 * c) * u
+		_arm(j, Vector3(m * 0.06, 0.08, -0.10) * q)      # (the claws make room for the legs as it leans)
+		L.to(back * on_back + tail_ * on_tail + gill * on_gill + L.tip * maxf(1.0 - on_back - on_tail - on_gill, 0.0), q, false)
+var _tops := {}
+## the top of its shell over a place (units, seen from above)
+func _shell(q: Vector3) -> Vector3:
+	var key := Vector2i(roundi(q.x * 40.0), roundi(q.z * 40.0))
+	if not _tops.has(key):
+		var top := -9.0; for p: Vector3 in _pts.get("thorax", PackedVector3Array()): if Vector2(p.x / u - q.x, p.z / u - q.z).length() < 0.07: top = maxf(top, p.y)
+		_tops[key] = top if top > -9.0 else 0.0
+	return Vector3(q.x * u, _tops[key], q.z * u)
 func _bone(n: String) -> Vector3: return b.skel.get_bone_global_pose(b.id.thorax).affine_inverse() * b.skel.get_bone_global_pose(b.id[n]).origin      # (as it stood a tick ago)
 func _eye_way(j: int) -> Vector3: var n: String = ["eye_l", "eye_r"][j]; return (b.skel.get_bone_global_pose(b.id.thorax).basis.inverse() * b.skel.get_bone_global_pose(b.id[n]).basis * Vector3(roles.get("eye_up", [0, 0.8, -0.6])[0] * (1 - 2 * j), roles.get("eye_up", [0, 0.8, -0.6])[1], roles.get("eye_up", [0, 0.8, -0.6])[2])).normalized()
 
@@ -213,6 +232,7 @@ func _bite(id_: String, j: int, dt: float, s_all: float, ahead: Vector3) -> Arra
 func _do_pick(q: float, _s: float, dt: float) -> void:
 	var g: Dictionary = body.get("pick", {}); var role := _hands_for(g.get("with", "hand")); _lend(role, q); tilt.x -= float(g.get("bow", 0.12)) * q; shift.y -= 0.05 * q; churn = maxf(churn, q)
 	for j in 2: var r := _bite("pick", j, dt, float(g.get("s", 0.8)), Vector3(float(g.get("wide", 0.22)), 0, float(g.get("ahead", 0.35)))); limb[role + ["_l", "_r"][j]].to(r[0], q, r[1])
+	if g.has("arms") and role != "arm": for j in 2: _arm(j, Vector3(-(1.0 - 2.0 * j) * float(g.arms[0]), float(g.arms[1]), float(g.arms[2])) * q)      # (great arms are held up and away while the small ones work under them)
 	# it kneels as far as its hands need it: a high shrimp on a round cheek goes lower than on flat sand
 	var over := 0.0; for j in 2: var p: Dictionary = _pick["pick%d" % j]; var L: ShellLimb = limb[role + ["_l", "_r"][j]]; if p.at != Vector3.INF: over = maxf(over, (to_body(p.at).distance_to(L.p[0]) - 0.90 * L.long) / u)
 	_kneel = lerpf(_kneel, clampf(_kneel + over if over > 0.0 else _kneel - 0.03, 0.0, 0.75 * room), 1.0 - exp(-dt * 14.0)); shift.y -= _kneel * q; tilt.x -= 0.10 * _kneel * q
@@ -245,11 +265,15 @@ func _do_swim(q: float, _s: float, _dt: float) -> void:
 	for j in 2: var m := 1.0 - 2.0 * j; for role in ["hand", "jaw"]: if limb.has(role + "_l") and limb[role + "_l"].leg == null: limb[role + ["_l", "_r"][j]].by(Vector3(m * 0.05, 0.12, 0.14) * u * q)
 	for j in 2: _arm(j, Vector3((1.0 - 2.0 * j) * 0.10, 0.05, 0.22) * q); feel_[j].x += 0.18 * q
 ## The dance of the clear shrimp in open water: side to side, nose held to its guest, all of it
-func _do_sway(q: float, _s: float, _dt: float) -> void: var g: Dictionary = body.get("sway", {}); var w := t * TAU * float(g.get("hz", 0.9)); tilt += Vector3(0.05 * sin(2.0 * w), 0.10 * cos(w), float(g.get("roll", 0.30)) * sin(w)) * q; curl += 0.12 * sin(w - 0.8) * q; for j in 2: feel_[j].y += 0.10 * sin(w - 0.7) * q
+func _do_sway(q: float, _s: float, _dt: float) -> void:
+	var g: Dictionary = body.get("sway", {}); var w := t * TAU * float(g.get("hz", 0.9)); tilt += Vector3(0.05 * sin(2.0 * w), 0.10 * cos(w), float(g.get("roll", 0.30)) * sin(w)) * q; curl += 0.12 * sin(w - 0.8) * q; for j in 2: feel_[j].y += 0.10 * sin(w - 0.7) * q
+	# (its long arms call with it: raised in turn, a little behind the body, the one on the side it leans to is up)
+	if g.has("arms"): var a: Array = g.arms; for j in 2: var m := 1.0 - 2.0 * j; var c := 0.5 + 0.5 * sin(w - 0.9) * m; _arm(j, Vector3(-m * float(a[0]), float(a[1]) * c, float(a[2]) * c) * minf(q * 1.6, 1.0))
 
 # ---------------------------------------------------------------- all of it onto the bones
 func _put(dt: float) -> void:
-	if curl_now > 0.0: tilt.x -= 0.45 * curl_now; for j in 2: feel_[j].x -= 0.4 * curl_now; _arm(j, Vector3((1.0 - 2.0 * j) * 0.15, -0.10, -0.25) * curl_now)      # (in a tail flip everything is swept forward)
+	if curl_now > 0.0: var fl: Array = body.get("clap", [-0.45, 0.15, -0.10, -0.25]); tilt.x += float(fl[0]) * curl_now; for j in 2: feel_[j].x -= 0.4 * curl_now; _arm(j, Vector3((1.0 - 2.0 * j) * float(fl[1]), float(fl[2]), float(fl[3])) * curl_now)      # (in a tail flip everything is swept forward)
+	if flap_now > 0.0: shift.y += 0.30 * flap_now; tilt.x -= 0.22 * flap_now      # (its hind end comes up on its legs, so that the tail can swing down)
 	_thorax = Basis.from_euler(tilt); b.turn("thorax", tilt); _thorax = Basis(b.skel.get_bone_pose_rotation(b.id.thorax)); b.skel.set_bone_pose_position(b.id.thorax, b.rest.thorax - b.rest.root + shift * u); _stood = shift
 	if keep_apart: for w in _push: _was_busy[w] = limb[w].busy(); limb[w].by(_push[w] * (1.0 - smoothstep(0.0, 0.15, float(_was_busy[w]))))
 	var near := b.seen_from < 1.2 or curl_now > 0.0
@@ -423,6 +447,7 @@ func _feelers(_dt: float) -> void:
 		if b.id.has("horn_l"): b.turn("horn" + s, Vector3(0.05 * drift(ph + 18, 0.13), 0.08 * m * drift(ph + 19, 0.11), 0))
 		if b.id.has("scale_l"): b.turn("scale" + s, Vector3(0.05 * drift(ph + 10, 0.13), 0, 0.04 * m * drift(ph + 11, 0.1) + 0.45 * m * float(_aside[j]))); _aside[j] = 0.0
 
+const FLAP := [-1.3, -0.9, -0.6]        # radians each joint of a crab's tail opens
 var _curl := 0.0
 func _tail(dt: float) -> void:
 	_curl = lerpf(_curl, curl, 1.0 - exp(-dt * 7.0)); var c := _curl - _lift + curl_now * 3.2; var g: Dictionary = body.get("swim", {}); var hz := lerpf(float(body.get("idle_hz", 0.8)), float(g.get("hz", 4.5)), row); _row_ph = fposmod(_row_ph + hz * dt, 1.0)
@@ -430,16 +455,21 @@ func _tail(dt: float) -> void:
 		for i in range(1, 7): b.turn("a%d" % i, Vector3((_curl - _lift) * (0.06 if i == 1 else 0.155) + 3.2 * curl_now * ([0.03, 0.06][i - 1] if i < 3 else 0.185) + 0.010 * drift(70 - 0.4 * i, 0.3), 0.016 * drift(72 - 0.3 * i, 0.12) - 0.10 * tilt.y, 0))
 		b.turn("tail", Vector3(c * 0.17 + 0.05 * drift(76, 0.2), 0, 0))
 		for j in 2: var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j; var f := fan - 0.10 * absf(_curl) + 0.30 * curl_now + 0.05 * drift(77 + j, 0.12); b.turn("faninner" + s, Vector3(0, m * 0.5 * f, 0)); b.turn("fanouter" + s, Vector3(0, m * f, 0))
+	if b.id.has("flapa"):      # (its plates open one after another from the root and shut together; it breathes a little under the belly all the time)
+		_flap = lerpf(_flap, flap, 1.0 - exp(-dt * 6.0)); var out := maxf(_flap, flap_now) + 0.02 + 0.02 * drift(78, 0.25)
+		for i in 3: b.turn(["flapa", "flapb", "flapc"][i], Vector3(FLAP[i] * smoothstep(0.0, 1.0 - 0.15 * (2 - i), out) if out > 0.05 else FLAP[i] * 0.3 * out, 0.02 * drift(79 - 0.4 * i, 0.15), 0))
 	var n: int = _w.swim.size(); var amp := lerpf(float(body.get("idle_amp", 0.10)), 0.57, row)      # (65 degrees from end to end, measured)
 	for h in n: for j in 2: var ph := TAU * (_row_ph + LAG * h) + 0.12 * j; b.turn(_w.swim[h] + ["_l", "_r"][j], Vector3(amp * (sin(ph) + 0.25 * sin(2.0 * ph + 0.9)) - 0.25 * row, 0, 0))
 
+var _shut := 0.0                     # its fans are folded away: at once as it claps off, open again when it has sat a while
 func _mouth() -> void:
+	_shut = maxf(lerpf(_shut, 1.0, 0.45) if maxf(curl_now, flap_now) > 0.2 else 0.0, _shut * 0.985); net_on *= 1.0 - _shut
 	for j in 2:
 		var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j; var w := t * TAU * 2.1 + PI * j
 		for i in [1, 2, 4]: if b.id.has("palp%d_l" % i): b.turn("palp%d%s" % [i, s], Vector3(0.10 * churn * sin(w + i), m * 0.10 * churn * (0.5 + 0.5 * sin(w * 0.9 + i)), 0.05 * m * churn * sin(w + 1.3 * i)))
 		if not b.id.has("net1_l"): continue
 		# (the sweep, angles as the body's own maker found them: open = flung out into the water, fold = brought to the mouth)
-		var f := fposmod(net_beat + (0.5 if body.get("fan_turns", true) else 0.04) * j, 1.0); var fo := (smoothstep(0.52, 0.68, f) * (1.0 - smoothstep(0.84, 1.0, f))) * net_on + 0.8 * (1.0 - net_on); var op := smoothstep(0.0, 0.30, f) * (1.0 - smoothstep(0.50, 0.66, f)) * net_on; var late := smoothstep(0.06, 0.36, f) * (1.0 - smoothstep(0.56, 0.72, f)) * net_on
+		var f := fposmod(net_beat + (0.5 if body.get("fan_turns", true) else 0.04) * j, 1.0); var fo := (smoothstep(0.52, 0.68, f) * (1.0 - smoothstep(0.84, 1.0, f))) * net_on + lerpf(0.8, 1.6, _shut) * (1.0 - net_on); var op := smoothstep(0.0, 0.30, f) * (1.0 - smoothstep(0.50, 0.66, f)) * net_on; var late := smoothstep(0.06, 0.36, f) * (1.0 - smoothstep(0.56, 0.72, f)) * net_on
 		b.turn("net1" + s, Vector3(-0.22 * fo, m * (0.34 * op - 0.02 * fo), 0)); b.turn("net2" + s, Vector3(-0.40 * fo + 0.05 * op, m * (0.56 * op + 0.05 * fo), m * (0.60 * op + 0.12 * fo))); b.turn("net3" + s, Vector3(0.45 * (1.0 - late), -0.15 * m * fo, 0.14 * m * late)); b.turn("net4" + s, Vector3(0.70 * (1.0 - late), -0.10 * m * fo, 0)); b.turn("net5" + s, Vector3(0.70 * (1.0 - late), 0, 0))
 
 ## An anemone has no will: it trails behind the claw that swings it, and settles late

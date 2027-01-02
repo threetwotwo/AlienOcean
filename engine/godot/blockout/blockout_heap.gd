@@ -84,13 +84,18 @@ func _ready() -> void:
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-600, -80, -600), Vector3(1200, 90, 1200)); add_child(mi)
 
+const FAR := 40.0        # m: farther off, behind the cave's rock, they live at every second step
+var _held := 0.0
 func plug_tick(dt: float, services) -> void:
-	var a = services.actors.player(); var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); if heap.width.is_empty(): feel_walls()
+	var a = services.actors.player(); _held += dt
+	if a != null and _held < 1.5 * dt and not heap.sharks.is_empty() and a.pos.distance_to(heap.sharks[0].body.pos) > FAR: return
+	dt = _held; _held = 0.0
+	var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); if heap.width.is_empty(): feel_walls()
 	_eye = a.pos if a != null else _eye
 	if heap.loop.size() > 2:
 		_sun_t -= dt
 		if _sun_t <= 0.0: _sun_t = 0.5; var q: Dictionary = services.world_root.state.get("sun", {}); var up: Vector3 = WorldRoot.to_godot(q.dir) if q.has("dir") else Vector3.DOWN; _to_sun = WaterOptics.refract_sun(up) if up.y > 0.1 else Vector3.ZERO; heap.lit = lit_at
-	heap.step(dt, sky, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	heap.step(dt, sky, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
 	for s in heap.sharks:
 		if s.state == Heap.POKE and s.t > 1.6 and s.t < 2.4: silt.leak(heap.holes[s.hole].p + Vector3.UP * 0.1, 0.5, 1.0)
 		if _was.get(s, Heap.SLEEP) != s.state and (s.state == Heap.ROUND or s.state == Heap.FLEE and _was.get(s) in [Heap.SLEEP, Heap.WAKE]): for k in 11: var at: Vector3 = s.body.back(s.length * (0.12 + 0.07 * k)) + Vector3(sin(k * 2.4), 0, cos(k * 3.7)) * 0.22; silt.leak(Vector3(at.x, floor_at(at.x, at.z) + 0.10, at.z), 0.5, 0.3)      # it lifts off: the sand under it goes with it
@@ -99,7 +104,7 @@ func plug_tick(dt: float, services) -> void:
 	if sky < DARK:
 		for s in heap.sharks:
 			if not heap.in_bed(s) and s.body.pos.distance_to(_eye) < 30.0: for k in 5: stir.stir(s.body.back(s.length * 0.2 * k), s.body.vel * (1.0 + 0.18 * k), 0.24, dt)
-		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+		if a != null: stir.stir_her(a.pos, a.vel, dt)
 
 func _process(dt: float) -> void:
 	for k in skins: k.draw(dt, _eye)

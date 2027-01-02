@@ -87,3 +87,18 @@ def test_an_upper_edge_that_falls_to_the_snout_or_hangs_in():
 
 def test_a_ring_keeps_its_width_along_a_hanging_edge():
     assert np.allclose(O.across(TH, O.ROUND), 1) and O.across(TH, O.form(dict(long=1.38, egg=.4, flat=.12, sag=.3, hand=1), O.PUPIL)).min() < 0.85
+
+
+def test_an_eye_under_a_brow_has_no_shade_painted_on_its_clear_shell():
+    """the orbit's own skin lies over the shell's edge there; a scrap of the shade that showed before it was a line of black specks on the cheek (boxfish, 29 Dec 2026)."""
+    uv = dict(rim=1 / 1.3, rim_in=0.762, rim_out=0.777, edge_in=0.868); _, _, s, _ = M.grid(256)
+    bare, under = (M.cornea_maps(uv, 256, brow=b)[0][..., 3] for b in (None, dict(over=0.3))); ring = (s > 0.95 * uv['rim'])
+    assert bare[ring].max() > 0.9 and under[ring].max() < 0.01 and np.allclose(bare[s < 0.5 * uv['rim']], under[s < 0.5 * uv['rim']])      # (the glow stays)
+
+
+def test_a_pupil_with_a_flat_upper_edge_can_be_checked():
+    """the maps' own word for it is the engine's, eight numbers; the check read those as the outline itself and broke on every boxfish and cowfish (1 Jan)"""
+    from creature_maker import checks
+    uv = dict(iris_edge=0.9223, pupil=0.3738, pupil_ring=0.4336, lens=0.3258, lens_r=0.4915, rim_iris=0.9709, rim=0.7692, rim_in=0.7656, rim_out=0.7862, edge_in=0.8748, cap=0.2881); EY = dict(iris=[.35, .31, .24], look=dict(iris='#5a4e3e', iris2='#f0c878', hole=dict(long=1.5, turn=42, egg=.3, square=1.8, flat=.45, slant=-44)))
+    base, nrm, orm, info = M.iris_maps(EY, uv, 256); cb, co, cn = M.cornea_maps(uv, 64, np.array([.17, .16, .15])); assert len(info['hole']) == 8 and len(info['drawn']) == 7
+    R = checks.eye_look_checks(dict(base=base, normal=nrm, orm=orm, cornea=cb, cornea_orm=co, info=info), uv, EY); assert R['EY4_fibre'] >= 0
