@@ -826,8 +826,11 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	if absf(a - was) < 1e-4 and absf(target - was) < 1e-4 and absf(lag - _lag) < 1e-4: return
 	_adapt = a + lag; _lag = lag
 	if cam_attr: cam_attr.exposure_multiplier = pow(2.0, _bias0 + _adapt)
+	var stood := exposure
 	exposure = _exp0 * pow(2.0, _adapt); live_exposure = exposure      # (lamps set in the eye's own units read it: while it stayed behind, they grew with every stop her eye opened)
 	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
+	# Godot's even light is kept as exposed already (apply), so it goes with the eye: left behind, all shade stood still while her eye opened and caught up in one picture at the next apply (the First Cave's rooms, 2 Jan 2027)
+	if env and env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and stood > 0.0: env.ambient_light_energy *= exposure / stood; OwnLight.tell(light, env)
 
 ## Gary's pick, 1 Jan 2027 18:29Z ("Both ways, by what she sees"; 30 Dec: "Maybe both ways (auto exposure) would be better"): her eye sets itself by what she sees (adapters/godot/eye_meter.gd), everywhere, not by where she is. Around the light a place is set for
 ## nothing happens (METER_CALM stops either way), so an approved view stays as it is; past that her eye follows METER_K of the rest, opening by METER_UP stops at most and closing by METER_DOWN, slower into the dark
