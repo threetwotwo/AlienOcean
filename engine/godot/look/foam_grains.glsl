@@ -1,5 +1,5 @@
 #version 450
-// Foam grains 0.1.0 (2 Jan 2027, white water; Gary: "Improve white water. Any ready made solutions online ?"): foam the way films make it. No pattern is laid on the water: foam IS many thousand small rafts of bubbles that the water carries.
+// Foam grains 0.2.1 (2 Jan 2027, white water; Gary: "Improve white water. Any ready made solutions online ?"): foam the way films make it. No pattern is laid on the water: foam IS many thousand small rafts of bubbles that the water carries.
 // Ihmsen and others 2012 (spray, foam and air bubbles told apart by where they are), and the white water of Houdini (foam opens because holes among the grains grow and push the grains aside: what is left between them is the net; thin foam dies first).
 //  FIELD  what each spot of the pool does: how its water runs, how much white is beaten in there (256 x 256)
 //  GRAINS each grain: born where white is beaten in and not yet enough lies, goes with the water, is pushed aside by holes and by too many others, draws to its neighbours when it lies alone, dies. One in HOLE_ is a hole instead: it rides along and grows
@@ -19,6 +19,13 @@ const int M = 2048, H = 1024, F = 256; const float ONE = 96.0, AREA = 8.0; const
 uint pcg(uint h) { h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; return (h >> 22u) ^ h; }
 float rnd(inout uint s) { s = pcg(s); return float(s & 0xFFFFFFu) / 16777216.0; }
 
+uvec3 pcg3(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
+float lump(vec3 q) {
+	ivec3 i = ivec3(floor(q)); vec3 f = q - vec3(i), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); float v[8];
+	for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); v[k] = dot(vec3(pcg3(uvec3(i + o + 32768)) & 0xFFFFu) / 32767.5 - 1.0, f - vec3(o)); }
+	vec4 m = mix(vec4(v[0], v[1], v[2], v[3]), vec4(v[4], v[5], v[6], v[7]), u.z); vec2 a = mix(m.xz, m.yw, u.x); return mix(a.x, a.y, u.y);
+}
+
 #ifdef FIELD
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(set = 0, binding = 1) uniform sampler2D wash_top;      // higher than the sea m, depth m, white, the net's height
@@ -33,12 +40,6 @@ vec4 touched(vec2 x) {      // the finest square that reaches there, the next be
 	return s;
 }
 float fell(ivec2 p) { p = clamp(p, ivec2(0), ivec2(F - 1)); return float(land[p.y * F + p.x]); }
-uvec3 pcg3(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
-float lump(vec3 q) {
-	ivec3 i = ivec3(floor(q)); vec3 f = q - vec3(i), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); float v[8];
-	for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); v[k] = dot(vec3(pcg3(uvec3(i + o + 32768)) & 0xFFFFu) / 32767.5 - 1.0, f - vec3(o)); }
-	vec4 m = mix(vec4(v[0], v[1], v[2], v[3]), vec4(v[4], v[5], v[6], v[7]), u.z); vec2 a = mix(m.xz, m.yw, u.x); return mix(a.x, a.y, u.y);
-}
 float swirl(vec2 x, float t) { return lump(vec3(x / 0.9, t * 0.9)) + 0.5 * lump(vec3(x / 0.38 + 11.0, t * 1.7)); }
 void main() {
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy); vec2 uv = (vec2(p) + 0.5) / float(F), x = at.xy + (uv - 0.5) * at.z, w = (x - wash.xy) / wash.z + 0.5; vec2 d = abs(w - 0.5); float e = more.x * (1.0 - smoothstep(0.43, 0.49, max(d.x, d.y)));
@@ -100,7 +101,8 @@ void main() {
 	if (q.z <= 0.0 || any(lessThan(uv, vec2(0.006))) || any(greaterThan(uv, vec2(0.994)))) { g[i] = vec4(0.0); return; }
 	g[i] = q;
 	if (hole) {
-		float R = k.w * mix(0.16, 1.0, mine2 * mine2 * mine2) * smoothstep(0.2, 1.0 + 2.5 * mine2, q.w - 0.3 * mine) * smoothstep(0.0, 0.25, q.z), t = at.z / float(H); if (R < 0.6 * t) return; vec2 c = uv * float(H) - 0.5; int r = int(ceil(R / t)); ivec2 m = ivec2(round(c));
+		float open_ = more.y < 0.5 ? 1.0 : clamp(0.5 + 2.1 * lump(vec3(q.xy / 2.4, wash.w * 0.06)) + 0.9 * lump(vec3(q.xy / 1.0 + 7.0, wash.w * 0.1)), 0.0, 1.0);      // (air comes up in gusts: here foam opens in wide windows, some metres on it stays a closed raft. One law everywhere, in water that lies still, packed the holes into a honeycomb)
+		float R = k.w * mix(0.16, 1.0, mine2 * mine2 * mine2) * (more.y < 0.5 ? 1.0 : mix(0.25, 1.75, open_ * open_)) * smoothstep(0.2, 1.0 + 2.5 * mine2, q.w - 0.3 * mine - 1.6 * (1.0 - open_)) * smoothstep(0.0, 0.25, q.z), t = at.z / float(H); if (R < 0.6 * t) return; vec2 c = uv * float(H) - 0.5; int r = int(ceil(R / t)); ivec2 m = ivec2(round(c));
 		for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { ivec2 p = m + ivec2(x, y); if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, ivec2(H)))) continue; float in_ = R - t * length(vec2(p) - c); if (in_ > 0.0) atomicMax(o[p.y * H + p.x], uint(in_ * 65536.0)); }
 		return;
 	}

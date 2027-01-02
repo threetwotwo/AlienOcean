@@ -8,6 +8,7 @@ day the milestone was reached.
 Gary, 2 Jan: "Right direction. Improve white water."
 - What you will see: round the white of a leap the sea is pale with sunken bubbles; the foam is white where it lies thick, lets the water through where it is thin, and ends in a veil of single bubbles. Before: one flat white with a cut edge, like a sticker. In the evening the row of little white dashes along every edge of foam is gone (it is in the game today as well, round whatever makes foam).
 - No water string of a splash is thicker than a finger; a few hung there three centimetres thick and smooth, like tusks (`look/splash_drops` 0.3.1).
+- Foam that a rock or ship leaves opens unevenly, wide windows here, a closed raft some metres on (`look/foam_grains.glsl` 0.2.1). With foam now living on outside the rock's own pool, in still water, one law for all holes had packed them into a honeycomb.
 - Root of the dashes: the sea's mirror was tilted along the foam's edge by a slope taken from one block of four dots to the next. That slope is for the sea's own whitecaps; what a body leaves brings its own (`look/sea_top` 0.15.1, `caps_`; the storm sea has done without it since 29 Dec).
 - A skin of bubbles breaks the sky's mirror as well as the sun's: in the evening the bright sky glared through her foam.
 - Checks: SL4 in `tests/test_splash_look.gd`; by picture 1,527 flashing dots before, 268 now. The sea's program grew by 1 % (11,174 instructions, 75 reads).
