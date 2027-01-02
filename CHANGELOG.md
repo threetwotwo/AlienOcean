@@ -4,12 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The mother triggerfish at her nest (2 Jan 2027, animal stories thread; NOT in the game: a place of its own beside the coral trees, waits for Gary's card)
+## The mother triggerfish at her nest (3 Jan 2027, animal stories thread; in the game since 3 Jan, Gary's card "Put the mother triggerfish and her nest in the coral trees?": "Yes, put her in")
 
 - A titan triggerfish over her eggs in a sand hollow east of the coral trees. She rises, turns her side with the spine up, comes in short runs that end over a metre before the diver, follows upward and lets go to the side. Who hangs still outside and then comes slowly may watch her from under 4 m; haste takes that back. core/m35_lives/nester.gd 0.2.0, blockout_dwell.gd mind "nester", blockout_eggs.gd.
 - Her crater is laid on the place's drawn sand: tools/blockout/sand_patch.gd reads the sand as bodies meet it, nest_dish.py makes the mesh and the stones (assets/world/coral_trees_nest_r1). Places: sandboxes/grey_nest (numbers, PASS.md N1 to N10), sandboxes/grey_tree_nest (T1 to T6). Checks: tests/test_grey_nest_alone.gd, tests/test_nest.gd.
 - A level's ground may say how much one count is worth ("unit", m; .01 as before).
-- Her body (species titan_triggerfish) comes with the fish maker's own merge; until then tests/test_nest.gd on grey_tree_nest needs it.
+- She stands in the coral trees' own record (sandboxes/coral_trees: nest_place.json, world_dress/coral_trees_nest.json) with the fish maker's finished body, 20 m deep at level (53.5, -21.5); grey_tree_nest is now only a start beside her, for the test.
+- Mended on the way: adapters/godot/foam_grains.gd gave a script error in every run without a graphics chip (--headless), since her foam went in.
+- Rough: small in the picture from where the diver hangs; not seen at night, not timed on the Mac.
+
 ## Her foam lies in airy water, and no dashes round it in the evening (3 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
 Gary, 2 Jan: "Right direction. Improve white water."
 - What you will see: round the white of a leap the sea is pale with sunken bubbles; the foam is white where it lies thick, lets the water through where it is thin, and ends in a veil of single bubbles. Before: one flat white with a cut edge, like a sticker. In the evening the row of little white dashes along every edge of foam is gone (it is in the game today as well, round whatever makes foam).

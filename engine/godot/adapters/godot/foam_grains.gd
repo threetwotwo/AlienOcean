@@ -28,6 +28,7 @@ func _u(b: int, kind: int, ids: Array) -> RDUniform:
 	for i: RID in ids: u.add_id(i)
 	return u
 func _make(rd: RenderingDevice) -> bool:
+	if rd == null: _dead = true; return false      # (no graphics chip: --headless, every check that swims)
 	_rd = rd; var text := FileAccess.get_file_as_string("res://look/foam_grains.glsl")
 	for nm: String in ["FIELD", "RIDE", "GRAINS", "LAY", "MIP"]:
 		var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = text.replace("#version 450", "#version 450\n#define " + nm); var sp := rd.shader_compile_spirv_from_source(src)

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The mother triggerfish's nest in the coral trees' open sand (sandboxes/grey_tree_nest): that place's sand is drawn from meshes, so her dish is laid on it: a low crater whose skirt sinks under the sand round it.
-  godot --headless --path . --script res://tools/blockout/sand_patch.gd -- res://sandboxes/grey_tree_nest/profile.json 53.5 -21.5 4 0.125 /tmp/patch.json      the sand as it lies, WITHOUT the nest's part
+  AO_PARTS_OFF=nest_place godot --headless --path . --script res://tools/blockout/sand_patch.gd -- res://sandboxes/grey_tree_nest/profile.json 53.5 -21.5 4 0.125 /tmp/patch.json      the sand as it lies, WITHOUT the nest's part
   python3 tools/blockout/nest_dish.py /tmp/patch.json
-Writes assets/world/coral_trees_nest_r1/dish.glb, nest_place.json and nest.json. 2 Jan 2027."""
+Writes assets/world/coral_trees_nest_r1/dish.glb, sandboxes/coral_trees/nest_place.json and world_dress/coral_trees_nest.json. 2 Jan 2027."""
 import json, math, os, random, sys
 import numpy as np, trimesh
 P = json.load(open(sys.argv[1])); HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../sandboxes/grey_tree_nest"); CX, CY, Y0 = 53.5, -21.5, 2.4
@@ -33,5 +33,5 @@ for i in range(330):      # the bank she threw up, on one side (tools/blockout/n
     u, v, w = R.uniform(0, 2 * math.pi), R.uniform(-.5, .5), R.uniform(-.5, .5); cu, su, cv, sv, cw, sw = math.cos(u), math.sin(u), math.cos(v), math.sin(v), math.cos(w), math.sin(w)
     M = [[cu * cv, cu * sv * sw - su * cw, cu * sv * cw + su * sw], [su * cv, su * sv * sw + cu * cw, su * sv * cw - cu * sw], [-sv, cv * sw, cv * cw]]
     bits["abcd"[i % 4]].append([round(q, 4) for j, t in enumerate((CX + x, CY + y, sand(CX + x, CY + y) + max(up(x, y), 0) + 0.12 * k)) for q in [c * k for c in M[j]] + [t]])
-json.dump({"schema": "scene-place/1", "what": "written by tools/blockout/nest_dish.py", "ground": ["res://assets/world/coral_trees_nest_r1/dish.glb"], "stones": [], "reef": [], "soft": [], "rubble": [{"piece": "v8_head_stone_" + k, "coat": "umber", "fresh": 0, "at": v} for k, v in bits.items()]}, open(os.path.join(HERE, "nest_place.json"), "w"))
-json.dump({"nest": [CX, round(h(0, 0) + Y0, 3), -CY], "solids": []}, open(os.path.join(HERE, "nest.json"), "w")); print("DISH", len(V), "points", len(F), "faces; nest", h(0, 0), "rim", max(up(1.35 * math.cos(t), 1.35 * math.sin(t)) for t in np.linspace(0, 6.28, 90)))
+json.dump({"schema": "scene-place/1", "what": "written by tools/blockout/nest_dish.py", "ground": ["res://assets/world/coral_trees_nest_r1/dish.glb"], "stones": [], "reef": [], "soft": [], "rubble": [{"piece": "v8_head_stone_" + k, "coat": "umber", "fresh": 0, "at": v} for k, v in bits.items()]}, open(os.path.join(HERE, "../coral_trees/nest_place.json"), "w"))
+json.dump({"nest": [CX, round(h(0, 0) + Y0, 3), -CY], "solids": []}, open(os.path.join(HERE, "../../world_dress/coral_trees_nest.json"), "w")); print("DISH", len(V), "points", len(F), "faces; nest", h(0, 0), "rim", max(up(1.35 * math.cos(t), 1.35 * math.sin(t)) for t in np.linspace(0, 6.28, 90)))
