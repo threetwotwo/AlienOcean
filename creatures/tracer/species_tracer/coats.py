@@ -123,15 +123,17 @@ def own_frame(spec, R):
 def _mark(L, lab, O, origin):
     """a layer's outlines [[s, h], ...] as the settled mark the maker lays"""
     if L.get('step'): O = [trend(o, L['step'][1]) for o in O]
+    h = np.concatenate([np.asarray(o, float)[:, 1] for o in O]); low, high = round(float(h.min()), 2), round(float(h.max()), 2)      # (its zone holds the whole outline: at a snout's tip the body is a few hairs deep, so heights there run far past 1; cut at 1.3 the scales showed through a titan triggerfish's lower lip, 2 Jan)
     w = [max(0.01, float(np.ptp(np.array(o)[:, 0]))) for o in O]; mid = [float(np.mean(np.array(o)[:, 0])) for o in O]; o_ = np.argsort(mid); E = L.get('edge') or {}
     m = {'kind': 'grown', 'express': 'soft', 'name': L['name'], 'soft': L.get('soft', 0.12), 'lab': [round(float(v), 1) for v in lab], 'cells': L.get('cells', CELLS), 'areas': False, 'growth': dict(span=1), '_origin': origin,
-         'class': 'bars', 'spacing_SL': FIELD_SL, 'zone': dict(s=[-0.05, 1.2], region='body', h_bottom=-1.3, h_top=1.3, soft_h=0.05), 'run_on': bool(L.get('fins', True)),
+         'class': 'bars', 'spacing_SL': FIELD_SL, 'zone': dict(s=[-0.05, 1.2], region='body', h_bottom=min(-1.3, low - 0.1), h_top=max(1.3, high + 0.1), soft_h=0.05), 'run_on': bool(L.get('fins', True)),
          'prepattern': dict(bars_s=[round(mid[i], 3) for i in o_], bars_w=[round(w[i], 3) for i in o_], strength=[1] * len(O), outlines=[O[i] for i in o_], lines_hold=1, field_iters=FIELD_ITERS, lines_edge=float(E.get('w', 0)))}
     if E: m.update(ring_cover=0.1, ring_cells=E['cells'])
     if L.get('fade_SL'): m['fade_SL'] = L['fade_SL']
     if L.get('airbrush'): m['airbrush'] = True
     if L.get('living'): m['living'] = L['living']      # (how its pigment lies: the maker's coat/pigment.py)
     if L.get('heart'): m['heart'] = L['heart']      # (a second colour inside it: the maker's coat/grown.hearted)
+    if L.get('dense') is not None: m['dense'] = float(L['dense'])      # (how much light it stops where it lies on a fin: the maker's fins._run_on)
     if L.get('step'): m['step'] = L['step'][0]
     for k in ('shine', 'own_hue'):      # (on a silver fish: how much of the mirror still shows through it; its colour as it was read)
         if L.get(k) is not None: m[k] = L[k]

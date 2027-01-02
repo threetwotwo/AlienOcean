@@ -27,10 +27,14 @@ func _studio() -> void:
 		sun.merge(S.get("sun", {}), true)
 		WorldRoot.set_light({"light": S.get("light", p.get("light", "")), "sun": sun, "water": S.get("water", p.get("water", {}))}, Transform3D(Basis.IDENTITY, Vector3(0.0, LagoonWaterField.SURFACE_Y, 0.0)), root); S["hour"] = p.get("hour", 12.0); S["turn"] = float(sun.get("turn", 0.0))
 	wr = WorldRoot.new(); wr.floor_y = -float(S.get("floor", 9.0)); root.add_child(wr); wr.hours = float(S.get("hour", 12.0)); wr.tide_on = false
+	if S.get("fault_beyond", false):      # (tests/run_fish_in_water.sh: in a place with its own grid a fish fades again into what its spot gets from that side, opened for a wall's dark, as until 2 Jan 2027)
+		var t: ShaderInclude = load("res://look/creature_light.gdshaderinc"); var was := t.code; t.code = was.replace("vec3(cl_wpos_own.ww, blue)", "creature_place(d) / creature_fill_open(max(water_y - cl_wpos.y, 0.0), 0.5 + 0.5 * max(d.y, 0.0), 1.0)"); print("LAB fault beyond ", t.code != was)
+	if S.get("grid", false):      # the place's own light too (its "light_grid"), which holds the shade of rock and trees that are not drawn here; "x" and "eye" say where in the place she looks from
+		var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(S.like)); wr.place_light = PlaceLight.from(p.light_grid); wr.place_light.deep = float(p.get("deep", 0.0))
 	if S.has("mood"): wr.set_sky_mood(S.mood)      # a mood of the sky by name (world_dress/sky/moods.json), with its hour
 	if S.get("fault_lagoon", false):      # (tests/run_fish_in_water.sh: every creature's water is the lagoon's again, without the level's haze)
 		var t: Shader = WaterLightTable._keep[0]; t.code = t.code.replace("float sea = block > 4.5 ? 1.0 : L < 0.0 ? none : w_sea_depth(r, z, L, none);", "float sea = 0.0;").replace("wd_floor_dist(r, z, 0.0)", "w_floor_dist(r, z)").replace("c /= lost;", "if (block != 1.0) c -= wd_haze(z, r.y, L < 0.0 ? 1e4 : L); c /= lost;")
-	cam = Camera3D.new(); root.add_child(cam); cam.fov = float(S.get("fov", 60.0)); cam.position = Vector3(0, wr.water.level - float(S.get("down", 5.3)), 0); wr.attach_camera(cam); root.add_child(wr.make_surface())
+	cam = Camera3D.new(); root.add_child(cam); cam.fov = float(S.get("fov", 60.0)); cam.position = Vector3(float(S.get("x", 0.0)), wr.water.level - float(S.get("down", 5.3)), 0); wr.attach_camera(cam); root.add_child(wr.make_surface())
 	var stone := ShaderMaterial.new(); stone.shader = load("res://look/body_surface.gdshader"); stone.set_shader_parameter("masks_in_color", false); stone.set_shader_parameter("tint", Vector3(0.5, 0.44, 0.33))
 	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); sand.mesh = pm; sand.position.y = wr.floor_y; sand.material_override = stone; root.add_child(sand)
 	slab = MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(16.0, 0.3, 12.0); slab.mesh = b; slab.material_override = stone; slab.position = Vector3(0, -60.0, 0); root.add_child(slab); wr.apply(cam.position.y)

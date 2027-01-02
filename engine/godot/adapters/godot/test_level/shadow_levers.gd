@@ -155,7 +155,7 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"eye_fish_coarse": FishSchool.eye_plain = on
 		"fish_once":
 			for f in lvl.find_children("*", "FishSchool", true, false):
-				if f._shadow != null and f._shadow.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: f._shadow.visible = not on
+				for b in f._bodies: if b.shadow.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: b.shadow.visible = not on
 		"sea_cull": SeaSurface.cull_out = on
 		"lod_by_render": TestLevel.lod_by_render = on; lvl.mesh_detail()
 		"reef_fine_pick":

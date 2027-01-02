@@ -52815,6 +52815,496 @@
    "bytes": 58868,
    "store": "project files assets/world/rocks_wall_r2/rocks_wall_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/young/fish_near.glb",
+   "md5": "cd100720f449a2067f36698aff9b773d",
+   "bytes": 18723548,
+   "store": "project files assets/creatures/lives/platax_teira_young_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/young/fish.glb",
+   "md5": "587b8849c8f25fd19d6d74d1677c134f",
+   "bytes": 6222556,
+   "store": "project files assets/creatures/lives/platax_teira_young_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/young/fish_LOD1.glb",
+   "md5": "89d47ca37985ffaaae425759981bed2c",
+   "bytes": 419532,
+   "store": "project files assets/creatures/lives/platax_teira_young_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/young/fish_LOD2.glb",
+   "md5": "ecef6b6793cd36205793335c7cf56f77",
+   "bytes": 315184,
+   "store": "project files assets/creatures/lives/platax_teira_young_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/young/fish_far_base.png",
+   "md5": "d35104a4adbab29d6da381f358b53720",
+   "bytes": 266484,
+   "store": "project files assets/creatures/lives/platax_teira_young_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/young/fish_far_normal.png",
+   "md5": "9eea24366caf2deb251c746483ac23e2",
+   "bytes": 122470,
+   "store": "project files assets/creatures/lives/platax_teira_young_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/young/fish_far_orm.png",
+   "md5": "fca34f149b51bfb4b294e6759b181fe5",
+   "bytes": 36158,
+   "store": "project files assets/creatures/lives/platax_teira_young_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/old/fish_near.glb",
+   "md5": "88d86d7491d4e5208f827de1de92186c",
+   "bytes": 27960260,
+   "store": "project files assets/creatures/lives/platax_teira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/old/fish.glb",
+   "md5": "e22ca95f413aa52c10e60f3dae0e0056",
+   "bytes": 4647460,
+   "store": "project files assets/creatures/lives/platax_teira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/old/fish_LOD1.glb",
+   "md5": "40a3251e4dbc9236ec95a5ebce139172",
+   "bytes": 528680,
+   "store": "project files assets/creatures/lives/platax_teira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/old/fish_LOD2.glb",
+   "md5": "78ce4a8810a54d05ab37b8c8835b6a32",
+   "bytes": 420680,
+   "store": "project files assets/creatures/lives/platax_teira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/old/fish_far_base.png",
+   "md5": "30f0f1726054282c719ffecf468e0d7e",
+   "bytes": 353842,
+   "store": "project files assets/creatures/lives/platax_teira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/old/fish_far_normal.png",
+   "md5": "feaf94c23d1f796f4ec305614960ca34",
+   "bytes": 130610,
+   "store": "project files assets/creatures/lives/platax_teira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/old/fish_far_orm.png",
+   "md5": "3ec366173c799c5167a6dfc2bc5aa173",
+   "bytes": 40127,
+   "store": "project files assets/creatures/lives/platax_teira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/old/fish_near.glb",
+   "md5": "93a6712c98c6177f9864b18c7f0dcc1a",
+   "bytes": 23431200,
+   "store": "project files assets/creatures/lives/lutjanus_kasmira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/old/fish.glb",
+   "md5": "4c2f480d3994915d33cbf14eca3be836",
+   "bytes": 3759072,
+   "store": "project files assets/creatures/lives/lutjanus_kasmira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/old/fish_LOD1.glb",
+   "md5": "e8a957d98b67cf6618d75058015f273c",
+   "bytes": 503020,
+   "store": "project files assets/creatures/lives/lutjanus_kasmira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/old/fish_LOD2.glb",
+   "md5": "4848903fa2d1b5ef64720a3523c3def6",
+   "bytes": 397256,
+   "store": "project files assets/creatures/lives/lutjanus_kasmira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/old/fish_far_base.png",
+   "md5": "06e4de1859582bed2a73e13e0751a11f",
+   "bytes": 105956,
+   "store": "project files assets/creatures/lives/lutjanus_kasmira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/old/fish_far_normal.png",
+   "md5": "a15263206dd14064d7c795b912ec3aa5",
+   "bytes": 47556,
+   "store": "project files assets/creatures/lives/lutjanus_kasmira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/old/fish_far_orm.png",
+   "md5": "ba071252bcd11dd7b1763e983ce2fec9",
+   "bytes": 33427,
+   "store": "project files assets/creatures/lives/lutjanus_kasmira_old_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/full/fish_near.glb",
+   "md5": "5d0ab121d46f2168671c28a0ad9c3885",
+   "bytes": 18704580,
+   "store": "project files assets/creatures/lives/amphiprion_ocellaris_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/full/fish.glb",
+   "md5": "3db3857dc70e4b95eaf1316935967d8b",
+   "bytes": 3196600,
+   "store": "project files assets/creatures/lives/amphiprion_ocellaris_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/full/fish_LOD1.glb",
+   "md5": "b9469f8598d9691e77a84230da8a9959",
+   "bytes": 494952,
+   "store": "project files assets/creatures/lives/amphiprion_ocellaris_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/full/fish_LOD2.glb",
+   "md5": "555cff5e7557400c453216ba80a22d01",
+   "bytes": 392728,
+   "store": "project files assets/creatures/lives/amphiprion_ocellaris_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/full/fish_far_base.png",
+   "md5": "b2dabc4a1bfecc28bca702a2f3341cb4",
+   "bytes": 104503,
+   "store": "project files assets/creatures/lives/amphiprion_ocellaris_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/full/fish_far_normal.png",
+   "md5": "365141b53042564aea78e44e9ab70cd7",
+   "bytes": 36504,
+   "store": "project files assets/creatures/lives/amphiprion_ocellaris_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/full/fish_far_orm.png",
+   "md5": "3d1a8bf5de38b2730c0821e0827d052f",
+   "bytes": 19671,
+   "store": "project files assets/creatures/lives/amphiprion_ocellaris_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/full/fish_near.glb",
+   "md5": "b508f2cd8dda00af7367c2c987595578",
+   "bytes": 18816000,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/full/fish.glb",
+   "md5": "33635dbfc8c9eb525a8a9974e9d11f70",
+   "bytes": 3303080,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/full/fish_LOD1.glb",
+   "md5": "13189f37febcc7a08a229c21ee1faf5d",
+   "bytes": 480368,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/full/fish_LOD2.glb",
+   "md5": "319a5c426f3c0f0d06e9490450b5014a",
+   "bytes": 380632,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/full/fish_far_base.png",
+   "md5": "a37c6cf4aaf439ef1a75f924f411b678",
+   "bytes": 79687,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/full/fish_far_normal.png",
+   "md5": "c5fe9295559d1cc9d3dd764149614e5d",
+   "bytes": 32362,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/full/fish_far_orm.png",
+   "md5": "d0887d9edff326bc90f8c959c5f1b611",
+   "bytes": 15150,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_full_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/rare/fish_near.glb",
+   "md5": "6bb76b63a33ef99322ca417e5b8c9a0b",
+   "bytes": 19009760,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/rare/fish.glb",
+   "md5": "7f56bd15ac08820ab5ef92c753d019f8",
+   "bytes": 3136472,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/rare/fish_LOD1.glb",
+   "md5": "2d78698305a721a6d158c68a985aee34",
+   "bytes": 482716,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/rare/fish_LOD2.glb",
+   "md5": "60bc0459ac0b62a413a1eeb83b22f01f",
+   "bytes": 382372,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/rare/fish_far_base.png",
+   "md5": "cb3e6937657193904892f2413efa8634",
+   "bytes": 58430,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/rare/fish_far_normal.png",
+   "md5": "0c79222f1bd94b5342d3e938d44d3c13",
+   "bytes": 26679,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/rare/fish_far_orm.png",
+   "md5": "4af47d0b64e78e1668737ae6f65de8f1",
+   "bytes": 11646,
+   "store": "project files assets/creatures/lives/acanthurus_triostegus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/rare/fish_near.glb",
+   "md5": "8873e5faf13e92425adb854052ac0179",
+   "bytes": 18697732,
+   "store": "project files assets/creatures/lives/rhinecanthus_aculeatus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/rare/fish.glb",
+   "md5": "3d1202408546fa3a1c373a83fa2b04a5",
+   "bytes": 3184352,
+   "store": "project files assets/creatures/lives/rhinecanthus_aculeatus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/rare/fish_LOD1.glb",
+   "md5": "93d278bda727e6692311cc4cffd0ffef",
+   "bytes": 378660,
+   "store": "project files assets/creatures/lives/rhinecanthus_aculeatus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/rare/fish_LOD2.glb",
+   "md5": "d4c8125495634c61fe51c9933d6f908c",
+   "bytes": 299444,
+   "store": "project files assets/creatures/lives/rhinecanthus_aculeatus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/rare/fish_far_base.png",
+   "md5": "5bf127d7363c4f8cbb7d1c4781c699d5",
+   "bytes": 101487,
+   "store": "project files assets/creatures/lives/rhinecanthus_aculeatus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/rare/fish_far_normal.png",
+   "md5": "fd4372a1fc632b94c942f91b498d9fd1",
+   "bytes": 40532,
+   "store": "project files assets/creatures/lives/rhinecanthus_aculeatus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/rare/fish_far_orm.png",
+   "md5": "980e2ccd7985e8e8a2f72846642ffb72",
+   "bytes": 17632,
+   "store": "project files assets/creatures/lives/rhinecanthus_aculeatus_rare_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/male/fish_near.glb",
+   "md5": "1a19d32acf55ed60d2cfedb50ea59471",
+   "bytes": 19724776,
+   "store": "project files assets/creatures/lives/abudefduf_vaigiensis_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/male/fish.glb",
+   "md5": "face2f2ed61969965b28905b3dec5f4d",
+   "bytes": 3708472,
+   "store": "project files assets/creatures/lives/abudefduf_vaigiensis_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/male/fish_LOD1.glb",
+   "md5": "97ba0b8733143b5718a11edd0b110906",
+   "bytes": 447880,
+   "store": "project files assets/creatures/lives/abudefduf_vaigiensis_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/male/fish_LOD2.glb",
+   "md5": "8d778e1826aee3eefa184a6df6971df5",
+   "bytes": 350284,
+   "store": "project files assets/creatures/lives/abudefduf_vaigiensis_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/male/fish_far_base.png",
+   "md5": "dd98c408a7783ea2a935932a8c151565",
+   "bytes": 117973,
+   "store": "project files assets/creatures/lives/abudefduf_vaigiensis_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/male/fish_far_normal.png",
+   "md5": "e20dd807cc021a4f79a7392c6b4c4000",
+   "bytes": 42675,
+   "store": "project files assets/creatures/lives/abudefduf_vaigiensis_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/male/fish_far_orm.png",
+   "md5": "1f2463c7be07d2f1a2b457b746a5f442",
+   "bytes": 47586,
+   "store": "project files assets/creatures/lives/abudefduf_vaigiensis_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/male/fish_near.glb",
+   "md5": "df15c7b40dd02845ed324d9d528f7f3b",
+   "bytes": 20692020,
+   "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/male/fish.glb",
+   "md5": "f9b41b62aba9da8154534f857b7e79b3",
+   "bytes": 3408432,
+   "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/male/fish_LOD1.glb",
+   "md5": "0d544f7c695a9a1c710d82195e6ec385",
+   "bytes": 494232,
+   "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/male/fish_LOD2.glb",
+   "md5": "4849cfdfe2dc878833319043a429c95f",
+   "bytes": 395776,
+   "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/male/fish_far_base.png",
+   "md5": "6fc6bbead4bbc77d421209f5bb242190",
+   "bytes": 65568,
+   "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/male/fish_far_normal.png",
+   "md5": "52f3f029d12bd38c5cc056bb2a04482e",
+   "bytes": 20986,
+   "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/male/fish_far_orm.png",
+   "md5": "758fbdfe5ccfad9b076bc61f5d7883dc",
+   "bytes": 21176,
+   "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
+   "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_near.glb",
+   "md5": "8f485c8ce81bceb8b9dc3ef4d0b65396",
+   "bytes": 25779132,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish.glb",
+   "md5": "dcc38d781471fca40c8b2ca1d736555a",
+   "bytes": 3100820,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_LOD1.glb",
+   "md5": "6b787fb54c5e508baa84216174fc6ae8",
+   "bytes": 380752,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_LOD2.glb",
+   "md5": "b8946dad839f330a977f0f8c3f01122f",
+   "bytes": 303820,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_base.png",
+   "md5": "24450ce57b2d0d7ddee0aa0ee41bda7e",
+   "bytes": 544564,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_normal.png",
+   "md5": "bbe1a157f0d39f36de6fc928a53fbfbc",
+   "bytes": 154926,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_orm.png",
+   "md5": "d04b91e614b6136cff4e1828a98e023f",
+   "bytes": 61506,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }

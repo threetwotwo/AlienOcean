@@ -3,6 +3,7 @@
 ##   a rush           they are off down the way, whichever way leads from her, and shy of her for a while
 ##   calm company     they wait before the gate for her (the stage manager's rule: longer, never anything new), nearer each round
 ##   she hangs still  they leave their way and go slowly round before her, all in her picture, one after the other (RING); then they go on through the gate, and wait for her there
+##   a young one      (`young_of`: {which: whose}) keeps close under the belly of a grown one wherever that goes, in the ring as well, and never comes to her face by itself
 ##   she swims along  they go at her pace, leave her a place among them, and wait when she stops
 ## Real and ours: sandboxes/grey_giants/PASS.md. Engine-free, seeded, fixed step.
 extends RefCounted
@@ -13,12 +14,12 @@ enum {GO, WAIT, WITH, SHY, RING}
 enum State {GO, WAIT, WITH, SHY, RING, FLEE = 3}      # (by name, for who draws them)
 const DOING := ["going round together", "waiting at the gate", "swimming with you", "keeping away", "looking you over"]
 const DEF := {"fid_m": 3.4, "still_k": 0.3, "rush_k": 3.4, "trust_s": 45.0, "trust_k": 0.35, "notice_m": 11.0, "trust_loss": 0.4, "n": 7, "cruise": 0.55, "most": 1.25, "flee": 5.4, "shy_s": 30.0, "wait_s": 9.0, "wait_her_s": 26.0, "join_m": 5.0, "join_trust": 0.45, "stop_s": 14.0, "apart": 0.95,
-	"ring_s": 24.0, "ring_far": 2.5, "ring_half": 1.15, "ring_r": 0.8, "ring_v": 0.42, "ring_still": 2.5, "ring_near": 7.5, "ring_again": 70.0, "ring_rise": 0.95, "ring_tilt": 0.45, "look_s": 5.5}      # the ring: how long; its middle so far before her, m; half its straight part and the radius of its ends; their pace there
+	"young_of": {}, "ring_s": 24.0, "ring_far": 2.5, "ring_half": 1.15, "ring_r": 0.8, "ring_v": 0.42, "ring_still": 2.5, "ring_near": 7.5, "ring_again": 70.0, "ring_rise": 0.95, "ring_tilt": 0.45, "look_s": 5.5}      # the ring: how long; its middle so far before her, m; half its straight part and the radius of its ends; their pace there
 const STEP := 0.25
 
 class Fish:
 	extends RefCounted
-	var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.FORWARD; var slot := Vector3.ZERO; var bold := 0.5; var curious := 0.5; var k := 1.0; var ph := 0.0; var state := 0; var quiet := 99.0      # quiet: s since it was frightened
+	var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.FORWARD; var slot := Vector3.ZERO; var bold := 0.5; var curious := 0.5; var k := 1.0; var ph := 0.0; var state := 0; var quiet := 99.0; var by: Fish = null; var hand := 1.0      # quiet: s since it was frightened; by: the grown one a young one keeps to
 
 var p := {}
 var pts := PackedVector3Array()          # the round, closed, one point every STEP metres
@@ -58,10 +59,10 @@ func setup(route: PackedVector3Array, gate_i: int, room_at: Callable, seed_: int
 		var least := 9.0
 		for j in range(-5, 6): least = minf(least, room[posmod(i + j, pts.size())] + absf(j) * 0.05)
 		soft[i] = least
-	room = soft; var r := RandomNumberGenerator.new(); r.seed = seed_; var g := Nature.group(seed_, int(p.n)); c = fposmod(gate - 14.0 - r.randf() * 6.0, length)
+	room = soft; var r := RandomNumberGenerator.new(); r.seed = seed_; var g := Nature.group(seed_, int(p.n)); var grown := float(int(p.n) - (p.young_of as Dictionary).size()); c = fposmod(gate - 14.0 - r.randf() * 6.0, length)
 	for i in int(p.n):
-		var f := Fish.new(); f.bold = g.bold[i]; f.curious = g.curious[i]; f.k = Nature.pace_k(g.lively[i]); f.ph = r.randf() * TAU; var a := TAU * i / float(p.n) + r.randf_range(-0.25, 0.25); var far := 0.0 if i == 0 else 1.0
-		f.slot = Vector3(far * cos(a) * 1.05, far * sin(a) * 0.62 + r.randf_range(-0.12, 0.12), (i / (float(p.n) - 1.0) - 0.5) * 2.6 + 0.5 * (f.bold - 0.5)); fish.append(f); f.pos = _place(f, Vector3(0, 1e6, 0)); f.face = _dir(c)
+		var f := Fish.new(); f.bold = g.bold[i]; f.curious = g.curious[i]; f.k = Nature.pace_k(g.lively[i]); f.ph = r.randf() * TAU; var a := TAU * i / grown + r.randf_range(-0.25, 0.25); var far := 0.0 if i == 0 else 1.0
+		f.slot = Vector3(far * cos(a) * 1.05, far * sin(a) * 0.62 + r.randf_range(-0.12, 0.12), (i / (grown - 1.0) - 0.5) * 2.6 + 0.5 * (f.bold - 0.5)); fish.append(f); var whose: int = int(p.young_of.get(str(i), -1)); f.by = fish[whose] if whose >= 0 and whose < i else null; f.pos = _place(f, Vector3(0, 1e6, 0)); f.face = _dir(c)
 	fish.map(func(f): f.vel = f.face * float(p.cruise)); v = p.cruise
 
 func at(s: float) -> Vector3: var u := fposmod(s, length) / STEP; var i := int(u) % pts.size(); return pts[i].lerp(pts[(i + 1) % pts.size()], u - floorf(u))
@@ -93,7 +94,7 @@ func _guests(her: Vector3, dt: float) -> void:
 		if _guest_t > float(p.look_s): _guest = null; _guest_t = 0.0
 		return
 	if _guest_t < 0.8 or state_t < 3.5 or state_t > float(p.ring_s) - float(p.look_s) or _seen >= 3: return
-	var l := fish.duplicate(); l.sort_custom(func(a, b): return a.bold > b.bold); var f: Fish = l[_seen]; var side := _ahead.cross(Vector3.UP); var w := signf((f.pos - her).dot(side)); var q := Vector3.ZERO
+	var l := fish.filter(func(o): return o.by == null); l.sort_custom(func(a, b): return a.bold > b.bold); var f: Fish = l[_seen]; var side := _ahead.cross(Vector3.UP); var w := signf((f.pos - her).dot(side)); var q := Vector3.ZERO
 	for k in [w, -w]:      # beside her face, on the side it is on: before her it would be hidden by her own head
 		q = _ahead * 0.95 + side * k * 1.25 + Vector3.UP * 0.55
 		if not free.is_valid() or free.call(f.pos, her + q, 0.35): _guest = f; break
@@ -113,12 +114,16 @@ func _ring_ok(her: Vector3, hs: float) -> bool:
 				for k in 8: if found and not free.call(_on_ring(_loop() * k / 8.0)[0], _on_ring(_loop() * (k + 1) / 8.0)[0], 0.55): found = false      # and the ring itself, wide enough for a whole fish with its fins
 	if not found: _ring_ease = 2.0; return false
 	_ring0 = _ring; _ring_off = _ring - her; _seen = 0; _guest = null; _guest_t = 0.0
-	_order = fish.duplicate(); _order.sort_custom(func(a, b): return a.slot.z > b.slot.z)      # as they swam: the first stays the first, none crosses another's way
+	_order = fish.filter(func(o): return o.by == null); _order.sort_custom(func(a, b): return a.slot.z > b.slot.z)      # as they swam: the first stays the first, none crosses another's way
 	var best := INF; for k in 24: var u := _loop() * k / 24.0; var d: float = (_on_ring(u)[0] as Vector3).distance_to(_mid) - 1.5 * (_on_ring(u)[1] as Vector3).dot((_ring - _mid).normalized()); if d < best: best = d; _ring_u = u
 	return true
 
+const BY := Vector3(0.20, -0.42, 0.12)      # DEFAULT, m: how far from the grown one's middle a young one keeps: aside, up, behind. Under its belly: at its flank it was lost against its bars (2 Jan)
 func _place(f: Fish, her: Vector3) -> Vector3:
 	if f == _guest: return her + _guest_at + Vector3.UP * 0.04 * sin(1.1 * t + f.ph)
+	if f.by != null:      # by the flank of its own grown one, under its belly, a little to the side away from her
+		var fw := Vector3(f.by.face.x, 0, f.by.face.z).normalized(); var out := fw.cross(Vector3.UP); if out.dot(f.by.pos - her) < 0.0: out = -out
+		f.hand = move_toward(f.hand, 1.0 if out.dot(fw.cross(Vector3.UP)) > 0.0 else -1.0, 0.012); return f.by.pos + fw.cross(Vector3.UP) * BY.x * f.hand + Vector3.UP * (BY.y + 0.03 * sin(0.9 * t + f.ph) - 0.3 * (1.0 - absf(f.hand))) - fw * (BY.z + 0.05 * sin(0.6 * t + f.ph * 2.0))
 	if _in.has(f): return _on_ring(_ring_s(_order.find(f)))[0] + Vector3.UP * (f.slot.y * 0.3 + 0.08 * sin(0.5 * t + f.ph))
 	var s := c + f.slot.z * (1.0 + 0.5 * (_spread - 1.0)); var d := _dir(s); var side := d.cross(Vector3.UP).normalized(); var k := clampf((_room(s) - 0.3) / 1.2, 0.15, 1.0) * _spread
 	var q := at(s) + (side * f.slot.x + side.cross(d) * f.slot.y) * k + Vector3(sin(t * 0.31 + f.ph), 0.6 * sin(t * 0.23 + f.ph * 2.0), cos(t * 0.27 + f.ph)) * 0.10 * k
@@ -141,7 +146,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	_ring_ease = maxf(_ring_ease - dt, 0.0); _mixing = 8.0 if not _in.is_empty() else maxf(_mixing - dt, 0.0)
 	if state in [GO, WAIT, WITH] and _in.is_empty() and near < float(p.ring_near) and _ring_ok(her, hs):
 		_to(RING); _ring_ease = p.ring_again; _say("round before her")
-		for f in fish: _in[f] = true
+		for f in _order: _in[f] = true
 	match state:
 		GO:
 			if joins and still < float(p.stop_s): _to(WITH); _say("with her")
@@ -188,19 +193,22 @@ func _near_s(q: Vector3) -> float:            # her place along the round, near 
 	var i := int(best); var a := pts[posmod(i - 1, pts.size())]; var b := pts[posmod(i + 1, pts.size())]; var u := clampf((q - a).dot(b - a) / maxf((b - a).length_squared(), 1e-6), 0.0, 1.0); return fposmod((i - 1 + 2.0 * u) * STEP, length)
 
 func _swim(f: Fish, her: Vector3, dt: float) -> void:
-	var q := _place(f, her); var along: Vector3 = Vector3.ZERO if f == _guest else _on_ring(_ring_s(_order.find(f)))[1] * float(p.ring_v) if _in.has(f) else _dir(c + f.slot.z) * v; var want := along + (q - f.pos) * (2.6 if state == SHY else 0.9); var most := (float(p.flee) * 1.15 if state == SHY else float(p.most) * 1.25) * f.k; want = want.limit_length(most)
+	var q := _place(f, her); var along: Vector3 = Vector3.ZERO if f == _guest else f.by.vel if f.by != null else _on_ring(_ring_s(_order.find(f)))[1] * float(p.ring_v) if _in.has(f) else _dir(c + f.slot.z) * v; var want := along + (q - f.pos) * (2.6 if state == SHY else 1.6 if f.by != null else 0.9); var most := (float(p.flee) * 1.15 if state == SHY else float(p.most) * 1.25) * f.k; want = want.limit_length(most)
 	for o in fish:
-		if o == f: continue
+		if o == f or o.by == f: continue      # (its own young one may be as near as it likes)
 		var d: Vector3 = f.pos - o.pos; var l := d.length()
+		if o == f.by:
+			if l < 0.24 and l > 1e-4: want += d / l * (0.24 - l) * 3.0
+			continue
 		if l < 0.7 and l > 1e-4: want += d / l * ((0.7 - l) * 2.6 if _mixing > 0.0 else maxf(0.6 - l, 0.0) * 1.6)
 	var eye := her - gaze * 2.8 + Vector3.UP * 0.6 if gaze != Vector3.ZERO else her      # whoever looks at her from behind: nobody swims through that view either
 	var dh := f.pos - Geometry3D.get_closest_point_to_segment(f.pos, her, eye); var lh := dh.length()      # they make room for her too, by her side as with each other
 	if state != SHY and lh < 1.2 and lh > 1e-4:
 		want += dh / lh * (1.2 - lh) * 2.2 + _dir(c + f.slot.z) * (1.2 - lh) * 0.8
-	if state != SHY and not _in.has(f) and _mixing <= 0.0:      # nothing carries one out of the free water round their way, no push and no short cut in a bend: near its edge only ahead, back or in
+	if state != SHY and not _in.has(f) and not _in.has(f.by) and _mixing <= 0.0:      # nothing carries one out of the free water round their way, no push and no short cut in a bend: near its edge only ahead, back or in
 		var ss := c + f.slot.z; var sf := ss + (f.pos - at(ss)).dot(_dir(ss)); var out := f.pos - at(sf); var lo := out.length(); var rm := minf(_room(sf), _room(sf + signf(v) * 0.5))
 		if lo > 1e-3: want -= out / lo * (maxf(want.dot(out / lo), 0.0) * clampf((lo + 0.4 - rm) / 0.2, 0.0, 1.0) + maxf(lo + 0.25 - rm, 0.0) * 3.0)
 	var a := (want - f.vel) * (4.0 if state == SHY else 2.4); f.vel += a.limit_length(18.0 if state == SHY else 3.0) * dt; f.pos += f.vel * dt
-	var look := f.vel if f.vel.length() > 0.18 else f.vel + (along if _in.has(f) else _dir(c + f.slot.z)) * 0.2
+	var look := f.vel if f.vel.length() > 0.18 else f.vel + (along if _in.has(f) else f.by.face if f.by != null else _dir(c + f.slot.z)) * 0.2
 	if f == _guest and f.pos.distance_to(q) < 0.45: look = (her + Vector3.UP * 0.5 - f.pos).normalized().rotated(Vector3.UP, 0.45 * sin(0.9 * _guest_t))      # one eye, then the other
 	look.y *= 0.5; f.face = f.face.slerp(look.normalized(), 1.0 - exp(-3.5 * dt)).normalized() if f.face.dot(look.normalized()) > -0.98 else (f.face + f.face.cross(Vector3.UP) * 0.1).normalized()

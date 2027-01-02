@@ -59,6 +59,8 @@ LIP_ROUND = (0.005, 0.009)      # DEFAULT (SL): ... and where there is no jaw pl
 PLATE_FOLD = (0.003, 0.006)      # DEFAULT (SL): the fold of skin round the jaw plate's edge and end, whole this far off the plate and gone over this much more: it lies under the plate's rim, and as a mirror it was a chip of chrome when the jaw swung out (bluefin trevally biting, 2 Jan)
 LIP_LINE = (0.0012, 0.0095)    # MEASURED, LOW (living bluefin trevally, iNaturalist 307755714): the blue line over its upper lip and jaw plate: how far off their edge it is whole, and over how much more it fades up the cheek (SL)
 ARCH_EVEN = 0.0035  # DEFAULT (SL): the mouth's line is faired over this much of its length
+EVEN_ROLL = 0.6     # DEFAULT: ... or over this x the roll's radius, where that is more
+EVEN_OUT = 1.0      # DEFAULT: ... and the way out of the skin along it over this, x the lower roll's radius
 ARCH_FINE = 97      # DEFAULT: ... and the lips' rolls run on this many points of it
 TIP_MID = (0.03, 0.0005)      # DEFAULT (SL): on a snout's tip (x under the first) the body's distance jumps by half within this much of the midline, where its rings run together; the skin is even across it, so what stands closer is read from there (a little beak on both lips of an open mouth, clownfish, 28 Dec)
 FRONT_STEP = 0.0018 # DEFAULT (SL): the grid the head's front has its true distance on
@@ -144,6 +146,10 @@ class Face:
         N = unit(N); M = M - F.sd_body(M)[:, None] * N; M[0, 2] = N[0, 2] = 0
         M = _arch(M)
         for _ in range(3): N[1:-1] = (N[:-2] + N[1:-1] + N[2:]) / 3; N[0] = (N[0] + 2 * N[1]) / 3 * [1, 1, 0]      # (the midline too, its other neighbour being its mirror image)
+        # a roll as thick as the ground under it turns (a triggerfish's lips on a snout that ends in a blunt wall) needs its way out evened over its own thickness: the wall's edge tipped it up and aside within one point, and the
+        # roll's middle swung forward and back again, an upright crease down both sides of the lower lip (titan triggerfish, 2 Jan)
+        wide = (EVEN_OUT * min((r.get('lips') or dict(lo=[0.02]))['lo'][0] * LIP_R, LIP_LEN[1] * length) * (len(M) - 1) / max(length, 1e-9)) ** 2 - 2.0; N = unit(N)
+        for _ in range(int(np.clip(np.ceil(1.5 * wide), 0, 60))): N[1:-1] = (N[:-2] + N[1:-1] + N[2:]) / 3; N[0] = (N[0] + 2 * N[1]) / 3 * [1, 1, 0]
         N = unit(N); T = np.gradient(M, axis=0); T[0] = [0, 0, 1]; U = np.cross(unit(T), N); U *= np.sign(U[:, 1:2])
         s = np.linspace(0, 1, len(M)); taper = (1 - 0.45 * s ** 2) * np.where(s > 0.93, 1 - 0.35 * (s - 0.93) / 0.07, 1)
         snout = np.maximum(F.TOP(np.clip(M[:, 0] + 0.012, 0, 1)) - M[:, 1], 0.004); lips = r.get('lips') or dict(up=[0.02, 0.014], lo=[0.02, 0.014])
@@ -174,7 +180,7 @@ class Face:
         self.ru = up = up * PRESS[1]; self.rl = lo = lo * PRESS[1]; past = sstep((s - 0.1) / 0.3); self.U = U
         self.Cu = M + U * (PRESS[0] * up)[:, None] - N * (up * (1 - out - OVER[0] * past))[:, None]; self.Cl = M - U * (PRESS[0] * lo)[:, None] - N * (lo * (1.05 - low + OVER[1] * past))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
-        fine = lambda R: np.interp(np.linspace(0, len(M) - 1, ARCH_FINE), np.arange(len(M)), R); self.Cu, self.Cl = _arch(self.Cu), _arch(self.Cl)
+        fine = lambda R: np.interp(np.linspace(0, len(M) - 1, ARCH_FINE), np.arange(len(M)), R); self.Cu, self.Cl = (_arch(C, 0, max(ARCH_EVEN, EVEN_ROLL * float(R[0]))) for C, R in ((self.Cu, up), (self.Cl, lo)))      # (a roll thicker than its own bend is round folds into itself)
         self._front = None; self._fine = dict(M=_arch(M, ARCH_FINE, 0), Cu=_arch(self.Cu, ARCH_FINE, 0), Cl=_arch(self.Cl, ARCH_FINE, 0), ru=fine(up), rl=fine(lo), N=np.stack([fine(N[:, c]) for c in range(3)], -1), U=np.stack([fine(U[:, c]) for c in range(3)], -1), no=np.zeros(ARCH_FINE))
         # where the upper jaw's blade hangs over the lower jaw the two meet along the blade's lower edge, not on the mouth's own line above it: rims that met on the line cut the blade off flat, a dark step at a jack's corner (28 Dec)
         self.drop = np.zeros(ARCH_FINE)
@@ -307,9 +313,10 @@ class Face:
             W *= np.sign(np.nansum((L - c[:, None]) * W, -1).sum()); L, W = L.reshape(-1, 3), W.reshape(-1, 3); ok = np.isfinite(L).all(1) & np.isfinite(W).all(1) & ((L > lo - 0.02) & (L < hi + 0.02)).all(1); L, W = L[ok], W[ok]; b = L[:, 2] < 0.01; L, W = np.r_[L, L[b] * [1, 1, -1]], np.r_[W, W[b] * [1, 1, -1]]
             G = np.stack(np.meshgrid(*(lo[a] + h * np.arange(n[a]) for a in range(3)), indexing='ij'), -1).reshape(-1, 3); W /= np.maximum(np.linalg.norm(W, axis=1, keepdims=True), 1e-15); t, k = cKDTree(L).query(G); e = G - L[k]; h_ = (e * W[k]).sum(1); aside = np.sqrt(np.maximum(t * t - h_ * h_, 0)); near = aside < 0.0025      # (its foot lies between the samples: straight out of the nearest one's plane)
             self._front = (lo, X, spline_filter(np.where(G[:, 0] < 0, t, np.where(near, h_, np.where(h_ < 0, -t, t))).reshape(n), order=2), n)
-        lo, X, T, n = self._front; m = (d > 0) & (q[:, 0] < X); i = (q[m] - lo) / FRONT_STEP; ok = ((i >= 1) & (i <= n - 2)).all(1); m[np.where(m)[0][~ok]] = False
+        lo, X, T, n = self._front; deep = 1.5 * FOLD * self.rm; m = (d > -3 * deep) & (q[:, 0] < X); i = (q[m] - lo) / FRONT_STEP; ok = ((i >= 1) & (i <= n - 2)).all(1); m[np.where(m)[0][~ok]] = False
         if not m.any(): return d
-        t = map_coordinates(T, i[ok].T, order=2, prefilter=False); w = sstep((t - FRONT_FROM[0]) / (FRONT_FROM[1] - FRONT_FROM[0])) * sstep((np.minimum(i[ok][:, :2].min(1), (n - 1 - i[ok]).min(1)) * FRONT_STEP) / self.rm); d = d.copy(); d[m] += w * (t - d[m]); return d
+        t = map_coordinates(T, i[ok].T, order=2, prefilter=False); w = sstep((np.abs(t) - FRONT_FROM[0]) / (FRONT_FROM[1] - FRONT_FROM[0])) * sstep((t + 2 * deep) / deep)      # (and under it as deep as the fold behind the lips lays bare: the first guess had a notch there, one under each corner of a titan triggerfish's lower lip, 2 Jan)
+        w = w * sstep((np.minimum(i[ok][:, :2].min(1), (n - 1 - i[ok]).min(1)) * FRONT_STEP) / self.rm); d = d.copy(); d[m] += w * (t - d[m]); return d
 
     def sd(self, P, jaw=None):
         """jaw: +1 / -1 a point = of the upper / lower jaw alone (its own roll, not the one it meets), 0 = both."""
