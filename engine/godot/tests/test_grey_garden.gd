@@ -309,7 +309,9 @@ func _depth_off() -> float:
 	return worst
 func _finish() -> void:
 	if _over: return
-	var r := {"who": who, "secs": g.clock.t, "marks": marks, "events": m.kit.events, "clips": m.kit.log_.clips(), "samples": m.kit.log_.samples(), "stuck_s": worst_stuck, "cam_in_rock_s": rock_cam, "rows": rows, "rest": rest, "plug_ms": tick_ms / maxf(tick_n, 1), "lives_ms": lives_ms / maxf(tick_n, 1), "depth_off": _depth_off(), "shots": shots}
+	var atlas := 0.0      # Atlas beside her has his own limit: he goes where she goes, so he is no part of a place
+	for q in g.level.plugs: if is_instance_valid(q) and q.get("used_us") != null: atlas = q.used_us / 1000.0 / maxf(q.ticks, 1)
+	var r := {"who": who, "atlas_ms": atlas, "secs": g.clock.t, "marks": marks, "events": m.kit.events, "clips": m.kit.log_.clips(), "samples": m.kit.log_.samples(), "stuck_s": worst_stuck, "cam_in_rock_s": rock_cam, "rows": rows, "rest": rest, "plug_ms": tick_ms / maxf(tick_n, 1), "lives_ms": lives_ms / maxf(tick_n, 1), "depth_off": _depth_off(), "shots": shots}
 	print("GREY GARDEN %s: %.0f s, clips %s, samples %s, stuck %.1f s, camera in rock %.1f s" % [who, g.clock.t, m.kit.log_.clips(), m.kit.log_.samples(), worst_stuck, rock_cam])
 	for k in marks: print("  ", k)
 	for e in m.kit.events: print("  ev ", e)
