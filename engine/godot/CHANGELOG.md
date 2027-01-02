@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, grass thread): made against drawn knows the grass's new leaves (the game draws the same)
+- Red in the night of 2 Jan for the seagrass tiles (form .022 to .048, stroke 1.67). Root, in `tools/made_vs_drawn/booth.gd`: its own copy of a leaf had one width and the old twist, and "at rest" stopped the swell but not the meadow's slow waves (`life_u`, since 29 Dec). It now asks the grass's material for `twist` and `vary`, and stills those waves. 19 tiles green; planted faults still caught.
+- The far meadows' 342,183 leaves are not what the nightly runs out of memory on: 5.57 GB with them, 5.74 without (cloud, peak of the process).
+
 ## 0.6.0-dev (2 Jan 2027, grass thread): a paddle carpet behind the garden's stone wave (OFF until Gary's yes)
 - `world_dress/garden_seagrass.json`: 3,319 small leaves in the sand pocket behind the wave, 0.50 m from the nearest rock (longest leaf 0.27 m); the patch at the way out is unchanged.
 - `tools/lagoon_dress/patch_ground.gd` measures what lies under a patch; `grow_kinds.py` 0.5.0 `--patch` keeps off rock and corals by it, and grows paddle alone with noodle radius 0.
