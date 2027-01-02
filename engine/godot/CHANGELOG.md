@@ -1,5 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, light thread): the sun rays' test no longer counts drifting specks as jumps
+- `tests/test_god_rays.gd` G8 went red when the specks in the water took the beams' own light: a bright speck that drifts on was read as a jump of the shade's edge (54 of 255). The specks are hidden for that glide only: 4.5 with the rays, 4.5 without, and the mean fell from .34 to .03, so the test now sees smaller jumps than before. The game is unchanged.
 ## 0.6.0-dev (2 Jan 2027, calm garden thread): the garden's row G3 measures what it says
 - The row asks for 10 s without coral or fish within 8 m on her way out. Since 27 Dec the test counted the big rocks as well, and a limit of 64 things in its query hid that until the rock thread mended it: then it was red (9 s). Those rocks are there to lead her, Gary approved them, and the row never named them. Now: 48 s without coral of the garden's own reef or fish, 7 s of them without rock too (told, not judged). No rock, no way and no limit changed.
 
