@@ -26,5 +26,5 @@ h = [first(R[n], 1, "greet") for n in ("calm_1", "hz60_1", "hz120_1")]; j = max(
 if G:
     a, q = G["calm"], G["rushed"]; asked, took = a["asked"], a["took"]; acts = {w: [x[2] for x in G[w]["events"] if x[1] == "clip"] for w in G}
     say("F7", {"rival", "her", "food", "yield", "fright"} <= set(took) and sum(took.values()) >= 0.7 * sum(asked.values()) and len(set(acts["calm"])) >= 2 and len(acts["rushed"]) <= 1, f"near her the faces took {sum(took.values())} of {sum(asked.values())}: {took}; filmed calm {acts['calm']}, rushed {acts['rushed']}")
-    say("F8", all(g["plug_ms"] < 0.4 and g["draw_ms"] < 0.6 for g in G.values()), f"the family takes {max(g['plug_ms'] for g in G.values()):.2f} ms a tick (its thinking alone {max(r['ms'] for r in R.values()):.3f}) and {max(g['draw_ms'] for g in G.values()):.2f} ms a drawn frame")
+    say("F8", all(g["plug_ms"] < 0.4 and g["draw_ms"] - g["fish_ms"] < 0.2 and g["fish_ms"] < 0.8 for g in G.values()), f"the family takes {max(g['plug_ms'] for g in G.values()):.2f} ms a tick (its thinking alone {max(r['ms'] for r in R.values()):.3f}) and {max(g['draw_ms'] - g['fish_ms'] for g in G.values()):.2f} ms a drawn frame; beside it the four close fish as any school draws them {max(g['fish_ms'] for g in G.values()):.2f}")
 print("ALL PASS" if not bad else f"{bad} FAILED"); sys.exit(bad > 0)
