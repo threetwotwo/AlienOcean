@@ -97,15 +97,24 @@ def roomy(P, Q, w, hard):
     soft = P[hard < 0.9]; return np.ones(len(Q)) if not len(soft) else (cKDTree(soft).query(Q)[0] > w.get('room', ROOM) * _along(w['size'], Q[:, 0])).astype(float)
 
 
-def read(P, Q, w, form, eye=None, hard=None):
+def paired(C, toss, w, form, pair):
+    """the spots round a pair of fins' roots, where the right flank wears the left one's coat (maps.both_alike): one that reached in there from the right alone was half wiped away (yellow boxfish, 2 Jan).
+    So the left side's stand on both sides there, and the right side's own give way to them. C: the spots' middles, toss: how each strays in size -> both, for the spots that stand"""
+    q, s, reach = pair.roots, pair.side, pair.reach; left = C[:, 2] * s >= 0; near = cKDTree(q).query(np.c_[C[:, :2], np.abs(C[:, 2]) * s])[0] < reach + _along(w['size'], C[:, 0])
+    M = C[left & near] * [1.0, 1.0, -1.0]; stay = left | ~near
+    if len(M) and w.get('apart') is not None: stay &= left | (cKDTree(M).query(C)[0] > 0.75 * _along(w['apart'], C[:, 0], height(form, C)))
+    return np.r_[C[stay], M], np.r_[toss[stay], toss[left & near]]
+
+
+def read(P, Q, w, form, eye=None, hard=None, pair=None):
     """a layer at the points P: 0 where it is not, 1 where it is whole. hard: at each point, how much shell lies under it (1 all)"""
     n = len(Q); toss = np.random.default_rng(int(w.get('seed', SEED)) + 13).normal(size=n).clip(-2, 2); vary, soft, draw = float(w.get('vary', VARY)), float(w.get('soft', SOFT)), w.get('draw', 'seam'); out = np.zeros(len(P)); x0, x1 = (w.get('zone') or {}).get('x', (0.0, form.XEND))
     near = np.nonzero((P[:, 0] > x0 - 0.03) & (P[:, 0] < x1 + 0.03) & ((np.abs(height(form, P)) < OFF[1]) | bool(w.get('strung'))))[0]      # (a line laid on the skin may climb a horn's foot, off the case)
     if draw == 'spot':
-        on = np.nonzero(spotted(Q, form, w, eye, None if hard is None else roomy(P, Q, w, hard)))[0]; r = _along(w['r'], Q[on, 0], height(form, Q[on])) * (1 + vary * toss[on]); T = P[near]; bend = 0.10 * np.c_[field(T, 71, 0.03), field(T, 72, 0.03), field(T, 73, 0.03)]      # (no spot is a circle: its outline is bent a tenth of its size)
-        d, i = cKDTree(Q[on]).query(T, k=min(3, len(on))); d, i = d.reshape(len(T), -1), i.reshape(len(T), -1); v = np.zeros(len(T))
+        on = np.nonzero(spotted(Q, form, w, eye, None if hard is None else roomy(P, Q, w, hard)))[0]; C, far = (Q[on], toss[on]) if pair is None or w.get('strung') or not len(on) else paired(Q[on], toss[on], w, form, pair); r = _along(w['r'], C[:, 0], height(form, C)) * (1 + vary * far); T = P[near]; bend = 0.10 * np.c_[field(T, 71, 0.03), field(T, 72, 0.03), field(T, 73, 0.03)]      # (no spot is a circle: its outline is bent a tenth of its size)
+        d, i = cKDTree(C).query(T, k=min(3, len(C))); d, i = d.reshape(len(T), -1), i.reshape(len(T), -1); v = np.zeros(len(T))
         for j in range(d.shape[1]):
-            R = np.maximum(r[i[:, j]], 1e-6); e = np.linalg.norm(T - Q[on][i[:, j]] + bend * R[:, None], axis=1); u = 1 - smooth(R - soft / 2, R + soft / 2, e)
+            R = np.maximum(r[i[:, j]], 1e-6); e = np.linalg.norm(T - C[i[:, j]] + bend * R[:, None], axis=1); u = 1 - smooth(R - soft / 2, R + soft / 2, e)
             v = np.maximum(v, u)
         out[near] = v * within(w, T[:, 0], height(form, T)); return out
     T = P[near]; d, i = cKDTree(Q).query(T, k=min(4, n)); size = _along(w['size'], T[:, 0]); e = np.full(len(T), np.inf)
@@ -126,9 +135,9 @@ def read(P, Q, w, form, eye=None, hard=None):
 def strength(P, w, form): return _along(w.get('much', 1.0), P[:, 0], height(form, P))
 
 
-def layer(P, w, V, F, form, eye=None, hard=None, made=None):
+def layer(P, w, V, F, form, eye=None, hard=None, made=None, pair=None):
     """one layer of the record at the skin points P. made: the lattices grown so far on this skin, by their words (one lattice for all layers that name it alike)"""
     if w.get('strung'): w = dict(w, draw='spot', size=float(w['gap']))
     k = repr((w['size'], (w.get('zone') or {}).get('x'), w.get('seed', SEED), w.get('strung'))); made = {} if made is None else made
     if k not in made: made[k] = strung(np.asarray(V, float), np.asarray(F, int), w) if w.get('strung') else lattice(V, F, form, w)
-    return read(P, made[k], w, form, eye, hard) * strength(P, w, form)
+    return read(P, made[k], w, form, eye, hard, pair) * strength(P, w, form)

@@ -458,6 +458,7 @@ def both_alike(P, fins, reach=PAIR_ALIKE):
     e, i = cKDTree(P[left]).query(mir[right], k=6); g = np.exp(-((e - e[:, :1]) / (0.5 * np.median(e[:, 3] - e[:, 0]) + 1e-12)) ** 2); g /= g.sum(1, keepdims=True); w = np.clip((reach[1] - d) / (reach[1] - reach[0]), 0, 1); w = w * w * (3 - 2 * w)
     def lay(A):
         A = np.array(A, float); one = A.ndim == 1; B = A[:, None] if one else A; B[right] = B[right] * (1 - w[:, None]) + (B[left[i]] * g[..., None]).sum(1) * w[:, None]; return B[:, 0] if one else B
+    lay.roots, lay.side, lay.reach = q, s, reach[1]      # (for marks laid one by one: what stands here on the left must stand on the right too, coat/plates.py paired)
     return lay
 
 
@@ -745,8 +746,9 @@ def bake_body(B, uvr, res, out, fins=None):
         if any(L.get('plates') for L in PA['grown']):      # (a boxfish's bony plates, read in space so they run on over its ridges: coat/plates.py)
             hard_ = Face(form).off_lips(P) * (1 - np.clip(soft_, 0, 1)) * (1 - np.clip(rim_, 0, 1)); case_ = {}      # (no shell under the lips, the side fins' fleshy feet and the gill slit's edges)
             for n_ in rec.get('nostrils') or []: hard_ = hard_ * skin.smooth(1.2 * n_['r'], 2.0 * n_['r'], np.hypot(P[:, 0] - n_['x'], P[:, 1] - n_['y']))      # (nor at a nostril)
+            pair_ = both_alike(P, fins) if fins else None
             for L, g in zip(PA['grown'], G):
-                if L.get('plates'): g['core'][:nb] = plates.layer(P, L['plates'], shut, np.array(T3), form, rec['eye'], hard_, case_)
+                if L.get('plates'): g['core'][:nb] = plates.layer(P, L['plates'], shut, np.array(T3), form, rec['eye'], hard_, case_, pair_)
         if any(L.get('horn') for L in PA['grown']):      # (a horn's own colour, from where to where along it: a cowfish's are white from their feet up)
             t_, own_ = horns.along(P, form.HORNS)
             for L, g in zip(PA['grown'], G):

@@ -86,3 +86,17 @@ def test_a_belly_has_plates_of_its_own_colour_and_they_are_the_flanks_run_on():
     """zone.h: a layer that lies on the belly alone, on the same plates as a layer over the whole case (a cowfish's gold belly was bare, 29 Dec 2026). Planted: without zone.h it lies on the roof too."""
     w = dict(size=.09, seed=3, draw='seam', wide=.006, soft=.003); low = dict(w, zone=dict(h=[[0, -2, -.8], [1, -2, -.8]])); made = {}; a = plates.layer(P, w, V, F, Box, made=made); b = plates.layer(P, low, V, F, Box, made=made); h = plates.height(Box, P)
     assert len(made) == 1 and b[h > -.7].max() == 0 and np.allclose(b[h < -.9], a[h < -.9]) and b.max() > .9 and a[h > .9].max() > .9
+
+
+def test_round_a_pair_of_fins_no_spot_is_half_wiped_away():
+    """round a pair of fins' roots the right flank is given the left one's coat (maps.both_alike): a black spot that reached in there from the right alone lost half of itself (yellow boxfish, 2 Jan 2027).
+    So after that coat is laid every spot is still whole: no wide half-black. Planted: without the word of the pair there are such smudges; and far from the fins the flanks still differ."""
+    from creature_maker import maps
+    t = np.linspace(0, 1, 30); card = lambda s: dict(V=np.c_[.45 + 0 * np.r_[t, t], np.r_[t, t] * .2 - .1, s * np.r_[.2 + 0 * t, .3 + 0 * t]], UV=np.c_[np.r_[t, t], np.r_[0 * t, 1 + 0 * t]])
+    fins = dict(pectoral_L=card(1), pectoral_R=card(-1)); pair = maps.both_alike(P, fins); right = on & (np.abs(P[:, 2] + .2) < 1e-9) & (np.abs(P[:, 1]) < .2); smudge = []; n = []
+    for seed in range(4):
+        w = dict(W, draw='spot', r=.024, soft=.002, vary=.1, apart=.1, seed=seed); q = plates.lattice(V, F, Box, w); hard = np.ones(len(P))
+        for p in (pair, None):
+            a = plates.read(P, q, w, Box, None, hard, p); b = pair(a); smudge.append(int(((b > .15) & (b < .85) & right).sum()) - int(((a > .15) & (a < .85) & right).sum())); n.append(a[right].mean())
+        whole = plates.read(P, q, w, Box, None, hard, pair); mir = plates.read(P * [1, 1, -1], q, w, Box, None, hard, pair); far = right & (np.abs(P[:, 0] - .45) > .25); assert np.corrcoef(whole[far], mir[far])[0, 1] < .5
+    print('smudged texels with and without', smudge, 'share of black', np.round(n, 3)); assert max(smudge[::2]) < 0.2 * max(smudge[1::2]) and min(n[::2]) > .6 * min(n[1::2])
