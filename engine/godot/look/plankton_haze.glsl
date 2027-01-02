@@ -36,7 +36,7 @@ float wisps(vec3 q, float px) {
 }
 // PLANKTON LIVES IN CLOUDS (2 Jan 2027, after Gary's pictures of a glowing bay, "These look prettty good"): the water holds much of it here and little there, so a wake is ragged patches with dark water between them and
 // not one smooth smoke. Two sizes, a forearm and a hand wide, carried and drawn out with the water (0 .. about 2, mean about 1)
-float clouds(vec3 q) { float a = soft(q * 2.6 + 3.7), b = soft(q.zxy * 7.1 + 1.3); return 0.16 + 2.3 * smoothstep(0.34, 0.74, 0.62 * a + 0.38 * b); }
+float clouds(vec3 q, float px) { float a = soft(q * 2.6 + 3.7), b = mix(soft(q.zxy * 7.1 + 1.3), 0.5, smoothstep(0.3, 0.8, px * 7.1)); return 0.16 + 2.3 * smoothstep(0.34, 0.74, 0.62 * a + 0.38 * b); }
 void main() {
 	ivec2 q = ivec2(gl_GlobalInvocationID.xy); if (any(greaterThanEqual(q, imageSize(to)))) return;
 	int k = int(S.full.z); ivec2 p = min(q * k + k / 2, ivec2(S.full.xy) - 1);
@@ -52,7 +52,8 @@ void main() {
 	vec3 a = (S.mid.xyz - 0.49 * L - o) / d, b = (S.mid.xyz + 0.49 * L - o) / d, lo = min(a, b), hi = max(a, b); float t = max(max(lo.x, max(lo.y, lo.z)), 0.02), end = min(min(hi.x, min(hi.y, hi.z)), far);
 	vec3 ex = normalize(cross(d, abs(d.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))) * S.mid.w, ey = cross(d, ex);
 	float pat = 0.0, sum = 1e-6, hug = 0.0, deep = 0.0;
-	float frs = 0.0, trl = 0.0, j = fract(52.9829189 * fract(dot(vec2(q) + 5.588238 * S.full.w, vec2(0.06711056, 0.00583715)))), M = 4.0 * S.mid.w, ds = 0.8 * S.mid.w; ivec3 n = textureSize(map, 0);
+	float frs = 0.0, trl = 0.0, j = (float((q.x & 1) * 2 ^ (q.y & 1) * 3) + fract(52.9829189 * fract(dot(vec2(q) + 5.588238 * S.full.w, vec2(0.06711056, 0.00583715))))) * 0.25, M = 4.0 * S.mid.w, ds = 0.8 * S.mid.w; ivec3 n = textureSize(map, 0);
+	// (j: where in each step a dot reads. Four neighbours share the step between them, and laid over the picture, 4 x 4 dots wide, they make one even tone: with the noise alone fine stripes lay over every dim part. And a wisp thinner than what the steps can follow goes out, as one thinner than a dot does)
 	for (int i = 0; i < 96 && t < end; i++) {      // from one coarse cell to the next
 		vec3 x = o + d * (t + 1e-3), c = floor(x / M), out_ = ((c + step(0.0, d)) * M - o) / d; float t1 = min(min(out_.x, min(out_.y, out_.z)), end);
 		// a read near a cell's rim blends with its neighbour, so the neighbours count: the map is read smoothly at the middle of the stretch and at the cell itself
@@ -63,9 +64,9 @@ void main() {
 				float tt = t + (float(u) + j) * w; vec3 y = o + d * tt; vec4 g = textureLod(dye, y / L, 0.0); g.g = min(g.g, 2.0);
 				if (max(g.r, g.g) < 0.004) continue;
 				vec4 fl = from(y); float part = fl.w, tight = max(length(ex - textureLod(flow, (y + ex) / L, 0.0).xyz + textureLod(flow, (y - ex) / L, 0.0).xyz + ex), length(ey - textureLod(flow, (y + ey) / L, 0.0).xyz + textureLod(flow, (y - ey) / L, 0.0).xyz + ey)) / (2.0 * S.mid.w);      // how many times closer the wisps lie than they were made
-				float nz = wisps((y - fl.xyz) * (0.5 / S.mid.w), max(tight, 1.0) * tt * S.full.z * S.inv_proj[1][1] * 2.0 / S.full.y * (0.5 / S.mid.w));
+				float fine = max(tight, 1.0) * max(tt * S.full.z * S.inv_proj[1][1] * 2.0 / S.full.y, 0.12 * w), nz = wisps((y - fl.xyz) * (0.5 / S.mid.w), fine * (0.5 / S.mid.w));
 				float fil = 0.10 + 2.6 * smoothstep(0.16, 0.85, nz) * smoothstep(0.16, 0.85, nz); float dl = w * exp(-S.gain.w * tt) * smoothstep(0.05, 1.2, tt) * mix(0.12, 1.0, smoothstep(0.1, 0.8, far - tt));      // (what lies right before a body does not veil it: it stays dark against the light behind it. A wild animal's whole wake goes white-blue without a lid on it, and the animal is lost in it: the light at its skin stays over the light of its wake)
-				float cl = mix(1.0, clouds(y - fl.xyz), S.sea.y); dl *= cl;
+				float cl = mix(1.0, clouds(y - fl.xyz, fine), S.sea.y); dl *= cl;
 				float lit = (0.25 * g.g + 0.10 * smoothstep(0.05, 0.8, g.r)) * dl; float wt = lit * (1.0 + 20.0 * part); pat += fil * wt; sum += wt; hug += wt * clamp((g.b - 1.0) * 4.0, 0.0, 1.0); deep += wt * tt;      // (a tail is metres deep: a plain mean along the look levels every curl)
 				frs += 0.25 * g.g * dl * mix(S.gain.z, 1.0, clamp((g.b - 1.0) * 3.0, 0.0, 1.0)); trl += 0.18 * smoothstep(0.05, 0.8, g.r) * dl * (1.0 + 3.0 * part); frs += 0.32 * smoothstep(0.03, 0.4, g.r) * part * dl;      // (the turning water goes on shearing after the tail has passed)
 			}
@@ -74,8 +75,8 @@ void main() {
 	}
 	// how full it is and what pattern it has are two things: added up first, a deep tail was one flat blue with every wisp drowned in it
 	float p2 = 0.10 + 0.90 * min(pow(pat / sum, 1.9), 3.0);
-	float skin = smoothstep(0.25, 0.7, hug / sum), heart = smoothstep(0.03, 0.20, frs) * smoothstep(0.5, 1.8, p2) * (1.0 - 0.9 * skin) * smoothstep(0.4, 1.4, far - deep / sum);      // (and not between the eye and a body: its shape stays dark)
+	float skin = smoothstep(0.25, 0.7, hug / sum), heart = smoothstep(0.03, 0.20, frs) * smoothstep(0.4, 2.4, p2) * (1.0 - 0.9 * skin) * smoothstep(0.4, 1.4, far - deep / sum);      // (and not between the eye and a body: its shape stays dark)
 	// the hottest folds of the torn water go far past the rest: what makes cyan and white of them (look/agx_post living()). Not what hugs a body: that was a fat white ring round each dolphin
-	p2 *= 1.0 + 9.0 * heart * S.sea.y; if (above) p2 *= mix(3.0, 0.5, skin);      // (from over the sea nothing tells where a body is: what shines at its skin stood as a round spot on its back)
+	p2 *= (above ? mix(2.6, 0.5, skin) : 1.0) + 9.0 * heart * S.sea.y;      // (from over the sea nothing tells where a body is: what shines at its skin stood as a round spot on its back)
 	imageStore(to, q, vec4(p2 * 0.57 * S.gain.x * (1.0 - exp(-frs / 0.11)) + p2 * S.gain.y * (1.0 - exp(-trl / 0.13)), seen, 0.0, 0.0));
 }
