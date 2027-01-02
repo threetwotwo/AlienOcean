@@ -11,10 +11,11 @@ func setup(q: Dictionary, surface_y: float, height: Callable) -> void:
 	for k in 16: var h: float = height.call(position.x + r * 1.5 * cos(k * TAU / 16.0), position.z + r * 1.5 * sin(k * TAU / 16.0)); low = minf(low, position.y - r - h) if is_finite(h) else low
 	if low < 2.0: push_warning("blockout_crowd: %s has only %.1f m of water under it" % [name, low])
 
+const KEEP_OUT := 0.85      # its own lengths between a fish's middle and her (or the eye): half a fish, its tail and a hand's breadth. At .4 (school_species.json) fish pressed from behind went through her hair
 ## The heights it keeps to, in its own lengths over the ground: as far up and down from its place as it is wide. A species' own heights (school_species.json) are for a reef: over ground 55 m down a trevally school sank away from
 ## its place by half a metre a second, to 21 m over the ground (the climb to the Cathedral, 2 Jan 2027). A record that says depth_lo and depth_hi itself is heard.
 static func band(over_ground: float, r: float, species: String) -> Dictionary:
-	var bl: float = preload("res://core/m31_school/school_species.gd").params(species).bl_m; return {"depth_lo": maxf(over_ground - r, 1.0) / bl, "depth_hi": (over_ground + r) / bl}
+	var bl: float = preload("res://core/m31_school/school_species.gd").params(species).bl_m; return {"depth_lo": maxf(over_ground - r, 1.0) / bl, "depth_hi": (over_ground + r) / bl, "keep_out": KEEP_OUT}
 
 func plug_ready(s) -> void:
 	crowd = SchoolCrowd.new(); crowd.species_id = str(_q.species); crowd.count = int(_q.get("count", 3000)); crowd.seed_ = int(_q.get("seed", 1)); crowd.home_radius_m = float(_q.get("r", 6.0)); crowd.lens_m = float(_q.get("lens", 1.0))      # (m kept clear round the eye: at .6 a fish filled the picture for a quarter of a second)
