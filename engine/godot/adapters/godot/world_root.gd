@@ -166,8 +166,8 @@ const AGX_CON := 1.25
 ##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
 ## "ev_sand" how many metres down the sand lies for which those stops were set (left out = everywhere the same): over shallower ground, where the sun has lost less on its way, the eye closes by just as much (rise_stops)
 ## "silt" scattering past clear water, "clear" how many metres in front of the eye the haze takes to come in (0 = only the silt does, over SILT_M), "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "ev_top" the stops an eye gives up as it rises to the bright water by day: whole at the surface, none from .6 of "neutral" down, "sand" x the ground's paint, "sand_pale" the share of its colour taken out (0 = as painted, cream; 1 = grey), "sand_slope" how much its ripples turn
-## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
-## and beyond (1 = as they were set; far: 0 = none), "motes_n" how many of the near ones to a cubic metre (20) and "motes_mm" how large (6), "motes_near" how near the lens they come (m), "net" and "net_to" the ripples' light net on
+## toward and from the sun (1 = as they lie), "motes" how bright the drifting specks are (1 = as bright again as the water behind them),
+## "motes_n" how many to a cubic metre (20), "motes_far" the share of them farther than 2.5 m (1; 0 = none), "motes_mm" how large (6), "motes_near" how near the lens they come (.3 m), "motes_churn" how wildly they roll (1), "motes_tint" their own colour (see _set_motes), "net" and "net_to" the ripples' light net on
 ## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "net_size" how large its cells are in water deeper than 3.5 m (1 = as this sea folds them; .5 = half as wide), "film", "film_ev", "film_strength", "film_contrast" and "film_blue" see LOOK_FILM, "film_top" how bright a light ends at white (left out = AgxEffect.FILM_TOP, open sunlit sand; a cave whose sun is weaker says its own, or its brightest sand ends at grey),
 ## "far_soft" how wide a far point spreads in the water before the eye, degrees (0 = all sharp), "far_soft_from" up to how many metres nothing does (look/agx_post far_soften).
 ## "veil" the share of every point's light that spreads softly round it (0 = none, 0.1 = a gentle glow; look/agx_post.glsl),
@@ -186,13 +186,15 @@ const AGX_CON := 1.25
 ## "shade_water" how much of the water's own blue-green light a cast shadow still gets however closed in it is (0 = none on top: the deepest hollows go black; look/reef_light.gdshaderinc)
 ## "coral_lit" how far the corals take light as any round thing does, a sunny side and a shade side (0 = their pale coat glows along every outline), "coral_grain" 1 = their skin up close as fine bumps (0 = soft dents and ringed cups; look/coral_life.gdshaderinc)
 ## "slope" the slope of the waves overhead (rms) that widens the sun's disc: how soft a branch's shade has grown when it reaches the sand (left out = the lagoon's .09; a sheltered place .03: crisp)
-## "ev_dim" stops brighter by night, at dusk and in a storm under a sky that has its own numbers for below (dark corals close by need more than open water: at one setting the garden was black and the open sea a grey day)
+## "ev_dim" stops brighter by night, at dusk and in a storm under a sky that has its own numbers for below (dark corals close by need more than open water: at one setting the garden was black and the open sea a grey day); "ev_storm" the same for a storm alone, where a place needs more then than at night (left out = "ev_dim"; the coral trees, 16 m down: black in a storm, and by night they have lamps of their own); "murk" x how brightly a storm's haze shines there (deep down little light is left to light it: 2.3 keeps the far trees in grey-green murk, not in black)
 ## "night_glow" x the light the open water itself sends the eye in the full dark (1 = true; more = a deep blue night behind things, not black)
+## "white_green" the green in the diver's white balance (left out = the lagoon's, UNDER_WHITE; more = less pink)
+## "neutral_true" 1 = above "neutral" the light fades as the eye sees it fade in such water, not by the plain mean of its three colours (open water deeper than about 10 m needs it)
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
-const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "motes_near": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_top": "", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
-	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "ev_sand": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
-	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "lee": "", "stream": "", "stream_from": ""}
+const LEVEL_WATER := {"depth": "", "white_green": "", "neutral_true": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_top": "", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
+	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "ev_sand": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "paint_deep": "", "one_water": "", "mood_sky": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
+	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "", "motes_near": "", "motes_churn": "", "motes_tint": "", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "ev_storm": "", "murk": "", "lee": "", "stream": "", "stream_from": ""}
 ## "stream" a steady current past this place, m/s, and "stream_from" where it comes from, degrees from north towards east (0 = from the north): the drifting specks show it (Motes.stream). What it does to her
 ## and to the fish is not in it: they still feel the lagoon's own water alone
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
@@ -205,7 +207,10 @@ const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM",
 ## "sand_cool" how far the floor's shade leans to blue-green. "sand_deep" the floor's paint where it lies deep, in place of "sand" (0 = "sand" everywhere), with its own
 ## "sand_deep_pale", "sand_deep_red" (x its red) and "sand_deep_shade" (x its soft light, sun left as it is; 1 = true); it begins "sand_deep_m" metres down and is whole 2 m further: a paint darkened for bright shallow sand turns brown deeper down
 ## "sand_red" x the red of the floor's own paint (1 = as painted): where "red" gives things nearly all their red back over a distance, so that gold stays gold, cream sand would go orange
-## "sand_far" how fast the floor loses that red with the way to the eye, /m past 10 m (0 = no faster than the corals): far dunes then melt into the water's turquoise
+## "sand_far" how fast the floor loses its own paint, red and yellow, with the way to the eye, /m past 10 m (0 = no faster than the corals): far dunes then melt into the water's blue
+## "mood_sky" how much of a mood's own sky colour ("under": "sky") reaches this water (left out = 1, all of it: made for the garden; in deep open water the red of a low sun's sky is gone long before her)
+## "one_water" 0 to 1 = the open ocean's share of the water, the same wherever the floor lies (without it: by the floor's depth, 20 to 120 m, lagoon green to ocean blue)
+## "paint_deep" 1 = below "neutral" warm paint (her orange suit) goes brown as the red goes, not green
 ## "red_to" how many metres off things still have all of that red; past it half goes again, so that a far reef steps back into blue haze (0 = no such step)
 ## "edges" the share of the light lost at the corners of the picture under water, as in a film lens (0 = none): the middle, where she looks, is the brightest
 ## "tint_from" how many metres deeper than over the lagoon the deep water's blue begins on what is near the eye (0 = from 4 m of water over the eye and 8 m over the floor)
@@ -227,7 +232,7 @@ static func set_level_water(w: Dictionary, by: Object) -> void:
 	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; _eye_ev = NAN; room_k = 0.0; _room_in = PackedFloat32Array(); _room_share = PackedFloat32Array()
 	for k in w:
 		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
-		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
+		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = w[k] if w[k] is Array else float(w[k])      # (a colour comes as three numbers: "motes_tint"; taken for one, the setting stopped there and all after it were lost, 2 Jan 2027)
 ## A level's light, from its manifest: "sun" (adapters/godot/sun_map.gd) and "water" (LEVEL_WATER). "light": "sunny_garden" wears a ready set, world_dress/light/sunny_garden.json,
 ## which holds the same two; what the manifest says itself wins over the set. So one light can stand over many places
 static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> void:
@@ -246,7 +251,9 @@ static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
 ## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}, "sun": {"waves", "wave_m", "haze"}: its own waves over it (SunMap.room)}].
 ## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. Rooms that overlap turn into each other.
-static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun]
+## "by_day": true = a room of the day's light only: as the night falls it gives way to the level's own (a stronger sun in a room would be a stronger moon too).
+static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun, by day only]
+static var room_day := 1.0        # 1 = day, 0 = night, in 32 steps (apply)
 static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 	for q: Dictionary in rooms:
@@ -254,8 +261,8 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 		if float(q.get("sun", {}).get("waves", 0.0)) > 0.0 and not SunMap.level.is_empty(): SunMap.level.on = true      # one sun for the level and its rooms
 		for k: String in q.water:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
-			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
-		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {})])
+			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]; ShaderNumbers.moves(k, own[k][0], own[k][1])
+		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {}), bool(q.get("by_day", false))])
 ## True when the light has changed: apply() then takes it. In 32 steps a room, so that a swim through a door sets the light 32 times, not every frame.
 ## Where rooms overlap they share her: each counts by how far she is in it, so one room's light turns into the next one's. (Until 29 Dec 2026 only the strongest counted: the light jumped in one frame where a hall gave way to its door.)
 static func room_step(eye: Vector3) -> bool:
@@ -264,7 +271,7 @@ static func room_step(eye: Vector3) -> bool:
 	if _rooms.is_empty() or level_water.is_empty(): return false
 	var ks := PackedFloat32Array(); var most := 0.0; var sum := 0.0
 	for r: Array in _rooms:
-		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
+		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * (room_day if r[5] else 1.0) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
 	if ks == _room_in: return false
 	_room_in = ks; room_k = most; _room_share = PackedFloat32Array()
 	for k in ks: _room_share.append(k * most / sum if sum > 0.0 else 0.0)      # together as much as she is in the one she is deepest in
@@ -284,6 +291,13 @@ static func room_says(k: String) -> float:
 	var s := 0.0
 	for i in _room_share.size(): if (_rooms[i][3] as Dictionary).has(k): s += _room_share[i]
 	return s
+## the diver's white balance here. The lagoon's takes green out (0.874), for water that is greener than the open sea's: there white paint and silver fish came out pink, so such a place says its own "white_green"
+func _white_under() -> Vector3:
+	if under_white != Vector3.ZERO: return under_white
+	var w: Vector3 = UNDER_WHITE.get(place, Vector3.ONE); w.y = of_level("white_green", w.y)
+	# (what it gives back more than true is meant for the depth whose red the eye still gives back too. Below that the light has no red left, and more green on top made her suit and white paint bottle green)
+	var z := water.level - get_viewport().get_camera_3d().global_position.y if is_inside_tree() and get_viewport().get_camera_3d() else 0.0
+	w.y = lerpf(w.y, minf(w.y, 1.0), smoothstep(light_neutral_z, 1.25 * light_neutral_z, z)); return w
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 ## HER EYE TAKES TIME (29 Dec 2026, Gary's card "The way out only"): a room's "ev" is where her eye ends up, not where it is at once. From the dark into the bright it needs a moment to close, so the way out of a cave glares and then settles.
 ## Into the dark it opens at once, by place, as before: slower (ROOM_DARK 3 x as long, as real eyes, or 1.5 x) left the First Cave too dark while she crossed it; four blind judges and Gary kept the old way in.
@@ -306,29 +320,49 @@ const DAZZLE_AT := 0.4
 static func room_dazzle() -> float: return ROOM_DAZZLE * clampf((_eye_ev - float(level_water.get("ev", 0.0))) / DAZZLE_AT, 0.0, 1.0) if not is_nan(_eye_ev) else 0.0
 ## How the sky mood of the hour is seen from below ("under" in world_dress/sky/moods.json), `own` where it says nothing
 func _under(k: String, own: float) -> float: return float(sky_mood.get("under", {}).get(k, own))
-func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
-	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar; var k := of_level("motes_far", _envf("AO_SNOW_FAR", 0.0))
+## What drifts in the water: the place says how much there is of it ("motes..." in its light file), the mood of the sky what the weather and the light make of it ("motes" in moods.json).
+## n: how many, k: how bright, mm: how large, far: how many farther out, churn: how wildly they roll, sink: how fast they come down, glint: how much a passing beam does to them, tint: what they are made of
+func _set_motes() -> void:
+	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar
 	if near == null: return
-	(near.material_override as ShaderMaterial).set_shader_parameter("snow_k", of_level("motes", 1.0))
-	(near.material_override as ShaderMaterial).set_shader_parameter("density", of_level("motes_n", near.density)); (near.material_override as ShaderMaterial).set_shader_parameter("size_mm", of_level("motes_mm", 6.0)); (near.material_override as ShaderMaterial).set_shader_parameter("near_m", of_level("motes_near", 0.05))
+	var w: Dictionary = sky_mood.get("motes", {}); var m := near.material_override as ShaderMaterial; var k := of_level("motes", 1.0) * float(w.get("k", 1.0)); var n := of_level("motes_n", near.density) * float(w.get("n", 1.0)); var mm := float(w.get("mm", 1.0))
+	near.churn = of_level("motes_churn", 1.0) * float(w.get("churn", 1.0)); near.sink = float(w.get("sink", 1.0))
+	var t: Array = w.get("tint", [1.0, 1.0, 1.0]); var own: Array = level_water.get("motes_tint", [1.0, 1.0, 1.0])
+	for p: Array in [["snow_k", k], ["density", n], ["size_mm", of_level("motes_mm", 6.0) * mm], ["small_mm", 1.5 * mm], ["near_m", of_level("motes_near", 0.3)], ["churn", near.churn], ["glint", float(w.get("glint", 1.0))], ["tint", Vector3(t[0] * own[0], t[1] * own[1], t[2] * own[2])]]: m.set_shader_parameter(p[0], p[1])
 	var from := deg_to_rad(of_level("stream_from", 0.0)); near.stream = Vector3(-sin(from), 0.0, cos(from)) * of_level("stream", 0.0)
-	if k > 0.0 and far == null: far = SnowFar.new(); far.name = "SnowFar"; far.motes = near; add_child(far)
-	if far: far.visible = k > 0.0; far.shine(k)
+	var part := of_level("motes_far", 1.0) * float(w.get("far", 1.0)) * n / 20.0
+	if part > 0.0 and far == null: far = SnowFar.new(); far.motes = near; add_child(far)
+	if far: far.visible = part > 0.0; var f := far.material_override as ShaderMaterial; f.set_shader_parameter("share", part); f.set_shader_parameter("snow_k", k); f.set_shader_parameter("size_k", mm)
+## How far one sees in the water: the place says how clear it is, the mood of the sky what the weather and the light make of that ("haze" in moods.json; a mood that says nothing leaves the place as it is).
+## silt: + the fine stuff that whitens the distance (a storm stirs up as much in clear water as in milky), clear: x the metres in front of her eye before it comes in, cdom: + the yellow substance (greener, darker; what a storm washes off the land), glow: x how brightly the haze shines (thick haze under a bright sky dims itself: most of the light is spent before it reaches her)
+const HAZE_OWN := {"silt": 0.0, "clear": 1.0, "cdom": 0.0, "glow": 1.0}
+func of_water_x(k: String) -> float: return lerpf(float(sky_mood.get("haze", {}).get(k, HAZE_OWN[k])), HAZE_OWN[k], room_says(k))      # (a cave whose own water the place describes keeps it: the weather stays outside)
+func of_water(k: String, own: float) -> float:
+	var h := of_water_x(k)
+	return maxf(of_level(k, own) + h, 0.0) if k == "silt" or k == "cdom" else of_level(k, own) * h
+func _set_haze() -> void:
+	if _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
+	var c := of_water("cdom", _lw_own[1]); var s := of_water("silt", _lw_own[2]) * silt_left
+	if c == cdom and s == scat_k: return
+	cdom = c; scat_k = s
+	if caustics: caustics._push()
 var _net_hue := 0.0      # "net_hue" as the materials have it: the screen pass packs it only while they unpack it
 var silt_left := 1.0      # the share of the silt that hangs under the roof over her (SkyShare). Every step of a room took the whole silt back for a picture or more: the water in a cave's door went pale and dark again (1 Jan 2027)
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
-	if _lw == 0 or _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
+	if (_lw == 0 and not sky_mood.has("haze")) or _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	_lw = level_water.get("id", 0)
 	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
 	light_neutral_z = of_level("neutral", light_neutral_z)      # (floor_y has just put its own back)
-	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]) * silt_left; sky_fill_k = of_level("fill", _lw_own[3])
+	_set_haze(); sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
 	_set_motes()
 	_take_sea()
 	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
 		ShaderNumbers.put({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
+	ShaderNumbers.put("water_paint_deep", of_level("paint_deep", 0.0))
+	ShaderNumbers.put("water_one_water", of_level("one_water", -1.0))
 	ShaderNumbers.put("water_sand_pale", of_level("sand_pale", _envf("AO_SAND_PALE", 0.0))); ShaderNumbers.put("water_net_knots", of_level("net_knots", 0.0)); ShaderNumbers.put("water_net_dark", of_level("net_dark", 1.0)); _net_hue = of_level("net_hue", 0.0); ShaderNumbers.put("water_net_hue", _net_hue); ShaderNumbers.put("water_sand_cool", of_level("sand_cool", 0.0)); ShaderNumbers.put("water_sand_seam", of_level("sand_seam", 0.0)); ShaderNumbers.put("water_floor_sun", of_level("floor_sun", 1.0)); ShaderNumbers.put("reef_fill_form", of_level("fill_form", 0.0)); ShaderNumbers.put("reef_coral_lit", of_level("coral_lit", 0.0)); ShaderNumbers.put("reef_coral_grain", of_level("coral_grain", 0.0)); ShaderNumbers.put("reef_shade_water", of_level("shade_water", 0.0)); ShaderNumbers.put("reef_gap_dark", of_level("gap_dark", 0.0)); ShaderNumbers.put("water_sand_deep_shade", of_level("sand_deep_shade", 1.0)); ShaderNumbers.put("water_sand_deep", of_level("sand_deep", 0.0)); ShaderNumbers.put("water_sand_deep_pale", of_level("sand_deep_pale", 0.0)); ShaderNumbers.put("water_sand_deep_red", of_level("sand_deep_red", 1.0)); ShaderNumbers.put("water_sand_deep_m", of_level("sand_deep_m", 10.0)); ShaderNumbers.put("water_sand_red", of_level("sand_red", 1.0)); ShaderNumbers.put("water_sand_far", of_level("sand_far", 0.0)); ShaderNumbers.put("water_red_to", of_level("red_to", 0.0))
 	ShaderNumbers.put("reef_ao_own", of_level("own", _envf("AO_REEF_AO_OWN", 0.0)))
 	ShaderNumbers.put("reef_shade_white", of_level("shade_white", _envf("AO_SHADE_WHITE", 0.0)))
@@ -418,6 +452,7 @@ var sun_hue := Vector3.ONE      # the sun's colour at this hour, unit luminance 
 ## the sand's bounce stood in midday blue (Gary 28 Dec: sky "and the accompanying look underwater"). The day's look was picked with the sun SUN_IN_REF degrees up, whose light
 ## the eye takes for white, so it is seen from there: nothing changes above that height, and it turns to gold as the sun goes down.
 const SUN_IN_REF := 40.0
+const GOLD_M := 14.0      # m down at which a low sun's gold in the haze ("gold") keeps twice as close to the sun
 func sun_in(hue: Vector3) -> Vector3:
 	var c := _light_col(SkyClock.kelvin_rgb(SkyClock.STAR.kelvin) * air_tint(SUN_IN_REF)).srgb_to_linear(); var o := Vector3(minf(hue.x * c.g / maxf(hue.y * c.r, 1e-6), 1e3), 1.0, hue.z * c.g / maxf(hue.y * c.b, 1e-6))
 	o.x = maxf(o.x, 1.0); o.z = minf(o.z, 1.0); return o / (0.2126 * o.x + 0.7152 + 0.0722 * o.z)
@@ -530,14 +565,15 @@ func sky_hours() -> float: return run_day if not is_nan(run_day) else hours if s
 var held_ev := 0.0      # stops the eye is held back, or helped, while they do: the light of a night and a day in nine seconds goes in leaps, an eye does not
 ## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its sea and cloud cover, and its hour unless told not to.
 func set_sky_mood(n: String, its_hour := true) -> void:
-	_wear_mood(n, its_hour); _take_sea()
+	_wear_mood(n, its_hour); _take_sea(); _rains()
 func _wear_mood(n: String, its_hour: bool) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
-		sky_mood = {}; return
+		sky_mood = {}; _set_motes(); _set_haze(); return
 	var mood := SkyMap.named(n); if mood.has("draft") and not SkyMap.DRAFTS: push_error("sky mood %s is a draft: %s" % [n, mood.draft]); return
 	sky_mood = mood
 	if sky_mood.is_empty(): push_error("no sky mood " + n); return
+	_set_motes(); _set_haze()
 	if sky_map == null: sky_map = SkyMap.new(); sky_map.setup()
 	sky_overcast = float(sky_mood.get("cover", 0.0))
 	if its_hour: hours = 24.0 * floorf(hours / 24.0) + float(sky_mood.hour)
@@ -826,8 +862,11 @@ func view_adapt(view_up: float, dt: float, deep := -1.0, ground := -1.0, view :=
 	if absf(a - was) < 1e-4 and absf(target - was) < 1e-4 and absf(lag - _lag) < 1e-4: return
 	_adapt = a + lag; _lag = lag
 	if cam_attr: cam_attr.exposure_multiplier = pow(2.0, _bias0 + _adapt)
+	var stood := exposure
 	exposure = _exp0 * pow(2.0, _adapt); live_exposure = exposure      # (lamps set in the eye's own units read it: while it stayed behind, they grew with every stop her eye opened)
 	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
+	# Godot's even light is kept as exposed already (apply), so it goes with the eye: left behind, all shade stood still while her eye opened and caught up in one picture at the next apply (the First Cave's rooms, 2 Jan 2027)
+	if env and env.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and stood > 0.0: env.ambient_light_energy *= exposure / stood; OwnLight.tell(light, env)
 
 ## Gary's pick, 1 Jan 2027 18:29Z ("Both ways, by what she sees"; 30 Dec: "Maybe both ways (auto exposure) would be better"): her eye sets itself by what she sees (adapters/godot/eye_meter.gd), everywhere, not by where she is. Around the light a place is set for
 ## nothing happens (METER_CALM stops either way), so an approved view stays as it is; past that her eye follows METER_K of the rest, opening by METER_UP stops at most and closing by METER_DOWN, slower into the dark
@@ -850,6 +889,9 @@ static func room_ev() -> float:      # the stops the rooms add to the level's ow
 	return e
 static func rooms_say_ev() -> bool: return _rooms.any(func(r: Array) -> bool: return (r[3] as Dictionary).has("ev"))      # (then the level is lit by hand throughout: outside its rooms the eye opens no further either, a bay between high walls is no cave)
 func meter_opens(deep: float, room: float) -> float: return room if rooms_say_ev() else METER_UP * _day_eye * (1.0 - smoothstep(20.0, 50.0, deep)) * (1.0 - smoothstep(0.6, 0.95, sky_seen))
+## Some levels get their brightness in the finish ("film_ev") and not at the camera: she sees it all the same. Left out, the coral trees (2.3 stops there) read five times darker than they stand in the picture, and her eye washed them out (2 Jan 2027).
+## Where the rooms name their stops it stays out: there it only asks whether she is in the dark, and how far to open is the room's word (the First Cave as Gary picked it)
+func meter_finish() -> float: return 0.0 if rooms_say_ev() else of_level("film_ev", LOOK_FILM_EV) * _film_share
 func meter_lag(dt: float, others: float, deep := 0.0) -> float:
 	if not METER: _meter_ev = 0.0; return 0.0
 	if meter == null:
@@ -858,7 +900,7 @@ func meter_lag(dt: float, others: float, deep := 0.0) -> float:
 	if open + METER_DOWN <= 0.0 and _meter_ev < 1e-3: _meter_ev = 0.0; return -room      # nothing to open for: it does not look
 	_meter_wait -= dt; if _meter_wait <= 0.0: _meter_wait = 0.1; meter.want = true
 	var nits := meter.now; if nits <= 0.0: _meter_ev = minf(room, open); return _meter_ev - room      # no picture read yet: as the place is set
-	meter_sees = nits * _exp0 * pow(2.0, others - room); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
+	meter_sees = nits * _exp0 * pow(2.0, others - room + meter_finish()); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
 	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN * (1.0 - smoothstep(0.0, 0.3, -others)), open)      # (toward the sun or the window overhead it closes already, as picked: nothing on top)
 	_meter_new = maxf(_meter_new - dt, 0.0) if _meter_at.distance_to(_eye_at) < ROOM_LEAP else 1.0; _meter_at = _eye_at; if _meter_new > 0.0: _meter_ev = to      # put somewhere else (a new start, a cut): an eye that has long been there
 	_meter_ev += (to - _meter_ev) * (1.0 - exp(-dt / (METER_OPEN if to > _meter_ev else METER_SHUT)))
@@ -967,6 +1009,8 @@ func _process(_dt: float) -> void:
 	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
 	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
 	if sky_map: sky_map.step(_dt)
+	if rain: var rc := get_viewport().get_camera_3d() if get_viewport() else null; rain.tick(_dt, rc, rc != null and rc.global_position.y < water.level + _eye_wave - 0.05, is_instance_valid(_surface) and bool(_surface.fft.params.get("breakers", false)))
+	if rain and not WetBody.all.is_empty(): var we := get_viewport().get_camera_3d() if get_viewport() else null; WetBody.tick_all(_dt, _wet_level, we != null and we.global_position.y > water.level + _eye_wave)
 	if (Plankton.lit >= Engine.get_frames_drawn() - 3) != (_film_share <= 0.0 and agx_fx.film > 0.0): _film_now()
 	var vc := get_viewport().get_camera_3d() if get_viewport() else null
 	if vc:
@@ -1001,11 +1045,13 @@ func _process(_dt: float) -> void:
 			_sea_reach(minf(0.8 * maxf(LagoonWaterField.SURFACE_Y - floor_y, 0.0), 12.0) if SEA_VIEW > 0.0 and is_instance_valid(_surface) and cy > water.level - (1.0 if sea_air > 0.0 else 0.3) else 0.0)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
-	if under_mat == null: return
 	var vp := get_viewport()
-	var f8 := float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
-	under_mat.set_shader_parameter("god_frame", f8)
+	var f8 := noise_frame(vp)
 	if lens_fx: lens_fx.frame8 = f8
+	if sun_fx: sun_fx.frame8 = f8
+	Plankton.frame8 = f8
+	if under_mat == null: return
+	under_mat.set_shader_parameter("god_frame", f8)
 	_sea_god()
 	_reef_light_step()
 	if vc: sun_map.step(vc.global_position, water.level, _sun_w, _surface.fft.time_s if is_instance_valid(_surface) and _surface.fft else 0.0)
@@ -1069,7 +1115,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	g.org = Vector4(roundf(at.x / tx) * tx, roundf(at.y / tx) * tx, wide, 1.0 / s_far if s_far > 1e-4 else 1.0)
 	var high := maxf(float(get_viewport().get_visible_rect().size.y) * get_viewport().scaling_3d_scale, 1.0)
 	g.k = Vector4(bend, tx, clampf(roof_light, 0.0, 1.0), 4.0 * tan(deg_to_rad(vc.fov) * 0.5) / high)      # (a texel of the half size picture)
-	var op := _water_optics(); var de := (1.0 - 0.81) if GLOW_DE else 1.0; var clear := of_level("clear", CLEAR_M)
+	var op := _water_optics(); var de := (1.0 - 0.81) if GLOW_DE else 1.0; var clear := of_water("clear", CLEAR_M)
 	var silt := WaterOptics.silt(scat_k) * lagoon_share(water.level)
 	var kd: float = (_art_k((op.a + op.bb) / _sun_w.y) as Vector3).lerp((op.a + op.bb) / _sun_w.y, smoothstep(light_neutral_z, 2.0 * light_neutral_z, water.level - eye.y)).y
 	g.loss = Vector4(op.a.y + op.b.y * de, kd, 1.0 / maxf(clear if clear > 0.0 else SILT_M, 0.01), clampf(1.0 if clear > 0.0 else silt / maxf(op.b.y, 1e-6), 0.0, 1.0) if clear > 0.0 or SILT_M > 0.0 else 0.0)
@@ -1093,7 +1139,7 @@ func _sea_god() -> void:
 	var tmp := vp != null and temporal(vp)
 	var eye := vp.get_camera_3d() if vp else null
 	if vp: SeaFreshEffect.settings(vp, eye != null and eye.global_position.y - _eye_wave < water.level)
-	RenderingServer.global_shader_parameter_set(&"sea_god", Vector4(1.0 if god_rays else 0.0, float(Engine.get_frames_drawn() % 8) if tmp else 0.0, 1.0 if tmp else 0.0, 1.0 if WaterlineEffect.sea_on else 0.0))
+	RenderingServer.global_shader_parameter_set(&"sea_god", Vector4(1.0 if god_rays else 0.0, noise_frame(vp), 1.0 if tmp else 0.0, 1.0 if WaterlineEffect.sea_on else 0.0))
 
 func set_eye_wave(h: float) -> void:
 	## the wave's height over the still level at the eye (m): the under-water view treats the surface as there (GameRoot)
@@ -1105,6 +1151,9 @@ static func temporal(vp: Viewport) -> bool:
 	## frames are averaged on this viewport (TAA, FSR 2 or MetalFX temporal), so per-frame noise may move on each frame
 	var m := vp.scaling_3d_mode
 	return vp.use_taa or (vp.scaling_3d_scale < 0.999 and (m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL))
+
+## The one count every screen noise steps with (2 Jan 2027): the frame, 0 to 7, where frames are averaged, else 0. A noise that stands still stays on the picture as dots, one that moves where nothing averages it boils (test_image_quality IQ6)
+static func noise_frame(vp: Viewport) -> float: return float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
 
 static func no_dof(attr: CameraAttributesPhysical) -> void:
 	## Deep focus, as f/22 was meant to give (perf thread, 28 Nov): Godot's physical camera turns its depth-of-field blur on by
@@ -1143,8 +1192,13 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	if REEF_LIGHT: set_reef_light(true)   # only a world with a sea and its floor map: the aquarium, turnarounds and bare tests keep SDFGI
 	s.take(sea_params())
 	water.waves = s.fft            # water.water_y(x, z) follows the drawn crests
-	_surface = s
+	_surface = s; if rain == null: rain = Rain.new(); add_child(rain); _rains()
 	return s
+## how hard it rains in the mood that is worn now ("rain", mm an hour), and the wind it leans with
+var rain: Rain = null      # the rain round the eye (adapters/godot/rain.gd), where there is a sea
+func _wet_level(x: float, z: float) -> float: return SeaTouch.now.level_at(x, z) if SeaTouch.now != null and is_instance_valid(SeaTouch.now) else water.level + (_surface.fft.height_at(x, z) if is_instance_valid(_surface) and _surface.fft.has_height() else 0.0)
+func _rains() -> void:
+	if rain: var w: Dictionary = sky_mood.get("wind", {}); rain.mm_h = float(sky_mood.get("rain", 0.0)); rain.wind = Vector2.from_angle(-deg_to_rad(float(w.get("toward", 40.0)))) * float(w.get("m_s", 0.0))
 
 ## The cloud cover drawn: sky_overcast, or the storm's if the drawn sea is rougher (SeaSpectrum.storm_overcast, Gary 28 Nov:
 ## storms bring overcast from force 7, full by force 10). A mood that says how closed its sky is ("cover") knows it better: its low sun may break through over any sea (29 Dec).
@@ -1173,14 +1227,15 @@ func _sea_reach_new(n: Node) -> void:
 
 func apply(cam_y: float) -> Dictionary:
 	var eye_ := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw)), 24.0, SkyClock.MONTHS, {}, SkyMap.orbits_of(sky_mood)), effective_overcast())
+	if not sky_mood.is_empty():      # the night sky's own light on the world: next to nothing under the moons, all there is without them
+		SkyMap.with_night(st, sky_mood)
+	room_day = roundf((1.0 - night_weight(st.total)) * 32.0) / 32.0
 	if eye_ != null: room_step(eye_.global_position)
 	_take_level_water()
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw)), 24.0, SkyClock.MONTHS, {}, SkyMap.orbits_of(sky_mood)), effective_overcast())
-	if not sky_mood.is_empty():      # the night sky's own light on the world: next to nothing under the moons, all there is without them
-		SkyMap.with_night(st, sky_mood)
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
@@ -1264,7 +1319,7 @@ func apply(cam_y: float) -> Dictionary:
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
-	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (of_level("ev_dim", 0.0) * _under("dim", 1.0) * maxf(nw, float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
+	if under and not sky_mood.is_empty(): bias += _under("ev", 0.0) + (_under("dim", 1.0) * maxf(of_level("ev_dim", 0.0) * nw, of_level("ev_storm", of_level("ev_dim", 0.0)) * float(st.overcast) * float(st.overcast)) if sky_mood.has("under") else 0.0)   # how bright this mood is seen from below, stops
 	elif not under and interior_lux <= 0.0: bias += float(sky_mood.get("ev", 0.0))      # and seen from over the water, stops (1 Jan: a golden hour as bright as noon bleaches its own gold)
 	bias += held_ev
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
@@ -1289,7 +1344,7 @@ func apply(cam_y: float) -> Dictionary:
 	rsw.global_shader_parameter_set("sky_horizon_k", horizon_k)
 	rsw.global_shader_parameter_set("sky_blue", lerpf(1.0, SKY_BLUE, high))
 	rsw.global_shader_parameter_set("sea_air_true", AIR_TRUE)
-	rsw.global_shader_parameter_set("sea_air_white", Vector3.ONE.lerp(under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE), AIR_WHITE * high))
+	rsw.global_shader_parameter_set("sea_air_white", Vector3.ONE.lerp(_white_under(), AIR_WHITE * high))
 	rsw.global_shader_parameter_set("water_sun_air", up_air)
 	rsw.global_shader_parameter_set("water_sun_lux", beam_h / maxf(up_air.y, 0.02) if up_air.y > 0.0 else 0.0)
 	if agx_fx.enabled:
@@ -1302,7 +1357,7 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.moon_b = _moon_view(st.B.dir, SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 		var kw := clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0)
 		var dg: Vector3 = depth_gain(water_y - cam_y, depth_colour_share) if depth_colour else Vector3.ONE
-		var uw: Vector3 = under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE)
+		var uw: Vector3 = _white_under()
 		agx_fx.depth_gain = dg * Vector3.ONE.lerp(uw, kw)
 		agx_fx.grade_far = (GRADE_FAR_M if grade_deep_only else 0.0) if pre_grade else -1.0
 		agx_fx.teal_trim = teal_trim; agx_fx.deep_lift = deep_lift
@@ -1327,10 +1382,12 @@ func apply(cam_y: float) -> Dictionary:
 	var sky_in := maxf(float(st.skylux), night_floor_lux)   # the night floor (art), as _push_water
 	var hue := sky_hue(float(st.overcast))
 	if not sky_mood.is_empty() and sky_mood.get("under", {}).has("sky"):      # the colour a mood's sky gives the water, over the computed dome's (rgb, any brightness)
-		var m: Array = sky_mood.under.sky; hue = hue * Vector3(m[0], m[1], m[2]); hue /= maxf(hue.dot(Vector3(0.2126, 0.7152, 0.0722)), 1e-6)
+		var m: Array = sky_mood.under.sky; hue *= Vector3.ONE.lerp(Vector3(m[0], m[1], m[2]), of_level("mood_sky", 1.0)); hue /= maxf(hue.dot(Vector3(0.2126, 0.7152, 0.0722)), 1e-6)
 	RenderingServer.global_shader_parameter_set("water_sky_hue", hue)
 	var side: Array = sky_mood.get("under", {}).get("side", [0.0, 0.0, 0.0]); var to := to_godot(st.sun.dir); to.y = 0.0      # a low sun's side of the sky (look/water_physics w_sky_side)
 	RenderingServer.global_shader_parameter_set("water_sky_side", Vector3(side[0], side[1], side[2])); RenderingServer.global_shader_parameter_set("water_sky_to", to.normalized())
+	var gold: Array = sky_mood.get("under", {}).get("gold", [1.0, 1.0, 1.0, 0.0, 12.0]); var gl := maxf(0.2126 * gold[0] + 0.7152 * gold[1] + 0.0722 * gold[2], 1e-6) / 1.2      # "gold": the colour the haze keeps on a low sun's side, how much of it, and how close to the sun, a third brighter than the blue it replaces (as dark as that it is mustard); the deeper, the closer to the sun (look/water_physics w_side_gold)
+	RenderingServer.global_shader_parameter_set("water_side_gold", Vector4(gold[0] / gl, gold[1] / gl, gold[2] / gl, gold[3])); RenderingServer.global_shader_parameter_set("water_side_near", gold[4] * (1.0 + maxf(water_y - cam_y, 0.0) / GOLD_M))
 	# the sun's own colour at this hour, as it lands on things (light_color before the water's loss), unit luminance: the shafts carry it (look/god_rays)
 	var sun_c := _light_col(tint).srgb_to_linear()
 	sun_hue = Vector3(sun_c.r, sun_c.g, sun_c.b) / maxf(sun_c.get_luminance(), 1e-6)
@@ -1493,6 +1550,8 @@ func _amb_col(c: Color) -> Color: return c.linear_to_srgb() if reef_light and re
 func _art_k(k: Vector3) -> Vector3:
 	## light_neutral: the light's per-band loss pulled toward its luminance-weighted mean (colour only)
 	var m := k.dot(Vector3(0.2126, 0.7152, 0.0722))
+	# (that mean lets red, which dies in the first metres, darken the water all the way down: at 18 m three times too dark, darker than 30 m. A level with "neutral_true" takes the loss that leaves the light really left at the end of its neutral depth)
+	if of_level("neutral_true", 0.0) > 0.0: var n := maxf(light_neutral_z, 1.0); m = lerpf(m, -log(0.2126 * exp(-k.x * n) + 0.7152 * exp(-k.y * n) + 0.0722 * exp(-k.z * n)) / n, of_level("neutral_true", 0.0))
 	return k.lerp(Vector3(m, m, m), clampf(light_neutral, 0.0, 1.0))
 
 static func _moon_view(d: Vector3, drawn_deg: float) -> Vector4:
@@ -1545,11 +1604,11 @@ static func declare_globals() -> void:
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0], "water_alive": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
-		"water_sun_w": [V, Vector3.UP], "water_bounce_tint": [V, Vector3.ONE], "water_sky_hue": [V, Vector3.ONE], "water_sun_hue": [V, Vector3.ONE], "water_sun_in": [V, Vector3.ONE], "water_sky_side": [V, Vector3.ZERO], "water_sky_to": [V, Vector3.RIGHT], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_roof": [F, 1.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
+		"water_sun_w": [V, Vector3.UP], "water_bounce_tint": [V, Vector3.ONE], "water_sky_hue": [V, Vector3.ONE], "water_sun_hue": [V, Vector3.ONE], "water_sun_in": [V, Vector3.ONE], "water_sky_side": [V, Vector3.ZERO], "water_side_gold": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 1, 1, 0)], "water_side_near": [F, 12.0], "water_sky_to": [V, Vector3.RIGHT], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_roof": [F, 1.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
 		"water_glow_k": [F, 1.0], "water_glow_de": [F, 1.0 if GLOW_DE else 0.0], "water_ripple": [F, RIPPLE], "water_mirror_fe": [F, _pick("AO_MIRROR_FLOOR_E", 3.0, 1.0 if MIRROR_FLOOR_E else 0.0)], "water_mirror_k": [F, UNDER.water_mirror_k[0]], "water_under_calm": [F, UNDER.water_under_calm[0]], "water_under_net": [F, UNDER.water_under_net[0]], "water_under_facets": [F, UNDER.water_under_facets[0]], "water_under_sand": [F, UNDER.water_under_sand[0]], "water_under_hue": [F, UNDER.water_under_hue[0]], "reef_ao_share": [F, _envf("AO_REEF_AO_SHARE", 0.75)], "reef_ao_own": [F, _envf("AO_REEF_AO_OWN", 0.0)], "reef_shade_white": [F, _envf("AO_SHADE_WHITE", 0.0)], "reef_shade_lift": [F, _envf("AO_SHADE_LIFT", 0.0)], "reef_shade_deep": [F, _envf("AO_SHADE_DEEP", 0.0)], "reef_shade_open": [F, 0.0], "reef_fish_shade": [F, _envf("AO_FISH_SHADE", 1.0)], "water_silt": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO], "water_clear": [F, 0.0], "water_far_paint": [F, _pick("AO_FAR_PAINT", 0.0, 1.0)], "water_view_red": [F, 0.0], "water_glow_exact": [F, _pick("AO_GLOW_EXACT", 1.0, 0.0)],
 		# the surface seen from below (look/sea_under): the waves' slope kept far off / near, the window edge's softening, up-turned mirror rays folded
 		"water_under_far": [F, _envf("AO_UNDER_FAR", 0.35)], "water_under_near": [F, UNDER.water_under_near[0]], "water_under_edge": [F, UNDER.water_under_edge[0]], "water_under_fold": [F, _envf("AO_UNDER_FOLD", 0.0)], "water_under_lp": [F, _envf("AO_UNDER_LP", 0.0)],
-		 "water_window_top": [F, 0.0], "water_glow_floor": [F, 0.0 if OS.get_environment("AO_GLOW_FLOOR") == "0" else 1.0], "water_floor_sun": [F, 1.0], "reef_fill_form": [F, 0.0], "reef_coral_lit": [F, 0.0], "reef_coral_grain": [F, 0.0], "reef_shade_water": [F, 0.0], "water_under_pale": [F, 0.0], "water_under_foam": [F, 1.0], "water_under_soft": [F, 0.0], "water_under_crisp": [F, 0.0], "water_under_band": [F, 0.0], "water_under_patch": [F, 0.0], "water_under_inside": [F, 0.0], "water_under_top": [F, 0.0], "water_glint0": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_glint1": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_under_long": [F, 0.0], "water_sand_pale": [F, _envf("AO_SAND_PALE", 0.0)], "water_net_knots": [F, 0.0], "water_net_dark": [F, 1.0], "water_net_hue": [F, 0.0], "water_sand_cool": [F, 0.0], "water_sand_seam": [F, 0.0], "reef_gap_dark": [F, 0.0], "water_sand_deep_shade": [F, 1.0], "water_sand_deep": [F, 0.0], "water_sand_deep_pale": [F, 0.0], "water_sand_deep_red": [F, 1.0], "water_sand_deep_m": [F, 10.0], "water_sand_red": [F, 1.0], "water_sand_far": [F, 0.0], "water_red_to": [F, 0.0], "water_ripple_off": [F, 1.0 if OS.get_environment("AO_RIPPLE_OFF") == "1" else 0.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "water_style": [F, 1.0 if STYLE == "nemo" else 0.0], "water_fog_spectral": [F, float(OS.get_environment("AO_FOG_SPECTRAL")) if OS.get_environment("AO_FOG_SPECTRAL") != "" else 0.0], "water_snell": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(float(OS.get_environment("AO_SNELL_K")) if OS.get_environment("AO_SNELL_K") != "" else 1.0, float(OS.get_environment("AO_SUN_DISC_K")) if OS.get_environment("AO_SUN_DISC_K") != "" else 1.0)], "water_shade_tint": [V, shade_tint(true)], "water_lit_tint": [V, shade_tint(false)], "water_sand_k": [F, float(OS.get_environment("AO_SAND_K")) if OS.get_environment("AO_SAND_K") != "" else 1.0], "water_sand_wet": [F, WorldTextures.wet_k], "water_sand_warm": [F, SAND_WARM], "water_caus_pool0": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_caus_pool1": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
+		 "water_window_top": [F, 0.0], "water_glow_floor": [F, 0.0 if OS.get_environment("AO_GLOW_FLOOR") == "0" else 1.0], "water_floor_sun": [F, 1.0], "reef_fill_form": [F, 0.0], "reef_coral_lit": [F, 0.0], "reef_coral_grain": [F, 0.0], "reef_shade_water": [F, 0.0], "water_under_pale": [F, 0.0], "water_under_foam": [F, 1.0], "water_under_soft": [F, 0.0], "water_under_crisp": [F, 0.0], "water_under_band": [F, 0.0], "water_under_patch": [F, 0.0], "water_under_inside": [F, 0.0], "water_under_top": [F, 0.0], "water_glint0": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_glint1": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_under_long": [F, 0.0], "water_sand_pale": [F, _envf("AO_SAND_PALE", 0.0)], "water_net_knots": [F, 0.0], "water_net_dark": [F, 1.0], "water_net_hue": [F, 0.0], "water_sand_cool": [F, 0.0], "water_sand_seam": [F, 0.0], "reef_gap_dark": [F, 0.0], "water_sand_deep_shade": [F, 1.0], "water_sand_deep": [F, 0.0], "water_sand_deep_pale": [F, 0.0], "water_sand_deep_red": [F, 1.0], "water_sand_deep_m": [F, 10.0], "water_sand_red": [F, 1.0], "water_sand_far": [F, 0.0], "water_red_to": [F, 0.0], "water_paint_deep": [F, 0.0], "water_one_water": [F, -1.0], "water_ripple_off": [F, 1.0 if OS.get_environment("AO_RIPPLE_OFF") == "1" else 0.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "water_style": [F, 1.0 if STYLE == "nemo" else 0.0], "water_fog_spectral": [F, float(OS.get_environment("AO_FOG_SPECTRAL")) if OS.get_environment("AO_FOG_SPECTRAL") != "" else 0.0], "water_snell": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(float(OS.get_environment("AO_SNELL_K")) if OS.get_environment("AO_SNELL_K") != "" else 1.0, float(OS.get_environment("AO_SUN_DISC_K")) if OS.get_environment("AO_SUN_DISC_K") != "" else 1.0)], "water_shade_tint": [V, shade_tint(true)], "water_lit_tint": [V, shade_tint(false)], "water_sand_k": [F, float(OS.get_environment("AO_SAND_K")) if OS.get_environment("AO_SAND_K") != "" else 1.0], "water_sand_wet": [F, WorldTextures.wet_k], "water_sand_warm": [F, SAND_WARM], "water_caus_pool0": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_caus_pool1": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_sand_slope": [F, float(OS.get_environment("AO_SAND_SLOPE")) if OS.get_environment("AO_SAND_SLOPE") != "" else 1.0],
 		"water_sand_wet_fill": [F, 0.0 if OS.get_environment("AO_SAND_WET_FILL") == "0" else 1.0],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
@@ -1559,11 +1618,13 @@ static func declare_globals() -> void:
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)], "water_net_far": [V, Vector3(4.0, 24.0, 0.3)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
+		"rain_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],      # rain: how hard, its clock, its slant (adapters/godot/rain.gd)
 		"moon_rim": [F, 0.0], "sky_mirror": [F, 1.0],      # look/girl_light, girl_hair; look/painted_shell
 		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "moon_eye_to": [V, Vector3.ZERO], "sea_here": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_here_tilt": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_rim": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)], "reef_light_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 1, 1, -1)], "place_glow_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()],   # adapters/godot/reef_light.gd
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
+		"school_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "school_side_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "school_at": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "school_size": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 1, 1, 0)], "school_sun": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 0, 0)],   # adapters/godot/school_shade.gd
 		"sun_screen_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "sun_screen_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],   # the sun under water once a pixel (look/sun_screen.gdshaderinc)
 		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
 		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0], "god_beam_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_rock_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_beam_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_beam_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 0)], "god_loss": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.1, 0.05, 1, 0)],
@@ -1623,8 +1684,12 @@ func _level_numbers() -> void:
 	ShaderNumbers.put("water_ocean_depth", ocean_depth)
 	ShaderNumbers.put("water_fill_ao", 1.0 if fill_occluded else 0.0)
 	ShaderNumbers.put("water_zref", z_ref)
-	ShaderNumbers.put("water_clear", 1.0 if of_level("clear", CLEAR_M) > 0.0 else 0.0)
+	ShaderNumbers.put("water_clear", 1.0 if of_water("clear", CLEAR_M) > 0.0 else 0.0)
 	ShaderNumbers.settle()
+
+## What draws at the screen's size gets its pictures, before there are materials that read them (GameRoot._take_level)
+func screen_pictures(size: Vector2i) -> void:
+	for fx in [cortao_fx, sun_fx, god_fx]: if fx != null and fx.enabled: fx.prepare(size)
 
 ## A level's settings before its things are built and handed to the graphics card: a place draws while it loads (FirstPicture), and what was drawn with the lagoon's numbers was
 ## built a second time with the level's own (27 Dec: 1,356 of the calm garden's 2,084 program parts). apply() takes them again when the rest of the world stands
@@ -1638,7 +1703,7 @@ var murk := 0.0:
 		if absf(k - murk) > 1e-4: murk = k; _push_murk()
 var _silt := 0.0
 func _push_murk() -> void:
-	var rs := RenderingServer; var clear := of_level("clear", CLEAR_M); var more := _water_b * MURK * murk
+	var rs := RenderingServer; var clear := of_water("clear", CLEAR_M); var more := _water_b * MURK * murk
 	rs.global_shader_parameter_set("water_b", _water_b + more)
 	rs.global_shader_parameter_set("water_silt", Vector2(_silt + more.y, lerpf(clear if clear > 0.0 else SILT_M, 0.7, murk)))
 	rs.global_shader_parameter_set("water_glow_k", live_glow * lerpf(1.0, 0.45, murk))
@@ -1675,8 +1740,8 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	live_exposure = exposure
 	rs.global_shader_parameter_set("sea_glint_soft", MOON_GLINT * (1.0 - _day_eye))
-	live_glow = glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
-	_push_murk()
+	live_glow = glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * of_water_x("glow") * lerpf(1.0, of_level("murk", 1.0), sky_overcast * sky_overcast) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
+	rs.global_shader_parameter_set("water_glow_k", live_glow)
 	_sea_top = beam_h_lux * WaterOptics.FRESNEL_SUN + maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light; _sea_kd = _art_k((a + bbv) / tr.y).dot(Vector3(0.2126, 0.7152, 0.0722))
 	rs.global_shader_parameter_set("water_far_sand", WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k))   # the far stand-in floor is wet too (look/wet_ground.gdshaderinc)
 	rs.global_shader_parameter_set("water_sand", bounce_sand())

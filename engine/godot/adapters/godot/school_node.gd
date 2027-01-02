@@ -84,8 +84,8 @@ var _maps: Array[MultiMeshInstance3D] = []     # [the last level, FarFish]
 ## What the eye itself sees of a fish shorter than this on screen (rendered px; 23 Dec 2026): a simple fish made from the last level, about 250 triangles
 ## under x, 109 under y. In the lagoon's key view all 236 fish are 5 to 40 pixels long and had 694 triangles each, several to a pixel, and a pixel's
 ## painting is paid once for every triangle in it: 11 of 68 ms on the Mac. AO_FISH_FAR=0 or lever "fish_far" off = the last level however small.
-static var FAR_PX := Vector2(45.0, 24.0) if OS.get_environment("AO_FISH_FAR") != "0" else Vector2.ZERO
-const FAR_BOX := Vector2(0.075, 0.055)
+const FAR_PX_ON := Vector2(70.0, 24.0)
+static var FAR_PX := FAR_PX_ON if OS.get_environment("AO_FISH_FAR") != "0" else Vector2.ZERO
 var _far: Array[MultiMeshInstance3D] = []      # the two of them, levels 4 and 5 of _place
 var _place: Array[Slots] = []                  # one for each level (the 4 of _mm, the 2 of _far)
 var _shown := PackedInt32Array()               # the level each fish was drawn from last frame, -1 = not drawn
@@ -200,9 +200,10 @@ func _ready() -> void:
 		if not asset.is_empty() and body_m <= 0.0: body_m = asset.bl_m     # body length from the glb (agreed with the maker)
 	params = Species.params(species_id, body_m, overrides)   # a place's own limits (a small tank's depth band, keys as the record: _m = metres)
 	if home_radius_m >= 0.0: params.R_home = home_radius_m / params.bl_m
-	if curious >= 0.0: params.curious = curious
 	if not tethered: params.R_home = 0.0
 	var n: int = count if count > 0 else params.school_size
+	Species.by_size(params, n, overrides)
+	if curious >= 0.0: params.curious = curious
 	if path.size() >= 3:
 		var pts := []
 		for q in path: pts.append((q - home) / params.bl_m)
@@ -238,7 +239,7 @@ func _ready() -> void:
 		_mm.append(mi)
 	for k in 2:
 		var c := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
-		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FAR_BOX if k == 0 else FarFish.BOX, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
+		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FarFish.SOME if k == 0 else FarFish.FEW, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
 		if asset.is_empty(): c.material_override = _mat
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = _mm[2].custom_aabb; add_child(c); _far.append(c)
 	_place.clear(); for m in [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else _mm[2], _far[0], _far[1]]: _place.append(Slots.new(n, m.multimesh.mesh))
@@ -430,6 +431,23 @@ func _behind_her() -> bool:
 	for p in also: if _near_picture(p - at, fw): return false
 	for q: Vector3 in sim.x: if _near_picture(q * sim.bl + sim.origin - at, fw): return false
 	return true
+## The one who ticks such a group asks this first: the seconds to work through now, or 0 = nobody can see it, its turn comes (once a thought, 15 times a second). `unseen`: she is too far off as well (its owner knows how far it is drawn).
+## WHY: between two thoughts there is nothing to work out but the way the picture takes from one to the next, and there is no picture. A group cost .05 ms a tick behind her back, the garden has ten (2 Jan 2027).
+var _due := 0.0; var _begun := false; var _gone := false
+func due(delta: float, unseen := false) -> float:
+	_due += delta; _gone = unseen
+	if _begun and _due < (4.0 if unseen else 2.0) * _beat_s - 0.5 * delta and (unseen or not _by_her() and _behind_her()): return 0.0
+	_begun = true; var all := _due; _due = 0.0; return all
+## Farther off than a hundred of its lengths (seven pixels of a screen 1920 wide, blockout_dwell.gd): it thinks at half the pace, and is drawn between two thoughts as smoothly as before
+func _tiny() -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null; if c == null: return false
+	var at: Vector3 = (c.global_position - sim.origin) / sim.bl
+	for i in sim.N: if at.distance_squared_to(sim.x[i]) < 1e4 * sim.L[i] * sim.L[i]: return false
+	return true
+## Someone is within a few steps of one of them, maybe with her back to it: it has to get out of the way at once (the snapper let a rushing visitor come to 9 cm instead of 21 when it was asked 15 times a second)
+func _by_her() -> bool:
+	for a in actors: for q: Vector3 in sim.x: if (q * sim.bl + sim.origin).distance_squared_to(a.pos) < 25.0: return true
+	return false
 func _near_picture(d: Vector3, fw: Vector3) -> bool: return d.length_squared() < 2.25 or fw.dot(d) > 0.34 * d.length()
 
 func advance(delta: float, draw := true) -> void:
@@ -464,7 +482,7 @@ func advance(delta: float, draw := true) -> void:
 		if draw: _draw(clampf(_acc / sim.dt, 0.0, 1.0))
 	else:
 		var guard := 0
-		if thinks != Sim and _acc >= _beat_s: sim.dt = _beat_s * (2.0 if _behind_her() else 1.0)
+		if thinks != Sim and _acc >= _beat_s: sim.dt = _beat_s * (4.0 if _gone else 2.0 if _tiny() or _behind_her() else 1.0)
 		while _acc >= sim.dt and guard < 4:
 			var t0 := Time.get_ticks_usec()
 			_hand_over()
@@ -637,7 +655,7 @@ func _draw(alpha: float) -> void:
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt, eats.at.get(i, {}) if eats != null else {})
 		if acts: head.turned(i, -look_yaw[i] - _swung[i].x, -_bank[i] + _swung[i].y); head.put_head(lod, k, i, lod == 3 or head.farther); head.put_gaze(lod, k, head.gaze(i), head.skin(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.seat(head.stand(i)) if lod == 3 else 0.0, head.corner(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
-		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front, head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
+		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front - (eats.tug(i) if eats != null and not _boxed else 0.0), head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX and not KeptShade.holds(_size[i], pos.distance_squared_to(_at_eye)):
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
@@ -667,9 +685,9 @@ func _draw(alpha: float) -> void:
 
 ## FarFish of this export; a stand-in's last level is as plain already. Its coat is the level's own without the per-fish table and the moving mouth
 ## (fish/head_motion.gd is told of the eye's levels and the shadow's only).
-func _far_mesh(m: Mesh, box := FarFish.BOX, plain := true) -> Mesh:
+func _far_mesh(m: Mesh, tris := FarFish.FEW, plain := true) -> Mesh:
 	if asset.is_empty(): return m
-	var f := FarFish.of(m, box)
+	var f := FarFish.of(m, tris)
 	for k in f.get_surface_count():
 		var mat: ShaderMaterial = f.surface_get_material(k).duplicate(); if plain: mat.set_shader_parameter("head_on", 0.0)
 		f.surface_set_material(k, mat)
@@ -793,6 +811,7 @@ func _look(i: int, alpha: float, seen := true) -> void:
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
 	elif gait:
 		gait.show[i] = move_toward(gait.show[i], 1.0 if _sharp[i] == 2 or _px[i] >= _fine_px else 0.0, dt / FINE_S)
+		if not _boxed: gait.turns(i, yaw * free)
 		var q: Vector3 = gait.move(i, dt, vv, gain, _p_rate[i], st, look_nose[i] if i < look_nose.size() else 0.0)
 		_swim_ph[i] = fmod(_swim_ph[i] + q.x, TAU); look_u[i] = q.y; look_amp[i] = q.z * _p_amp[i]
 	elif not asset.is_empty():

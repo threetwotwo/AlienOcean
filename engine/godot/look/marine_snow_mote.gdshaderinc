@@ -1,6 +1,6 @@
-// The motes of the marine snow, one at a time (split out of look/marine_snow.gdshader 23 Dec 2026, 60 fps thread; not one number changed): where the
-// mote of a cell is now and what it is, how the eddies push it about, and how much of the light toward the eye it holds along one ray.
-// Two shaders draw them: look/marine_snow.gdshader walks every pixel's ray through the cells; look/marine_snow_quads.gdshader draws one small quad a mote.
+// The motes of the marine snow, one at a time (split out of the old per-pixel walk 23 Dec 2026, 60 fps thread; not one number changed): where the
+// mote of a cell is now and what it is, and how much of the light toward the eye it holds along one ray.
+// Drawn by look/marine_snow_quads.gdshader, one small quad a mote (the walk along every pixel's ray, its second drawer, was taken out 2 Jan 2027).
 vec4 hash44(vec4 p) {               // Hoskins, as Unreal's
 	p = fract(p * vec4(0.1031, 0.1030, 0.0973, 0.1099));
 	p += dot(p, p.wzxy + 33.33);
@@ -8,22 +8,14 @@ vec4 hash44(vec4 p) {               // Hoskins, as Unreal's
 }
 vec3 rotv(vec3 v, vec3 ax, float c, float s) { return v * c + cross(ax, v) * s + ax * dot(ax, v) * (1.0 - c); }
 const float MOTE_C = 0.25;         // m: one cell, at most one mote in it
-const float MOTE_LARGE = 0.035;   // of 20 to a cubic metre
 struct Mote { vec4 h4; vec4 h2; vec3 sp; float s; float typ; float ext; float life; };   // its hashes; where it is (the water's frame), its lobe's size, its kind, how far it reaches, 0..1 as it leaves and enters its cell
-// drifts: thicker in some patches than others, slowly changing. pm: 1 m along the ray
-float mote_share(vec3 pm, float occ, float t) {
-	float pn = sin(dot(pm, vec3(0.9, 1.7, 0.31)) + 0.21 * t) + sin(dot(pm, vec3(-0.6, 0.4, 1.3)) - 0.17 * t)
-		+ 0.6 * sin(dot(pm, vec3(1.9, 0.8, -1.1)) + 0.13 * t);
-	return occ * clamp(0.25 + 0.42 * (pn + 1.9), 0.15, 1.75);
-}
-Mote mote_at(vec3 cell, vec4 h4, float occL, float smax, float t, float large) {      // large: which share of them are clumps
+Mote mote_at(vec3 cell, vec4 h4, float occL, float smin, float smax, float sink) {      // sink: metres a thing that sinks 1 m/s has gone by now (m; x its own slow speed)
 	const float C = MOTE_C;
 	vec4 h2 = hash44(cell.xyzx + 71.37);
 	float u = min(h4.w / occL, 0.999);
-	float smin = 0.00015;
-	float big = step(h2.x, large);
+	float big = step(h2.x, 0.03);
 	float s = 0.5 * smin / sqrt(1.0 - u * (1.0 - (smin / smax) * (smin / smax)));
-	s = mix(s, 0.0018 + 0.0045 * h2.y * h2.y, big);
+	s = mix(s, smax * (0.45 + 0.55 * h2.y * h2.y), big);      // the few large flakes
 	float pick = h2.z;
 	float typ = pick < 0.15 ? 8.0 : 7.0;
 	if (s > 0.0006) typ = pick < 0.32 ? 0.0 : pick < 0.56 ? 1.0 : pick < 0.64 ? 2.0 : pick < 0.76 ? 3.0 : pick < 0.86 ? 4.0 : pick < 0.94 ? 5.0 : 6.0;
@@ -34,18 +26,11 @@ Mote mote_at(vec3 cell, vec4 h4, float occL, float smax, float t, float large) {
 	vs *= 0.001;
 	if (((typ > 0.5 && typ < 1.5) || (typ > 2.5 && typ < 4.5)) && r1 < 0.08) vs = -0.0002 - 0.0002 * r1 / 0.08;
 	float mg = min(0.45, (0.02 + ext + 0.01) / C);
-	float fz = fract(h4.z + t * vs / ((1.0 - 2.0 * mg) * C));
+	float fz = fract(h4.z + sink * vs / ((1.0 - 2.0 * mg) * C));
 	float life = smoothstep(0.0, 0.08, fz) * smoothstep(1.0, 0.92, fz);
 	// y is up here (Unreal's z): it sinks down through its cell
 	vec3 sp = (cell + vec3(mg + (1.0 - 2.0 * mg) * h4.x, mg + (1.0 - 2.0 * mg) * (1.0 - fz), mg + (1.0 - 2.0 * mg) * h4.y)) * C;
 	return Mote(h4, h2, sp, s, typ, ext, life);
-}
-vec3 mote_wander(Mote m, float t) {
-	vec3 sp = m.sp; vec4 h4 = m.h4;
-	vec3 swirl = vec3(sin(dot(sp, vec3(9.1, -2.2, 4.3)) + 0.55 * t), 0.7 * sin(dot(sp, vec3(2.9, 7.7, -5.1)) + 0.61 * t + 2.1),
-		sin(dot(sp, vec3(-3.7, 3.1, 8.6)) + 0.43 * t + 1.3));
-	vec3 wob = 0.013 * swirl + 0.007 * sin(t * (0.21 + 0.25 * h4.yzx) + 6.2832 * h4.zxy);
-	return wob;
 }
 // its shape: up to 10 soft pieces laid out from its hashes, turning slowly about its own axis. rel: from the eye; sb2: the blur of lens and pixel, m2
 float mote_shape(vec4 h4, vec4 h2, float s, float typ, vec3 rel, vec3 dir, float sb2, float t) {
@@ -151,8 +136,3 @@ float mote_shape(vec4 h4, vec4 h2, float s, float typ, vec3 rel, vec3 dir, float
 	return sum;
 }
 vec3 mote_tint(float typ, float hc) { return typ > 7.5 ? vec3(0.8, 0.62, 0.45) : hc < 0.6 ? vec3(1.0) : hc < 0.82 ? vec3(0.86, 1.0, 0.78) : hc < 0.93 ? vec3(1.0, 0.88, 0.7) : vec3(0.92, 0.95, 1.0); }
-float mote_phase(float fwd_g, float ct) {   // Unreal: brighter looking toward the sun (forward scattering), phase = min(0.3 + 0.7 HG, 4)
-	float g = clamp(fwd_g, 0.0, 0.95);
-	float hg = (1.0 - g * g) / pow(max(1.0 + g * g - 2.0 * g * ct, 1e-4), 1.5);
-	return min(0.3 + 0.7 * hg, 4.0);
-}

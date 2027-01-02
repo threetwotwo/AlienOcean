@@ -5,7 +5,7 @@
 extends SceneTree
 
 const School := preload("res://adapters/godot/school_node.gd")
-const Journey := preload("res://core/m31_school/journey.gd")
+const Journey := preload("res://core/m31_school/journey.gd"); const Gait := preload("res://fish/gait.gd")
 const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "moorish_idol", "flashlightfish", "glassysweeper", "batfish", "butterflyfish", "foxface", "boxfish", "cowfish"]
 const BODY := "acanthurus_triostegus_nemo"
 static var AO_OFF := OS.get_environment("AO_GAIT") == "0"
@@ -14,7 +14,7 @@ const NAMES := ["speed", "fastest", "standing", "backing", "stops and starts", "
 # how fine an eye tells two of them apart (ESTIMATE): less than this is no difference, whatever the numbers say
 const FINE := [0.15, 0.4, 0.08, 0.05, 4.0, 0.15, 0.6, 0.06, 0.006, 4.0, 6.0, 4.0, 2.0, 0.012, 0.35, 6.0, 0.35, 0.3, 8.0, 5.0]
 
-var res: Array = []; var bad := 0; var args: PackedStringArray; var rows := {}; var jerk := {}; var slid := {}; var at := -1; var school = null; var tank: Node3D; var from := 0; var seed_ := 0; var sat := {}; var only: Array = WHO
+var res: Array = []; var bad := 0; var args: PackedStringArray; var rows := {}; var jerk := {}; var halt := {}; var slid := {}; var at := -1; var school = null; var tank: Node3D; var from := 0; var seed_ := 0; var sat := {}; var only: Array = WHO
 
 func ok(id: String, good: bool, say: String) -> void: print("%s %s %s" % ["PASS" if good else "FAIL", id, say]); res.append({"id": id, "ok": good, "say": say}); bad += int(not good)
 func _initialize() -> void:
@@ -47,7 +47,7 @@ static func _beats(a: Array, least: float) -> float:      # how often it swings 
 func _watch() -> void:
 	var s = school; var bl: float = s.sim.bl; var name_: String = only[at]
 	for k in 96: s.advance(DT)
-	var p0: Vector3 = s._xf[0].origin / bl; var h0: Vector3 = s._xf[0].basis.x.normalized(); var v0 := 0.0
+	var p0: Vector3 = s._xf[0].origin / bl; var h0: Vector3 = s._xf[0].basis.x.normalized(); var v0 := 0.0; var dead_ := 0.0
 	for c in CLIPS:
 		var v := []; var turn := []; var up := []; var y := []; var nose := []; var roll := []; var tail := []; var l := []; var r := []; var w := []; var ray := []; var go := 0; var moving := false; var hd := []; var acc := []
 		for k in int(CLIP / DT):
@@ -56,7 +56,9 @@ func _watch() -> void:
 			roll.append(rad_to_deg(asin(clampf(xf.basis.z.normalized().y, -1, 1)))); hd.append(rad_to_deg(atan2(h.z, h.x)))
 			tail.append(0.1 * s.look_amp[0] * sin(s._swim_ph[0])); var fins: Color = s.head.fins(0, s.look_v[0], s._swim_ph[0], s.look_bend[0]) if s.head != null else Color(0, 0, 0, 0); l.append(10.0 * fins.r); r.append(10.0 * fins.g)
 			w.append(rad_to_deg(s.wing(0))); ray.append(rad_to_deg(s.gait.rays_far(0)) if s.gait != null else 0.0)
-			acc.append(absf(sp - v0) / DT); v0 = sp; p0 = p; h0 = h
+			var along := step.dot(h); acc.append(absf(along - v0) / DT if k > 0 or c > 0 else 0.0); if dead_ > 0.0 and absf(along) < 0.15: halt[name_] = maxf(halt.get(name_, 0.0), dead_)
+			dead_ = (along - v0) / DT if k > 0 and v0 < -0.3 and absf(along) < 0.15 else 0.0      # (from backing to standing in one step, and it stays there: a dart forward passes zero and goes on)
+			v0 = along; p0 = p; h0 = h      # (along its nose, however steep: a nose past 64 degrees used to read as a dead stop)
 			if s.gait != null and s.sim.go.seated[0] >= 1.0: sat[name_] = maxf(sat.get(name_, 0.0), absf(p.y + 0.95 - s._belly()))      # (how far its belly is off the floor)
 			if not moving and sp > 0.8: moving = true; go += 1
 			elif moving and sp < 0.35: moving = false
@@ -96,7 +98,12 @@ func _judge() -> void:
 	ok("F3", slid.is_empty(), "nobody gains speed with all its fins at rest (frames): %s" % slid)
 	var most := 0.0; for w in jerk: most = maxf(most, jerk[w])
 	ok("F4", most <= 60.0, "no jump in what is drawn: hardest change of speed %.0f BL/s2, 60 allowed %s" % [most, jerk])
+	var dead := 0.0; for w in halt: dead = maxf(dead, halt[w])
+	ok("F6", dead <= 25.0, "who backs up slows down before it stops (until 2 Jan 2027 it stood dead within one picture, 58): hardest %.0f BL/s2, 25 allowed %s" % [dead, halt])
 	var sits: bool = not "hawkfish" in rows or AO_OFF or float(sat.get("hawkfish", 1.0)) < 0.05
 	ok("F5", sits and sat.values().all(func(q): return q < 0.05), "who sits, sits on its belly, neither over the floor nor in it (BL off): %s" % sat)
+	# F7: a back spine with a groove lies shut until the fish warns with it, then stands as it was drawn; its soft fins are left as they are (2 Jan 2027, titan triggerfish at her nest)
+	var b: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m31_school/gaits.json")).species.balistoides_viridescens.body; var spine := Gait.new(b, {}, 1); var any_ := Color(0.4, 0.4, 0.4, 0.4); var shut := spine.carried(any_, 0.0, 0.0, 0); var stands := spine.carried(any_, 0.0, 1.0, 0)
+	ok("F7", is_equal_approx(shut.r, 1.0) and is_zero_approx(stands.r) and is_equal_approx(shut.g, stands.g), "a triggerfish's back spine lies shut until it warns: folded %.2f at rest, %.2f raised" % [shut.r, stands.r])
 	var k := args.find("--out"); if k >= 0: FileAccess.open(args[k + 1], FileAccess.WRITE).store_string(JSON.stringify({"results": res, "names": NAMES, "rows": rows}))
 	quit(1 if bad > 0 else 0)

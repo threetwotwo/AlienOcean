@@ -62,6 +62,9 @@ func _process(_d: float) -> bool:
 		for k in S.looks[j][1].get("world", {}): _was.append(g.world_root.set.bind(k, g.world_root.get(k))); g.world_root.set(k, S.looks[j][1].world[k])
 	if S.looks[j][1].has("sun_adapt"): WorldRoot.SUN_ADAPT = float(S.looks[j][1].sun_adapt)      # stops the eye closes toward the sun
 	if n == 0 and S.looks[j][1].has("mood"): SkyMap.DRAFTS = true; g.world_root.set_sky_mood(S.looks[j][1].mood); if S.looks[j][1].has("under"): g.world_root.sky_mood = g.world_root.sky_mood.duplicate(); g.world_root.sky_mood.under = S.looks[j][1].under      # a sky by name: "mood": "golden_hour" (world_dress/sky/moods.json), with "hour" beside it; "under": {} = without its numbers for the water
+	if n == 0 and S.looks[j][1].has("motes"): g.world_root.sky_mood = g.world_root.sky_mood.duplicate(); g.world_root.sky_mood.motes = S.looks[j][1].motes; g.world_root._set_motes()      # what drifts in the water, tried: the mood's "motes" numbers
+	if n == 0 and S.looks[j][1].has("haze"): g.world_root.sky_mood = g.world_root.sky_mood.duplicate(); g.world_root.sky_mood.haze = S.looks[j][1].haze; g.world_root._set_haze(); g._applied_hours = -99.0      # how far one sees, tried: the mood's "haze" numbers
+	if n == 0 and (S.looks[j][1].has("motes_old") or S.get("fresh", false)): preload("res://tools/motes_fresh.gd").old(g.world_root, S.looks[j][1].get("motes_old", {}))      # "fresh": the motes' shaders as they stand on the disk now; "motes_old": an older tree's
 	if n == 0 and S.looks[j][1].has("hour"): g.clock.set_hours(float(S.looks[j][1].hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0))); g._applied_hours = -99.0      # another time of day: "hour": 12 (it stays until a look names another)
 	if n == 0 and (_lit or S.looks[j][1].has("light")):    # the level's light with some of its numbers changed: "light": {"sun": {"places": [...]}, "water": {...}}; a look without any gets the level's own back
 		var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])); var by: Dictionary = S.looks[j][1].get("light", {}); for k: String in by: rec[k] = (rec.get(k, {}) as Dictionary).merged(by[k], true)
@@ -87,6 +90,9 @@ func _process(_d: float) -> bool:
 		for q: Array in S.looks[j][1].get("lamps", {}).get(P[0], []):
 			var o := OmniLight3D.new(); o.name = "StandInLamp"; o.light_color = Color(str(q[3])); o.light_intensity_lumens = float(q[4]); o.omni_range = float(q[5]); root.add_child(o)
 			o.global_position = root.get_camera_3d().project_position(Vector2(q[0], q[1]) * Vector2(root.size), float(q[2]))
+	if n == 0 and S.looks[j][1].has("sand_tiles"): SandTiles.on = bool(S.looks[j][1].sand_tiles)      # false = each sheet of sand in one piece: is a line on it the cutting's?
+	if n == 0:                                             # "godot_light": ["*"] = the sand and rock of these places (globs over ScenePlace names) keep Godot's light, the others are lit by our own lines (own_light_place.gd): a step where two places meet is the two lights'
+		for q in root.find_children("OwnLight", "", true, false): var by_godot: bool = (S.looks[j][1].get("godot_light", []) as Array).any(func(k): return String(q.get_parent().name).match(k)); q.set_process(not by_godot); if by_godot: q.wear(false)
 	if n == 0:                                             # nodes left out of this look, by name (globs): "hide": ["Reef", "Sand*"]; what the count of triangles then loses is theirs
 		for q: Node in _hidden: q.visible = true
 		_hidden.clear()

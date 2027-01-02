@@ -62,3 +62,21 @@ def test_cutting_teeth_stand_in_one_closed_row_and_cones_do_not():
     """a damsel's row is one cutting edge: close-set, evenly spaced, none missing. Spaced by the rule for cones they stood in clumps of two and three with holes between (sergeant major, judge 39, 28 Dec)."""
     def gaps(**k): S = sorted(T.slots(dentition(n=17, wid=0.7, **k), True, 0.05)); t = np.array([q[0] for q in S if q[6] != 'fang']); return np.diff(t)
     cut, cone = gaps(crown='incisor'), gaps(); assert np.ptp(cut) < 1e-6 and len(cut) >= len(cone) and np.ptp(cone) > 0.1 * cone.mean()
+
+
+def test_a_close_set_row_fills_whatever_gum_it_stands_on():
+    """the near level's gum is wider than the plain one: a width of the tooth's own left a triggerfish's eight chisels standing as pegs (2 Jan). Planted: that width"""
+    def open_(f, **k):
+        d = dentition(**dict(dict(crown='incisor', n=4, rise=[1, 1, 1], **{'from': 0.0, 'to': 0.6}), **k)); d['teeth']['jaws']['up']['canines'] = []; out = []
+        for edge in (0.05, 0.08):
+            S = sorted(T.socketed(T.slots(d, True, edge), edge, 1.0, dict(too_small=0, no_room=0), 1e-6)); t = np.array([q[0] for q in S]) * edge; w = np.array([q[2] * q[3] for q in S]); assert len(S) == 4
+            out.append(max([2 * t[0] - w[0]] + list(np.diff(t) - 0.5 * (w[1:] + w[:-1]))) / (0.15 * edge))      # (the widest gap, the midline's too, over a tooth's place)
+        return max(out)
+    assert open_(1, fill=0.86) < 0.16 and open_(1, wid=1.9) > 0.3, (open_(1, fill=0.86), open_(1, wid=1.9))
+
+
+def test_a_jaw_has_no_gap_in_its_middle():
+    """where the gum's first columns stand beside the midline, the arch still begins on it: the two middle teeth stood a whole tooth apart (triggerfish, 2 Jan)"""
+    V, g = mouth(); d = dentition(crown='incisor', n=4, fill=0.86, rise=[1, 1, 1], **{'from': 0.0, 'to': 0.6}); d['teeth']['jaws']['up']['canines'] = d['teeth']['jaws']['lo']['canines'] = []
+    off = np.abs(V[g['at']][:, 2]) > 0.0025; g = dict(g, **{k: g[k][off] for k in ('crest', 'at', 'way', 'jaw', 'u', 'r')}, over=g['over'][:, off]); R = NT.grow(V, d, g, 1.0)
+    z = np.sort([R['V'][(R['of'] == t) & (R['H'] == 0)][:, 2].mean() for t in range(R['stats']['built'])]); up = z[::2]; gap = np.diff(up); assert len(up) == 8 and gap[3] < 1.1 * gap[2], gap

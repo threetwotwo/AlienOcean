@@ -125,6 +125,17 @@ def test_the_mouths_line_starts_where_the_living_file_says():
     assert R['lips']['thick']['lo'] == [round(0.02 * SL, 3), round(0.014 * SL, 3)]
 
 
+def test_a_longer_jaw_grows_to_its_joint():
+    # (2 Jan: the bigeye trevally wore the bluefin's mouth, which ends ahead of the eye; its own ends under the eye's middle, behind the bluefin's jaw joint, where no moved lip could reach)
+    R0 = D['record']; SL = R0['outline']['end']; J0 = R0['skeleton']['jawJoint']; j = [J0[0] / SL + 0.028, -0.033]; LJ = dict(LV, fins={}, mouth=dict(joint=j, corner=[J0[0] / SL + 0.014, -0.047], front=0.007, fall=1.35)); G = living.apply(D, LJ); R = G['record']
+    at = lambda r, k, i: np.array(r['jaw'][k][i], float)
+    assert abs(R['skeleton']['jawJoint'][0] / SL - j[0]) < 1e-3 and abs(R['mouth']['seam'][-1][0] / SL - J0[0] / SL - 0.014) < 1e-3
+    for k in ('articular', 'mandibleLow', 'innerTop'): x = [p[0] for p in R['jaw'][k]]; assert all(b > a for a, b in zip(x, x[1:])) and x[-1] - at(R0, k, -1)[0] > 0.02 * SL, k       # every bone of the jaw reaches back with it, in order
+    W = living.apply(D, {k: v for k, v in LJ.items() if k != 'mouth'})['record']; assert np.allclose(R['jaw']['hyomandibula'][-1], W['jaw']['hyomandibula'][-1])                     # the skull behind it stays where the living head put it
+    assert [b for a, b in R['jaw']['premaxDepth']] == [b for a, b in R0['jaw']['premaxDepth']] and R['jaw']['premaxDepth'][-1][0] == R0['jaw']['premaxDepth'][-1][0]                # (a size by its share of the bone is no place along the fish)
+    again = living.apply(G, LJ)['record']; assert np.allclose(np.array(again['jaw']['articular'])[:, :2], np.array(R['jaw']['articular'])[:, :2], atol=0.05) and np.allclose(again['mouth']['seam'], R['mouth']['seam'], atol=0.05)   # laid on twice it stays
+
+
 def test_a_faces_marks_go_with_its_eye():
     # (26 Dec: a moon wrasse's bands all run to its eye; the eye went up a whole eye, the bands stayed)
     marks = [dict(prepattern=dict(outlines=[[[0.098, -0.08], [0.098, 1.0], [0.098, -1.0], [0.05, 0.2], [0.4, 0.1], [0.0, 0.1]]])), dict(name='spots, nothing laid by hand')]

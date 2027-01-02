@@ -322,7 +322,7 @@ def adapt(path, style=None):
     else: DEFAULTS.append(dict(input='skeleton.eye.skin_up', source='DEFAULT', value='scan line from eye height (checks.EA1_LINE)'))
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
-                        grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), lower_lip=get(R, 'mouth.lower_lip', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
+                        grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), lower_lip=get(R, 'mouth.lower_lip', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)), lead=float(get(R, 'mouth.lead', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
     # mouth.loops: how many loops of skin the cage lays between the lips and the head's first whole ring, at least (without it as many as the head has rings in front of that one). A mouth at the end of a
     # pout has few rings before it and a whole tube to cover
@@ -360,6 +360,7 @@ def adapt(path, style=None):
     if out['nostrils']: P('nostrils', 'record.nostrilA / nostrilP u, y, r, depth, rim')
     G = R['skeleton']['gills']
     margin = [[a * f, b * f] for a, b in G['opercle']['margin']]
+    if margin[0][1] < margin[-1][1]: margin = margin[::-1]      # (top first, whichever way it was traced)
     sub = [[p[0] * f, p[1] * f] for p in dget(G, 'subopercle', [], 'skeleton.gills')]
     # the head ends at the cover's rear edge (that is what head length, gill.u, is measured to): a drafted cover that stops short of it left the slit in the
     # middle of the head (angelfish 3 % SL, 23 Dec). Its rear part is carried back to it, its front, on the preopercle, stays
@@ -373,7 +374,9 @@ def adapt(path, style=None):
     # more forward than down. The forward part is the ventral margin (it scrambled a y-sorted rear edge; and on a deep belly
     # the subopercle's lowest point is its front end, not the corner)
     k = next((m for m in range(1, len(sub) - 1) if sub[m + 1][0] - sub[m][0] < -abs(sub[m + 1][1] - sub[m][1])), len(sub) - 1)
-    rear = sorted(margin + [p for p in sub[:k + 1] if p[1] < margin[-1][1]], key=lambda p: -p[1])
+    # in the order it was traced, never sorted by height: a sweeper's edge runs all but level under its cheek and climbs a little to its front end, and sorted it jumped to and fro (a sliver of the gill's lining
+    # stood in sight at its throat, 29 Dec)
+    rear = margin + [p for p in sub[:k + 1] if p[1] < margin[-1][1]]
     preop = [[p[0] * f, p[1] * f] for p in G['preopercle']]
     # the cover's step when the record gives none: 0.6 % SL, and no more than COVER_STEP_HW of the head's half-width at the cover's
     # rear edge (a bone plate is thin against the head it lies on)
@@ -385,7 +388,7 @@ def adapt(path, style=None):
     if nt: out['cover']['preop_notch'] = dict(at=[nt['at'][0] * f, nt['at'][1] * f], depth=nt['depth'] * f, width=nt['width'] * f); P('preopercle notch', 'record.skeleton.gills.preopercle_notch')
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin
-    out['cover']['edge_all'] = sorted(margin + [p for p in sub if p[1] < margin[-1][1]], key=lambda p: -p[1])
+    out['cover']['edge_all'] = margin + [p for p in sub if p[1] < margin[-1][1]]
     P('opercle plate', 'record.skeleton.gills.opercle.margin + subopercle (to the lower corner)'); P('preopercle plate', 'record.skeleton.gills.preopercle')
     # under the head the free edge runs on forward (subopercle, interopercle, branchiostegal membrane) and ends on the
     # isthmus at the interopercle's front end: the apex of the gill V
@@ -540,6 +543,7 @@ def adapt(path, style=None):
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
                          type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
                          touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
+    if get(S, 'grow.lateral_line.path_SL', None, need=False): out['scales']['ll_path'] = [[float(v) for v in q] for q in S['grow']['lateral_line']['path_SL']]      # the line's own course (maps.line_off)
     # where the head is scaled: 1, only its upper half 0.5, or bare 0 (record scales.grow.regions; a wrasse's whole head is bare skin, and until 25 Dec every head was drawn scaled)
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
     if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)

@@ -45,9 +45,9 @@ void vertex() {
 	v_eye.x = v_cam.y < water_y ? 1.0 : 0.0;                    // the eye itself under the wave (not only a pixel's lens)
 	if (v_cam.y >= water_y) v_cam.y = water_y - 0.01;           // a lens may be under here though the eye is over the wave
 	float z0 = water_y - v_cam.y; v_eye.y = sea_bathy_depth(v_cam.xz);
-	v_eye.z = sea_bathy_ss(20.0, 120.0, v_eye.y);               // past the reef: the open ocean's water (as sea_top)
+	v_eye.z = sea_ocean_share(v_eye.y);               // past the reef: the open ocean's water (as sea_top)
 	v_eye.w = w_unified_w(z0);
-	WEye e = w_eye(z0, v_eye.z, sea_bathy_ss(20.0, 120.0, max(v_eye.y, z0)));
+	WEye e = w_eye(z0, v_eye.z, sea_ocean_share(max(v_eye.y, z0)));
 	v_sun = e.sun; v_sky = e.sky; v_lobe = e.lobe; v_deep = e.deep; v_deep_u = e.deep_u; v_god = god_sun(z0);
 }
 
@@ -110,7 +110,7 @@ void fragment() {
 		// (look thread 12 Dec, coherence 'two waters': probed at the ray's end, min(L, 300 m), a level ray out through the reef pass
 		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
-		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
+		float ocean = max(v_eye.z, sea_ocean_share(sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
 		eye.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// Is there a floor under this ray? Not when the eye is below the lagoon floor (down a reef wall), nor where the floor map
 		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
@@ -181,7 +181,7 @@ void fragment() {
 		if (god_k > 1.5) { vec3 gs = god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
 		else
 #endif
-		ALBEDO = max(crossed * w_silt_gain(Lt) + (glow + god) * water_exposure, vec3(0.0));
+		ALBEDO = max(crossed * w_silt_gain(Lt) + w_side_gold(glow + god, d) * water_exposure, vec3(0.0));
 #ifdef HAZE_SHALLOW
 		const float uw = 0.0;
 #else
@@ -191,7 +191,7 @@ void fragment() {
 			float Lu = depth <= 1e-7 ? 1e4 : L;
 			vec3 su = depth <= 1e-7 ? vec3(0.0) : scene;
 			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified_from(eye, d, Lu, ph) * here) : vec3(0.0);
-			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified_from(eye, d, Lu, ph) * here + gu) * water_exposure, vec3(0.0)), uw);
+			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + w_side_gold(w_unified_from(eye, d, Lu, ph) * here + gu, d) * water_exposure, vec3(0.0)), uw);
 		}
 #endif
 		if (water_fog_spectral > 0.0 && god_k < 1.5) {   // also rays past the drawn geometry (no hard line where it ends)
@@ -201,7 +201,7 @@ void fragment() {
 			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
 			// than the sand haze round them: a dark band along the horizon)
 			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d, phh = w_lobe_at(v_lobe, dot(dh, water_sun_w));
-			vec3 far_f = mix(w_glow_from(v_sun, v_sky * w_sky_side(dh), dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw) * here * water_exposure;
+			vec3 far_f = w_side_gold(mix(w_glow_from(v_sun, v_sky * w_sky_side(dh), dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw), dh) * here * water_exposure;
 			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
 			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
 			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));

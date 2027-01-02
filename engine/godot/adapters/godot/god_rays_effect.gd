@@ -95,7 +95,18 @@ func _init_compute() -> void:
 	var bf := RDTextureFormat.new(); bf.width = 1; bf.height = 1; bf.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; bf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 	_blank = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0])])
 	var no := PackedByteArray(); no.resize(PX * PX * 4); _lit = rd.storage_buffer_create(no.size(), no); bf.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; bf.array_layers = 2; _blank_arr = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0]), PackedByteArray([0, 0, 0, 0])])
-	_set_tex.bind(beam_tex, _beam).call_deferred()
+	FirstPicture.hand_out(_set_tex.bind(beam_tex, _beam))
+
+func _make(hs: Vector2i) -> void:
+	var fmt := RDTextureFormat.new(); fmt.width = hs.x; fmt.height = hs.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
+	fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
+	if _retired.is_valid(): rd.free_rid(_retired)
+	_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); out_size = hs
+
+## As CortaoEffect.prepare: the screen's size before there is a place
+func prepare(full: Vector2i) -> void: RenderingServer.call_on_render_thread(_prepare.bind(Vector2i((full.x + 1) / 2, (full.y + 1) / 2)))
+func _prepare(hs: Vector2i) -> void:
+	if rd != null and hs != out_size and hs.x > 0 and hs.y > 0: _make(hs); _set_tex(tex, out_rid)
 
 func _set_tex(to: Texture2DRD, r: RID) -> void: to.texture_rd_rid = r
 func _ok(t: RID) -> bool: return t.is_valid() and rd.texture_is_valid(t)
@@ -148,17 +159,14 @@ func _cell(cl: int, src: RID, dst: RID, size_m: float) -> void:
 func _render_callback(_type: int, render_data: RenderData) -> void:
 	if rd == null or _pipe.size() < 3: return
 	if GPU_MARKS: rd.capture_timestamp("AO god rays (half size)")
-	if not active: return
+	if not active or FirstPicture.small: return
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD; var rsd := render_data.get_render_scene_data()
 	if rsb == null or rsd == null: return
 	var full := rsb.get_internal_size()
 	if full.x == 0 or full.y == 0: return
 	var hs := Vector2i((full.x + 1) / 2, (full.y + 1) / 2)
 	if hs != out_size or not out_rid.is_valid():
-		var fmt := RDTextureFormat.new(); fmt.width = hs.x; fmt.height = hs.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
-		if _retired.is_valid(): rd.free_rid(_retired)
-		_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); out_size = hs
+		_make(hs)
 		_set_tex.call_deferred(tex, out_rid)   # the material side swaps on the main thread; one frame on the old texture at a resize
 	var f := PackedFloat32Array(); var r: Array = rock if rock.size() == 4 and _ok(rock[0]) else [RID(), Projection.IDENTITY, Vector4.ZERO, Vector4.ZERO]; var mv: Array = mover if mover.size() == 4 and _ok(mover[0]) else [RID(), Projection.IDENTITY, Vector4.ZERO, Vector4.ZERO]
 	_pack_mat(rsd.get_view_projection(0).inverse(), f); _pack_mat(Projection(rsd.get_cam_transform()), f); _pack_mat(r[1], f); _pack_mat(mv[1], f)

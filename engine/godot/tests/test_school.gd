@@ -309,9 +309,9 @@ func _run() -> void:
 			if dd > 2.6 and dd < 12.5: band += 1
 			mill += r.normalized().cross(Vector3(sim.e[i].x, 0, sim.e[i].z).normalized()).y
 		mill = absf(mill) / sim.N
-		var inv := _invariants(rec, sim.p)
-		_add("S11", "calm girl hovering (Thalassa circling): trevally circle her in the 2.6-12.5 m band, nobody startled or inside her", mill >= 0.5 and float(band) / sim.N >= 0.7 and rec.startled_max <= int(0.05 * sim.N) and dmin >= 0.6 and inv.S4 and inv.S5,
-			{"mill": snappedf(mill, 0.01), "in_band": snappedf(float(band) / sim.N, 0.01), "min_dist_m": snappedf(dmin, 0.01), "startled_max": rec.startled_max})
+		var inv := _invariants(rec, sim.p); var quick := 0.0; for i in sim.N: quick += sim.v[i] / sim.v0i[i] / sim.N      # (at its own easy pace: it raced round her at three times its cruise until 2 Jan 2027)
+		_add("S11", "calm girl hovering (Thalassa circling): trevally circle her in the 2.6-12.5 m band at their own pace, nobody startled or inside her", mill >= 0.5 and quick <= 1.3 and float(band) / sim.N >= 0.7 and rec.startled_max <= int(0.05 * sim.N) and dmin >= 0.6 and inv.S4 and inv.S5,
+			{"mill": snappedf(mill, 0.01), "pace": snappedf(quick, 0.01), "in_band": snappedf(float(band) / sim.N, 0.01), "min_dist_m": snappedf(dmin, 0.01), "startled_max": rec.startled_max})
 	# S12: Thalassa silent observation: the school gathers on a viewing ring round the observing girl
 	if _want("S12"):
 		_new_world(); await _settle_physics()
@@ -531,7 +531,7 @@ func _run() -> void:
 	if _want("S46"):
 		var M46 := preload("res://fish/creature_school_mesh.gd"); var ok46 := true; var seen46 := {}; var pair46 := []
 		var from_body := ["cl_veil_bounce", "cs_back_dark", "far_only", "cl_env_tir", "cl_spec_own"]
-		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec", "scale_mirror", "lip_rose", "film_tight", "mouth_on"]      # (mouth_on is no light: the linked mouth moves the head's skin, and no fin hangs on it; film_tight says where the body's turn is read from, its own channel; a foot reads the same turn off its triangles; lip_rose is the skin inside a lip, which no fin has; both roughnesses end at FLESH_ROUGH on a foot; scale_mirror: a foot's few scales lean in its relief but not in its mirror, 26 Dec: with it the fins' program weighs 12,016 of the 12,000 there are)
+		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec", "scale_mirror", "lip_rose", "film_tight", "mouth_on", "side_clear"]      # (side_clear is no light: it draws a small fish's clear side fins in to their root; mouth_on is no light: the linked mouth moves the head's skin, and no fin hangs on it; film_tight says where the body's turn is read from, its own channel; a foot reads the same turn off its triangles; lip_rose is the skin inside a lip, which no fin has; both roughnesses end at FLESH_ROUGH on a foot; scale_mirror: a foot's few scales lean in its relief but not in its mirror, 26 Dec: with it the fins' program weighs 12,016 of the 12,000 there are)
 		var unset := {}; var rx := RegEx.create_from_string("(?m)^uniform (?:float|int|vec\\d) (\\w+)[^=;\\n]*= ([^;]+);")      # (read from the source: headless Godot keeps no defaults)
 		for path in ["res://fish/creature_school.gdshader", "res://look/creature_light.gdshaderinc"]:
 			for r in rx.search_all(FileAccess.get_file_as_string(path)): unset[r.get_string(1)] = str_to_var(r.get_string(2).replace("vec", "Vector"))
@@ -1006,6 +1006,12 @@ func _run() -> void:
 					if bare.call(FileAccess.get_file_as_string(d.path_join(f))) > 0: found.append(d.path_join(f))
 		var pl := [bare.call("float a = PROJECTION_MATRIX[1][1] * 0.5;"), bare.call("float a = abs(PROJECTION_MATRIX[1][1]);   // PROJECTION_MATRIX[1][1]")]
 		_add("S32", "no shader reads the projection's y scale without abs() (it is negative: every fish was drawn as a far speck); planted bare read caught", found.is_empty() and files > 10 and pl == [1, 0], {"shaders": files, "bare": found, "planted": pl})
+	# S61 (2 Jan 2027): a calm fish swims nearly level (the trevally's record had no limit of its own: a school stood on noses and tails), and what a school of thousands changes stands in the record
+	if _want("S61"):
+		var steep := []; for id: String in Species.records().species: if Species.records().species[id].has("asset") and float(Species.params(id).pitch_max_deg) > 30.0: steep.append(id)
+		var at := func(n: int, own := {}) -> Array: var p := Species.by_size(Species.params("trevally", 0.5, own), n, own); return [snappedf(p.d0, 0.01), snappedf(p.curious, 0.01)]
+		var few: Array = at.call(160); var some: Array = at.call(1500); var many: Array = at.call(6000); var place: Array = at.call(6000, {"d0": 1.1})
+		_add("S61", "every species keeps to 30 degrees of pitch at a cruise; a trevally school of thousands is looser and less curious, a small one keeps its record, a place's own word wins", steep.is_empty() and few == [1.45, 1.0] and many == [2.0, 0.15] and some[0] > 1.5 and some[0] < 1.95 and place == [1.1, 0.15], {"steep": steep, "160": few, "1500": some, "6000": many, "own": place})
 	# S20: school fish textures are clean at distance (export thread 11 Dec: the lagoon film at the game's half-res FSR1 showed
 	# speckle over the school). (a) every texture the school samples has mipmaps (the far LODs' shared atlas came in without);
 	# (b) no fin web is hashed (glTF BLEND fins are cut at BLEND_CUT). Planted: a no-mip texture and a hashed fin are caught.

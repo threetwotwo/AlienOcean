@@ -97,7 +97,7 @@ func read(k: String) -> float:
 		"atrue": return WorldRoot.AIR_TRUE
 		"clock": return wr._surface.fft.time_s
 		"motes": return WorldRoot.of_level("motes", 1.0)
-		"motes_far": return WorldRoot.of_level("motes_far", 0.0)
+		"motes_far": return WorldRoot.of_level("motes_far", 1.0)
 		"feye": return WorldRoot.of_level("eye", WorldRoot.FLOOR_EYE)
 		"filmair": return WorldRoot.FILM_AIR
 		"airev": return WorldRoot.AIR_EV

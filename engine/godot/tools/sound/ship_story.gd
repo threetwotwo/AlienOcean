@@ -1,6 +1,7 @@
 ## The ship's sound on film 1.0.0 (29 Dec 2026, sound thread): 48 s that hold every sound of the ship and of Atlas on it. She calls it to her, climbs in, it starts up, she drives off over the garden, turns, boosts, dives, lets the sonar
 ## go, looks through her own eyes, throws the lamps, calls Atlas to his dock, keeps the quiet watch, stops, climbs out.
 ## Sound only:  AO_SOUND=1 AO_SOUND_TRACK=/tmp/s.track AO_GIRL_BODY=girl godot --headless --fixed-fps 10 --path . --script res://tools/sound/ship_story.gd        (AO_SHIP_AT=x,y,z,deg  TO=s)
+## SAND=1: over plain sand with a few stones, in the game itself but without the garden (the garden with pictures needs 13 GB; this is drawn in 6). DEEP=m the sand lies lower than usual (default 9)
 ## The film: without --headless, with OUT=dir FROM= TO= EVERY=2 W=960 HH=540, as tools/sub_film.gd; then tools/sound/play_track.sh for its sound.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -17,7 +18,18 @@ class Woken extends "res://adapters/godot/ship_ear.gd":
 
 func _initialize() -> void:
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); if out != "": DirAccess.make_dir_recursive_absolute(out)
+	if _env("SAND", "") != "":
+		g = GameRoot.new(); g.input_source = _inp; g.spawn_feet = AT + Vector3(2.6, -3.0, -4.2); g.spawn_swim = true; g.start_hour = float(_env("HOUR", "11")); g.schools = []; g.tide_on = false; root.add_child(g); return
 	g = preload("res://adapters/godot/kit_play.gd").make_game(_env("PLACE", "res://sandboxes/calm_garden/profile.json")); g.input_source = _inp; root.add_child(g)
+
+const AT := Vector3(110, 0, 110)      # away from the lagoon's own ground
+const STONES := [[-9, -13, 4.5, 3.4], [-4, -24, 3.0, 5.5], [8, -17, 3.6, 2.6], [15, -28, 6.0, 5.0], [-17, -30, 6.5, 6.4], [22, -12, 4.0, 3.0], [-20, -8, 3.5, 2.2], [-28, -44, 7.0, 6.0], [-40, -20, 5.0, 6.5], [4, -52, 6.0, 5.0], [-52, -40, 7.0, 5.0], [-34, 4, 5.0, 3.5]]      # x, z from the ship, half width, height
+func _sand() -> void:
+	var deep := float(_env("DEEP", "9")); var f = g.lagoon.find_child("StandInFloor", true, false); if f != null: f.position.y = -deep
+	g.world_root.floor_y = -deep; v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), AT + Vector3(0, -2.2, 0)); g.add_child(v); g.register_plug(v); var at_ = preload("res://adapters/godot/atlas_plug.gd").new(); g.add_child(at_); g.register_plug(at_)
+	for q in STONES:
+		var b := StaticBody3D.new(); var sh := CollisionShape3D.new(); var sp := SphereMesh.new(); sp.radius = q[2]; sp.height = q[2] * 2.0; sh.shape = sp.create_convex_shape(); b.add_child(sh); var mi := MeshInstance3D.new(); mi.mesh = sp; var mt := ShaderMaterial.new(); mt.shader = load("res://look/painted_shell.gdshader"); mt.set_shader_parameter("plain", Color("8d8573")); mi.material_override = mt; b.add_child(mi)
+		g.add_child(b); b.global_position = AT + Vector3(q[0], -deep, q[1]); sh.scale = Vector3(1, q[3] / q[2], 1); mi.scale = sh.scale
 
 func _inp(_t: float):
 	var k = Packet.new(); if v == null: return k
@@ -38,7 +50,8 @@ func _inp(_t: float):
 func _physics_process(dt: float) -> bool:
 	if g == null or not g.ready_done: return false
 	if not placed:
-		placed = true; v = get_nodes_in_group("vessels")[0]; var q := _env("AO_SHIP_AT", "").split_floats(",")
+		placed = true; if _env("SAND", "") != "": _sand()
+		v = get_nodes_in_group("vessels")[0]; var q := _env("AO_SHIP_AT", "").split_floats(",")
 		if q.size() == 4: v.sub.set_pose(Vector3(q[0], q[2] + LagoonWaterField.SURFACE_Y, -q[1]), deg_to_rad(-q[3])); v._last = v.sub.pos; v._x0 = v.frame(); v._x1 = v._x0; v._place()
 		var f: Transform3D = v.frame(); g.girl.spawn(f * Vector3(2.6, -1.6, -4.2), true); g.girl.body.motor.swimmer.target_yaw = v.sub.yaw + PI; g.girl.body.motor.swimmer.yaw = v.sub.yaw + PI
 		for q2 in root.find_children("*", "GameSound", true, false):

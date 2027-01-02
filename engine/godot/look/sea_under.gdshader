@@ -81,6 +81,7 @@ global uniform float water_mirror_k;    // the contrast of the reef's image in t
 float mirror_way(float q) { return -8.0 * log(max((q - 0.1) / 0.9, 1e-3)); }   // m of water, from the picture's code (look/sea_mirror_post.glsl)
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
+#include "res://look/rain_sea.gdshaderinc"
 varying vec2 still;
 varying vec3 wi;                        // island world point
 // what hangs on the eye alone, not worked out in each pixel (as look/underwater_view; the split: look/water_physics WEye)
@@ -110,8 +111,8 @@ void vertex() {
 	if (CAMERA_POSITION_WORLD.y - sea_eye_wave - water_y > 0.5) POSITION = vec4(0.0, 0.0, -2.0, 1.0);      // (an eye over the water sees the sea's underside nowhere but in the last few folds of its sheet, as grey slits in the foam: there the sheet's next layer shows instead)
 #endif
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0); float bath = sea_bathy_depth(eye.xz);
-	v_eye = vec4(water_y - eye.y, 0.0, sea_bathy_ss(20.0, 120.0, bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
-	WEye e = w_eye(v_eye.x, v_eye.z, sea_bathy_ss(20.0, 120.0, max(bath, v_eye.x)));
+	v_eye = vec4(water_y - eye.y, 0.0, sea_ocean_share(bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
+	WEye e = w_eye(v_eye.x, v_eye.z, sea_ocean_share(max(bath, v_eye.x)));
 	v_sun = e.sun; v_sky = e.sky; v_lobe = e.lobe; v_deep = e.deep; v_deep_u = e.deep_u; v_god = god_sun(v_eye.x);
 	v_sun0 = w_eye_sun(0.0); v_sky0 = w_eye_sky(0.0);
 }
@@ -128,6 +129,7 @@ vec3 w_window_top(vec3 c, float over) {      // light seen through the surface, 
 float glint_near(vec2 p, vec4 g) { return g.z > 0.0 ? 1.0 - smoothstep(0.4, 1.0, length(p - g.xy) / g.z) : 0.0; }
 
 void fragment() {
+	if (ship_lens.w > 0.0) { vec3 ship_ = sea_gdt(wi) - ship_lens.xyz; if (dot(ship_, ship_) < ship_lens.w * ship_lens.w * 0.985) discard; }      // in the ship's glass ball is air, when she lies half out of the sea too (Gary, 2 Jan 2027: the water ran through the cabin)
 #if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
 	if (CAMERA_POSITION_WORLD.y - sea_eye_wave > water_y && ww_taken(still)) discard;      // seen from the air, a recorded event stands here (through the hole one looked at this side from behind: a black slit). TODO: the event seen from below
 #endif
@@ -149,7 +151,7 @@ void fragment() {
 		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
 		float reach = min(L, w_glow_reach()), there = sea_bathy_depth(eye.xz + d.xz * reach);      // the sea floor under the water that lights this ray
-		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, there));
+		float ocean = max(v_eye.z, sea_ocean_share(there));
 		e.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// (look thread, Gary 6 Dec: a faint bright line at the keyframe's horizon) which water lights a level or upward ray is the
 		// water its glow forms in: nearly all of it within w_glow_reach of the eye. The probe went to the ray's far end (1e5 m),
@@ -190,6 +192,7 @@ void fragment() {
 #ifdef SEA_TOUCH
 	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += touch_top(wi.xy, tfp).yz;      // what breaks the surface leaves: dents, rings, wakes
 #endif
+	if (rain_k.x > 0.0) { vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0016 / clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += 0.55 * rn_.xy * rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z * 0.5 + 0.0035 * rain_k.x * min(1.0, 12.0 * dot(rn_.xy, rn_.xy)); }      // rain seen from below: the same rings (look/rain_sea.gdshaderinc)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
@@ -292,7 +295,7 @@ void fragment() {
 	float R = 1.0 - tr;
 	vec3 rg = sea_gdt(normalize(Rr));
 	float kdm = clamp((H - (water_y - water_floor_y)) / 10.0, 0.0, 1.0); vec3 u_deep = vec3(0.0);      // over the open sea: its own light instead (below)
-	if (kdm > 0.0) { WEye e0; e0.z0 = 0.0; e0.sun = v_sun0; e0.deep = w_eye_deep(0.0, sea_bathy_ss(20.0, 120.0, H)); u_deep = w_deep_from(e0, rg, 1e4, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(rg, water_sun_w))); }
+	if (kdm > 0.0) { WEye e0; e0.z0 = 0.0; e0.sun = v_sun0; e0.deep = w_eye_deep(0.0, sea_ocean_share(H)); u_deep = w_deep_from(e0, rg, 1e4, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(rg, water_sun_w))); }
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
 #ifndef SEA_FROM
 #define SEA_FROM 0
@@ -522,6 +525,7 @@ void fragment() {
 		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
+	if (water_side_gold.a > 0.0 && L > 0.0) col = w_side_gold(col, normalize(sea_gdt(wi) - CAMERA_POSITION_WORLD));      // a low sun's gold, over the surface as over the haze beside it (no line at the horizon)
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));
 	}   // profiling: flat

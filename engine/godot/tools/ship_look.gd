@@ -76,17 +76,20 @@ func _physics_process(dt: float) -> bool:
 	var sets := _env("SCARS", "").split("|", false)      # one for each picture of AT, or one for all
 	for i in sets.size():
 		if absf(t - (0.3 if i == 0 else float(at_[i - 1]) + 0.1)) >= 0.5 * dt: continue
-		v.scars.clean()
-		if sets[i].begins_with("@"): v.scars.retold(str_to_var(FileAccess.get_file_as_string(sets[i].substr(1))))
-		else: for q in sets[i].split(";"):
-			var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at, " glass ", v.on_glass(Vector3(k[0], k[1], k[2])))
-			var gl: Vector3 = v.on_glass(Vector3(k[0], k[1], k[2])); if at == Vector3.INF and gl == Vector3.INF: continue
-			for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO, v.skin_side, v.room_at(at, v.skin_side) if at != Vector3.INF else Vector3(0.1, 1.0, 0.0), gl, Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO)
-		if _env("WASHED", "") != "": v.scars.fresh.clear()
-		v._show_scars()
+		_knock(sets[i])
 	for ask in _env("CALL", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("CALL at %.2f s: %s" % [t, v.reach("call")])
 	for ask in _env("COME", "").split_floats(",", false): if absf(t - ask) < 0.5 * dt: print("COME at %.2f s: %s" % [t, v.come()])
 	t += dt; return false
+
+func _knock(set_: String) -> void:
+	v.scars.clean()
+	if set_.begins_with("@"): v.scars.retold(str_to_var(FileAccess.get_file_as_string(set_.substr(1))))
+	else: for q in set_.split(";"):
+		var k := q.split_floats(","); var at: Vector3 = v.on_skin(Vector3(k[0], k[1], k[2]), Vector3.ZERO); print("SCAR at ", at, " glass ", v.on_glass(Vector3(k[0], k[1], k[2])))
+		var gl: Vector3 = v.on_glass(Vector3(k[0], k[1], k[2])); if at == Vector3.INF and gl == Vector3.INF: continue
+		for o in int(k[7]) if k.size() > 7 else 1: v.scars._wait = 0.0; v.scars._calm = 0.0; v.scars.touch(at, k[3], Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO, v.skin_side, v.room_at(at, v.skin_side) if at != Vector3.INF else Vector3(0.1, 1.0, 0.0), gl, Vector3(k[4], k[5], k[6]) if k.size() > 6 else Vector3.ZERO)
+	if _env("WASHED", "") != "": v.scars.fresh.clear()
+	v._show_scars()
 
 func _rock(q: PackedFloat64Array) -> void:
 	var m := SphereMesh.new(); m.radius = 1.0; m.height = 2.0; m.radial_segments = 48; m.rings = 24; var a := m.get_mesh_arrays(); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n := FastNoiseLite.new(); n.seed = int(q[0] * 7.0 + q[2] * 13.0); n.frequency = 0.9; n.fractal_octaves = 4

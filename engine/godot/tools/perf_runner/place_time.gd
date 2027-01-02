@@ -88,6 +88,10 @@ func _beside(of: Callable, far: float) -> bool:      # an open side of it: as se
 func _shot(to: String) -> void:
 	if DisplayServer.get_name() == "headless": return      # (a dry run without a window: nothing is ever drawn)
 	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join(to), 0.92)
+## What the game holds, MB: pictures and shapes on the card (on a Mac the same memory as all else), and what its own code and data take. Programs and the system's own share are in neither: a Mac's "footprint" tells the whole
+func _memory(at: String) -> String:
+	var mb := func(m: int) -> float: return Performance.get_monitor(m) / 1048576.0
+	return "PLACE MEMORY %-8s on the card %.0f MB (pictures %.0f, shapes %.0f), code and data %.0f, at most %.0f so far" % [at, mb.call(Performance.RENDER_VIDEO_MEM_USED), mb.call(Performance.RENDER_TEXTURE_MEM_USED), mb.call(Performance.RENDER_BUFFER_MEM_USED), mb.call(Performance.MEMORY_STATIC), mb.call(Performance.MEMORY_STATIC_MAX)]
 func _gap() -> float: return root.get_process_delta_time() * 1000.0
 
 func _glass_down() -> void:
@@ -108,8 +112,10 @@ func _clock(secs: float) -> Dictionary:
 	return {"mean_ms": (s[0] + s[1]) / ms.size(), "ab": [maxf(s[0], s[1]) / h, minf(s[0], s[1]) / h], "p95_ms": so[int(ms.size() * 0.95)], "frames": ms.size(), "passes": on_card}
 
 func _run() -> void:
+	if g != null: g.ready.connect(func() -> void: print(_memory("built")))
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
+	print(_memory("loaded"))
 	while (Kept._busy >= 0 or not Kept._todo.is_empty()) and DisplayServer.get_name() != "headless": await process_frame      # at a first start the fish's pictures are packed behind the play: not while the clock runs
 	m.ui.visible = false
 	if not "--windowed" in OS.get_cmdline_user_args() and OS.get_environment("AO_WINDOWED") != "1":
@@ -196,7 +202,9 @@ func _run() -> void:
 			while place.bodies.drawn == 0 and tries < 600: tries += 1; await _wait(0.05, 1)      # the polyps' places are found on a worker, the first time she is this close
 		if place:      # after a jump the corals' pick keeps the wide slack of a very fast eye until she moves again (ReefCell._process), up to .6 million triangles: take it again standing still
 			place.cell._last_eye = Vector3(1e9, 0, 0); await _wait(0.05, 2)
-			while not place.cell.idle(): _aim(); await process_frame
+			var since := Time.get_ticks_msec()
+			while not place.cell.idle() and Time.get_ticks_msec() - since < 20000: _aim(); await process_frame
+			if not place.cell.idle(): print("PLACE %-8s the corals' pick does not come to rest (awake %s, in the tree %s, eye %.1f m from its last): timed all the same" % [view[0], place.cell.can_process(), place.cell.is_visible_in_tree(), place.cell._eye().distance_to(place.cell._last_eye)])
 		var run := await _clock(secs)      # the game running
 		if "suit_room" in names and view[0] in ["arrival", "ledge"]: await _suit_room(secs)
 		var asks: Array = [] if how == "brief" or names.is_empty() else SHIP_ASKS if how == "ship" else ["her drawing"] if how == "her" else [view[4]] if how == "fish" else names if a["--questions"] != "" else (LIFE.keys() + ["her drawing"] if how == "life" else GLASS_ASKS if glass else names)
@@ -204,6 +212,7 @@ func _run() -> void:
 		await _shot(view[0] + ".jpg")
 		var R := RenderingServer; var tris := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var row := {"view": view[0], "running": run, "still": base, "triangles": tris, "eye": _eye(), "size": str(root.get_visible_rect().size), "scale": share, "parts": []}; rows.append(row)
+		print(_memory(view[0]))
 		print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), standing still %.1f, %d thousand triangles (the eye's own + its sun shadows: %s), %s at %.2f; polyps %d" % [view[0], run.mean_ms, run.p95_ms, base.mean_ms, tris / 1000, row.eye, row.size, share, place.bodies.drawn if place and place.bodies else 0])
 		var steps: Array = base.get("passes", {}).keys(); steps.sort_custom(func(x, y): return base.passes[x] > base.passes[y])
 		for k in steps.slice(0, 24): print("PLACE %-8s on the card %-44s %6.2f ms" % [view[0], k, base.passes[k]])

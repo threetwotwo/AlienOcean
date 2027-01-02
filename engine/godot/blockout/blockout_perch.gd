@@ -3,10 +3,10 @@
 ## What it does: fishes the water with its fans, cleans itself, shuffles a finger's width on its seat, shows its claws when she looks at it from close by, and draws down flat when she comes in a rush or the anemone folds in. It never leaves its seat.
 extends Node3D
 
-const ANIMALS := {"porcelain_crab": "res://fish/porcelain_crab.gd"}
+const ANIMALS := {"porcelain_crab": "res://fish/porcelain_crab.gd", "anemone_shrimp": "res://fish/anemone_shrimp.gd"}
 const FAR := 9.0           # m from her eye: under ten pixels there: not drawn, and it waits (as blockout_shells.gd)
 const HALF := 5.0
-const OFTEN := 0.030; const SELDOM := 0.060      # s from one step of it to the next, nearer and farther than HALF (the body itself poses less often with every metre, ShellAnimal.EVERY: a slower step here would make its fans stutter at 3 m)
+const OFTEN := 0.030; const SELDOM := 0.060      # s from one step of it to the next, nearer and farther than HALF or out of her picture (the body itself poses less often with every metre, ShellAnimal.EVERY: a slower step here would make its fans stutter at 3 m)
 const ROAM := 0.010        # m it shuffles on its seat: its feet keep to the arms they have pressed down
 const PEEK := 0.50         # units it stands up on its toes to look out over the shut arms
 const LIFT := 0.9          # ... and on the lip of a great anemone, whose wall swells up before it as it draws shut
@@ -42,7 +42,7 @@ func plug_tick(dt: float, services) -> void:
 			var off := _eye.distance_to(o.seat.at); var on: bool = off < (FAR + 0.3 if o.body.visible else FAR)
 			if on != o.body.visible:
 				o.body.visible = on; o.seat.seen(on); o.owed = 0.0; o.scare = 0.0; o.seat.duck = 0.0; if on and o.mind != null: o.mind._why = ""; o.mind._next("fish")      # (she comes back to one that has long been at its nets again)
-			if on: _any = true; live(o, dt, a.pace if a != null else 0.0, SELDOM if off > HALF else OFTEN)
+			if on: _any = true; live(o, dt, a.pace if a != null else 0.0, SELDOM if off > HALF or not o.body._in_picture(o.seat.at) else OFTEN)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0
 
 ## every tick; it does its work every `every` seconds (between two times it holds still: the water moves it less than a quarter of a millimetre)

@@ -2,12 +2,15 @@
 ## it holds itself while they do. Until now one law drew them all: the tail beat, the side fins rowed when slow. A species' record (core/m31_school/gaits.json `body`) says what really drives it:
 ##   the tail      share: of the push the fish needs, from slow to fast (`at`, body lengths a second); hz, amp: against its own export's beat; rest, rest_hz: what it does when nothing is asked of it; burst: from how hard a push on it is the tail that
 ##                 gives it, however slowly it still goes (a cowfish's kick; 1 = the push of a cruise)
-##   the side fins way: "row" (out and back, together or in turn), "flap" (up and down like wings), "held"; hz: [standing, more per BL/s, most]; deg: the whole stroke; rest: how far they stand off
+##   the side fins way: "row" (out and back, together or in turn), "flap" (up and down like wings), "held"; hz: [standing, more per BL/s, most]; deg: the whole stroke; rest: how far they stand off;
+##                 pause: the share of each stroke's time both lie still before the next, once it swims (a surfperch's: a quick pull, then a wait); apart: how far one may run behind the other. Who rows, rows
+##                 itself round a turn too: the outer fin pulls harder (every rower since 2 Jan 2027; the boxfish since 28 Dec)
 ##   the rays      of the soft back fin and the belly's: a wave that runs back along both (a triggerfish), forward when it backs up; back: [from, whole] BL/s: slower than this the belly fin works alone (a boxfish), and never less than the third number of its whole stroke
 ##   the box       a body in a hard shell (boxfish, cowfish): ends = the station where the shell ends and the tail's stalk begins; flick = half the angle its tail beats through (deg); rudder = [deg for each
 ##                 deg/s it turns, most]: it steers with its tail as with a rudder; recoil = how far a whole beat of the tail swings the shell the other way (deg); turns = [how much of a turn comes in
 ##                 surges, one a stroke, how long its nose runs on (s)]. Nothing before the stalk bends (creature_school.gdshader box_at)
-##   drift         [deg, body lengths, hz]: what the water does to a fish that hangs, and it never quite undoes: its nose wanders, it leans, it rises and sinks. Gone at speed
+##   drift         [deg, body lengths, hz]: what the water does to a fish that hangs, and it never quite undoes: its nose wanders, it leans, it rises and sinks. Gone at speed. Every fish that hangs has it;
+##                 hz about 0.95 / the root of its length in cm, as the boxfish's and the cowfish's: a big fish wanders slowly
 ## Nothing here beats by the clock alone: need = the push the water and the gain of speed ask for, shared out between the fins, so a fish works when it speeds up and lies still in a glide.
 ## school_node.gd asks once a frame (move), on any core: it only touches fish i's own places. head_motion.gd asks for the fins of the fish that are drawn near.
 extends RefCounted
@@ -15,7 +18,8 @@ extends RefCounted
 const DRAG := 0.45            # as head_motion.gd DRAG (1 / BL)
 const EASY := 0.65            # as tools/fish_course.gd: the thrust (BL/s2) of a tail that swings its measured swing at the record's cruise of about 1.2 lengths a second
 const FOLDED := 5.0           # DEFAULT (deg): a side fin at rest on the body
-const WHIM := 0.16            # DEFAULT, ESTIMATE: how much its strokes come and go of themselves, quicker and smaller, slower and wider
+const APART := 0.04           # DEFAULT, ESTIMATE (strokes): no living fish's two side fins mirror each other exactly; one runs a little before the other, now this one, now that one
+const WHIM := 0.22            # DEFAULT, ESTIMATE: how much its strokes come and go of themselves, quicker and smaller, slower and wider
 const DROOP := 0.22           # DEFAULT (rad): a wing beats about a line this much below level: it reaches less far up over the back than down
 const TIPPED := 0.8          # ESTIMATE: how much harder the tail sculls when the fish stands on its nose or its tail
 const TIP_LAG := 0.8          # DEFAULT: how far a soft fin's tip hangs behind its root at full stroke (creature_school.gdshader fan_pose)
@@ -33,7 +37,7 @@ var _r_hz := Vector3.ZERO; var _r_deg := 0.0; var _r_until := Vector2(1e3, 2e3)
 var box := 0.0; var flick := 0.0; var _rud := Vector2.ZERO; var _rudder := PackedFloat64Array(); var _spin := PackedFloat64Array(); var _back := Vector3(-2.0, -1.0, 0.0); var _laid := PackedFloat64Array()
 const TRIM := 0.4              # DEFAULT, ESTIMATE: how much of its rudder a fish in a shell moves to and fro as it hangs
 const JOINT := 2.0 / 15.0      # the joint behind a shell is two steps of the wave's table long (creature_school_mesh.gd wave_points)
-var drift := Vector3.ZERO; var _recoil := 0.0; var _turns := Vector2.ZERO; var _apart := 0.0; var _soft := 1.0; var _furls := false; var _yawed := PackedFloat64Array(); var _stroke := PackedFloat64Array()
+var drift := Vector3.ZERO; var _recoil := 0.0; var _turns := Vector2.ZERO; var _apart := 0.0; var _pause := 0.0; var _round := Vector2(0.5, 1.8); var _soft := 1.0; var _furls := false; var _yawed := PackedFloat64Array(); var _stroke := PackedFloat64Array()
 var _whim := WHIM; var _heave := 0.0; var _nod := 0.0; var _waddle := 0.0; var _wobble := 0.0; var _rock := Vector2.ZERO; var _peck := Vector2.ZERO
 var sways := false; var plain := true      # do its strokes move the body; does it carry its other fins as any fish would
 var _k := PackedFloat64Array([0, 0, 0, 0, 0, 0, 0])      # this frame's easing: 1 - exp(-dt x EASE)
@@ -53,7 +57,8 @@ func _init(b: Dictionary, swim: Dictionary, n: int, seed_ := 1) -> void:
 	if b.has("rays"): var r: Dictionary = b.rays; _r_hz = Vector3(r.hz[0], r.hz[1], r.hz[2]); _r_deg = r.deg; waves = r.waves; var ru: Array = r.get("until", [1e3, 2e3]); _r_until = Vector2(ru[0], ru[1]); var rb: Array = r.get("back", [-2.0, -1.0]); _back = Vector3(rb[0], rb[1], rb[2] if rb.size() > 2 else 0.0)
 	if b.has("box"): var x: Dictionary = b.box; box = roundf(float(x.ends) * 15.0) / 15.0; flick = deg_to_rad(float(x.flick)); _rud = Vector2(float(x.rudder[0]), deg_to_rad(float(x.rudder[1]))); _recoil = deg_to_rad(float(x.get("recoil", 0.0))); var xt: Array = x.get("turns", [0.0, 0.0]); _turns = Vector2(xt[0], xt[1])
 	if b.has("drift"): drift = Vector3(deg_to_rad(b.drift[0]), b.drift[1], b.drift[2])
-	_apart = TAU * float(s.get("apart", 0.0)); _soft = float(s.get("soft", 1.0))
+	_apart = TAU * float(s.get("apart", APART if both > 0.5 else 2.0 * APART)); _pause = float(s.get("pause", 0.0)); if box <= 0.0: _round = Vector2(minf(0.5, 0.2 * turn_max), minf(1.8, 0.6 * turn_max))      # (rad/s: from where on, and where wholly, it rows itself round)
+	_soft = float(s.get("soft", 1.0))
 	_whim = float(b.get("whim", WHIM)); _heave = float(b.get("heave", 0.0)); _nod = deg_to_rad(float(b.get("nod", 0.0))); _waddle = deg_to_rad(float(b.get("waddle", 0.0))); _wobble = deg_to_rad(float(b.get("wobble", 0.0)))
 	bend_most = float(b.get("bend_most", bend_most)); front = float(b.get("front", 0.6)); stiff = float(b.get("stiff", 1.0)); var pw: Array = s.get("power", [0.45, 1.15]); _p_lo = pw[0]; _p_hi = pw[1]
 	if b.has("rock"): _rock = Vector2(deg_to_rad(b.rock[0]), b.rock[1])
@@ -73,7 +78,7 @@ func tick(dt: float) -> void:
 ## Returns how far its tail's beat goes on (rad), the speed its wave is drawn for, how wide it swings (x the export's own).
 func move(i: int, dt: float, v: float, gain: float, rate: float, st: float, nose: float) -> Vector3:
 	var push := gain + DRAG * v * absf(v); if v < 0.0: push = -push
-	var want := minf(sqrt(maxf(push, 0.0) / EASY), 2.2); _need[i] += (want - _need[i]) * _k[0]; var need := _need[i]; _t[i] += dt; var whim := _whim * sin(1.9 * _t[i] + _own[i]); rate *= 1.0 + whim      # (no two strokes are alike)
+	var want := minf(sqrt(maxf(push, 0.0) / EASY), 2.2); _need[i] += (want - _need[i]) * _k[0]; var need := _need[i]; _t[i] += dt; var whim := _whim * (0.65 * sin(1.9 * _t[i] + _own[i]) + 0.35 * sin(4.7 * _t[i] + 2.3 * _own[i])); rate *= 1.0 + whim      # (no two strokes are alike)
 	var tipped := smoothstep(0.35, 0.7, absf(nose))      # (to hang nose down or nose up it works against its own swim bladder: a fish at a rock is never still)
 	_nose[i] = nose; _v[i] = v; up[i] += (raise[i] - up[i]) * _k[1]
 	var u := absf(v); var q := smoothstep(_at.x, _at.y, maxf(v, 0.0)); if _burst.x < 9.0: q = maxf(q, smoothstep(_burst.x, _burst.y, need))
@@ -130,21 +135,22 @@ func _turned(o: float) -> float: return PI * o / _down if o < _down else PI + PI
 func side(i: int, b: float) -> Vector4:
 	var sa := 0.0; var sb := 0.0; var l := _s_rest * (lerpf(0.5, 1.0, smoothstep(0.0, 0.5, _power[i])) if _sails else 1.0); var r := l; var on := _on[i] * show[i]      # (one that sails lays them back between two strokes)
 	if not wing and not _held:
-		var a := TAU * _oar[i]; var w := 0.5 * _s_deg * _power[i]; var c := w * cos(a); sa = sin(a)
-		if box > 0.0 or _apart > 0.0:      # (one that cannot bend rows itself round: the outer fin pulls harder, the inner one backs water; and no two fins are one)
-			var y := _yawed[i] if box > 0.0 else 0.0; var t := smoothstep(0.5, 1.8, absf(y)); var e := _apart * sin(0.7 * _t[i] + _own[i]) + (0.0 if both > 0.5 else PI)
-			var pl := a + (PI * t if y < 0.0 else 0.0); var pr := a + e + (PI * t if y > 0.0 else 0.0); var wl := w * (1.0 + t * (0.15 if y > 0.0 else -0.35)); var wr := w * (1.0 + t * (0.15 if y < 0.0 else -0.35))
-			l += wl * (1.0 - cos(pl)); r += wr * (1.0 - cos(pr)); sa = sin(pl); sb = sin(pr)
-		else:
-			l += w - c
-			if both > 0.5: r += w - c; sb = sa
-			else: r += w + c; sb = -sa
+		var w := 0.5 * _s_deg * _power[i]; var still := _pause * smoothstep(0.15, 0.5, absf(_v[i])); var y := _yawed[i]; var t := smoothstep(_round.x, _round.y, absf(y)); var e := _apart * sin(0.7 * _t[i] + _own[i])
+		# it rows itself round: the outer fin pulls harder; the inner one backs water where both work together, and hardly works where they work in turn
+		var back := PI * t if both > 0.5 else 0.0; var ease := 0.35 if both > 0.5 else 0.6
+		var pl := _pulled(_oar[i], still) + (back if y < 0.0 else 0.0); var pr := _pulled(fposmod(_oar[i] + e / TAU + (0.0 if both > 0.5 else 0.5), 1.0), still) + (back if y > 0.0 else 0.0)
+		var wl := w * (1.0 + t * (0.15 if y > 0.0 else -ease)); var wr := w * (1.0 + t * (0.15 if y < 0.0 else -ease)); var cl := 1.0 - cos(pl); var cr := 1.0 - cos(pr)
+		l += wl * cl; r += wr * cr; sa = sin(pl) * lerpf(1.0, minf(cl, 1.0), minf(4.0 * still, 1.0)); sb = sin(pr) * lerpf(1.0, minf(cr, 1.0), minf(4.0 * still, 1.0))      # (before a pause the tips settle, they do not stop dead)
 	if not _held: l = lerpf(FOLDED, l, on); r = lerpf(FOLDED, r, on)
 	var t := clampf(b, -1.0, 1.0); l += _steer * maxf(t, 0.0) + _brake * _stop[i]; r += _steer * maxf(-t, 0.0) + _brake * _stop[i]
 	if _held: return Vector4(l * show[i] / _lift_deg, r * show[i] / _lift_deg, 0.0, 0.0)
 	var lag := TIP_LAG * on * _power[i]
 	if wing: lag *= sin(_turned(_oar[i])); return Vector4(l / _lift_deg, r / _lift_deg, lag, lag)
 	lag *= -0.5 * minf(_s_deg / 60.0, 1.0) * _soft; return Vector4(l / _lift_deg, r / _lift_deg, lag * sa, lag * sb)
+## A rowing stroke's clock (0 .. 1) as an angle: out and back in the first 1 - still of it, then both fins wait.
+func _pulled(o: float, still: float) -> float: return TAU * minf(o / (1.0 - still), 1.0)
+## How fast it turns (rad/s), eased: for its strokes (a fish in a shell tells rudder() instead).
+func turns(i: int, yaw: float) -> void: _yawed[i] += (yaw - _yawed[i]) * _k[3]
 ## How high a wing stands (rad, + = up).
 func wings(i: int) -> float: return _on[i] * show[i] * (deg_to_rad(0.5 * _s_deg) * _power[i] * cos(_turned(_oar[i])) - DROOP) if wing else 0.0
 ## How far it stands on its side fins when it sits (strokes of the maker's clip).
@@ -157,12 +163,13 @@ func rays(i: int) -> Vector2:
 ## How far the busier of the two leans (rad).
 func rays_far(i: int) -> float: return deg_to_rad(_r_deg) * _ray_p[i] * show[i] if waves > 0.0 else 0.0
 ## The back (spiny, soft), belly and tail fins as this species carries them; w = as any fish would; sit = how far it is seated: the belly fin lies down under it.
+## `spiny` in its record = a back spine that lies shut in its groove (1) until it is raised, and then stands as it was drawn (a triggerfish locks it: its warning at the nest).
 ## `fast` in its record = how far they lie down (soft, belly) when the tail alone drives it, `open` = how the tail stands when it beats (a boxfish keeps it furled until then).
 func carried(w: Color, sit := 0.0, raised := 0.0, i := -1) -> Color:
 	if raised > 0.01: w.r = lerpf(w.r, -0.5, raised); w.g = lerpf(w.g, -0.15, raised); w.b = lerpf(w.b, -0.1, raised)
 	if sit > 0.0: w.b = lerpf(w.b, 0.95, sit); w.a = lerpf(w.a, 0.45, sit)
 	if fold.is_empty(): return w
-	var c := Color(w.r, fold.get("soft", w.g), fold.get("belly", w.b), fold.get("tail", w.a))
+	var c := Color(lerpf(fold.spiny, 0.0, raised) if fold.has("spiny") else w.r, fold.get("soft", w.g), fold.get("belly", w.b), fold.get("tail", w.a))
 	if i < 0 or not _furls: return c
 	if fold.has("fast"): c.g = lerpf(c.g, fold.fast[0], _laid[i]); c.b = lerpf(c.b, fold.fast[1], _laid[i])
 	if fold.has("open"): c.a = lerpf(c.a, fold.open, smoothstep(0.05, 0.45, _tail[i]))
