@@ -636,6 +636,15 @@ if C['eye'].get('brow'):      # a brow (cage/near.py orbit_skin) is form, not fi
     _sf = [f_ for f_, t_ in zip(C['faces'], C['ftag']) if t_ in _NB.SKIN_TAGS]; _on, _wl = np.zeros((2, len(V)), bool); _on[[v_ for f_ in _sf for v_ in f_]] = True; _wl[[v_ for r_ in C['openings']['eye_rings'] for v_ in r_[-1]]] = True
     _bw = _NB.orbit_skin(C, V, _on, float(C['eye'].get('soft', 1.0)), _wl, C['eye']['brow'], _NB.vnormals(V, _sf))[0]; body.data.vertices.foreach_set('co', (np.stack([_bw[:, 0], -_bw[:, 2], _bw[:, 1]], -1) * S).ravel()); body.data.update()
 open_eyes([body] + eye_obs + dome_obs + eye_discs + organ_obs + organ_far)
+# a lower jaw that is longer than the upper one (record mouth.lead) stands out ahead: laid on every level alike, last (pose.jaw_lead)
+from creature_maker.pose import jaw_lead
+LEAD = jaw_lead(C, V, REC)
+def ahead(ob, dx):
+    if not np.any(dx): return
+    P = np.empty(3 * len(ob.data.vertices)); ob.data.vertices.foreach_get('co', P); dx = np.asarray(dx, float) * S; P += np.stack([dx[:, 0], -dx[:, 2], dx[:, 1]], -1).ravel(); ob.data.vertices.foreach_set('co', P); ob.data.update()
+ahead(body, LEAD)
+_ldt = np.array([sum(s_ * LEAD[v_] for v_, s_ in r_) for r_ in TEETH['root']])[np.asarray(TEETH['of'])] if tooth_obs else None
+for _t in tooth_obs: ahead(_t, _ldt)
 glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + organ_obs + tooth_obs + col_obs
 _exp(glb, LOD0); finish(glb, 0)
 # LOD chain: meshoptimizer on seam-split copies (blender/lods.py); eyes dropped at LOD2, collision only on LOD0
@@ -787,6 +796,10 @@ for _t0, _t1 in zip(organ_obs, _organs): _t1.name = _t0.name + '_close'
 # ... and fins of its own (cage/near_fins.py): rods for rays, a slack web, spines that stand clear; bound and coloured as the card they are laid out on
 from creature_maker.cage import near_fins as NEARF
 open_eyes([near_ob] + _organs)
+_ld = NR['S'] @ LEAD; ahead(near_ob, _ld)
+if _g and _g['F']: ahead(_teeth[0], np.array([sum(s_ * _ld[v_] for v_, s_ in r_) for r_ in _g['root']])[_g['of']])
+else:
+    for _t1 in _teeth: ahead(_t1, _ldt)      # (the plain level's own teeth, laid on this one's gum)
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
 _NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
@@ -841,7 +854,7 @@ _exp(_np, NEAR_OBS)
 from creature_maker import mouth_system as MSYS
 # (_exp laid the eyes' own opening into the file, so the level it is held against has it too: up to .009 of a cowfish's length round its eye)
 if MSYS.fits(C, V, REC):
-    _sh = MSYS.shapes(MSYS.of(C, V, REC)); SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, dict(NR, V=EYE_FORM.opened(NR['V'], C['eyes'], OPENING)), _sh)
+    _sh = MSYS.shapes(MSYS.of(C, V, REC)); SW['extras']['mouth_shapes'], _ms = MSYS.write(_np, C, V, REC, dict(NR, V=EYE_FORM.opened(NR['V'], C['eyes'], OPENING) + _ld), _sh)
     # ... and on level 0, the fish of half a metre off, by the same table: with its jaw on a hinge alone the mouth jumped as she came near, a round one from a dark slot, a grin from a V (2 Jan 2027). Its skin is the cage itself, as it stands now
     _v0 = np.empty(3 * len(body.data.vertices)); body.data.vertices.foreach_get('co', _v0); _v0 = _v0.reshape(-1, 3) / S; _v0 = np.stack([_v0[:, 0], _v0[:, 2], -_v0[:, 1]], -1)
     _m0 = MSYS.write(glb, C, V, REC, MSYS.plain(C, _v0), _sh, ('body', 'teeth'))[1]; SW['extras']['mouth_shapes']['level0'] = True; print('MOUTH', _ms, _m0, SW['extras']['mouth_shapes']['off_pct_head'])
