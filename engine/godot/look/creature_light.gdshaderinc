@@ -161,10 +161,6 @@ vec3 creature_water_by(vec3 wpos, vec3 r, float env_tir, vec3 kw) {
 vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_by(wpos, r, env_tir, vec3(1.0)); }
 vec3 creature_behind(vec3 eye) { return creature_water_by(cl_wpos, cl_wpos - eye, 1.0, w_behind(distance(cl_wpos, eye))); }      // the water behind this spot of the creature, as the picture draws it beside it
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
-#ifdef CL_KEPT      // the includer asks creature_kept once in fragment() and leaves the answer here (x red, its own extra loss): light() asked it again for the sun and for each kind of lamp, 800 of a near fish's instructions
-varying vec3 cl_kept;
-vec3 creature_in_water_by(vec3 own, vec3 kept, vec3 behind) { return own * cl_kept + (1.0 - kept) * behind; }
-#endif
 vec3 creature_in_water(vec3 own, vec3 eye) { if (cl_small_thing <= 0.0) return own; float red; vec3 k = creature_kept(cl_wpos, eye, red); return k.g > 0.995 ? own : own * k * vec3(red, 1.0, 1.0) + (1.0 - k) * creature_behind(eye); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
@@ -195,9 +191,7 @@ void light() { float sun_att = SUN_ATT(cl_wpos);
 	// take ATTENUATION whole; the sun is unchanged.
 	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, sun_att, cl_shadow) : sun_att;
 	if (LIGHT_IS_DIRECTIONAL) k *= cl_pl4.w;
-#ifdef CL_KEPT
-	k *= cl_kept;
-#else
+#ifndef CL_KEPT      // (defined: the includer has taken it out of its colour and its shine already, once in fragment(). Here it is asked for the sun and for each kind of lamp, 800 of a near fish's instructions)
 	if (cl_small_thing > 0.0) { float red; k *= creature_kept(cl_wpos, INV_VIEW_MATRIX[3].xyz, red); k.r *= red; }
 #endif
 	vec3 li = att * LIGHT_COLOR * k;   // cl_shadow 1 = today's

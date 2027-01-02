@@ -1227,7 +1227,7 @@ void fragment() {
 			);
 	}
 	// what the water takes of it and the water behind it: asked once for the web, the whole fish and the farther fin
-	vec3 eye_ = INV_VIEW_MATRIX[3].xyz, behind_ = vec3(0.0); float red_; vec3 kept_ = creature_kept(cl_wpos, eye_, red_); bool wet_ = kept_.g <= 0.995; cl_kept = kept_ * vec3(red_, 1.0, 1.0);
+	vec3 eye_ = INV_VIEW_MATRIX[3].xyz, behind_ = vec3(0.0); float red_; vec3 kept_ = creature_kept(cl_wpos, eye_, red_); vec3 own_ = kept_ * vec3(red_, 1.0, 1.0); bool wet_ = kept_.g <= 0.995;
 	if (wet_ || fin_see > 0.0) behind_ = creature_behind(eye_);
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
@@ -1392,9 +1392,9 @@ void fragment() {
 		EMISSION += vec3(0.0, 0.11, 1.0) * water_alive * cl_wakes * mix(0.12, 1.0, turned * sqrt(turned)) / max(water_exposure, 1e-12); }
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)
 #ifndef FIN_THROUGH
-	if (wet_) EMISSION = creature_in_water_by(EMISSION, kept_, behind_);
+	if (wet_) { EMISSION = EMISSION * own_ + (1.0 - kept_) * behind_; cl_dalb *= own_; cl_spec_here *= own_.g; }      // (creature_in_water; light() finds its share taken: CL_KEPT)
 #else
-	if (wet_) EMISSION = mix(EMISSION, creature_in_water_by(EMISSION, kept_, behind_), 1.0 - through_);      // (what shows through the web has its water already)
+	if (wet_) { EMISSION = mix(EMISSION, EMISSION * own_ + (1.0 - kept_) * behind_, 1.0 - through_); cl_dalb *= own_; cl_spec_here *= own_.g; }      // (what shows through the web has its water already)
 	{	// the water between the eye and the fin, which the full-screen water pass has laid over everything else already (as fish and sand get it there: look/underwater_view, over a few metres)
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);
