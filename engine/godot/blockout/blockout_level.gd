@@ -220,6 +220,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)
 		var fl: Array = JSON.parse_string(FileAccess.get_file_as_string(rec.far_life)).far_life if rec.far_life is String else rec.far_life
 		var n := FarLifeS.new(); n.setup(fl, surface_y, height); parent.add_child(n); out.plugs.append(n)
+	for q in rec.get("giants", []):              # one large animal on a quiet round of its own (blockout_giant.gd)
+		var n = load("res://blockout/blockout_giant.gd").new(); n.setup(q, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("crowds", []):              # a school of thousands in open water, on the graphics chip (blockout_crowd.gd)
 		var n = load("res://blockout/blockout_crowd.gd").new(); n.setup(q, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):

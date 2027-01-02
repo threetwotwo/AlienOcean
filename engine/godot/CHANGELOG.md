@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## Life in the first island's kelp (test place only, 2 Jan 2027, kelp thread; Gary on the picture before: "Keep going")
+- `blockout/blockout_giant.gd`, record key "giants": one large animal with its real skin on a quiet round of its own, always the same (here the 14 m humpback, 18 m down between the pillars). Silver fish: main's "crowds", 900 bigeye trevallies.
+- Main of 2 Jan merged. The kelp's motes numbers set anew for motes 0.5.0 (`motes` 1.8, `motes_far` .35, `motes_near` .5): fewer specks show in the maze than before.
+- All five kelp tests pass. Not timed on the Mac. Rough: fish in the full sun look a little brown.
 ## Ordinary kelp, rough place for the first island (test only, 2 Jan 2027, kelp thread; Gary: "Right direction. Can be more tasteful and inspiring.")
 - `kelp_forest.gd`: leaves far off are straps of two points, no longer one diamond (spikes). A place can ask for its own leaf look (`look` in kelp.json); `floor_far` in `kelp_body.gdshaderinc` keeps far leaves from going black (0 = as before, so the maze is unchanged).
 - `grow_kelp.py --heart`: one old giant, a broad column of its own that stops at the surface, with the sun's way to it kept open.

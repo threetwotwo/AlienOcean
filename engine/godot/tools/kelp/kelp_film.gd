@@ -42,6 +42,7 @@ func _process(_d: float) -> bool:
 		print("F water neutral ", WorldRoot.light_neutral_z, " asked ", WorldRoot.level_water.get("neutral"), " cdom ", g.world_root.cdom, " floor ", g.world_root.floor_y, " rooms ", WorldRoot._rooms.size())      # (what the water really is, not only what the file asks for)
 		eye.fov = float(o.get("fov", 60)); var z: Array = o.get("size", [960, 540]); root.size = Vector2i(z[0], z[1])
 		if o.has("mat"): for q in o.mat: var v = o.mat[q]; g.level.kelp.look(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
+		if o.has("giant_s"): for q in get_nodes_in_group("observe_subjects"): if q.name.begins_with("Giant_"): q.t = float(o.giant_s)      # (where the large animal is on its round as the shot begins)
 		if o.has("reload"): g.level.kelp.reload()
 		if o.has("fish"):      # how the fish at the parting looks, while it runs; what it wears now is printed
 			for c in g.find_child("Tempter", true, false).school.get_children(): if c is MultiMeshInstance3D and c.multimesh.mesh: for j in c.multimesh.mesh.get_surface_count(): var q: Material = c.multimesh.mesh.surface_get_material(j); if q is ShaderMaterial: print("F fish ", c.name, " ", j, " ", o.fish.keys().map(func(k_): return [k_, q.get_shader_parameter(k_)])); o.fish.keys().map(func(k_): q.set_shader_parameter(k_, o.fish[k_]))
