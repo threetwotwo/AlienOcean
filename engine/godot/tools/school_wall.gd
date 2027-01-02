@@ -6,7 +6,7 @@ extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Crowd := preload("res://adapters/godot/school_crowd.gd")
-var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--skin": "{}", "--card": "0", "--mood": "", "--light": "open_sea", "--live": "0", "--sun": "{}", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
+var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--skin": "{}", "--card": "0", "--mood": "", "--light": "open_sea", "--live": "0", "--sun": "{}", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--hold": "0", "--draw": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
 var v3 := {"--off": Vector3.ZERO, "--stops": Vector3(0.9, 0.5, 0), "--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var card: MeshInstance3D = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
 
 func _initialize() -> void:
@@ -19,7 +19,8 @@ func _initialize() -> void:
 	DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"]); at = Array(a["--at"].split(",")).map(func(q): return float(q))
 	_light()
 	if a["--aa"] == "msaa": root.msaa_3d = Viewport.MSAA_4X
-	if a["--aa"] == "fsr": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; root.scaling_3d_scale = 0.77      # (the game's own way, which lives from true motion)
+	root.debug_draw = int(a["--draw"]) as Viewport.DebugDraw      # (25: how each pixel says it moved, which the smoothing lives from)
+	if a["--aa"] == "fsr": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; root.scaling_3d_scale = 0.77; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA      # (the game's own way, which lives from true motion)
 	wr = WorldRoot.new(); wr.floor_y = -float(a["--floor"]); root.add_child(wr); wr.hours = float(a["--hour"]); wr.tide_on = false; c = Vector3(0, wr.water.level - float(a["--down"]), 0)
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = float(a["--fov"]); cam.position = c + v3["--eye"]; cam.look_at_from_position(cam.position, cam.position + v3["--to"]); wr.attach_camera(cam); root.add_child(wr.make_surface()); wr.apply(cam.position.y)
 	var stone := ShaderMaterial.new(); stone.shader = load("res://look/body_surface.gdshader"); stone.set_shader_parameter("masks_in_color", false); stone.set_shader_parameter("tint", Vector3(0.5, 0.44, 0.33))
@@ -113,6 +114,7 @@ func _process(d: float) -> bool:
 	if not old and not s._on: return false
 	if held < 0: _swim(at[0]); held = 0; return false      # (the chip's steps are 30 a second of theirs, whatever the picture's)
 	held += 1; go = held > 1
+	if a["--hold"] == "1" and not old: s.paused = held > 1      # (nobody moves while the picture is gathered: what is still dotted then is not the motion's fault)
 	if float(a["--film"]) > 0.0 and held > 8:
 		root.get_texture().get_image().save_jpg("%s/%s_f%04d.jpg" % [a["--out"], a["--name"], frame], float(a["--quality"])); frame += 1
 		if frame % 30 == 1: print("WALL film ", frame, " ", Time.get_ticks_msec() / 1000, " s  levels ", s.levels if not old else "", " her ", was, " ", vel.length())

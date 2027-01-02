@@ -20,8 +20,8 @@ vec3 w_Td(float z) { return exp(-water_kd * min(z, water_neutral_z) - water_kd_t
 vec3 w_Tu(float z) { return exp(-water_ku * min(z, water_neutral_z) - water_ku_true * max(z - water_neutral_z, 0.0)); }
 // Warm paint in deep water (2 Jan 2027: her orange suit turned bottle green at 30 m). Orange sends back a third of the green band, but only its yellow end (560 nm and up); the green still left
 // down there is the band's blue end (about 490 nm), where orange sends back hardly more than it does of blue. Three bands cannot know that, so below water_neutral_z the paint's green goes to its blue: dark brown, then black.
-// Nothing changes above it, nor for paint that is blue, grey or white. It goes as fast as the red goes (s), so a suit turns from orange to brown, never through green.
-vec3 w_paint_deep(vec3 w_c_, float z) { float s = 0.9 * (1.0 - exp(-water_kd_true.r * max(z - water_neutral_z, 0.0))); return vec3(w_c_.r, mix(w_c_.g, min(w_c_.g, w_c_.b), s), w_c_.b); }
+// Nothing changes above it, nor for paint that is blue, grey or white, nor in a level that doesn't say "paint_deep". It goes as fast as the red goes (s), so a suit turns from orange to brown, never through green.
+vec3 w_paint_deep(vec3 w_c_, float z) { float s = 0.9 * water_paint_deep * (1.0 - exp(-water_kd_true.r * max(z - water_neutral_z, 0.0))); return vec3(w_c_.r, mix(w_c_.g, min(w_c_.g, w_c_.b), s), w_c_.b); }
 // The sun's (and the sky's) per-metre loss along a ray from depth z0: the art loss water_kd / water_ku holds only down to
 // water_neutral_z, the water's own below it (the w_Td knee). The glow's and the abyss's integrals took water_kd everywhere,
 // so past the knee a ray going up met a sun that brightened at the luminance-mean rate (0.13 / m) though it dims at the
