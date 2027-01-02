@@ -25,6 +25,12 @@ func _initialize() -> void:
 	_say(b.mesh.resource_path == a.mesh.resource_path and b.drawn[0][0].resource_path == "" and b.mesh.resource_name == a.mesh.resource_name, "KT4 a kept mesh has the made one's path and name", "path '%s', name '%s'" % [b.mesh.resource_path, b.mesh.resource_name])
 	im.resize(64, 64); im.save_png(p); Kept.thing("kept check", [p], make); _say(asked[0] == 2, "KT2 another file, asked anew", "")
 	Kept.on = false; Kept.thing("kept check", [p], make); _say(asked[0] == 3, "KT3 switched off, asked each time", ""); DirAccess.remove_absolute(Kept.file_of("kept check") + ".res")
+	# a new file that Godot had not read in yet: the answer made from the old reading goes when the new one is there (2 Jan 2027, the cowfish)
+	Kept.on = true; var z := "res://icon_kept_reading.png"; im.save_png(z); var note := "res://.godot/imported/%s-%s.md5" % [z.get_file(), z.md5_text()]; var w := FileAccess.open(note, FileAccess.WRITE); w.store_string("old"); w.close(); asked[0] = 0
+	Kept.thing("kept check", [z], make); Kept.thing("kept check", [z], make); var before: int = asked[0]; w = FileAccess.open(note, FileAccess.WRITE); w.store_string("new"); w.close(); Kept.thing("kept check", [z], make)
+	var real := "res://assets/sea/T_OO_Spume.png"; var there := FileAccess.file_exists("res://.godot/imported/%s-%s.md5" % [real.get_file(), real.md5_text()])
+	_say(before == 1 and asked[0] == 2 and there, "KT5 read in anew, asked anew", "asked %d then %d, Godot's note is where we look: %s" % [before, asked[0], there])
+	for o in [note, z, Kept.file_of("kept check") + ".res"]: DirAccess.remove_absolute(o)
 	# a close fish's picture packed: a quarter of the memory, the same to the eye; left alone where nobody asked for it
 	Kept.on = true; var q := "res://icon_kept_check.png"; im.resize(256, 256); im.generate_mipmaps(); var t := ImageTexture.create_from_image(im); im.save_png(q); var at := Kept.file_of("%s|bc7" % q) + ".map"; DirAccess.remove_absolute(at)
 	_say(Kept.PACK == "" and Kept.packed(t, q) == t, "KP1 tools and tests draw the picture as it is", ""); Kept.PACK = "1"; var u := Kept.packed(t, q); var c := u.get_image(); var small := c.get_data_size(); c.decompress(); c.clear_mipmaps(); var plain := im.duplicate(); plain.clear_mipmaps(); plain.convert(Image.FORMAT_RGBA8); c.convert(Image.FORMAT_RGBA8)

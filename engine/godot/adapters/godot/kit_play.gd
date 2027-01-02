@@ -26,6 +26,7 @@ static func make_game(record: String) -> GameRoot:
 
 func _ready() -> void:
 	if g == null: g = make_game(profile)
+	if FirstPicture.screen_first and DisplayServer.get_name() != "headless" and get_viewport() == get_tree().root: Graphics.picture(get_viewport(), Graphics.wanted())
 	add_child(g)
 	if g.kit_level.has("place"): g.adopt_grass()      # a real place: the water's sway in all that is soft
 	var beds := OS.get_environment("AO_GRASS_GARDEN") if OS.get_environment("AO_GRASS_GARDEN") != "" else str(g.kit_level.get("grass", ""))      # meadows of its own (GrassField.plant_file); AO_GRASS_GARDEN: a file to try

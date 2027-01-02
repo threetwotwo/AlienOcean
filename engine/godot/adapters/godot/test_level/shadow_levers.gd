@@ -9,7 +9,6 @@
 ##   mirror_light      (default on) that picture in coarser levels than the eye's and only as far as the water shows it (fish: in the soft shadows' map too); off = as on 22 Dec
 ##   mirror_sand       (default on) the ground in that picture in its far look, without ripples, bits and grains; off = in full
 ##   fish_once         (default on) each fish is drawn once; off = as from 14 to 23 Dec, its coarsest level drawn over it as well (MoverShade._no_cast)
-##   motes_quads       (default on) each drifting speck near the eye is a small quad of its own (adapters/godot/motes.gd); off = every pixel of the screen searches for them
 ##   sea_...           (default off; the water thread's questions for the bench) one part of the sea seen from below left out: sea_flat all of its shading, sea_no_slope the
 ##                     waves' slopes, sea_no_above the look for things over the water, sea_no_foam, sea_no_shafts the light shafts before it, sea_own_shafts
 ##                     its own twenty steps along each ray for them, as before 23 Dec, not the half size picture's, sea_no_image the reef's
@@ -47,7 +46,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["tex_packed", "aniso_off", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "far_life", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["tex_packed", "aniso_off", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "far_life", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -63,7 +62,6 @@ static func is_on(n: String) -> bool:
 	if n == "mirror": return SeaMirror.ON and SeaMirror.SHOW
 	if n == "mirror_light": return SeaMirror.LIGHT
 	if n == "mirror_sand": return SeaMirror.SAND_FP > 0.0
-	if n == "motes_quads": return Motes.QUADS
 	if n == "fish_far": return FishSchool.FAR_PX.x > 0.0
 	if n == "far_life": return FarLifeS.ON
 	if n == "ground_split": return _on.get(n, GroundSplit.ON)
@@ -117,9 +115,6 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		for k: String in SEA: if _on.get(k, false): bits |= SEA[k]
 		WaterChecks.set_bits(bits); return
 	match n:
-		"motes_quads":
-			Motes.QUADS = on
-			for m: Motes in lvl.find_children("*", "Motes", true, false): m.set_quads(on)
 		"reef_shadow_copy":
 			var reef = lvl.game.lagoon.get_node_or_null("Reef")
 			if reef: reef.set_shadow_copy(on)
@@ -145,7 +140,7 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 				for v: SubViewport in m._vps: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 		"sea_steps":
 			for f: FftSea in lvl.find_children("*", "FftSea", true, false): f.set_process(on)
-		"fish_far": FishSchool.FAR_PX = Vector2(45.0, 24.0) if on else Vector2.ZERO
+		"fish_far": FishSchool.FAR_PX = FishSchool.FAR_PX_ON if on else Vector2.ZERO
 		"far_life": FarLifeS.ON = on
 		"sun_once": SunScreenEffect.ON = on
 		"ao_own_normal": wr.cortao_fx.own_normal = on

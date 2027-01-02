@@ -74,10 +74,15 @@ func plug_tick(dt: float, services) -> void:
 	var eye: Vector3 = game.girl.eye_point()
 	var fwd: Vector3 = NoCut.forward(cam.yaw, cam.pitch) if cam != null else Vector3.FORWARD
 	var subs: Array = []
-	if want_up:
+	_odd = not _odd and want_up
+	if want_up and not _odd:      # all that lives is asked on every second step; between two they swim on as they swam
+		for s in _subs: s.pos += s.get("vel", Vector3.ZERO) * dt
+		subs = _subs
+	elif want_up:
 		for n in get_tree().get_nodes_in_group("observe_subjects"):
 			var s: Dictionary = n.observe_subject(eye, fwd)
 			if not s.is_empty() and _clear(services, eye, s): subs.append(s)
+		_subs = subs
 	cam_core.step(dt, want_up, zoom_in, eye, fwd, subs, log_.has_clip)
 	var on: Dictionary = cam_core.subject      # a species Atlas does not know: enough good film of it counts, also when it did three things meanwhile (a clip in the log is of one)
 	if not on.is_empty() and not _met.has(on.species) and cam_core.seconds_of(on.species) >= cam_core.NEED: _met[on.species] = true; get_tree().call_group("companions", "met", on)
@@ -100,7 +105,7 @@ func plug_tick(dt: float, services) -> void:
 		holding.carrying = false; holding = null; events.append([services.clock.t, "let_go", ""])
 
 const NoCut := preload("res://core/m03_camera/nocut_camera.gd")
-var _own_eyes := false; var _faded := -1.0
+var _subs: Array = []; var _odd := false; var _own_eyes := false; var _faded := -1.0
 
 func _clear(services, eye: Vector3, s: Dictionary) -> bool:
 	var to: Vector3 = s.pos

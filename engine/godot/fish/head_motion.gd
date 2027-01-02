@@ -83,7 +83,7 @@ const SIT_SIDE := 1.5                 # DEFAULT, ESTIMATE: a sitting fish holds 
 const SIT_BELLY := 1.5                # DEFAULT, ESTIMATE: ... and its belly fins
 const ROW_STILL := 0.18               # DEFAULT: how much of its body's wave is left while it rows
 const SETS := 8                       # sets of rows: head, eyes, lamp, side fins, the other fins, the spine, and how strongly each of the mouth's eight shapes is on (two sets)
-const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows and the other fins' are ever written (their mouth, eyes and side fins rest)
+const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows, the belly pair's and the other fins' are ever written (their mouth, eyes and side fins rest)
 const ALL_ROWS := FAR_ROW + 5 * ROWS + 2
 # One mouth, all its parts linked (29 Dec, Gary: "a complete robust and coherent system connecting every relevant body part"; maker mouth_system.py, extras swim.mouth_shapes). What asks (a breath, a bite,
 # a mood) asks the jaw; every other part follows the part that pulls it, quicker drawn than let go: the jaw bone, then the lips, still out while the jaw shuts; the throat, then the cheeks, then the gill covers,
@@ -148,6 +148,7 @@ var _go := PackedFloat32Array()       # how fast each swims (body lengths a seco
 var _curl := PackedVector2Array()     # how far the tips of the two side fins hang behind their roots, strokes
 var gait = null                       # how this species drives itself (fish/gait.gd): then its side fins, its fins' wave and how it carries its fins come from there
 var row_u := OAR_U
+var belly_fold := 0.0      # rad: how far its belly fins turn back (creature_school_mesh.gd belly_fins)
 var rower := false                    # the export says this species rows its way along
 var _clap := PackedFloat32Array()     # 1 = shut tight against the body
 var _secs := 0.0                      # time gone by (s): the slow drift of the tails' fans
@@ -185,7 +186,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	for i in n: _glance[i] = Vector2(_rng.randf(), _rng.randf()) * 3.0; _on[i] = int(_rng.randf() < 0.8); _lit[i] = _on[i]; _turn[i] = _rng.randf() * 2.0; _shy[i] = _rng.randf_range(0.05, 0.95)
 	_fold.resize(n); _fold.fill(Color(0, 0, 0, 0)); _fold_v = _fold.duplicate(); _rest = _fold.duplicate(); _ask = _fold.duplicate(); _ask_s.resize(n); _bold.resize(n); _bold.fill(0.5)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0)
-	_go.resize(n); _curl.resize(n); var ru = swim.get("row_U_BLps")
+	_go.resize(n); _curl.resize(n); belly_fold = float(swim.get("belly_fold", 0.0)); var ru = swim.get("row_U_BLps")
 	if ru is Array and ru.size() == 2 and float(ru[1]) > float(ru[0]): row_u = Vector2(float(ru[0]), float(ru[1])); rower = true
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
 	_owed.resize(n)
@@ -358,8 +359,18 @@ func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 	if mood.feels(i) != "":      # held out or clapped to the body, and rowing harder or hardly
 		var sc := mood.ch(i, Acting.SCULL); var sd := mood.ch(i, Acting.SIDE); var m := 0.5 * (l + r); l = maxf((m + (l - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0); r = maxf((m + (r - m) * sc) * (1.0 + minf(sd, 0.0)) + 0.9 * maxf(sd, 0.0), 0.0)
 	var sit := sits[i] if i < sits.size() else 0.0
-	if sit > 0.0: var prop: float = SIT_SIDE if gait == null else gait.props(); l = lerpf(l, prop, sit); r = lerpf(r, prop, sit); _curl[i] *= 1.0 - sit; var h := 1.0 - _clap[i] * (1.0 - sit); return Color(l * h, r * h, lerpf(lerpf(flick, 0.8, slow), SIT_BELLY, sit) * h, lerpf(lerpf(flick, 1.0, slow), 1.0, sit) * h)
-	var c := 1.0 - _clap[i]; return Color(l * c, r * c, lerpf(flick, 0.8, slow) * c, lerpf(flick, 1.0, slow) * c)
+	if sit > 0.0: var prop: float = SIT_SIDE if gait == null else gait.props(); l = lerpf(l, prop, sit); r = lerpf(r, prop, sit); _curl[i] *= 1.0 - sit; var h := 1.0 - _clap[i] * (1.0 - sit); return Color(l * h, r * h, lerpf(belly(i, u, bend), SIT_BELLY, sit) * h, lerpf(lerpf(flick, 1.0, slow), 1.0, sit) * h)
+	var c := 1.0 - _clap[i]; return Color(l * c, r * c, belly(i, u, bend) * c, lerpf(flick, 1.0, slow) * c)
+
+## Fish i's pair of belly fins (creature_school_mesh.gd belly_fins): 0 = laid back along its belly, as at a cruise, 1 = as they stand when it hangs. In a turn and when it brakes they come out. What follows is
+## seen on the nearest fish alone (gait.show; the fin movement thread's three, its ESTIMATES, degrees): they stir while it hangs, give a little at each stroke of the side fins, and brake with them.
+const BELLY_TURN := 0.55      # DEFAULT, ESTIMATE: so far out in a hard turn, as keels
+func belly(i: int, u: float, bend := 0.0) -> float:
+	var out := maxf(1.0 - smoothstep(OAR_U.x, OAR_U.y, u), BELLY_TURN * smoothstep(0.15, 0.6, absf(bend))); if gait == null or belly_fold < 0.05 or i >= gait.show.size() or gait.show[i] <= 0.0: return out
+	var far_ := rad_to_deg(belly_fold); var stir: float = minf(5.0, 0.12 * far_) * gait._on[i] * gait._power[i] * sin(TAU * gait._oar[i] - 1.2)      # (a share of how far it can fold: a batfish's folds by 21 degrees only, and 12 of stir threw it half shut at every stroke)
+	if gait.drift.z > 0.0: var a: float = TAU * 2.0 * gait.drift.z * gait._t[i] + 1.7 * gait._own[i]; stir += minf(7.0, 0.22 * far_) * (0.6 * sin(a) + 0.4 * sin(2.3 * a + 1.0))
+	var deg: float = 16.0 * gait._stop[i] + stir * minf(out, 1.0)      # (folded on the belly it lies still: at a cruise it poked out with every beat)
+	return clampf(out + gait.show[i] * deg_to_rad(deg) / belly_fold, 0.0, 1.6)
 
 ## wings: how high the two stand when they beat as wings (rad, + = up; fish/gait.gd): it rides with the pelvics' number.
 func put_fins(row: int, k: int, c: Color, tips := Vector2.ZERO, wings := 0.0) -> void: put(3 * ROWS + row, k, Color(bent(c.r, tips.x), bent(c.g, tips.y), bent(c.b, wings), c.a))
@@ -480,7 +491,7 @@ func _link(i: int, dt: float) -> void:
 		for q in 5:
 			var u: float = c.r if LINK_OF[q] == 0 else _kin[b + 2 * LINK_OF[q] - 1]; var g := _lag[3 * q + 2]
 			if q == 1: u = maxf(u * gt * g, o.g * LINK_CALM.x); g = 1.0
-			elif q == 4: var w := hold * maxf(gt, 0.05); u = maxf(maxf(u / w - float(linked.valve), 0.0) / (1.0 - float(linked.valve)) * hold * gc * g, o.b * LINK_CALM.y); g = 1.0
+			elif q == 4: var w := hold * maxf(gt, 0.05); u = maxf(maxf(u / w - float(linked.valve), 0.0) / (1.0 - float(linked.valve)) * hold * gc * g, maxf(o.b * LINK_CALM.y, mood.asks_cover(i))); g = 1.0      # (covers it holds open on purpose, for a cleaner, open as far as it says: as a breath they came to .55 where .8 was asked, 2 Jan)
 			var up := _lag[3 * q] * T; var down := _lag[3 * q + 1] * T if _clip[i] != "" else up; if g != 1.0: u *= g
 			var k := b + 2 * q; _kin[k] += (u - _kin[k]) * (1.0 - exp(-h / (up if u > _kin[k] else down))); _kin[k + 1] += (_kin[k] - _kin[k + 1]) * (1.0 - exp(-h / (up if _kin[k] > _kin[k + 1] else down)))
 
@@ -537,10 +548,10 @@ static func _two(a: float, b: float) -> float: return floorf((clampf(a, -1.9, 1.
 func put(row: int, k: int, c: Color) -> void:
 	var a := 4 * (row * _n + k); _buf[a] = c.r; _buf[a + 1] = c.g; _buf[a + 2] = c.b; _buf[a + 3] = c.a
 
-## A fish too small on screen for a face: its lamp (and which fish it is) and its back, belly and tail fins.
+## A fish too small on screen for a face: its lamp (and which fish it is), its pair of belly fins and its back, belly and tail fins.
 func put_small(row: int, k: int, i: int, u: float, bend: float) -> void:
 	if data.is_empty(): return
-	put(2 * ROWS + row, k, Color(_lit[i], i, 0.0, 0.0)); put(4 * ROWS + row, k, unpaired_now(i, u, bend))
+	put(2 * ROWS + row, k, Color(_lit[i], i, 0.0, 0.0)); put(3 * ROWS + row, k, Color(0.0, 0.0, belly(i, u, bend) * (1.0 - _clap[i]), 0.0)); put(4 * ROWS + row, k, unpaired_now(i, u, bend))
 
 ## The shadow's row `ns` of a fish with a face: what was just written for the eye at (row, k), with its lamp full on and its eye as built and without corners. (Not worked out a second time.)
 func put_shadow(row: int, k: int, ns: int, i: int, hard: float) -> void:

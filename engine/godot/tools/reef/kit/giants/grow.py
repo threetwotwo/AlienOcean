@@ -4,6 +4,7 @@ real tree-sized gorgonian or a strangler fig do: they wander, draw to each other
 Ends are the heads of a bubblegum coral (Paragorgia arborea: inaturalist.org/observations/142743767): a cluster of round knobs, each one a polyp's house."""
 import math, sys, os
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 from scipy.interpolate import PchipInterpolator
 from cords import Cord, ball
@@ -37,14 +38,14 @@ def soften(X, r, most=.45):
         m = np.convolve(np.r_[0, np.where(m > 0, .5, 0), 0], [1, 1, 1, 1, 1], "same").clip(0, .5); m[[0, -1]] = 0; Y = X.copy(); Y[1:-1] += m[1:-1, None] * (X[:-2] + X[2:] - 2 * X[1:-1]) * .9; X = Y
     return X
 
-def sand_at(stands):
-    """the sand of the coral trees' place round a giant that stands at (east, north, height of its foot, turn in degrees), in its own metres (its foot = 0)"""
+def sand_at(stands, before=False):
+    """the sand of the coral trees' place round a giant that stands at (east, north, height of its foot, turn in degrees), in its own metres (its foot = 0). before: as the rock was before her main roots parted it (tools/rock_cast/root_cracks.py)"""
     import base64, json; from scipy.ndimage import map_coordinates
     if os.environ.get("GIANT_GROUND"):      # a finer ground than the place's own metre grid: the rock bed she stands on (x0, y0, cell, height; tools/blockout/tree_bed.py)
-        q = np.load(os.environ["GIANT_GROUND"]); x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); H, k = q["height"], float(q["cell"])
+        q = np.load(os.environ["GIANT_GROUND"]); x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a)); up_ = lambda n: q[n + "0"] if before and n + "0" in q else q[n]; H, K_, k = up_("height"), up_("rocky"), float(q["cell"])
         def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(H, [(y0 + s * x - c * z - float(q["y0"])) / k, (x0 + c * x + s * z - float(q["x0"])) / k], order=1, mode="nearest") - z0
-        at.stone = lambda x, z: map_coordinates(q["rocky"], [(y0 + s * np.asarray(x, float) - c * np.asarray(z, float) - float(q["y0"])) / k, (x0 + c * np.asarray(x, float) + s * np.asarray(z, float) - float(q["x0"])) / k], order=1, mode="nearest")      # 1 on rock, 0 on sand
-        at.body = stone_of(stands); return at
+        at.stone = lambda x, z: map_coordinates(K_, [(y0 + s * np.asarray(x, float) - c * np.asarray(z, float) - float(q["y0"])) / k, (x0 + c * np.asarray(x, float) + s * np.asarray(z, float) - float(q["x0"])) / k], order=1, mode="nearest")      # 1 on rock, 0 on sand
+        at.body = stone_of(stands, before); return at
     G = os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 4, "sandboxes", "grey_trees"); g = json.load(open(G + "/profile.json"))["ground"]; Z = np.frombuffer(base64.b64decode(open(G + "/ground.b64").read()), "<i2").reshape(g["ny"], g["nx"]) / 100.; x0, y0, z0, a = stands; c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
     def at(x, z): x, z = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)); return map_coordinates(Z, [y0 + s * x - c * z - g["y0"], x0 + c * x + s * z - g["x0"]], order=1, mode="nearest") - z0
     return at
@@ -60,9 +61,9 @@ def rock_at(stands):
 class Stone:
     """the carved stone itself (GIANT_STONE = its mesh: P, N in the level's metres), in the giant's own metres: how far a point stands off its face (< 0 inside), the way out of it there, and how far away the nearest of it is.
     Heights alone know no steep face: a root laid on them hung like a wax drip in front of the rock, and the crust that should have joined the two ended in a torn paper edge."""
-    def __init__(s, path, stands, near=26.):
-        q = np.load(path); x0, y0, z0, a = stands; c, t = math.cos(math.radians(a)), math.sin(math.radians(a)); P, N = q["P"].astype(float), q["N"].astype(float); k = np.hypot(P[:, 0] - x0, P[:, 1] - y0) < near; P, N = P[k] - [x0, y0, z0], N[k]
-        turn = lambda A: np.c_[c * A[:, 0] + t * A[:, 1], A[:, 2], t * A[:, 0] - c * A[:, 1]]; s.P, s.N = turn(P), turn(N); s.tree = cKDTree(s.P)
+    def __init__(s, path, stands, near=26., before=False):      # before: the stone as it was before her roots parted it (tools/rock_cast/root_cracks.py)
+        q = np.load(path); x0, y0, z0, a = stands; c, t = math.cos(math.radians(a)), math.sin(math.radians(a)); P, N = [q[n + "0" if before and n + "0" in q else n].astype(float) for n in "PN"]; k = np.hypot(P[:, 0] - x0, P[:, 1] - y0) < near; P, N = P[k] - [x0, y0, z0], N[k]
+        turn = lambda A: np.c_[c * A[:, 0] + t * A[:, 1], A[:, 2], t * A[:, 0] - c * A[:, 1]]; s.P, s.N = turn(P), turn(N); sh = "shade0" if "shade0" in q else "shade"; s.shade = (q[sh][k] if sh in q else np.ones(k.sum())).astype(float); s.tree = cKDTree(s.P)
     def off(s, Q, far=.7, k=5):
         d, i = s.tree.query(Q, k=k, distance_upper_bound=far, workers=-1); ok = np.isfinite(d[:, 0]); out, n = np.full(len(Q), 9.), np.tile([0., 1., 0.], (len(Q), 1)); i = np.where(np.isfinite(d), i, 0)[ok]; e = d[ok]; w = np.where(np.isfinite(e), 1 / (e * e + .0009), 0.); w /= w.sum(1)[:, None]
         m = (w[..., None] * s.N[i]).sum(1); m /= np.linalg.norm(m, axis=1)[:, None] + 1e-9; out[ok] = (w * ((Q[ok][:, None] - s.P[i]) * s.N[i]).sum(2)).sum(1); n[ok] = m; return out, n, d[:, 0]
@@ -93,7 +94,7 @@ def lip(V, F, stands, high=.07, least=.12):
     flat = np.clip((u - .40) / .35, 0, 1); w = flat * (np.abs(d) < .45); e = e[(w[e] > 0).all(1)]; A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (len(low),) * 2).tocsr(); W = np.maximum(A @ w, 1e-9); q = d2.copy()      # the line itself runs calm: what lies flat on the rock takes the height of its neighbours within a hand's width (a root's steep sides do not: a thin one would sink)
     for _ in range(14): q = np.where(w > 0, .4 * q + .6 * (A @ (w * q)) / W, q)
     d2 = d2 + (q - d2) * flat * np.clip((.13 - np.abs(d2)) / .10, 0, 1); a = np.abs(d2); to_ = np.where(a < high, np.sign(d2) * np.sqrt(a * high), d2); to_ = d + (to_ - d) * np.maximum(flat, spot); V = V.copy(); V[low] += (n * (to_ - d)[:, None]).astype(V.dtype); print("lip", int((a < high).sum()), "points; bare spots grown over", len(np.unique(who[low[spot]])), "with", int(spot.sum()), "points"); return V
-def stone_of(stands): return Stone(os.environ["GIANT_STONE"], stands) if os.environ.get("GIANT_STONE") else None
+def stone_of(stands, before=False): return Stone(os.environ["GIANT_STONE"], stands, before=before) if os.environ.get("GIANT_STONE") else None
 
 # ---- crowns
 def cloud(c, R, thick, rng, gap=1.05, tilt=(0, 0), stretch=1.0, turn=0.):
@@ -211,6 +212,49 @@ class Tree:
                 if r > .10 and i < n - 5 and rng.random() < .8: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); o_ = rng.choice([-1, 1]); s.grip(X[i], b + o_ * rng.uniform(.4, .9), rng.uniform(1.3, 2.6), max(w[i] * rng.uniform(.40, .65), .04), drop=.9, split=0, tag=tag, keep_out=keep_out, lean=o_)
             side = rng.choice([-1, 1])
             for i in at: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); side *= rng.choice([-1, -1, 1]); s.grip(X[i], b + side * rng.uniform(.30, .75), max((n - i) * st * rng.uniform(.8, 1.3), 2.6), w[i] * rng.uniform(.42, .82), drop=max(drop - (y0 - L[i, 1]), .6), split=split - 1, tag=tag, keep_out=keep_out, lean=side)
+    # ---- main roots: few, thick, each on a way of its own over the rock and into a crack of it
+    def main_root(s, way, r0, r1=.10, crack=.62, rise=.75, amp=.16, thick=((0, 1.), (.10, .86), (.28, .68), (.50, .48), (.78, .26), (1., .09)), within=0.):
+        """the middle line of a main root: `way` (n x 2, her own metres) from the foot of her trunk to where it goes into the rock. Thick where the trunk stands on it, thinner all the way; half sunk, over the beds' edges and down their faces close to the
+        stone, and in its last three quarters of a metre it dives into its crack (sunk little by little over metres its skin grazed the stone: torn flaps, and scraps of it came out again further on). crack: from which share of its length on the rock has parted. within: m of it that stand inside the trunk, slim at first (begun at the trunk's foot it was a ball there). -> line, radius, how far it stands out (share of its radius), metres along it"""
+        rng = s.rng; X = curve(np.c_[way[:, 0], 0 * way[:, 0], way[:, 1]], .12); Y = gaussian_filter1d(X, 7., axis=0, mode="nearest"); e = np.clip(np.minimum(np.arange(len(X)), np.arange(len(X))[::-1]) / 12., 0, 1)[:, None]; X = X + (Y - X) * e; n = len(X);      # (no elbows: with them it was an octopus's arm)
+        t = np.gradient(X, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.linspace(0, 1, n); X = X + np.c_[-t[:, 2], 0 * u, t[:, 0]] * (amp * wander(n, rng, 2.4, .12) * np.clip(4 * u, 0, 1) * np.clip(6 * (1 - u), 0, 1))[:, None]
+        X[:, 1] = s.ground(X[:, 0], X[:, 2]); X = even(X, .12); n = len(X); t = np.gradient(X, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; e = np.c_[-t[:, 2], 0 * t[:, 0], t[:, 0]]; e = np.apply_along_axis(lambda x: np.convolve(np.pad(x, 4, mode="edge"), np.ones(9) / 9, "valid"), 0, e); e /= np.linalg.norm(e, axis=1)[:, None] + 1e-6; X = X + e * (1.3 * amp * (wander(n, rng, 1.2, .12) + np.sin(np.arange(n) * .12 * 2 * math.pi / 1.7 + rng.uniform(0, 6.28))) * np.clip((np.abs(t[:, 1]) - .3) / .35, 0, 1) * np.clip(.12 * (n - 1 - np.arange(n)) / .5, 0, 1))[:, None]; m = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; u = m / m[-1]; w = np.maximum(r0 * np.interp(u, *np.array(thick).T) * (1 + .13 * wander(n, rng, 1.7, .12) * np.clip(5 * u, 0, 1)), r1); w = w * (np.interp(m, [0, within + .5], [.45, 1]) if within else 1)
+        out = np.interp(u, [0, .12, .30, .80, 1], [.50, .44, .36, .30, .18]); dive = np.clip(1 - (m[-1] - m) / .75, 0, 1); out = out - dive ** 1.6 * (1.1 + .22 / np.maximum(w, .05)); X[:, 1] += out * w; free = np.exp(-m / 1.1); hold = np.clip(1 - 1.6 * free, 0, 1); foot = X.copy()
+        X = s.press(X, w, out, hold); X = soften(X, w * .7); X = s.press(X, w, out, hold); X[:, 1] += rise * r0 * free; return X, w, out, m
+    def bed_of(s, X, w, wide, k=.12, tag=3):
+        """the body of a main root: broad and low, `wide` times as broad as it is high, and deep enough to fill what lies hollow under it (round and high it lay on the rock like a pipe, with a dark gap where a ledge drops; its two sides stand a third of their girth out of the rock, or they graze it and end in torn flaps)"""
+        side, top = s.frame(X); g = (w * (wide - .62) * .80)[:, None] * side
+        for q, r, d in ((g, .50, 0.), (-g, .50, 0.), (0 * g, .62, 0.), (.48 * g, .64, .20), (-.48 * g, .64, .20)): s.cord(soften(s.lay(X + q - top * (d * w)[:, None], X, (.26 - d) * w, w), w * r), w * r, k=k, fold=(3, .16) if d < .1 else (0, 0.), tag=tag)
+    def lay(s, P, X, most, w):
+        """what runs along a root (X) beside its middle keeps to the stone under itself: no farther out of it than `most` (m; below 0 = in it). Carried along at the middle's height, its side stood in the air where a ledge drops beside it, like a fin. No farther down than half the root's girth (w), or a wide root came apart at the edge of a bed"""
+        body = getattr(s.ground, "body", None)
+        if body is None: return P
+        m = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; hold = np.clip(1 - 1.6 * np.exp(-m / 1.1), 0, 1); Q0 = P
+        for _ in range(4): d, n, far = body.off(P, .95); P = P - (.8 * np.clip(d - most, 0, .4) * hold * np.where(np.isfinite(far), 1., 0.))[:, None] * n
+        D = P - Q0; l = np.linalg.norm(D, axis=1); return Q0 + D * np.minimum(1, .5 * w / np.maximum(l, 1e-9))[:, None]
+    @staticmethod
+    def frame(X):      # across a root on the rock: to its right, and out of the rock
+        T = np.gradient(X, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; side = np.cross(T, [0, 1, 0]); side = gaussian_filter1d(side / (np.linalg.norm(side, axis=1)[:, None] + 1e-9), 2., axis=0, mode="nearest"); side /= np.linalg.norm(side, axis=1)[:, None] + 1e-9; return side, np.cross(side, T)
+    def strand_on(s, X, w, a, r, i0, i1, drift=0., close=7, lift=0., wide=None):
+        """a strand that runs along a main root (X, w) from its point i0 to i1: at the angle a round it (0 = its right side, pi / 2 = its back), r thick (a share of w); where it ends it goes down into the root, so that the root grows thinner strand by strand, as it grew thicker"""
+        side, top = s.frame(X); wide = np.ones(len(X)) if wide is None else wide; i = np.arange(i0, i1); n = len(i); v = (i - i0) / max(n - 1, 1); a = a + drift * v + .45 * wander(n, s.rng, 2.6, .12); a = np.clip(a, .36, math.pi - .36)      # (one that lay at the stone's height along the root's side was a flat hem)
+       
+        end = np.clip((i1 - 1 - i) / (1. * close), 0, 1); end = end * end * (3 - 2 * end); q = (r[i] if np.ndim(r) else r) * w[i] * (1 + .14 * wander(n, s.rng, 1.1, .12)) * (.45 + .55 * end); o = (w[i] * ((.92 + lift) * end + .10) - q * .30 * end)[:, None]; P = X[i] + o * ((np.cos(a) * wide[i])[:, None] * side[i] + (np.sin(a) * np.interp(wide[i], [1, 1.6, 2], [1, .76, .66]))[:, None] * top[i]); return soften(s.lay(P, X[i], w[i] * (np.sin(a) ** 2 + .24), w[i]), q), q
+    def creep(s, p, d, reach, r, tag=3, k=.3, shy=None, up=None):
+        """a thin root that feels its way over the stone from p towards d and turns into the joints between the beds: of the ways before it it takes the one that lies deepest. It thins out and goes in. shy: (tree of points of other roots, how near it may come, m, from which metre of its own on): it turns away from them, and ends before one it cannot pass. up(X): how far the rock will rise there (root_cracks.py shoulder). -> line, radius"""
+        b = s.ground.body; rng = s.rng; st = .09; q = np.array(p, float); d = d0 = unit(np.array(d, float)); X, M = [], []; bias = .25 * wander(int(reach / st) + 1, rng, .9, st)
+        for i in range(int(reach / st)):
+            h, n, far = b.off(q[None], 1.2)
+            if not np.isfinite(far[0]): break
+            n = n[0]; q = q - n * h[0]; d = unit(d - n * (d @ n)); g = np.cross(n, d); X.append(q.copy()); M.append(n); a = np.array([-.75, -.5, -.25, 0, .25, .5, .75]); D = d * np.cos(a)[:, None] + g * np.sin(a)[:, None]; e, j = b.tree.query(q + D * .20, k=4); c = b.shade[np.minimum(j, len(b.P) - 1)].mean(1) + .30 * np.maximum(e.mean(1) - .12, 0) / .1 + .10 * (a - bias[i]) ** 2
+            if shy and i * st > shy[2]:
+                near = shy[0].query(q + D * .45)[0]; c = c + 1.6 * np.clip(1 - near / shy[1], 0, 1) + 1.5 * np.clip(.80 - D @ d0, 0, 1)      # (and keeps its course: turning away from all it met it curled up like a worm)
+                if near.max() < .35 * shy[1]: break
+            d = unit(.62 * d + .38 * D[int(np.argmin(c))]); q = q + d * st
+        if len(X) < 7: return
+        X, M = np.array(X), np.array(M); u = np.linspace(0, 1, len(X)); w = np.maximum(r * (1 - (.86 if shy else .62) * u ** (.8 if shy else 1.2)) * (1 + .14 * wander(len(X), rng, .7, st)), .042 if shy else .028)
+        for _ in range(3): M[1:-1] = .5 * M[1:-1] + .25 * (M[:-2] + M[2:]); X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
+        X = X + M * ((.28 if shy else .45) * w - np.clip(1 - (1 - u) * len(X) * st / .35, 0, 1) ** 1.6 * (1.5 * w + .12))[:, None] + (0 if up is None else M * (up(X) * np.clip(np.arange(len(X)) * st / .6, 0, 1))[:, None]); X[0] = p; s.cord(X, w, k=k, tag=tag); return X, w
     def press(s, X, w, sunk, hold):
         """a line X of a root (radii w) laid against the face of the carved stone: `sunk` (share of w) of it stands out of the stone, `hold` 0..1 how firmly each point is held to it"""
         body = getattr(s.ground, "body", None)

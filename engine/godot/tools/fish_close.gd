@@ -229,7 +229,7 @@ func _next() -> bool:
 	var dark := OS.get_environment("AO_CLOSE_DARK")
 	if dark != "": g.world_root.roof_light = float(dark)
 	g.world_root.apply(cam.global_position.y)
-	if ji == 0: print("film %.2f, floor %.1f m under the eye's surface" % [g.world_root.agx_fx.film, g.world_root.floor_depth_at(cam.global_position.x, cam.global_position.z)])
+	if ji == 0: print("sun %.0f degrees up, film %.2f, floor %.1f m under the eye's surface" % [rad_to_deg(asin(clampf(g.world_root._sun_w.y, -1.0, 1.0))), g.world_root.agx_fx.film, g.world_root.floor_depth_at(cam.global_position.x, cam.global_position.z)])
 	if dark != "": g.world_root.light.visible = false
 	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true
@@ -240,6 +240,9 @@ func _done() -> void:
 	else: idle = true
 
 ## One variant's shader values on a copy of the fish's materials: "name=value,fins:name=value" (body and fins, or the material named).
+func _value(t: String) -> Variant:      # one number, or a vector written 1/2/3
+	var n := t.split_floats("/"); return n[0] if n.size() == 1 else Vector2(n[0], n[1]) if n.size() == 2 else Vector3(n[0], n[1], n[2]) if n.size() == 3 else Vector4(n[0], n[1], n[2], n[3])
+
 func _set_terms(mm: MultiMesh, terms: String) -> void:
 	if terms == "": return
 	mm.mesh = mm.mesh.duplicate()
@@ -251,7 +254,7 @@ func _set_terms(mm: MultiMesh, terms: String) -> void:
 		while last.next_pass: last.next_pass = last.next_pass.duplicate(); last = last.next_pass
 		for kv in terms.split(",", false):
 			var key := kv.get_slice("=", 0); var of := key.get_slice(":", 0) if ":" in key else ""
-			if of == "" or (of == "eye" and eye) or (of != "eye" and (of == "fins") == fins): for q in CreatureMesh.materials_of(sm): q.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))
+			if of == "" or (of == "eye" and eye) or (of != "eye" and (of == "fins") == fins): for q in CreatureMesh.materials_of(sm): q.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, _value(kv.get_slice("=", 1)))
 
 ## AO_CLOSE_HEAD's parts; "act:SECONDS:breathe=0,feed=1.7,yawn=3" = a clip: the fish breathing all through, each act begun at its time, 24 pictures a second.
 func _heads() -> PackedStringArray:

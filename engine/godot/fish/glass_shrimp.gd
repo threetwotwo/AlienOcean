@@ -19,7 +19,7 @@ func dress(which := "", n := 1, k := 1.0) -> bool:
 	if not wear(DIR + which): return false
 	skin.set_shader_parameter("flesh_k", 0.10); skin.set_shader_parameter("stain", Vector3(0.93, 0.95, 1.0))
 	skin.set_shader_parameter("pupil_soft", 0.42)
-	if hair != null: hair.set_shader_parameter("marks", 1.0); hair.set_shader_parameter("mirrors", 0.7); hair.set_shader_parameter("rim_pow", 2.2); hair.set_shader_parameter("rim_light", 1.5)
+	if hair != null: hair.set_shader_parameter("marks", 1.0); hair.set_shader_parameter("mirrors", 0.7); hair.set_shader_parameter("rim_pow", 2.2); hair.set_shader_parameter("rim_light", 2.2)
 	for q in _rods: q[4] = 0.65      # a body of glass: little stands in the light's way
 	return true
 func claws() -> PackedVector3Array: return PackedVector3Array([where("pickd_l"), where("pickd_r"), where("clawd_l"), where("clawd_r")])

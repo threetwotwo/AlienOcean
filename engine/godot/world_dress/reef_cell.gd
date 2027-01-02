@@ -340,7 +340,7 @@ const BIG_NEAR := 0.5
 static var big_near := float(OS.get_environment("AO_CORAL_BIG")) if OS.get_environment("AO_CORAL_BIG") != "" else BIG_NEAR
 const BIG_PX := Vector2(260.0, 150.0)
 ## The pink table corals stay as fine as before: their knobs are triangles alone, and the coarser shape loses them (Gary, 29 Dec: "Can't you use normals"; a normal map for them is being made, then this list goes).
-const KNOBBED := ["_tiers_a_rose", "_tiers_t_softrose", "_shelf_a_rose", "_plate_a1_pink", "_plate_a2_pink", "_plate_a3_pink"]
+const KNOBBED := ["_tiers_a_rose", "_tiers_t_softrose", "_tiers_e_rose", "_shelf_a_rose", "_plate_a1_pink", "_plate_a2_pink", "_plate_a3_pink"]
 static func knobbed(file: String) -> bool: return KNOBBED.any(func(q): return q in file)
 static func big(d: float, fpx: float) -> float:      # d: how many of its radii away the level changes
 	if big_near >= 1.0 or d <= 0.0 or fpx <= 0.0: return d

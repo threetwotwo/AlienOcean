@@ -3,7 +3,9 @@
 ## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_cave_noon.gd -- --who calm --secs 260 --out x.json
 extends "res://tests/test_grey_heap.gd"
 
-const REST := [27.9, -18.9, -17.5]      # where she hangs still, level coordinates
+## Where she hangs still and where she rushes to, level coordinates: the cave's own record, as tests/test_cave_noon_alone.gd (the old cave's spots stood here after the bed had moved 6 m)
+static var PLACE: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/cave_noon/place.json"))
+static var REST: Array = PLACE.spot
 
 func _record() -> String:
 	if not "--near" in OS.get_cmdline_user_args(): return "res://sandboxes/cave_noon/profile.json"
@@ -88,9 +90,9 @@ func _star(): return _awake()
 func _star_pos() -> Vector3: var s = _awake(); return s.body.back(s.length * 0.12)
 func _calm() -> Array:
 	if "--near" in OS.get_cmdline_user_args(): return [["stay", 400.0], ["end"]]      # a film that starts beside the bed
-	return [["mark", "in"], ["go", w(34.5, -22.3, -16.6), 0.4, 1.0], ["go", w(30.6, -21.0, -17.2), 0.3, 0.7], ["go", w(REST[0], REST[1], REST[2]), 0.18, 0.45], ["mark", "still"], ["stay", 400.0], ["end"]]
+	return [["mark", "in"], ["go", w(34.8, -20.6, -16.0), 0.4, 1.0], ["go", w(27.0, -19.9, -16.0), 0.3, 1.0], ["go", w(REST[0], REST[1], REST[2]), 0.18, 0.45], ["mark", "still"], ["stay", 400.0], ["end"]]
 func _rushed() -> Array:
-	return [["mark", "in"], ["go", w(34.5, -22.3, -16.8), 2.0, 1.5], ["go", w(26.5, -20.4, -17.8), 2.0, 1.0], ["mark", "still"], ["stay", 400.0], ["end"]]
+	return [["mark", "in"], ["go", w(PLACE.rush[0][0], PLACE.rush[0][1], PLACE.rush[0][2]), 2.0, 1.5], ["go", w(PLACE.rush[1][0], PLACE.rush[1][1], PLACE.rush[1][2]), 2.0, 1.0], ["mark", "still"], ["stay", 400.0], ["end"]]
 
 func _pad(t: float):
 	if m.kit != null and g.ready_done and not done and i < plan.size() and plan[i][0] == "stay":

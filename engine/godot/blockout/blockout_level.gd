@@ -3,6 +3,7 @@
 ## to test an idea is data, never a script. Record ("kit-level/1"), metres, x east / y north / z up from the level's middle,
 ## z 0 = the water's surface:
 ##   ground   {file, nx, ny, x0, y0, cell, trail = [[x, y, half width], ...] pale moving sand}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
+##            "rock": [colour, colour of its cracks]: where the ground is steep and no wall covers it, it shows as rock of this colour (the default grey-brown stood as a strange stone among the Canyons' lilac walls)
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
@@ -31,6 +32,7 @@
 ##   vessels  [{kind: "small_sub", at: [x, y, z], yaw: compass degrees}]: a sub that waits there; it stops before the doors (adapters/godot/vessel_rig.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
 ##            "from": [x, y, turn]: they are another level's, whose zero lies at (x, y) here and whose east points turn degrees left of ours; "seen": m, past which they are not drawn; "closed": those of them that are seen from behind here, where they are open: they get a plain back
+##   crowds   [{species, at, count, r, seed, params}]     schools of thousands on the graphics chip, open water only (blockout_crowd.gd)
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
 ##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
@@ -123,6 +125,10 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_form = float(paint.get("form", 0.0)); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_near = String(paint.get("near", "")); b.stone_shade = float(paint.get("shade", 1.0))
 		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
 	var stones: Array[ShaderMaterial] = []; if rec.has("ledges"): stones = _ledges(parent, rec.ledges, surface_y)
+	if rec.get("ground", {}).has("rock"):      # its steep sides in the place's own stone
+		var r: Array = rec.ground.rock; var law: Shader = load("res://look/ground_surface.gdshader")
+		for q in parent.find_children("*", "MeshInstance3D", true, false):
+			if q.material_override is ShaderMaterial and q.material_override.shader == law: q.material_override.set_shader_parameter("cRock", WorldTextures.lin(r[0])); q.material_override.set_shader_parameter("cCrev", WorldTextures.lin(r[1]))
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if ScenePlaceS.cheap and parent.is_inside_tree():      # what wears the game's sand here: the fine sheets, then the ground under them (a place of its own has done its own: scene_place.gd)
 		var sand: Shader = load("res://look/ground_surface.gdshader"); var lies := parent.find_children("*", "MeshInstance3D", true, false).filter(func(q): return q.material_override is ShaderMaterial and q.material_override.shader == sand)
@@ -187,6 +193,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n = load("res://blockout/blockout_family.gd").new(); n.setup(rec.family, surface_y, height); parent.add_child(n); out.plugs.append(n)
 		if rec.has("perch"):                     # ... and who sits on that anemone (blockout_perch.gd)
 			var q = load("res://blockout/blockout_perch.gd").new(); q.setup(rec.perch, n, OS.get_environment("PERCH_WHO")); parent.add_child(q); out.plugs.append(q)
+	for more in rec.get("families", []):         # more such homes, each with its own fish and its own kind of anemone (record as "family")
+		var n = load("res://blockout/blockout_family.gd").new(); n.setup(more, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("meeting"):                       # a loose group of snappers, and the one that comes to look at her (blockout_meeting.gd)
 		var n = load("res://blockout/blockout_meeting.gd").new(); n.setup(rec.meeting, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("graze"):                         # a school that grazes the sunlit stones (blockout_graze.gd)
@@ -206,6 +214,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)
 		var fl: Array = JSON.parse_string(FileAccess.get_file_as_string(rec.far_life)).far_life if rec.far_life is String else rec.far_life
 		var n := FarLifeS.new(); n.setup(fl, surface_y, height); parent.add_child(n); out.plugs.append(n)
+	for q in rec.get("crowds", []):              # a school of thousands in open water, on the graphics chip (blockout_crowd.gd)
+		var n = load("res://blockout/blockout_crowd.gd").new(); n.setup(q, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	var start: Dictionary = PlaceDoorS.start_of(rec.spawn)      # the start, or where the door she came through lets her out

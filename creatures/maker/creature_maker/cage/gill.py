@@ -30,18 +30,44 @@ def plan(B):
     j_top, j_bot = min(cols), max(cols)
     if j_bot - j_top > 14: j_bot = j_top + 14
     G.info = dict(i=i_g, top=j_top, bot=j_bot, nj=j_bot - j_top, ia=None, ne=j_bot - j_top)
-    dx = np.zeros(NT)
-    for j in range(NT):
-        jj = j if j <= NT // 2 else NT - j
-        if j_top - 1 <= jj <= j_bot + 1:
-            dx[j] = (edge_x(rear, yj[jj]) - XS[i_g]) * (1.0 if j_top <= jj <= j_bot else 0.5)
-    sp = np.diff(XS)[i_g]; W = int(max(3, np.ceil(2.2 * np.abs(dx).max() / sp) + 1))
+    dx = np.zeros(NT); sp = np.diff(XS)[i_g]; W = 3; ends = lambda jj: 1.0 if j_top <= jj <= j_bot else 0.5
+
+    def bend(y, xc=None):
+        """the ring onto the cover's edge at the heights y its columns stand at; xc: where its lowest one turns the corner"""
+        nonlocal W
+        x = edge_x(rear, y)
+        if xc is not None: x[j_bot:] = xc
+        for j in range(NT):
+            jj = j if j <= NT // 2 else NT - j
+            if j_top - 1 <= jj <= j_bot + 1: dx[j] = (x[jj] - XS[i_g]) * ends(jj)
+        W = int(max(3, np.ceil(2.2 * np.abs(dx).max() / sp) + 1))
 
     def ring_dx(i, j):
         k = abs(i - i_g)
         return 0.0 if k > W else dx[j] * 0.5 * (1 + np.cos(np.pi * k / (W + 1)))
-    G.ring_dx = ring_dx
-    plan_leg(B, ring_dx)
+    G.ring_dx = ring_dx; bend(yj); plan_leg(B, ring_dx)
+    if G.info['ia'] is None: return
+    # The slit turns its corner where the cover's edge does, and its columns are asked again where they stand once they are bent. (The lowest column was sent to the edge's place at the height it had on the
+    # straight ring, and then down onto the gill V, which begins only at the edge's front end: a batfish's round edge came out as a hard corner with a hump before it, seen from aside in the garden, 29 Dec)
+    G.low = lower_edge(rear); xc = corner(G.low); stand = lambda: form.loft_point(XS[i_g] + dx[:NT // 2 + 1], TH[:NT // 2 + 1] + np.array([G.col_dth(i_g, j) for j in range(NT // 2 + 1)]))[:, 1]
+    for _ in range(6): bend(stand(), xc); plan_leg(B, ring_dx)
+
+
+def lower_edge(rear):
+    """the cover's edge from its rearmost point down and forward to its front end (side view)."""
+    R = np.asarray(rear, float); R = R[::-1] if R[0, 1] < R[-1, 1] else R; return R[int(np.argmax(R[:, 0])):]
+
+
+def corner(low):
+    """where the cover's lower edge turns from down to forward for good: from there on it runs more forward than down (its end, where it never does; a wrasse's bends in once on its way down)."""
+    L = np.asarray(low, float); q = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; t = np.linspace(0, q[-1], 60); L = np.stack([np.interp(t, q, L[:, k]) for k in (0, 1)], -1); d = np.diff(L, axis=0)
+    down = np.nonzero(-d[:, 0] <= -d[:, 1])[0]; return float(L[min(int(down[-1]) + 1 if len(down) else 0, len(L) - 1), 0])
+
+
+def leg_th(form, low, x):
+    """the angle of the slit's forward run at x: on the cover's lower edge as far as that goes, on the gill V before it."""
+    if low is None or x <= low[-1][0]: return float(form.vedge_th(x)[0])
+    o = np.argsort(low[:, 0]); return float(form.th_side(np.array([x]), np.interp([x], low[o, 0], low[o, 1]))[0])
 
 
 ECAP = 17          # slit edges per side: the cavity hole has one cell less, and at most 16 fit on one side of a cavity ring
@@ -67,7 +93,7 @@ def plan_leg(B, ring_dx):
     g['ia'] = ia; g['ne'] = g['nj'] + i_g - ia
     D = np.zeros(T.NU)
     for i in range(ia, i_g + 1):          # angle where the loft is as wide as the V edge, seen from below
-        D[i] = float(form.vedge_th(XS[i] + ring_dx(i, jc))[0]) - TH[jc]
+        D[i] = leg_th(form, getattr(G, 'low', None), XS[i] + ring_dx(i, jc)) - TH[jc]
     for i in range(iK, ia): D[i] = D[ia] * (i - iK) / (ia - iK)                       # fades out to the mouth ring
     for k in (1, 2, 3):
         if i_g + k < T.NU: D[i_g + k] = D[i_g] * 0.5 * (1 + np.cos(np.pi * k / 4))     # and behind the corner

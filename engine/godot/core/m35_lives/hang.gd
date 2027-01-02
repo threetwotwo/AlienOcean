@@ -15,6 +15,7 @@ var pos := PackedVector3Array(); var vel := PackedVector3Array(); var home := Pa
 var flees := PackedByteArray()
 var t := 0.0
 var trust := 0.0
+var busy := true                        # she is near enough to matter, or some of them still hide: false = all only hang there and rock
 var face := Vector3(1, 0, 0)            # they look out into the open water
 var _turn := 0; var _aim := PackedVector3Array(); var _keen := PackedFloat32Array(); var _hold := PackedFloat32Array(); var _ph := PackedFloat32Array(); var _rng := RandomNumberGenerator.new()
 
@@ -28,6 +29,7 @@ func setup(mid_: Vector3, wide_: Vector3, face_: Vector3, seed_: int, params := 
 			if near > far: far = near; best = q
 			if far > pow(float(p.gap) * 1.6, 2.0): break
 		home.append(best); pos.append(best); vel.append(Vector3.ZERO); _aim.append(Vector3.ZERO); _keen.append(2.5); _hold.append(0.0); _ph.append(_rng.randf() * TAU); flees.append(0); faces.append(face)
+	for i in n: pos[i] = rocked(i)      # they begin where the water has carried them, not in the middle of their sway: all set off at once to catch up with it
 
 ## Where the water carries a spot now: a slow wave that goes through the cloud, so that neighbours move together.
 func rocked(i: int) -> Vector3:
@@ -40,6 +42,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	var close := her.distance_to(mid) < maxf(wide.x, wide.z) + reach + 2.0
 	var slow := 1.0 - exp(-2.5 * dt); var soon := 1.0 - exp(-7.0 * dt)
 	for i in n: vel[i] = vel[i].lerp(_aim[i], soon if _keen[i] > 3.0 else slow); pos[i] += vel[i] * dt; gone += int(_hold[i] > 0.0)
+	busy = close or gone > 0
 	var every := 2 if close else 4; var h := dt * every; _turn = (_turn + 1) % every
 	# what is the same for all of them is worked out once a tick, not once a fish: two fifths of the time went into reading it (29 Dec)
 	var calm: float = p.calm; var rim := wide * float(p.edge); var looks := float(p.looks); var sway := float(p.sway); var w := TAU / float(p.sway_s); var k := TAU / float(p.wave_m) * 0.5
