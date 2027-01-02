@@ -330,7 +330,7 @@ global uniform vec4 ship_lens;      // the ship's glass ball: its middle, its ra
 // depth, so where a pair of fins overlaps only the nearer one's light is added. What both keep back was taken twice, if the farther one came first: a dark leaf with a hard edge inside every belly fin (1 Jan).
 // So the fish's far fin of a pair, as this eye sees it, is left out of the first pass, and dims the picture in the second: every colour as its most kept one, and what it lets through of the others comes from the water behind it (PAIR_OFF: a fin this far off the fish's middle is one of a pair, body lengths)
 const float PAIR_OFF = 0.004;
-const vec3 CLEAR_SKIN = vec3(1.0, 1.0, 0.75);      // DEFAULT, ESTIMATE: clear skin throws blue light about more than green and red (that is why it looks milky blue and, held to the light, a little amber): so much of each comes straight through
+const vec3 CLEAR_SKIN = vec3(1.0, 1.0, 0.88);      // DEFAULT, ESTIMATE: clear skin throws blue light about more than green and red (that is why it looks milky blue and, held to the light, a little amber): so much of each comes straight through
 const vec3 THROUGH_WEB = vec3(0.80, 0.25, 0.8);
 const vec2 THROUGH_DEEP = vec2(0.3, 0.8);      // DEFAULT: how far under the wave the eye must be: from | whole (m)
 bool fin_laid_over(vec3 eye, vec3 at, float size) {
