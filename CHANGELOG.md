@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The glow lights the place (2 Jan 2027, plankton thread; waits for Gary's yes)
+- Gary, 2 Jan 2027 05:57 Bangkok, on five pictures of a glowing bay: "These look prettty good".
+- What you will see on the moonless night: a swimmer's glow falls on stones, rock and sand under its wake. The glow is ragged patches with sparks in clusters, deep blue to cyan, white only in the hottest torn water. From over the sea the ripples break it up, and dolphins' backs stay dark.
+- Roots: the glow was a picture over the water and lit nothing (`adapters/godot/plankton_lamps.gd`, lamps left behind in the wake); a back fin's light lay on the back (`look/plankton_skin.gdshader`); fine stripes came from step noise (`look/plankton_haze.glsl`).
+- Off: AO_PLANKTON_LAMPS=0, AO_RAGGED=0. Test: `tests/test_plankton_lamps.gd`.
+
 ## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
 - Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
 - What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
