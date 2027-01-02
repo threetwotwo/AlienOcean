@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hair stays brown in the First Cave, no silver-grey moments (2 Jan 2027, girl model thread; found by the caves thread in the film of the whole way)
+- What you will see: beside the sunlit heap and at the way out of the First Cave her hair keeps its warm brown. In open water it looks as before.
+- CAUSE: the shine on her hair, the pale edges on her suit and the gleam on Atlas may take no more than the open water's light at that depth (`w_sheen_here`, 1 Jan). That limit was kept for red, green and blue one by one, so in a well lit spot 18 m down the shine lost the red that is there and kept the deep sea's blue: brown hair in blue light is silver grey.
+- HOW: `look/reef_light.gdshaderinc` `w_sheen_here` now has one limit for brightness, lets the red at the spot through, and never gives more green or blue than the open sea has. `look/girl_hair.gdshader` `sheen_roof`: where rock keeps the sun out, the band of light on her hair is half as strong. Test: `tests/test_sheen_under_roof.gd` SR3, SR4. Her hair's program: 7,161 instructions, was 7,130.
+- Rough: in the cave's lilac light the brightest locks still lean a little to rose. Not checked: the Mac, the garden's own light.
 ## A clear shrimp with golden eggs, and males and females in the shrimp maker (2 Jan 2027, crustacean thread)
 - What you will see: in the calm garden the clear shrimp that cleans fish has a calmer, whole body: one warm belly of golden eggs in clear glass, a tail that holds together, a wider tail fan (Gary's card, 2 Jan: "Yes, put her in"). Supersedes the body of 29 Dec.
 - The maker of crabs and shrimps builds a male and a female from one record now (after Gary's "Let's add sexual dimorphism as well. Without it something's missing."). No pair is in the game yet: they wait for their own cards.
