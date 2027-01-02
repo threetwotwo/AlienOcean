@@ -30,6 +30,13 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Roots: the film reads the solver's own pictures (`WetBody.climbs`, wash_top and wash_flow); `wet_sea_y` asks the pool how high the sea stands at each spot of a rock, not one flat plane; the sun's ray into the ball is followed to the glass; the film's cells grow with the thing (half of a 7 m rock stayed dry).
 - Checks: RW8 in `test_rain_wet`; the wet programs are now in the Mac's slots check (`test_shader_slots`).
 - Rough: not timed on the Mac; no rock of the game stands out of the sea yet.
+## The ship's glass ball has a clean thick rim all the way round (2 Jan 2027, ships thread; in the game on Gary's card, 20:09 Bangkok, "Yes, put it in")
+- What you will see: from her elbows down the cabin is sharp right up to the glass, and the ball ends in one clear thick ring. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball is as it was.
+- WHY: both judges of the catalogue on the glass (66): "Towards the bottom the glass fades into a blurry dark edge."
+- HOW: the ball mirrors pale sand low down, in a soft edge as wide as a tenth of its radius; now that mirror keeps close to the rim (four numbers in `look/ship_ball.gdshader`). Details: engine/godot/CHANGELOG.md.
+- Tests: test_sub_model 34, ship body 13, shader places 2, rain and wet 7.
+- Seen by day, by moonlight and in the blue hour. Not timed on the Mac (nothing was added).
+
 ## The rock arch on her way out is grown new (2 Jan 2027, rock thread; Gary's card 12:50Z: "Yes, put it in")
 - What you will see: one arch whose layers run from foot to foot over the top, in large calm planes, paler, without the old torn edges. The rock before the Canyons' door stands framed in its opening. 105 broken stones round it wear its colour. It is heavier than the old one, with a thicker span.
 - `v8_head_arch_e` replaces `v8_head_arch_d` (row 1 of sandboxes/calm_garden/way_out.json), sand `way_span`, moss `arch_v305`, store rocks_arch_r3. Record: tools/rock_cast/cuts/arch_event.json (--cell .08) and arch_worn.json.
