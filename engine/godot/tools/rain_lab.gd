@@ -47,7 +47,7 @@ func _aim(c: Array) -> void:
 func _process(d: float) -> bool:
 	t += d; _play(d)
 	if _env("HEIGHTS", "") != "" and wr != null and is_instance_valid(wr._surface): var f_: FftSea = wr._surface.fft; print("LAB h %.4f age %.3f" % [f_.height_at(-6, -3), f_.time_s - f_._hb_t])      # (how smoothly the sea's height runs)
-	if wait > 0: wait -= 1; root.scaling_3d_scale = 1.0 if wait < 8 or Engine.get_frames_drawn() < 50 else 0.12; return false      # (what runs before the picture is drawn small: the sea's height is read back from the card, so it must be drawn)
+	if wait > 0: wait -= 1; RenderingServer.render_loop_enabled = wait < 12 or wait % 3 == 0; root.scaling_3d_scale = 1.0 if wait < 8 or Engine.get_frames_drawn() < 50 else 0.12; return false      # (what runs before the picture is drawn small: the sea's height is read back from the card, so it must be drawn)
 	if not job.is_empty():
 		root.get_texture().get_image().save_png(job.file); print("LAB saved ", job.file, " ", Time.get_ticks_msec() / 1000); var q := Vector3(-6, 0, -3); print("LAB level %.3f still %.3f at rock %.3f (fft %.3f) eye_wave %.3f" % [wr.water.level, S, wr._wet_level(q.x, q.z), wr._surface.fft.height_at(q.x, q.z), wr._eye_wave]); job = {}
 		if film > 0: film -= 1; shot += 1; job = {"file": "%s/f_%s_%04d.png" % [_env("OUT", _env("LIVE", "/tmp")), cam_now, shot]}; return false
@@ -81,7 +81,7 @@ func _touch(d: float) -> void:
 	if _env("TOUCH", "1") == "0": return
 	if touch == null: sv = Water.new(); sv.wr = wr; touch = SeaTouch.new(); root.add_child(touch); touch.services = sv; balls = JSON.parse_string(FileAccess.get_file_as_string("res://core/m09_vessel/small_sub.json")).hull_balls; if "_drawn" in wr._surface: wr._surface._drawn = 1000
 	if not touch.has_method("hull"): return
-	if things.has("ship"): touch.call("hull", "ship", (things.ship as Node3D).global_transform, balls, d, t, sv.water_y)
+	if things.has("ship"): touch.call("hull", "ship", (things.ship as Node3D).global_transform, balls, d, t, sv.water_y); touch.deck("ship", things.ship, Vector3.ZERO, sv.water_y, balls, (things.ship as Node3D).global_transform)
 	if things.has("atlas"): touch.move("atlas", PackedVector3Array([things.atlas.global_position]), PackedFloat32Array([0.28]), PackedFloat32Array([0.05]), d, t, sv.water_y)
 	if things.has("rock") and touch.has_method("stone"): touch.call("stone", "rock", things.rock, d, t, sv.water_y)
 	if things.has("girl"): var w_: Vector3 = (things.girl as Node3D).global_position; touch.move("girl", PackedVector3Array([Vector3(w_.x, S - 0.05, w_.z), Vector3(w_.x, S - 0.25, w_.z)]), PackedFloat32Array([0.13, 0.12]), PackedFloat32Array([0.012, 0.010]), d, t, sv.water_y)
