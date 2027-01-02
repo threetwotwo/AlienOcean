@@ -124,6 +124,17 @@ def test_a_gill_pockets_wall_lies_under_the_skin_as_it_is_now():
     assert (W[n + h + 1:, 2] < -0.9 * near.UNDER).all(), W[n + h + 1:, 2]
 
 
+def test_a_covers_rolled_edge_does_not_push_the_lining_out():
+    """a black speck at the lower end of the batfish's gill: the cover's rolled edge looks back in, and `under` that skin was out through the cover"""
+    from scipy.sparse import eye
+    y = np.linspace(0, 0.05, 7); h = len(y) - 1; k = len(y); at = lambda i: (i * k + np.arange(k)).tolist()
+    V = np.array([[x, a, z] for x, z in ((-0.012, 0.003), (-0.006, 0.003), (0.0, 0.003), (-0.002, 0.0015), (-0.006, 0.0014), (0.02, 0.0), (0.03, 0.0)) for a in y]); cells = [(0, 1), (1, 2), (2, 3), (3, 4), (5, 6)]      # the cover, its edge rolled in under it (rows 2 to 4), and the body further off
+    quads = [[i * k + j, m * k + j, m * k + j + 1, i * k + j + 1] for i, m in cells for j in range(h)]; c, b = at(4), at(5); R0 = c[:h] + [c[h]] + b[1:h][::-1]; n = len(V)
+    wall = np.array([[-0.006, a, 0.0003] for a in y] + [[0.02, a, -0.004] for a in y[1:h]][::-1]); rows = [R0, list(range(n, n + 2 * h))]; V = np.r_[V, wall]; on = np.arange(len(V)) < n; out = np.tile([0, 0, 1.0], (len(V), 1)); ask = lambda *o: near._beneath(V, quads, ['body'] * len(quads), eye(len(V), format='csr'), [rows], on, *o)[n + 1:n + h, 2]
+    assert (ask(out) <= 0.0003 + 1e-9).all(), ask(out)
+    assert (ask() > 0.0008).any(), ask()      # planted: every skin asked, whichever way it looks
+
+
 def test_a_grown_lip_wears_its_coat_evenly():
     """ribs like a hose round an open mouth (snapper, sergeant major): four rows of lip on four texels, and all the other rows as they were"""
     V, faces, uv, tags, G = ring(); S = G['skin']; V[S[1]] = V[S[0]] + 0.7 * (V[S[2]] - V[S[0]]); u = NM.lip_coat(V, faces, uv, tags, G); at = {v: (r, j) for r, g in enumerate(S) for j, v in enumerate(g)}; n = len(S) - 1
