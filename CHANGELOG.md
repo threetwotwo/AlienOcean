@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every mood has its own haze; deep places can be seen in a storm (2 Jan 2027, motes thread; waits for Gary's card)
+- What you will see: a sunny day is clearer and bluer. A storm is murky and green, the far reef sinks into it. After it the water is milky turquoise and clears from the near to the far. Rain coming, sunset, blue hour and moonlight are a little softer than day; the starry night is as it was. The coral trees and the Canyons, black in a storm until now, can be swum.
+- WHY: how far one sees was the place's number alone; no mood touched it. And only the garden opened the eye in a storm ("ev_dim").
+- HOW: `world_dress/sky/moods.json` "haze": silt + (fine stuff stirred up, as much in clear water as in milky), clear x, cdom + (greener), glow x. `WorldRoot.of_water`; a room that describes its own water (First Cave) keeps it; one sky passes into the next smoothly (SkyPass). Places 16 m down and more: `ev_storm` (stops in a storm alone) and `murk` (how brightly its haze shines there).
+- Mended: a place's colour setting (`motes_tint`) stopped the reading of every setting after it. Tests: `tests/test_level_light.gd` T32, T33.
+- Storm specks fainter and fewer: an independent critic called them snow.
+
 ## The motes, lit by the real light of every mood (2 Jan 2027, motes thread; waits for Gary's card)
 - What you will see: the small specks that drift in the water can be seen again, and each mood has its own. Gold dust in the low sun's beams, silver under the moon, next to none under the stars (that night belongs to the glowing plankton), thick and torn along in the storms, sinking after them. Passing them quickly draws them out into short lines.
 - WHY THEY WERE GONE: a speck was painted with the water's own colour, was smaller than a pixel, and the far layer was off in most places. No mood had numbers of its own.
