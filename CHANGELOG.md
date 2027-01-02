@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Three new rocks on her way out: big cliff, first tall rock, the rock before the Canyons' door (2 Jan 2027, rock thread; in the game on Gary's three cards, 17:40 Bangkok, "Yes, put it in")
+
+- One old rock that her way cut in two: the big cliff (v8_head_cliff_e8 for e6) and the first tall rock across from it (v8_head_tall_e for v8_head_tall_c) have the same level layers. The last rock before the door (v8_head_door_a for v8_head_isle_p2_w2) has the Canyons' flat slabs in a stone between the two places' colours (coats "pale", "door", "slate" in dress_cell.gd).
+- ROOT CAUSE of the soft, dough-like look: layers cut into an old round body, and layers worn on a grid that left stairs. Now the rocks are grown new (event_grow.py: "base" = one thick bed under all, "least_bed" = no thin bed without a soft one between, which read as folds of cloth) and worn_beds.py 0.2.0 takes out the stairs only. Gary on the cliff's first try: "I see artifacts. Not clean." "Careful of too much noise."
+- Tool: rubble_out.py pushes the broken stones a wider rock swallowed out to its new foot (26 at the tall rock, 44 at the cliff, 2 at the door); moss.py: the tower's moss without small lone spots (v304). level_stills.gd: looks may switch off the sand's tiles and choose what casts a shadow.
+- Checked: test_way_out.py (rock 1.5 m from her way at least), both garden swims (all but G10), handover_count (32.6 of at most 48 KB), place_files (0 missing), stills in the new light. Not checked: the Mac.
+- Stores: assets/world/rocks_cliff_r3, rocks_pair_r1. No longer used by the garden: way_gate_sand, v8_head_cliff_e6, v8_head_tall_c, v8_head_isle_p2_w2, moss tower v301.
+
 ## The plain wall before the First Cave is real rock (2 Jan 2027, caves + Canyons thread; Gary's card 10:51Z: "Yes, put it in")
 - What you will see: on the way through the Canyons the big smooth blue wall with a row of white teeth on top is layered rock.
 - Cause: the map's bare height grid climbed 11 m in one metre there and the canyon's rock walls stopped a metre short. sandboxes/canyons/way_wall.json stands the garden's wall stone v8_head_wall_a over it, its other side to her; tools/rock_cast/ground_under.py lowers the grid inside a cast stone (for any level).
