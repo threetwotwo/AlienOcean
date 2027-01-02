@@ -78,6 +78,23 @@ Gary, 2 Jan 10:02Z: "Right direction. Improve white water. Any ready made soluti
 - FG6 when the pool moves the foam stays where it is (within 2 cm).
 - By picture (tools/storm_lab.gd THING=rock, and THING=ship CAM=deck): no folds of cloth, no towers, no white splinters, no closed white on thin water, and in a storm the foam it leaves is the sea's own (adapters/godot/sea_water.gd), not a net beside it. White never ends like a cut sheet: foam, lace, milky water, sea.
 
+## Her own foam, carried by her own water (FoamGrains 0.2.0 with TouchPool)
+Same rafts as a rock's, a quarter the size, born where her pool says water is beaten white. tests/test_her_foam.gd
+- HF1 three seconds at 3 m/s leave 3 to 14 m2 of foam, over 93 % of it behind her, within a metre of her line.
+- HF2 none on her back (under 10 % of it covered), none before her (under .02 m2).
+- HF3 two to four metres behind her it has opened (25 to 80 % covered): threads and holes, no band.
+- HF4 14 s after she stops under 3 % is left.
+- HF5 what falls in leaves its white where it fell (over .05 m2).
+- HF6 who lies still in calm water makes none (under .01 m2).
+- HF7 one to two and a half metres behind her lies over 1.3 times the foam of four to five and a half (a critic saw the trail grow whiter away from her: .91 then).
+
+## What flies above a splash, as a picture (2 Jan 2027; tests/test_splash_look.gd, one blow of a dive on black)
+- SL1: of its single drops fewer than one in ten is darker in its middle than at its rim (now 6 %; the glass balls of before: 57 %).
+- SL2: its fine spray is drops with air between them: from one spot to those 3 and 5 spots off the light changes by .40 of itself and more (now .55; the soft puffs of before: .18).
+- SL3: a minute later nothing of it is drawn.
+- SL4 (3 Jan 2027): the water's mirror is never tilted by the edge of what a body leaves. By picture, her leap at 2.55 s, 17:54 o'clock: dots that flash within her foam 268, drops and gleams (before 1,527; the game until then 900).
+- By picture (tools/wake_girl.gd, AT and CAM; DIVE=1 for the leap): threads are white, not grey tubes; old foam goes to lace from within; from below only air shows, no white ceiling; no white speckle in the sun's glitter.
+
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)
 Gary, 28 Dec: "How about stormy weather/seas too. Almost maximum Beaufort. Use big ship stand in. Foam work sprays etc". Waves, whitecaps and wind spray were there (core/world/sea_spectrum.gd, look/sea_foam, look/sea_spray); the
 ship is one more body of the same splash system, on a pool four times as large (TouchPool.scale). One wind for all: the sea's own (30.5 m/s at 40 degrees), the same the storm sky blows with (skies thread, 28 Dec).

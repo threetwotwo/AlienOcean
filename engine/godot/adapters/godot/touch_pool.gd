@@ -33,7 +33,8 @@ var rd: RenderingDevice
 var _pipe := {}; var _sh := {}; var _rids := []
 var _state: RID; var _work: RID; var _done: RID; var _top: RID; var _fa: RID; var _fb: RID; var _ubo: RID; var _lin: RID
 var _s_press: RID; var _s_fft := []; var _s_run: RID; var _s_lay: RID; var _s_mip := []
-var _aa: RID; var _ab: RID; var _dome: RID; var _s_wake: RID
+var _aa: RID; var _ab: RID; var _dome: RID; var _s_wake: RID; var _way: RID
+var grains: FoamGrains = null; var runs := false; var lay_now := PackedFloat32Array()      # (render thread: the foam that rides on this water, and where the squares lie in this step)
 
 func _init() -> void: RenderingServer.call_on_render_thread(_init_rd)
 
@@ -60,7 +61,7 @@ func step(dt: float) -> void:
 	var k := 28 + (SRC + FOAM) * 4; _clock = fmod(_clock + dt, 1024.0); v[k] = _stir.size() / 8; v[k + 1] = wide; v[k + 2] = _clock; for i in 4: v[k + 4 + i] = law[i]
 	for i in _stir.size(): v[k + 8 + i] = _stir[i]
 	# (in a storm the sea's own map takes it: adapters/godot/sea_water.gd _rocks. One water has one foam)
-	var rw := RockWash.now; if WAKE and rw != null and rw.at.w > 0.5 and not (SeaWater.now != null and SeaWater.now.runs): var e := UBO - 4; v[e] = rw.at.x; v[e + 1] = rw.at.y; v[e + 2] = rw.at.z; v[e + 3] = 1.0
+	var rw := RockWash.now; if WAKE and rw != null and rw.at.w > 0.5 and rw.top_rd.is_valid(): var e := UBO - 4; v[e] = rw.at.x; v[e + 1] = rw.at.y; v[e + 2] = rw.at.z; v[e + 3] = -1.0 if SeaWater.now != null and SeaWater.now.runs else 1.0
 	_src.clear(); _foam.clear(); _stir.clear(); fresh = false; steps += 1
 	RenderingServer.call_on_render_thread(_run.bind(v, dt, depth, scale))
 
@@ -79,6 +80,7 @@ func _run(v: PackedFloat32Array, dt: float, deep: float, sc: float) -> void:
 	rd.compute_list_end()
 	for l in NL: rd.texture_copy(_fb, _fa, Vector3.ZERO, Vector3.ZERO, Vector3(N, N, 1), 0, 0, l, l)
 	if WAKE: for l in NL: rd.texture_copy(_ab, _aa, Vector3.ZERO, Vector3.ZERO, Vector3(N, N, 1), 0, 0, l, l)
+	if grains != null: lay_now = v.slice(0, 12); runs = true; grains.with_touch(rd, dt)
 
 ## the white water solver's pool, bound anew when it comes or goes (render thread); false: there is none
 var _wash: RID; var _wset: RID; var _bare: RID
@@ -126,7 +128,7 @@ func _init_rd() -> void:
 		_sh[nm] = rd.shader_create_from_spirv(sp, "sea_touch_" + nm); _pipe[nm] = rd.compute_pipeline_create(_sh[nm]); _rids.append(_pipe[nm]); _rids.append(_sh[nm])
 	var f32 := RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT; var f16 := RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 	_state = _img(f32, 1, false); _work = _img(f32, 1, false); _done = _img(f32, 1, false); _top = _img(f16, MIPS, true); _fa = _img(f16, 1, true); _fb = _img(f16, 1, true)
-	if WAKE: _aa = _img(f16, 1, true); _ab = _img(f16, 1, true); _dome = _img(f16, 1, false); _bare = _flat(f16)
+	if WAKE: _aa = _img(f16, 1, true); _ab = _img(f16, 1, true); _dome = _img(f16, 1, false); _way = _img(f16, 1, true); _bare = _flat(f16)
 	_ubo = rd.uniform_buffer_create(UBO * 4); _rids.append(_ubo)
 	var ss := RDSamplerState.new(); ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	ss.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; ss.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; _lin = rd.sampler_create(ss); _rids.append(_lin)
@@ -135,7 +137,7 @@ func _init_rd() -> void:
 	_s_run = rd.uniform_set_create([_u(0, [_work]), _u(1, [_done])], _sh.run, 0)
 	var a := _slices(_top, 0); _s_lay = rd.uniform_set_create([_u(0, [_done]), _u(1, [_state]), _u(2, a)] + ([_u(3, [_dome]), _u(4, [_lin, _ab], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE)] if WAKE else []), _sh.lay, 0)
 	for m in range(1, MIPS): var b := _slices(_top, m); _s_mip.append(rd.uniform_set_create([_u(0, a), _u(1, b)], _sh.mip, 0)); a = b
-	if WAKE: _s_wake = rd.uniform_set_create([_u(0, [_state]), _u(1, [_work]), _u(2, [_lin, _fa], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _u(3, [_fb]), _u(4, [_ubo], RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER), _u(5, [_lin, _aa], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _u(6, [_ab]), _u(7, [_dome])], _sh.wake, 0)
+	if WAKE: _s_wake = rd.uniform_set_create([_u(0, [_state]), _u(1, [_work]), _u(2, [_lin, _fa], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _u(3, [_fb]), _u(4, [_ubo], RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER), _u(5, [_lin, _aa], RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE), _u(6, [_ab]), _u(7, [_dome]), _u(8, [_way])], _sh.wake, 0)
 	top.texture_rd_rid = _top; white.texture_rd_rid = _fa; ready_ok = true
 
 ## tests (slow): what lies there now, four numbers a texel
