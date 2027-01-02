@@ -1629,6 +1629,10 @@ func _level_numbers() -> void:
 	ShaderNumbers.put("water_clear", 1.0 if of_level("clear", CLEAR_M) > 0.0 else 0.0)
 	ShaderNumbers.settle()
 
+## What draws at the screen's size gets its pictures, before there are materials that read them (GameRoot._take_level)
+func screen_pictures(size: Vector2i) -> void:
+	for fx in [cortao_fx, sun_fx, god_fx]: if fx != null and fx.enabled: fx.prepare(size)
+
 ## A level's settings before its things are built and handed to the graphics card: a place draws while it loads (FirstPicture), and what was drawn with the lagoon's numbers was
 ## built a second time with the level's own (27 Dec: 1,356 of the calm garden's 2,084 program parts). apply() takes them again when the rest of the world stands
 func take_level(ground: Dictionary) -> void:
