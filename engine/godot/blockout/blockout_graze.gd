@@ -18,7 +18,7 @@ var _made: FishSchool
 func _ready() -> void:
 	var at: Array = _file().stones.map(func(q): return Vector3(q.c[0], q.c[1], q.c[2])) if rec.has("file") else rec.stones.map(func(q): return Vector3(float(q[0]), float(q[2]) + _y0, -float(q[1])))
 	for c: Vector3 in at: _mid += c / at.size()
-	_made = FishSchool.new(); _made.species_id = String(rec.get("species", "surgeonfish")); _made.count = int(rec.get("count", 20)); _made.seed_ = int(rec.get("seed", 1)); _made.home = _mid; _made.threaded = false; _made.thinks = Mind; _made.notices = false; _made.near_px = NEAR_PX; _made.bank_gain = 0.35; _made.process_mode = Node.PROCESS_MODE_DISABLED; _made.visible = false
+	_made = FishSchool.new(); _made.species_id = String(rec.get("species", "surgeonfish")); _made.count = int(rec.get("count", 20)); _made.forms = rec.get("forms", {}); _made.seed_ = int(rec.get("seed", 1)); _made.home = _mid; _made.threaded = false; _made.thinks = Mind; _made.notices = false; _made.near_px = NEAR_PX; _made.bank_gain = 0.35; _made.process_mode = Node.PROCESS_MODE_DISABLED; _made.visible = false
 	var named: Dictionary = rec.get("params", {}).get("named", {})
 	for k in named: _made.by_hand[int(k)] = named[k]
 	add_child(_made)
@@ -114,4 +114,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized())
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "graze_%d" % best.i, "species": String(rec.get("species", "surgeonfish")), "name": rec.get("label", "Convict surgeonfish"), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == Graze.State.FLEE else 1.0, "doing": Graze.DOING[best.state]}
+	return {"id": "graze_%d" % best.i, "species": String(rec.get("species", "surgeonfish")), "name": _made.called(best.i, rec.get("label", "Convict surgeonfish")), "pos": best.pos, "head": best.face, "long": _made.grown(best.i, best.len), "radius": _made.grown(best.i, best.len) * 0.6, "calm": 0.1 if best.state == Graze.State.FLEE else 1.0, "doing": Graze.DOING[best.state]}

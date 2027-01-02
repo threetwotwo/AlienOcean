@@ -7,7 +7,7 @@
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
-##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
+##   schools  [{species, at: [x, y, z], count, seed, forms, wears, label, doing}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   days     whole days for the animals of `lives`, that go on while she is away (blockout_days.gd, core/m37_days)
 ##   bodies   {species: file}: the real body the colonies of that species wear here (1 unit long, nose to -Z; without the file the plain shape)

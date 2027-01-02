@@ -4,6 +4,33 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One species, several lives: young, old, full of eggs, rare, and males (2 Jan 2027, life stages thread; in the game on Gary's card of 19:16 Bangkok, "All of them")
+
+- What you will see. Coral trees: a young longfin batfish, tall and orange-edged, under the belly of the largest of the seven, and one of them old; four moon wrasses with one blue male over the small corals of the tree the batfish circle; the only gold triggerfish of the game, off her way behind the rocks. Calm garden: the snapper that comes to look at her is the old one of its group; two of the fourteen surgeonfish are full of eggs and one is pale; the mother on the blue carpet anemone is full of eggs; a sergeant male in his steel-blue dress watches over the mint corals by the sand.
+- Game: a school's single fish may wear another body (`FishSchool.forms`, school_node.gd `Body`): each body has its own six levels, shadow and map copies for its own fish alone, and its own block of rows in the head texture (HeadMotion `page`). A school without `forms` is as it was. What a fish does does not change; a small one beats faster (ESTIMATE, by the root of its length). Each body goes to the graphics card in a picture of its own.
+- round.gd `young_of`: a young one keeps under the belly of its grown one on the round, in flight and in the ring before her. A place's free swimmers with a `label` can be filmed.
+- species_tracer/life.py writes a second record from a grown fish's; the maker builds it like any other (README: how each of the nine was made). Young batfish: tracer/living/batfish_young.json; males: tracer/sexes/ with sources.
+- Maker: the distance to a flank (form.sd_flank) is a true distance, so the foot of a side fin no longer folds on a thin tall body. Acts at a fish's next build.
+- Maker: the rows of a close-up fin lie in order from the root out (`cage/near_fins.py` `_rising`). The young batfish's belly fin, longer than its body, began past its own foot: an open ring. Fins already in order do not change.
+- fish_close.gd: views `wings`, `wingsturn`, `wingsmeet` for fish much taller than they are long.
+- Stores: assets/creatures/lives/ (one .tar a body, with the record it was built from). Test: tests/test_school_lives.gd (L1 to L7).
+
+## The canyon wall on her way out is grown new, and no loose stone hangs in the water (2 Jan 2027, rock thread; Gary's card 14:24Z: "Yes, put it in")
+- What you will see: one wall with its end broken off. The layers run on across the gap, which is 3 m wide for her, and four fallen blocks lie at the broken end.
+- `v8_head_wall_c` replaces `v8_head_wall_a` (row 6 of sandboxes/calm_garden/way_out.json), sand `way_gap`, moss `gap_v306`, store rocks_wall_r2. Record: tools/rock_cast/cuts/wall_event.json (--cell .09) and wall_worn.json.
+- Bug: 57 of 404 loose stones hung over the sand, up to 1.7 m, since later rounds of drifts had taken the sand from under them. New tool `settle.py` lets them down; run it last of all. The same stone in the same coat is one row again (98 to 46).
+- Tests: `test_way_out.py` takes a part without ground, stones or rubble (way_corals.json). `test_calm_garden.gd` asked for at most 64 things near her and so missed big rocks where many stones lie: row G3 (10 s of open water on her way out) passed wrongly. Asked for all, it finds 7 s with the old wall, and fails. Open, for the garden's play thread.
+- `event_grow.py`: `joints_at` says the heights of the layers' joints outright. `worn_beds.py` 0.4.0: `pieces` keeps a rock's broken-off end.
+
+## The ship's scrapes run out thin and go deeper (2 Jan 2027, ships thread; in the game on Gary's card, 21:23 Bangkok, "Yes, put it in")
+- Scrapes stay rough, but end thin; the worst one is deeper and the sheet under it gives way, so the damage sits in the metal instead of on top of it. The pale reef dust beside a fresh scrape lies in straight streaks, no longer in swirls like wood grain.
+- Pictures: project files plans/ships/r42.
+
+## Her left hand really holds the ship's thrust lever (2 Jan 2027, ships thread; in the game on Gary's card, 21:22 Bangkok, "Yes, put it in")
+- The lever's yellow bar slants up to her thumb, as a resting hand lies: through her eyes one sees thumb, finger and bar, before only the back of her hand. Her hands are the same. Models assets/vessel/r37.
+- A plain mend with it: the map on the left display goes dark softly where nobody has been; it had ended in a hard wavy line with an amber rim.
+- Pictures: project files plans/ships/r41.
+
 ## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.

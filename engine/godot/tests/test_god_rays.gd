@@ -142,6 +142,7 @@ func _process(_d: float) -> bool:
 			wr._soft.w = got.soft.x; got.film = []; _next()
 		11, 12:
 			cam.global_position += _sun_side() * 0.02 * (1.0 if step == 11 else -1.0)      # the eye glides past the beam, a metre in 50 frames, and the sea stands: whatever then jumps is the shade's own looks
+			for q in ["Motes", "SnowFar"]: if wr.has_node(q): wr.get_node(q).visible = false      # (specks drift and shine in the beams, since 2 Jan 2027 by the beams' own light: a bright speck that moves on is no jump of a shade)
 			if n < 30: return false
 			var im := _grab(); im.convert(Image.FORMAT_RF); got.film.append(im.get_data().to_float32_array())
 			if got.film.size() < 9: return false
@@ -151,7 +152,8 @@ func _process(_d: float) -> bool:
 					for x in range(120, 840, 3): var o := y * 960 + x; var d := 255.0 * absf(got.film[f][o] - 0.5 * (got.film[f - 1][o] + got.film[f + 1][o])); all.append(d); sum += d
 			all.sort(); got["glide%d" % step] = Vector3(sum / all.size(), all[int(0.99 * all.size())], all[int(0.999 * all.size())]); got.film = []
 			if step == 11: wr.god_rays = false; _next(); return false
-			var w: Vector3 = got.glide11; var o: Vector3 = got.glide12      # without the rays: the roof's rim and the motes jump by themselves
+			var w: Vector3 = got.glide11; var o: Vector3 = got.glide12      # without the rays: the roof's rim jumps by itself
+			for q in ["Motes", "SnowFar"]: if wr.has_node(q): wr.get_node(q).visible = true
 			_ok("G8", "a soft shade's edge glides with the eye, without jumps or grain", w.x < o.x + 0.05 and w.y < o.y + 1.01 and w.z < o.z + 1.01, {"mean, 99 %, 99.9 % of 255": w, "without the rays": o})
 			wr.god_rays = true; wr.god_fx.patches_drawn = 1; _next()
 		13:

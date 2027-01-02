@@ -176,7 +176,7 @@ var _kin := PackedFloat32Array()      # each fish's five, two steps each
 var _own := Color(0, 0, 0, 0)         # what of wish() a bite's record did not ask for
 var _rng := RandomNumberGenerator.new()
 
-func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
+func _init(swim: Dictionary, n: int, seed_ := 1, pages := 1) -> void:
 	data = swim.get("head_motion", {}); _n = n
 	if data.is_empty(): return
 	breath_hz = float(swim.get("clips", {}).get("breathe_loop", {}).get("breath_Hz", 1.2)); _rng.seed = seed_ * 9173 + 11
@@ -202,7 +202,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 		for r: Array in linked.table: _tab[0].append(Vector4(r[0], r[1], r[2], r[3])); _tab[1].append(Vector4(r[4], r[5], r[6], r[7]))
 		for q in 5: var l: Array = linked.lags[PARTS[q + 1]]; _lag.append_array([l[1], l[2], linked.gains[PARTS[q + 1]]])
 		_kin.resize(n * 10)
-	_buf.resize(n * ALL_ROWS * 4); _img = Image.create_empty(maxi(n, 1), ALL_ROWS, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
+	_rows = ALL_ROWS * pages; _buf.resize(n * _rows * 4); _img = Image.create_empty(maxi(n, 1), _rows, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
 
 ## 0 -> 1 with no jump in speed or force at either end (maker head_clip.ease).
 static func ease_(t: float) -> float:
@@ -545,8 +545,11 @@ func put_gaze(row: int, k: int, c: Color, s := Color(INF, 0, 0, 0)) -> void:
 	put(ROWS + row, k, Color(_two(c.r, s.r), _two(c.g, s.g), _two(c.b, s.b), _two(c.a, s.a)))
 static func _two(a: float, b: float) -> float: return floorf((clampf(a, -1.9, 1.9) + 2.0) * 1000.0) + 0.5 + 0.24 * clampf(b, -2.0, 2.0)
 
+## A school may wear several bodies (school_node.gd Body): each has all these rows once more. The next words go to body p's.
+func page(p: int) -> void: _page = p * ALL_ROWS * _n * 4
+var _page := 0; var _rows := ALL_ROWS
 func put(row: int, k: int, c: Color) -> void:
-	var a := 4 * (row * _n + k); _buf[a] = c.r; _buf[a + 1] = c.g; _buf[a + 2] = c.b; _buf[a + 3] = c.a
+	var a := _page + 4 * (row * _n + k); _buf[a] = c.r; _buf[a + 1] = c.g; _buf[a + 2] = c.b; _buf[a + 3] = c.a
 
 ## A fish too small on screen for a face: its lamp (and which fish it is), its pair of belly fins and its back, belly and tail fins.
 func put_small(row: int, k: int, i: int, u: float, bend: float) -> void:
@@ -556,11 +559,11 @@ func put_small(row: int, k: int, i: int, u: float, bend: float) -> void:
 ## The shadow's row `ns` of a fish with a face: what was just written for the eye at (row, k), with its lamp full on and its eye as built and without corners. (Not worked out a second time.)
 func put_shadow(row: int, k: int, ns: int, i: int, hard: float) -> void:
 	for set_: int in [0, 3, 4, 5]:
-		var f := 4 * ((set_ * ROWS + row) * _n + k); var t := 4 * ((set_ * ROWS + 4) * _n + ns)
+		var f := _page + 4 * ((set_ * ROWS + row) * _n + k); var t := _page + 4 * ((set_ * ROWS + 4) * _n + ns)
 		_buf[t] = _buf[f]; _buf[t + 1] = _buf[f + 1]; _buf[t + 2] = _buf[f + 2]; _buf[t + 3] = _buf[f + 3]
 	put_light(4, ns, 1.0, i, hard)
 
 ## The frame's numbers to the graphics card.
 func flush() -> void:
 	if data.is_empty(): return
-	_img.set_data(_n, ALL_ROWS, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)
+	_img.set_data(_n, _rows, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)

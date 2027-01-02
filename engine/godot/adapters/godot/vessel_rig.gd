@@ -680,9 +680,9 @@ func _show_scars() -> void:
 		var pane := scars.pane(); for m: ShaderMaterial in [mats.glass, mats.glass.next_pass]:
 			if pane[0].size() > 0: m.set_shader_parameter("pane_grain", _grain()); m.set_shader_parameter("pane_at", pane[0]); m.set_shader_parameter("pane_way", pane[1])
 			m.set_shader_parameter("pane_n", pane[0].size())
-	var at := []; var way := []; _limed = scars.fresh.size()
-	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4())
-	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way)
+	var at := []; var way := []; var out := []; _limed = scars.fresh.size()
+	for i in 4: var f = scars.fresh[i] if i < _limed else null; at.append(Vector4(f.at.x, f.at.y, f.at.z, f.r) if f != null else Vector4()); way.append(Vector4(f.along.x, f.along.y, f.along.z, f.k) if f != null else Vector4()); var s: Vector3 = f.side if f != null else Vector3.ZERO; out.append(Vector4(s.x, s.y, s.z, 0.0))
+	for m: ShaderMaterial in hulls: m.set_shader_parameter("lime_at", at); m.set_shader_parameter("lime_way", way); m.set_shader_parameter("lime_out", out)
 static var _grained: ImageTexture = null; const FLAKES := 0.16      # how much the straight edges of flakes show in it
 static func _grain() -> ImageTexture:      # the lacquer's own grain, without a seam: large and small flaws and the straight cracks between flakes; beside how fast the paint holds, which way it holds faster, so that a torn edge can catch the light at any distance
 	if _grained == null:

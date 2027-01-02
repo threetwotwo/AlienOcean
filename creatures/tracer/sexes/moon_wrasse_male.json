@@ -1,0 +1,346 @@
+{
+ "species": "thalassoma_lunare",
+ "sex": "male",
+ "seen": "Male in his own dress (terminal phase): 'similar but more blue overall' (Fishes of the Andaman Sea, National Museum of Nature and Science, Tokyo); one such male keeps about a dozen wrasses (Wikipedia, Moon wrasse, no source given there). All start as females. The game's grown fish wears the green dress with pink face bands of females and young males.",
+ "life": {
+  "SL_mm": 165.0,
+  "from": "DESIGN within the species (to 45 cm): about a fifth longer than the grown fish; in its near relative T. hardwicke the males that hold ground are 18 to 20 cm, the spawning females 7 to 17 (Marine Biology 2022, 10.1007/s00227-022-04109-9)"
+ },
+ "tail": {
+  "reach": 0.64,
+  "from": "MEASURED: the tips of the tail stand .66 and .67 of the body's length behind the tail's root on 154942364 and 53925317 (ours .40)"
+ },
+ "shape": {
+  "top": [
+   [
+    0,
+    0
+   ],
+   [
+    0.1,
+    0.01
+   ],
+   [
+    0.2,
+    0.05
+   ],
+   [
+    0.33,
+    0.05
+   ],
+   [
+    0.5,
+    0.02
+   ],
+   [
+    0.7,
+    0
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "from": "by eye: a fuller nape on all three"
+ },
+ "ground": {
+  "back": [
+   55,
+   -19,
+   -34
+  ],
+  "belly": [
+   57,
+   -20,
+   -34
+  ]
+ },
+ "marks": {
+  "shoulder": {
+   "lab": [
+    62,
+    -13,
+    -46
+   ]
+  },
+  "head green": {
+   "lab": [
+    69,
+    -26,
+    -32
+   ]
+  },
+  "face blue": {
+   "lab": [
+    60,
+    -9,
+    -49
+   ]
+  },
+  "lower lip": {
+   "lab": [
+    62,
+    -10,
+    -44
+   ]
+  },
+  "upper lip": {
+   "lab": [
+    62,
+    -10,
+    -44
+   ]
+  },
+  "lips": {
+   "lab": [
+    62,
+    -10,
+    -44
+   ]
+  },
+  "violet crown patch": {
+   "lab": [
+    55,
+    6,
+    -51
+   ]
+  },
+  "face bands": {
+   "lab": [
+    64,
+    13,
+    -44
+   ],
+   "heart": {
+    "lab": [
+     58,
+     16,
+     -48
+    ],
+    "rim_SL": 0.0016,
+    "run": [
+     0.17,
+     0.25
+    ]
+   }
+  },
+  "scale lines": {
+   "lab": [
+    40,
+    20,
+    -26
+   ]
+  }
+ },
+ "more_marks": [
+  {
+   "like": "shoulder",
+   "name": "green of the tail's stalk",
+   "lab": [
+    46,
+    -28,
+    -8
+   ],
+   "fade_SL": 0.2,
+   "prepattern": {
+    "bars_s": [
+     0.92
+    ],
+    "bars_w": [
+     0.3
+    ],
+    "strength": [
+     1
+    ],
+    "outlines": [
+     [
+      [
+       0.8,
+       1.3
+      ],
+      [
+       0.8,
+       0
+      ],
+      [
+       0.8,
+       -1.3
+      ],
+      [
+       1.15,
+       -1.3
+      ],
+      [
+       1.15,
+       1.3
+      ]
+     ]
+    ],
+    "lines_hold": 1,
+    "field_iters": 200,
+    "lines_edge": 0.0
+   },
+   "before": "scale lines"
+  }
+ ],
+ "fins": {
+  "caudal": {
+   "lab": [
+    48,
+    34,
+    -14
+   ],
+   "lead": [
+    {
+     "w": 0.012,
+     "lab": [
+      58,
+      -8,
+      -46
+     ],
+     "soft": 0.005
+    },
+    {
+     "w": 0.036,
+     "lab": [
+      48,
+      42,
+      -10
+     ],
+     "soft": 0.016
+    }
+   ]
+  },
+  "dorsal1": {
+   "lab": [
+    48,
+    0,
+    -38
+   ],
+   "rims": [
+    {
+     "w": 0.01,
+     "lab": [
+      56,
+      -6,
+      -48
+     ]
+    },
+    {
+     "w": 0.012,
+     "lab": [
+      46,
+      36,
+      -34
+     ]
+    }
+   ]
+  },
+  "dorsal2": {
+   "lab": [
+    48,
+    0,
+    -38
+   ],
+   "rims": [
+    {
+     "w": 0.01,
+     "lab": [
+      56,
+      -6,
+      -48
+     ]
+    },
+    {
+     "w": 0.012,
+     "lab": [
+      46,
+      36,
+      -34
+     ]
+    }
+   ]
+  },
+  "anal": {
+   "lab": [
+    46,
+    34,
+    -30
+   ],
+   "rims": [
+    {
+     "w": 0.01,
+     "lab": [
+      62,
+      -10,
+      -44
+     ]
+    },
+    {
+     "w": 0.006,
+     "lab": [
+      50,
+      10,
+      -50
+     ]
+    }
+   ]
+  },
+  "pectoral": {
+   "lab": [
+    56,
+    -4,
+    -48
+   ],
+   "rims": [
+    {
+     "w": 0.012,
+     "lab": [
+      52,
+      4,
+      -52
+     ]
+    }
+   ],
+   "lead": [
+    {
+     "w": 0.008,
+     "lab": [
+      52,
+      4,
+      -52
+     ]
+    }
+   ],
+   "heart": {
+    "lab": [
+     56,
+     42,
+     -28
+    ],
+    "rays": [
+     0.1,
+     0.46
+    ],
+    "over": [
+     0.04,
+     1.04
+    ],
+    "soft": 0.06
+   }
+  },
+  "pelvic": {
+   "lab": [
+    58,
+    -8,
+    -46
+   ],
+   "ray": [
+    52,
+    0,
+    -48
+   ]
+  }
+ },
+ "from": "MEASURED, middle of 9 x 9 points: head [62,-5,-50] and [35,26,-62], nape [59,-8,-45] and [54,-7,-42], flank [47,-14,-27] and [54,-17,-29], stalk [37,-24,-2] and [39,-19,-15], belly [46,-16,-23] and [54,-11,-37], cheek [74,-19,-38] and [64,-24,-28], face band [58,0,-53] and [41,15,-56], side fin's heart [69,34,-48] and [46,41,-26], back fin's band [43,36,-40]. iNaturalist 53925317, 154942364, 282899249, marked male by those who saw them (measured only), and 21 more males and 11 females looked at Lifted by 4 to 6 in lightness after the first picture in the garden: he stood slaty beside them."
+}
