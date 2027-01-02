@@ -20,10 +20,19 @@ func _free(a: Vector3, b: Vector3, wide: float) -> bool:
 	if wide < 0.1: return sp.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1)).is_empty()
 	_ball.radius = wide; _par.transform.origin = a; _par.motion = b - a; return sp.cast_motion(_par)[0] >= 1.0
 
+## Would the camera show any of it there: its middle, its wings, its head or tail.
+func _shown(q: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(q) > float(mind.p.gone_m): return false
+	var w := 0.5 * float(prof.span) * scale_k
+	for o: Vector3 in [Vector3.ZERO, Vector3.RIGHT * w, Vector3.LEFT * w, Vector3.FORWARD * w, Vector3.BACK * w, Vector3.UP * 1.5, Vector3.DOWN * 1.5]:
+		if cam.is_position_in_frustum(q + o) and _free(cam.global_position, q + o, 0.05): return true
+	return false
+
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player()
 	if a == null: return
-	if not _set: _set = true; mind.setup(PackedVector3Array(rec.way.map(_w)), _free, _y0, int(rec.get("seed", Time.get_ticks_usec() ^ hash(Time.get_unix_time_from_system()))), {"half": 0.5 * float(prof.span) * scale_k}.merged(rec.get("params", {}), true))
+	if not _set: _set = true; mind.shown = _shown; mind.setup(PackedVector3Array(rec.way.map(_w)), _free, _y0, int(rec.get("seed", Time.get_ticks_usec() ^ hash(Time.get_unix_time_from_system()))), {"half": 0.5 * float(prof.span) * scale_k}.merged(rec.get("params", {}), true))
 	if mind.state == Passer.AWAY:                # nobody there: four looks a second are enough
 		_rest += dt
 		if _rest < 0.25: ticks += 1; return

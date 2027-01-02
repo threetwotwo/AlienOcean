@@ -4,7 +4,7 @@
 extends SceneTree
 const Passer := preload("res://core/m35_lives/passer.gd")
 const Along := preload("res://tools/swim_along.gd")
-var a := {"--lots": "6", "--first": "1", "--film": "", "--lot": "1", "--every": "3", "--stop": "", "--from": "0", "--record": "res://sandboxes/calm_garden/profile.json"}; var cuts: Array = []; var size_ := Vector2i(1280, 720)
+var a := {"--lots": "6", "--first": "1", "--film": "", "--only": "", "--lot": "1", "--every": "3", "--stop": "", "--from": "0", "--record": "res://sandboxes/calm_garden/profile.json"}; var cuts: Array = []; var size_ := Vector2i(1280, 720)
 var m: KitPlay; var g: GameRoot; var ray; var hang; var bad := 0; var t := 0.0; var runs: Array = []; var r := {}; var k := 0; var x := 0.0; var still := 0.0; var along; var shot := 0; var n := 0; var rows := []
 func say(id: String, ok: bool, what: String) -> void: bad += int(not ok); print("PASS " if ok else "FAIL ", id, "  ", what)
 func _initialize() -> void:
@@ -17,7 +17,7 @@ func _initialize() -> void:
 	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g; root.add_child.call_deferred(m)
 func _put(p: Vector3, v: Vector3, f: Vector3) -> void:
 	var b = g.girl.body; b.global_position = p; b.velocity = v; b.motor.swimmer.vel = v; b.motor.mode = b.motor.Mode.SWIM; b.started = false; b.motor.swimmer.yaw = atan2(-f.x, -f.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.yaw = b.motor.swimmer.yaw; g.cam.pitch = -0.1
-func _mind(seed_: int) -> void: ray._set = true; ray.mind = Passer.new(); ray.mind.setup(PackedVector3Array(ray.rec.way.map(ray._w)), ray._free, ray._y0, seed_, {"half": 0.5 * float(ray.prof.span) * ray.scale_k})
+func _mind(seed_: int) -> void: var old: Array = ray.mind._old; ray._set = true; ray.mind = Passer.new(); ray.mind._old = old; ray.mind.shown = ray._shown; ray.mind.setup(PackedVector3Array(ray.rec.way.map(ray._w)), ray._free, ray._y0, seed_, {"half": 0.5 * float(ray.prof.span) * ray.scale_k})
 func _physics_process(dt: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
 	if ray == null:
@@ -26,6 +26,7 @@ func _physics_process(dt: float) -> bool:
 		if ray == null or hang == null: say("W0", false, "the record has no manta or no sweepers"); quit(1); return true
 		_mind(1)
 		for i in int(a["--lots"]): runs.append({"seed": int(a["--first"]) + i, "back": i % 4 == 3, "stop": [-1.0, 52.0, 72.0, -1.0][i % 4]})
+		if a["--only"] == "stops": runs = runs.filter(func(q): return q.stop > 0.0)
 		if a["--film"] != "": runs = [{"seed": int(a["--lot"]), "back": false, "stop": float(a["--stop"]) if a["--stop"] != "" else -1.0}]
 	return _film(dt) if a["--film"] != "" else _count(dt)
 func _count(dt: float) -> bool:
@@ -51,7 +52,7 @@ func _count(dt: float) -> bool:
 			for o in [Vector3.ZERO, s2, -s2]: r.in_rock += int(not ray._free(q + o, q + o + Vector3(0, 0.01, 0), 0.3))
 			if int(t * 60) % 60 == 0: r.line.append(q)
 		r.vis = on
-	if t > 95.0 or (r.line.size() > 3 and not on and t > 5.0): r.looked = mi.events.any(func(e): return e[1] == "looks"); print("  lot %d %s near %.1f seen %.1f s wide %.2f of the picture rock %d " % [r.seed, "back" if r.back else ("stop %d" % r.stop if r.stop > 0 else "on"), r.near, r.seen, r.wide, r.in_rock], mi.events.map(func(e): return [snappedf(e[0], 0.1)] + e.slice(1))); r = {}
+	if t > 95.0 or (r.line.size() > 3 and r.seen >= 2.3 and (r.stop < 0.0 or still >= 40.0) and not on and t > 5.0): r.looked = mi.events.any(func(e): return e[1] == "looks"); print("  lot %d %s near %.1f seen %.1f s wide %.2f of the picture rock %d " % [r.seed, "back" if r.back else ("stop %d" % r.stop if r.stop > 0 else "on"), r.near, r.seen, r.wide, r.in_rock], mi.events.map(func(e): return [snappedf(e[0], 0.1)] + e.slice(1))); r = {}
 	return false
 func _judge() -> void:
 	say("W1", rows.all(func(q): return q.line.size() > 3), "it came on %d of %d passings" % [rows.filter(func(q): return q.line.size() > 3).size(), rows.size()])

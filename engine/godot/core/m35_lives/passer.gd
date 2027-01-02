@@ -6,6 +6,7 @@
 ##   she hunts it if she swims at it, it turns off and keeps its distance; it never flees like a small fish
 ## Real: reef mantas travel between reefs at about 1 to 2 m/s, glide between strokes and go round a diver who keeps still (Manta Trust's code for divers: stay still, let it come). Numbers marked DEFAULT are our estimate.
 ## Engine-free, seeded, fixed step. Axes of the engine: y is up. free(from, to, wide): a ball so wide gets through.
+## shown(point), if given: would any of it be seen there, by the real camera (it comes and goes only where not).
 ## Use: setup(way, free, surface, seed, params); step(dt, her, her_v, gaze). Read: state, pos, fwd, bank, beat (how far its stroke has gone), seen_s.
 extends RefCounted
 
@@ -19,8 +20,8 @@ var pos := Vector3(0, -900, 0); var fwd := Vector3.FORWARD; var vel := Vector3.Z
 var line := PackedVector3Array()              # where it means to swim, a point a metre
 var events: Array = []                        # [t, what]
 var t := 0.0; var seen_s := 0.0; var passes := 0
-var way := PackedVector3Array(); var free: Callable; var surface := 0.0
-var _rng := RandomNumberGenerator.new(); var _on := false; var _sign := 1.0; var _last := -1e9; var _tries := 0; var _best := {}; var _i := 0; var _still := 0.0; var _looked := false; var _asked := 0; var why := {"line": 0, "turn": 0, "near": 0, "unseen": 0}; var _was := Vector3.INF; var _yaw := 0.0; var _full := 0.0
+var way := PackedVector3Array(); var free: Callable; var shown: Callable; var surface := 0.0
+var _rng := RandomNumberGenerator.new(); var _on := false; var _sign := 1.0; var _last := -1e9; var _tries := 0; var _best := {}; var _i := 0; var _still := 0.0; var _looked := false; var _look := 0.0; var _old: Array = []; var _dodge := Vector3.ZERO; var _asked := 0; var _again := 0; var why := {"line": 0, "turn": 0, "near": 0, "unseen": 0}; var _was := Vector3.INF; var _yaw := 0.0; var _full := 0.0
 
 func setup(way_: PackedVector3Array, free_: Callable, surface_: float, seed_: int, params := {}) -> void:
 	p = DEF.duplicate(); p.merge(params, true); free = free_; surface = surface_; _rng.seed = seed_; way.clear()
@@ -44,6 +45,7 @@ func _room(a: Vector3, b: Vector3) -> bool:   # its body and both wings get thro
 func _sees(eye: Vector3, gaze: Vector3, q: Vector3) -> bool:
 	var d := q - eye; var l := d.length(); var flat := Vector2(d.x, d.z); var g := Vector2(gaze.x, gaze.z)
 	return l < float(p.gone_m) and absf(flat.angle_to(g)) < float(p.picture) and absf(atan2(d.y, flat.length()) - atan2(gaze.y, g.length())) < float(p.tall) and free.call(eye, q, 0.05)
+func _watched(her: Vector3, gaze: Vector3, q: Vector3) -> bool: return shown.call(q) if shown.is_valid() else _sees(her, gaze, q)
 ## The way she will look in s seconds: along her way, as much up or down as she looks now, but not only at the sand before her (a camera that follows a diver looks 20 degrees down; who looks for something looks up).
 func _gaze_at(i0: int, s: float, gaze: Vector3) -> Vector3:
 	var g := _her_at(i0, s + 3.0) - _her_at(i0, s); g.y = 0.0
@@ -61,7 +63,7 @@ func _try(i0: int, her: Vector3, gaze: Vector3) -> Dictionary:
 	a.y = clampf(mid.y + _rng.randf_range(-2.0, 3.0), surface - float(p.deep), surface - float(p.top)); b.y = clampf(mid.y + _rng.randf_range(-1.5, 3.0), surface - float(p.deep), surface - float(p.top))
 	var c := mid * 2.0 - (a + b) * 0.5; c.y = minf(c.y, surface - float(p.top)); var l := PackedVector3Array(); var n := int(a.distance_to(mid) + mid.distance_to(b))
 	for i in n + 1: var k := float(i) / n; l.append(a.lerp(c, k).lerp(c.lerp(b, k), k))
-	if _sees(her, gaze, a): return {}
+	if _watched(her, gaze, a): return {}
 	var seen := 0.0; var near := INF; var dt := 3.0 / v; var turned := 0.0
 	for i in range(0, n - 2, 3):
 		if not _room(l[i], l[mini(i + 3, n)]): return {}
@@ -70,7 +72,10 @@ func _try(i0: int, her: Vector3, gaze: Vector3) -> Dictionary:
 		if _sees(e, g, l[i]): seen += dt; turned += dt * clampf((26.0 - d) / 12.0, 0.15, 1.0)
 	if _sees(_her_at(i0, n / v), _gaze_at(i0, n / v, gaze), l[n]): return {}
 	if seen < float(p.least_s): return {}
-	return {"line": l, "worth": turned, "seen": seen, "near": near}
+	for o: PackedVector3Array in _old:        # never as one of the last three times
+		var d := 0.0; for i in range(0, n, 4): d += l[i].distance_to(o[mini(i, o.size() - 1)])
+		if d / ceilf(n / 4.0) < 5.0: return {}
+	return {"line": l, "worth": turned * _rng.randf_range(0.6, 1.4), "seen": seen, "near": near}
 
 func step(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 	t += dt; var i0 := _nearest(her); var on := way[i0].distance_to(her) < 9.0
@@ -88,10 +93,10 @@ func step(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 			for k in 2:
 				_tries += 1; var q := _try(i0, her, gaze); if not q.is_empty() and (_best.is_empty() or q.worth > _best.worth): _best = q
 			if _tries < int(p.tries): return
-			if _best.is_empty() or _sees(her, gaze, _best.line[0]):
+			if _best.is_empty() or _watched(her, gaze, _best.line[0]):
 				if _tries > 4 * int(p.tries): state = AWAY; _on = false; _last = t - float(p.rest_s) + 3.0; events.append([t, "no way"])      # no line from here: again when she is a little farther on
 				return
-			line = _best.line; _i = 0; pos = line[0]; fwd = (line[3] - line[0]).normalized(); vel = fwd * float(p.speed); bank = 0.0; state = PASS; seen_s = 0.0; passes += 1; _looked = false; _asked = 0; _full = _rng.randf() * 6.0; events.append([t, "comes", _best.seen, _best.near])
+			line = _best.line; _old.append(line); _old = _old.slice(-3); _i = 0; pos = line[0]; fwd = (line[3] - line[0]).normalized(); vel = fwd * float(p.speed); bank = 0.0; state = PASS; seen_s = 0.0; passes += 1; _looked = false; _asked = 0; _full = _rng.randf() * 6.0; events.append([t, "comes", _best.seen, _best.near])
 		PASS, LOOK: _swim(dt, her, her_v, gaze)
 
 func _swim(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
@@ -99,12 +104,25 @@ func _swim(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 	var end := _follow()
 	if state == LOOK and end: state = PASS; events.append([t, "goes on"]); _leave(her)
 	elif end:
-		if not seen or off > float(p.gone_m): state = AWAY; pos = Vector3(0, -900, 0); vel = Vector3.ZERO; _last = t; events.append([t, "gone", seen_s]); return
+		if not _watched(her, gaze, pos):
+			state = AWAY; pos = Vector3(0, -900, 0); vel = Vector3.ZERO; _last = t; events.append([t, "gone", seen_s])
+			if seen_s < float(p.least_s) * 0.5: _on = false; _last = t - float(p.rest_s) + 6.0      # she did other things than it thought, and nobody saw it: then it was not here yet
+			elif not _looked and _still > float(p.still_s) and _again < 2: _again += 1; _on = false; _last = t - float(p.rest_s) + 5.0      # she waits for it: once more
+			else: _again = 0
+			return
 		_leave(her)
 	if state == PASS and not _looked and _still > float(p.still_s) and off < 42.0:
 		for k in 3: _looked = _looked or _round(her, gaze)
 	var want := (line[_i] - pos).normalized()
 	if her_v > 0.5 and off < float(p.keep) + 2.0: want = (want + (pos - her).normalized() * 1.5 * (1.0 - clampf((off - 3.0) / (float(p.keep) - 1.0), 0.0, 1.0))).normalized()      # she comes at it: it turns off
+	_look += dt                               # it feels what is before it, and bends off in time: whatever it meant to do, its body cannot turn on the spot
+	if _look > 0.12:
+		_look = 0.0; _dodge = Vector3.ZERO
+		if not _room(pos + fwd * 0.5, pos + fwd * 5.5):
+			var side := signf(want.cross(fwd).y); side = 1.0 if side == 0.0 else -side
+			for d: Vector3 in [Vector3(fwd.x, 0.45, fwd.z), fwd.rotated(Vector3.UP, 0.6 * side), fwd.rotated(Vector3.UP, -0.6 * side), fwd.rotated(Vector3.UP, 1.1 * side), fwd.rotated(Vector3.UP, -1.1 * side)]:
+				if pos.y + d.y * 4.0 < surface - float(p.top) + 0.3 and _room(pos + d * 0.5, pos + d.normalized() * 5.0): _dodge = d.normalized(); break
+	if _dodge != Vector3.ZERO: want = _dodge
 	_glide(dt, want, float(p.speed) * (1.0 if off > float(p.keep) or her_v < 0.5 else 1.35)); pos += vel * dt
 
 ## A heavy body: it turns slowly, and begins and ends a turn softly.
@@ -145,7 +163,7 @@ func _take(l: PackedVector3Array, what: String, r: float, her: Vector3, gaze: Ve
 		if k % 8 != 0: continue
 		if not _room(was, pos): ok = false; why.turn += 1
 		elif pos.distance_to(her) < float(p.shy) or pos.distance_to(eye) < float(p.shy): ok = false; why.near += 1
-		was = pos; seen += 0.8 * float(pos.distance_to(her) < 14.0 and _sees(her, gaze, pos))
+		was = pos; seen += 0.8 * float(pos.distance_to(her) < 14.0 and Vector2(pos.x - her.x, pos.z - her.z).normalized().dot(Vector2(gaze.x, gaze.z).normalized()) > 0.5 and free.call(her, pos, 0.05))      # (who sees it come follows it with her eyes: only what is behind her does not count)
 	why.unseen += int(ok and seen < 2.4); ok = ok and k < 400 and seen >= 2.4
 	pos = old[0]; fwd = old[1]; vel = old[2]; bank = old[3]; beat = old[4]; push = old[5]; line = old[6]; _i = old[7]; _yaw = old[8]; _full = old[9]
 	if ok: line = new; _i = 0; state = LOOK; events.append([t, "looks", what, r, seen])
@@ -154,10 +172,11 @@ func _take(l: PackedVector3Array, what: String, r: float, her: Vector3, gaze: Ve
 ## On and away from her, the freest way out of her sight.
 func _leave(her: Vector3) -> void:
 	var best := PackedVector3Array(); var far := -INF
-	for k in 24:
-		var d := fwd.rotated(Vector3.UP, _rng.randf_range(-1.6, 1.6)); d.y = 0.0; var q := pos + d.normalized() * _rng.randf_range(14.0, 30.0); q.y = surface - _rng.randf_range(float(p.top) + 0.3, p.deep)
-		var c := pos + fwd * 5.0; var l := PackedVector3Array(); for i in 21: var u := i / 20.0; l.append(pos.lerp(c, u).lerp(c.lerp(q, u), u))
+	for k in 72:
+		if k >= 24 and not best.is_empty(): break
+		var wide := 1.6 if k < 24 else 2.8; var d := fwd.rotated(Vector3.UP, _rng.randf_range(-wide, wide)); d.y = 0.0; var q := pos + d.normalized() * _rng.randf_range(14.0, 30.0); q.y = surface - _rng.randf_range(float(p.top), p.deep if k < 24 else float(p.top) + 1.5)
+		var c := pos + fwd * (5.0 if k < 48 else 3.0); var l := PackedVector3Array(); for i in 21: var u := i / 20.0; l.append(pos.lerp(c, u).lerp(c.lerp(q, u), u))
 		var ok := true; for i in range(0, 20, 2): ok = ok and _room(l[i], l[i + 2])
 		var w := q.distance_to(her) + 3.0 * d.normalized().dot(fwd); if ok and w > far: far = w; best = l
-	if best.is_empty(): best = PackedVector3Array([pos + fwd * 6.0]); events.append([t, "no way out"])
+	if best.is_empty(): best = PackedVector3Array([Vector3(pos.x, surface - float(p.top), pos.z) + fwd * 4.0]); events.append([t, "no way out"])
 	line = best; _i = 0
