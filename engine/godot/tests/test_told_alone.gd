@@ -36,6 +36,7 @@ func go() -> void:
 	say("T1", off < 0.12, "each flashlight fish is drawn where its mind has it, to %.3f m" % off)
 	say("T2", float(wrong) / looks < 0.02, "its light is open and shut with its mind's: %.1f %% of looks differ" % (100.0 * wrong / looks))
 	say("T3", rad_to_deg(turned / moving) < 25.0 and steep < 42.0, "it swims where its nose points: %.0f degrees off in the middle, never steeper than %.0f" % [rad_to_deg(turned / moving), steep])
+	one("flashlight fish", n, n.lamps.pos)
 	print("lamps: %.2f ms a tick for %d" % [us / 3600.0 / 1000.0, n.lamps.n]); n.queue_free()
 	n = load("res://blockout/blockout_hang.gd").new(); n.setup({"seed": 2, "body": "glassysweeper", "at": [0, 0, -10], "wide": [2.2, 1.6, 0.8], "looks": 0, "params": {"n": 300}}, 0.0); root.add_child(n); her.pos = Vector3(8, -10, 0); her.vel = Vector3.ZERO
 	for k in 400: if n.school.sim == null: await process_frame
@@ -57,5 +58,11 @@ func go() -> void:
 	say("T5", near > 0.35 and near < 1.2, "she swims through slowly: they open round her, never nearer than %.2f m" % near)
 	say("T6", fled > 0.8 and back < 0.6, "she rushes: %.0f %% go for the dark; 22 s later each is back on its spot to %.2f m" % [100.0 * fled, back])
 	say("T7", jerk < 0.5 and fastest < 3.2, "no jumps: at most %.2f m/s more in a tick, %.1f m/s at the fastest" % [jerk, fastest])
+	one("sweepers", n, n.mind.pos)
 	print("sweepers: %.2f ms a tick for %d" % [n.tick_ms / n.ticks, n.mind.n])
 	print("ALL PASS" if bad == 0 else "%d FAILED" % bad); quit(mini(bad, 1))
+
+## Atlas's scan asks for one fish, not for the middle of them all
+func one(what: String, n, P: PackedVector3Array) -> void:
+	var f: Dictionary = n.atlas_one("", P[7]); var g: Dictionary = n.atlas_one(f.get("id", ""), Vector3.ZERO); var i := int(String(f.get("id", "_-1")).get_slice("_", String(f.get("id", "_-1")).get_slice_count("_") - 1))
+	say("T8", i >= 0 and f.pos.distance_to(P[i]) < 0.15 and f.pos.distance_to(P[7]) < 0.3 and g.pos == f.pos and f.long > 0.04 and f.long < 0.25 and absf(f.head.length() - 1.0) < 0.01 and n.atlas_one("other_2", P[7]).is_empty(), "%s: Atlas gets one of them: %s" % [what, f])

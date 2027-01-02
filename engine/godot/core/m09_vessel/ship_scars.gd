@@ -118,6 +118,25 @@ func dents() -> Array:
 		at.append(Vector4(p.x, p.y, p.z, r)); way.append(Vector4(w.x, w.y, w.z, minf(STEEP * r * clampf((float(m.a) - GIVES) / (CRASH - GIVES), 0.12, 1.0) * (0.6 if dragged else 1.0), LIP_IN if lip else ROOM * (m.room as Vector3).x))); out.append(Vector4(n.x, n.y, n.z, fposmod(p.x * 37.0 + p.y * 53.0 + p.z * 71.0, TAU) * (0.0 if dragged else 1.0) + (10.0 if lip else 0.0)))
 	return [at, way, out]
 
+## What dragging leaves (2 Jan 2027; the catalogue: "a jagged tangle, like a stamped picture"): a few long gouges for each scrape. A rock that drags along knocks at a new place five times a second; what runs the same way on the same side of the hull is ONE scrape, however many places it has, and keeps the place where it
+## first caught, so its gouges only grow longer while she drags on. The worst eight. [where it first caught + half its width (m), the way + how bad (0..1), which way the hull looks + its own number (0..1), from and to along the way (m)]
+const GOUGES := 8; const BITES := 0.28      # how much paint must be gone before the rock's teeth go through it
+func gouges() -> Array:
+	var groups := []
+	for m in marks:
+		if m.glass or m.along == Vector3.ZERO or m.side == Vector3.ZERO or float(m.a) < BITES: continue
+		var w: Vector3 = m.along; var n: Vector3 = m.side; w = w - n * w.dot(n); if w.length() < 0.2: continue
+		w = w.normalized(); var far := _far(m); var held := false
+		for q in groups:
+			var d: Vector3 = (m.at as Vector3) - (q.at as Vector3); var u := d.dot(q.w); var aside := (d - (q.w as Vector3) * u); if absf(w.dot(q.w)) < 0.9 or n.dot(q.n) < 0.75 or absf(aside.dot((q.w as Vector3).cross(q.n))) > 0.6 * maxf(q.r, m.r) or absf(aside.dot(q.n)) > 0.22 or u - far > float(q.to) or u + far < float(q.from): continue
+			q.from = minf(q.from, u - far); q.to = maxf(q.to, u + far); q.a = maxf(q.a, m.a); q.r = maxf(q.r, m.r); held = true; break
+		if not held: groups.append({"at": m.at, "w": w, "n": n, "r": float(m.r), "a": float(m.a), "from": -far, "to": far})
+	groups.sort_custom(func(p, q) -> bool: return float(p.a) * (float(p.to) - float(p.from)) > float(q.a) * (float(q.to) - float(q.from)))
+	var at := PackedVector4Array(); var way := PackedVector4Array(); var out := PackedVector4Array(); var ends := PackedVector2Array()
+	for i in mini(GOUGES, groups.size()):
+		var q: Dictionary = groups[i]; var p: Vector3 = q.at; at.append(Vector4(p.x, p.y, p.z, q.r)); way.append(Vector4(q.w.x, q.w.y, q.w.z, q.a)); out.append(Vector4(q.n.x, q.n.y, q.n.z, fposmod(p.x * 3.7 + p.y * 5.3 + p.z * 7.1, 1.0))); ends.append(Vector2(q.from, q.to))
+	return [at, way, out, ends]
+
 ## a new coat of paint
 func clean() -> void:
 	marks.clear(); fresh.clear(); changed = not sheets.is_empty()
