@@ -34,12 +34,28 @@ def test_a_nostril_is_looked_for_where_it_lies():
     q = pits([dict(side=1, x=0.047, y=0.013, r=0.003, laid=True, rim=list(range(8))), dict(side=-1, laid=False, rim=None)], V); assert len(q) == 1 and np.allclose([q[0]['x'], q[0]['y'], q[0]['r']], [0.05, 0.01, 0.002])      # the record's point is only asked for
 
 
-def test_a_nostrils_rim_faces_as_the_skin_round_it():
-    """a pit in a flat cell: 4 corners, a rim of 8, a floor of 8. With its walls counted in the rim leaned into the hole and drew the cell's shape on the cheek as a pale and a dark wedge (2 Jan 2027)"""
+def nostril():
+    """a pit in a flat cell 20 wide: 4 corners, a rim of 8, a floor of 8, and the faces between them"""
+    a = (np.arange(8) + 0.5) * np.pi / 4; ring = lambda r, z: np.stack([r * np.cos(a), r * np.sin(a), 0 * a + z], 1); V = np.r_[[(-.01, -.01, 0), (.01, -.01, 0), (.01, .01, 0), (-.01, .01, 0)], ring(.004, 0), ring(.002, -.003)]
+    fan = [q for c, k in enumerate((5, 7, 1, 3)) for q in [(c, (c + 1) % 4, 4 + k)] + [((c + 1) % 4, 4 + (k + i + 1) % 8, 4 + (k + i) % 8) for i in (0, 1)]]; wall = [(4 + k, 4 + (k + 1) % 8, 12 + (k + 1) % 8, 12 + k) for k in range(8)]
+    return V, [list(f) for f in fan + wall], dict(laid=True, side=1, rim=list(range(4, 12)), floor=list(range(12, 20)), r=.004, r_laid=.004, depth=.003)
+
+
+def test_a_nostrils_edge_faces_as_the_skin_round_it():
+    """with its walls counted in the edge leaned into the hole and drew a dark tail on the cheek (2 Jan 2027)"""
     from creature_maker.cage.near import pit_rims
     from creature_maker.mesh import vnormals
-    a = (np.arange(8) + 0.5) * np.pi / 4; ring = lambda r, z: np.stack([r * np.cos(a), r * np.sin(a), 0 * a + z], 1); V = np.r_[[(-.01, -.01, 0), (.01, -.01, 0), (.01, .01, 0), (-.01, .01, 0)], ring(.004, 0), ring(.002, -.003)]
-    fan = [q for c, k in enumerate((5, 7, 1, 3)) for q in [(c, (c + 1) % 4, 4 + k)] + [((c + 1) % 4, 4 + (k + i + 1) % 8, 4 + (k + i) % 8) for i in (0, 1)]]; wall = [(4 + k, 4 + (k + 1) % 8, 12 + (k + 1) % 8, 12 + k) for k in range(8)]; F = [list(f) for f in fan + wall]
-    n = dict(laid=True, rim=list(range(4, 12)), floor=list(range(12, 20))); N = vnormals(V, F); assert N[4:12, 2].max() < 0.995      # planted: as it was, the rim leans
+    V, F, n = nostril(); N = vnormals(V, F); assert N[4:12, 2].max() < 0.995      # planted: as it was, the edge leans
     M, rim = pit_rims(dict(nostrils=[n, dict(laid=False, rim=None, floor=None)], faces=F), V, N, F, [TAG] * len(F), range(len(F))); assert list(rim) == list(range(4, 12)) and np.allclose(M[:12], [0, 0, 1]) and np.allclose(M[12:], N[12:])
     assert pit_rims(dict(faces=F), V, N, F, [TAG] * len(F), range(len(F)))[0] is N      # a fish whose nostrils found no room
+
+
+def test_a_nostril_is_a_round_hole_in_smooth_skin():
+    """the cage's fan from a pit to its cell's corners, cut finer, was a funnel in the cell's shape: a hole drilled into a diamond (2 Jan 2027). Here such a funnel on a curved cheek, its edge drawn out upward"""
+    from scipy.sparse import lil_matrix
+    from creature_maker.cage.near import round_pits
+    cheek = lambda P: .03 - 4 * P[:, 0] ** 2 - 6 * P[:, 1] ** 2; V, F, n = nostril(); g = np.linspace(-.03, .03, 25); X, Y = (q.ravel() for q in np.meshgrid(g, g)); k = np.maximum(np.abs(X), np.abs(Y)) > .011; V = np.r_[V, np.c_[X, Y, 0 * X][k]]
+    bad = V.copy(); bad[4:12, 1] += .002 * (bad[4:12, 1] > 0); bad[:, 2] += cheek(bad); bad[4:12, 2] -= .001; S = lil_matrix((len(V), len(V))); S.setdiag(1); W = round_pits(dict(nostrils=[n, dict(laid=False, side=-1)], faces=F), bad, S.tocsr(), np.ones(len(V), bool), F, range(len(F)))
+    down = cheek(W) - W[:, 2]; c = W[4:12, :2].mean(0); h = np.hypot(*(W[:, :2] - c).T); assert np.ptp(np.hypot(*(bad[4:12, :2] - bad[4:12, :2].mean(0)).T)) > 4e-4 > 1e-5 > np.ptp(h[4:12]) and abs(h[4:12].mean() - .004) < 1e-5      # its edge is a circle again
+    assert np.abs(down[4:12]).max() < 2e-4 and np.allclose(down[12:20], .003, atol=4e-4) and np.allclose(W[20:], bad[20:])      # ... and lies in the skin, its floor as deep as asked, and nothing else has moved
+    assert np.array_equal(round_pits(dict(faces=F), bad, S.tocsr(), np.ones(len(V), bool), F, range(len(F))), bad)      # a fish whose nostrils found no room

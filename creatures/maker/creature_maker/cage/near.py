@@ -10,6 +10,7 @@ finer one's points into its rim.
 import numpy as np
 from scipy.sparse import csr_matrix, identity
 from scipy.sparse.csgraph import dijkstra
+from scipy.interpolate import RBFInterpolator
 from scipy.spatial import cKDTree
 from ..mesh import INNER_TAGS, SKIN_TAGS, vnormals
 from ..face import SEAM
@@ -392,10 +393,34 @@ def with_covers(grid, form):
     return dict(grid, covers=[], flat=0) if grid is not None and no_cover(form) else grid
 
 
+NARE_WALL = (0.5, 1.0)      # DEFAULT (radii of a nostril): its floor is flat out to the first, and from the second on it is skin
+NARE_ROUND = 160      # NUM: so many points of the skin round a pair of nostrils say how it runs on across them
+
+
+def round_pits(C, V, S, on_skin, faces, up):
+    """a nostril is a round hole in smooth skin. The cage cuts it into one of its cells with a fan of long thin triangles to the cell's corners; cut finer by the rule that runs rows smooth, pit and fan became one funnel in
+    the shape of that cell: a hole drilled into a diamond, pale on one side and dark on the other (every species, 2 Jan 2027). Here every point the pit has a hand in goes onto the skin round it (a sheet bent
+    as little as it can be through the points beside the cells), and from there straight in by how near the nostril's middle it lies. Along the
+    skin the hole's edge, drawn out toward the cell's corners by the same cuts, goes back onto its own circle, and what lies round it goes with it. S: near vertex x cage vertex, up: the cage face each face comes from. -> V"""
+    V = np.array(V, float); N = [n for n in C.get('nostrils') or [] if n.get('laid')]; part = lambda vs: S @ np.bincount([int(v) for v in vs], minlength=S.shape[1]).clip(0, 1)
+    for side in (1, -1):
+        M = [n for n in N if n['side'] == side]
+        if not M: continue
+        own = (part([v for n in M for v in list(n['rim']) + list(n['floor'])]) > 0.01) & on_skin; q = np.where(own)[0]; b = np.where(on_skin & ~own & (V[:, 2] * side > 0))[0]; b = b[np.argsort(cKDTree(V[q]).query(V[b])[0])[:NARE_ROUND]]
+        m = V[b].mean(0); w = np.linalg.svd(V[b] - m)[2][2]; w = w * (np.sign(w[2] * side) or 1); e1 = np.cross([0, 1.0, 0], w); e1 /= np.linalg.norm(e1); X = np.stack([e1, np.cross(w, e1), w], 1); P, B = (V[q] - m) @ X, (V[b] - m) @ X
+        h = 0.0
+        for n in M:
+            r = float(n.get('r_laid') or n['r']); pit = set(map(int, list(n['rim']) + list(n['floor']))); pit = {k for k, f in enumerate(C['faces']) if pit.issuperset(map(int, f))}; in_, out_ = (np.unique(np.concatenate([f for f, k in zip(faces, up) if (int(k) in pit) == a_ and own[f].any()])) for a_ in (True, False))
+            ring = P[np.isin(q, np.intersect1d(in_, out_))][:, :2]; c = ring.mean(0); a = np.linalg.eigh(np.cov((ring - c).T))[1] / np.array(n.get('r_slit') or (r, r)); pol = lambda Q: (np.hypot(*((Q - c) @ a).T), np.arctan2(*((Q - c) @ a).T))
+            e, te = pol(ring); o = np.argsort(te); rho, th = pol(P[:, :2]); e = np.interp(th, te[o], e[o], period=2 * np.pi); g = rho / e; u = np.clip((g - 1) / 1.5, 0, 1); new = g * (1 + (e - 1) * u * u * (3 - 2 * u)); P[:, :2] = c + (P[:, :2] - c) * (new / np.maximum(rho, 1e-9))[:, None]; rho = new
+            t = np.clip((rho - NARE_WALL[0]) / (NARE_WALL[1] - NARE_WALL[0]), 0, 1); h = h - float(n['depth']) * r / float(n['r']) * (1 - t * t * (3 - 2 * t))
+        V[q] = m + np.c_[P[:, :2], h + RBFInterpolator(B[:, :2], B[:, 2], kernel='thin_plate_spline')(P[:, :2])] @ X.T
+    return V
+
+
 def pit_rims(C, V, VN, faces, tags, up):
-    """a nostril is a hole in smooth skin: its rim wears the way round of the skin outside it alone. With the pit's steep wall counted in, the rim leaned inward and the long thin faces round it ran from that to the
-    flank's own: a pale and a dark wedge in the shape of the cage cell it is cut into, a hole drilled into a diamond (every species, 2 Jan 2027). up: the cage face each face comes from.
-    -> (VN, the rims' points)"""
+    """a nostril's edge is a clean one: it wears the way round of the skin outside it alone. With the pit's steep wall counted in, the edge leaned inward and the long thin faces beside it ran from that to the flank's own:
+    a dark tail above every nostril (2 Jan 2027). up: the cage face each face comes from. -> (VN, the edges' points)"""
     pits = [set(map(int, list(n['rim']) + list(n['floor']))) for n in C.get('nostrils') or [] if n.get('laid')]; inside = {k for k, f in enumerate(C['faces']) if any(q.issuperset(map(int, f)) for q in pits)}
     if not inside: return VN, np.zeros(0, int)
     out = [f for f, t, k in zip(faces, tags, up) if t in SKIN_TAGS and int(k) not in inside]; rim = np.array(sorted({v for f, k in zip(faces, up) if int(k) in inside for v in f} & {v for f in out for v in f}), int)
@@ -462,6 +487,7 @@ def build(C, V0, form, face):
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
         V = V + D
     # (asked here, before the gill cover is laid shut and the eye's lid let out: those are smooth pulls of the skin, and the paint goes with them as it would)
+    V = round_pits(C, V, S, on_skin, faces, up)
     laid_ = on_skin & (~held | ((S @ pit > 0.01) & (S @ seat < 0.01) & ~np.isin(np.arange(len(V)), sorted(still))))
     uv, coat = paint_stays(C, V0, V, faces, uv, tags, up, laid_ * (np.clip(cKDTree(V[edge]).query(V)[0] / SHORE, 0, 1) if len(edge) else 1.0))
     under = []; G = _gill_shut(V, vnormals(V, faces), faces, tags, under); V = V + G + follow(V, G)
