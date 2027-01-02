@@ -2,7 +2,7 @@
 """The cracks that a giant's main roots go into (2 Jan 2027; two judges on the coral trees' rock: "Roots that grow into the cracks"). usage: root_cracks.py <stone.npz> <ways.npz> <out.npz> [<ground.npz> <ground out.npz>]
 stone.npz (bed_carve.py): P, F, N, shade, and top (its heights in a grid, tx0, ty0, tcell). ways.npz (grandmother.py writes <out>/ways.npz): X = points along every main root from where the stone begins to hold it, r = how thick it is there, k = which root, all in the level's metres.
 A root wedges the rock apart for as long as it lives: the stone closes round it on both sides (a crack wider than the root was a trench, and the root an arm laid in it), and past the root's end the crack runs on, narrower and narrower. Its lips are round. The points of the stone are only moved (into the rock, along the way out of it a hand or two around), so its faces, its paint and its blocks stay as they are.
-And it RISES round them (six judges, 2 Jan: "The rock never reacts. No root sits in a groove, no rock rises around one"): reef rock grows for as long as the root does, so along each root it stands up in a low shoulder on both sides, highest just beside it, uneven, out to a root's breadth or so, and the root lies in it to its middle. Where they touch it is dark.
+And it RISES round them (six judges, 2 Jan: "The rock never reacts. No root sits in a groove, no rock rises around one"): reef rock grows for as long as the root does, so along each root it stands up in a low shoulder on both sides, highest just beside it, uneven, out to a root's breadth or so, and the root lies in it to its middle; over the tips of the finer ones it closes. Where they touch it is dark.
 The stone before the cracks stays in the file (P0, N0, shade0): the root finds its way over that one (grow.py Stone), or it would fall into its own crack.
 ground.npz (tools/blockout/tree_bed_compose.py): rock, sand, height, rocky in a grid; the cracks are let into it too, the sand stays as it lies, and height0, rocky0 are the ground before the cracks."""
 import sys
@@ -29,10 +29,10 @@ def shoulder(w, seed=9, high=.44, most=.34):
     """the rock beside the roots: XA, wa, ba, ma of ways.npz -> f(Q, n) = how far each point Q of the stone rises (m), how much of the light it keeps"""
     X, r, b, m = (w[k].astype(float) for k in ("XA", "wa", "ba", "ma")); rng = np.random.default_rng(seed); start = np.flatnonzero(np.r_[True, np.diff(m) < 0]); un = np.ones((2, len(X)))
     for a, z in zip(start, np.r_[start[1:], len(X)]): q = np.arange(0, m[z - 1] + .9, .8); un[:, a:z] = [np.interp(m[a:z], q, rng.uniform(.45, 1.35, len(q))) for _ in range(2)]
-    h = np.minimum(high * r, most) * np.clip((m - .9) / 1.3, 0, 1); out = .22 + 1.5 * r * (.7 + .3 * un[0]); t = cKDTree(X); g = np.gradient(X, axis=0); g /= np.linalg.norm(g, axis=1)[:, None] + 1e-9; st = lambda x: (lambda v: v * v * (3 - 2 * v))(np.clip(x, 0, 1))
+    h = np.minimum(high * r, most) * np.clip((m - .9) / 1.3, 0, 1); tip = w["ta"].astype(float) if "ta" in w else 0 * r; h = np.maximum(h, tip * (1.9 * r + .03)); un = np.where(tip > 0, np.maximum(un, 1), un); out = .22 + 1.5 * r * (.7 + .3 * un[0]); t = cKDTree(X); g = np.gradient(X, axis=0); g /= np.linalg.norm(g, axis=1)[:, None] + 1e-9; st = lambda x: (lambda v: v * v * (3 - 2 * v))(np.clip(x, 0, 1))
     def f(Q, n):
         d, i = t.query(Q, k=10, distance_upper_bound=2.4); ok = np.isfinite(d); i = np.where(ok, i, 0); e = Q[:, None] - X[i]; k = (e * n[:, None]).sum(2); e = e - k[..., None] * n[:, None]; side = (np.cross(g[i], n[:, None]) * e).sum(2) > 0; v = np.where(ok & (np.abs(k) < 1.1), np.linalg.norm(e, axis=2) - b[i], 9.); u = np.where(side, un[0][i], un[1][i])
-        up = h[i] * u * np.where(v < .10, .55 + .45 * st((v + .22) / .32), st(1 - (v - .10) / out[i])); return up.max(1), 1 - .55 * (np.exp(-np.clip(v, 0, 9) / .09) * np.clip(r[i] / .12, 0, 1)).max(1)
+        up = h[i] * u * np.where(v < .10, .55 + .45 * st((v + .22) / .32), st(1 - (v - .10) / out[i])); return up.max(1), 1 - ((.50 * np.exp(-np.clip(v, 0, 9) / .10) + .22 * np.exp(-np.clip(v, 0, 9) / .35)) * np.clip(r[i] / .12, 0, 1)).max(1)
     return f, X
 def sink(T, x0, y0, c, S, B, D, rise=None):      # a grid of heights with the cracks in it, and the shoulders round the roots
     if rise is not None:

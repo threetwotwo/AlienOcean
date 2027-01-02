@@ -248,7 +248,7 @@ class Tree:
             if not np.isfinite(far[0]): break
             n = n[0]; q = q - n * h[0]; d = unit(d - n * (d @ n)); g = np.cross(n, d); X.append(q.copy()); M.append(n); a = np.array([-.75, -.5, -.25, 0, .25, .5, .75]); D = d * np.cos(a)[:, None] + g * np.sin(a)[:, None]; e, j = b.tree.query(q + D * .20, k=4); c = b.shade[np.minimum(j, len(b.P) - 1)].mean(1) + .30 * np.maximum(e.mean(1) - .12, 0) / .1 + .10 * (a - bias[i]) ** 2
             if shy and i * st > shy[2]:
-                near = shy[0].query(q + D * .45)[0]; c = c + 1.6 * np.clip(1 - near / shy[1], 0, 1) + 1.5 * np.clip(.55 - D @ d0, 0, 1)      # (and keeps its course: turning away from all it met it curled up like a worm)
+                near = shy[0].query(q + D * .45)[0]; c = c + 1.6 * np.clip(1 - near / shy[1], 0, 1) + 1.5 * np.clip(.80 - D @ d0, 0, 1)      # (and keeps its course: turning away from all it met it curled up like a worm)
                 if near.max() < .35 * shy[1]: break
             d = unit(.62 * d + .38 * D[int(np.argmin(c))]); q = q + d * st
         if len(X) < 7: return
