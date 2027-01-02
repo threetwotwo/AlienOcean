@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
+- What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
+- `creatures/shell/shrimp.py RECORD OUT --eggs`, record word `eggs` (README 1.9): her tail plates hang lower and wider round one soft body of eggs, seen through clear flanks. Without the word every shrimp keeps the shape it had. Replaces the beads under the hems.
+- Body `assets/creatures/cleaner_shrimp/eggs/` (store shell/r12); `blockout/blockout_shells.gd`: word `form` in a "shells" file = another body of the same kind; `world_dress/coral_trees_shells.json` has her spot.
+- `tests/test_shell_animals.gd` tries her body too (row `cleaner_shrimp/eggs`, 300 triangles more at the middle level). `test_shells_place.gd`: all four there pass, .37 ms a tick beside the boxer crab (limit .40; .34 without her).
+- `fish/shell_hair.gdshader` answers the screen-shade gate with `own_shade` (its own shade was there already, the gate had no word of it): same picture, G1 green again.
+- Rough: she moves like the other one. She does not fan her eggs yet, and when she brushes herself a small claw goes 3 mm into them for a moment (movement thread next). About twice life size. Not seen at night, not timed on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (asked by the caves thread, agreed with the light thread)
 - What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
 - Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.

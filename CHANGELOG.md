@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A red cleaner shrimp that carries her eggs (2 Jan 2027, crustacean thread)
+- What you will see: at the two leaning trees a second red cleaner shrimp beside the first, with a deep yellow green belly of eggs under the red (Gary's card, 2 Jan: "Yes, put her in"; "Can the eggs be more prominent").
+- The shrimp maker knows mothers now: record word `eggs`, built with `--eggs`; her tail plates hang lower and wider round the eggs and one sees them through her clear flanks. Replaces the beads hung under the tail, which Gary had sent back.
+- Rough: no fanning of her own yet; about twice life size; not seen at night, not timed on the Mac. Details: `engine/godot/CHANGELOG.md`.
+
 ## The Canyons' floor is whole again before the cave, and one strange rock belongs (2 Jan 2027, caves thread)
 - What you will see: on the last 35 metres to the First Cave she swims over one bed of sand. Before, sharp scraps of grey rock and sand cut through each other. The big smooth grey rock on her left wears the same colour as the walls round it.
 - Root of the scraps: the tunnel is carved from one body of rock with a floor of its own, at the height of the place's ground. `tools/blockout/sand_over_floor.py` (new, with `mesh_dump.gd`) lets the sand win: it lies level across the tunnel, just over the middle of that floor; the sloping sides stay rock, with their corals. 27 of 11,825 corals that would have stood in sand are out.
