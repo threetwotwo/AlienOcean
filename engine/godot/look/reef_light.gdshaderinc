@@ -40,7 +40,7 @@ vec3 w_fill_open(vec3 p, vec3 n, float z, float up) {
 	if (reef_light_k.w > 0.0) El *= place_lift(place_here(q), 1.0);
 	return shade_eye(max(mix(fr, El, k), vec3(2e-4)), z);
 }
-vec3 w_fill_here(vec3 p, vec3 n, float z, float up) { return w_fill_open(p, n, z, up) * (school_at.w > 0.5 ? school_sky(school_left(p), n.y) : 1.0); }      // and what a school of thousands leaves of it
+vec3 w_fill_here(vec3 p, vec3 n, float z, float up) { return w_fill_open(p, n, z, up) * (school_at.w > 0.5 ? school_hue(school_sky(school_left(p), n.y)) : vec3(1.0)); }      // and what a school of thousands leaves of it
 // In a place with its own grid: the light that comes from side n to the point p, as a share of open water's there; for what a material takes from the water beside its
 // plain fill (a mirror flank, a rim, light through a thin blade). 1 where there is no such grid.
 vec3 place_share(vec3 p, vec3 n) {

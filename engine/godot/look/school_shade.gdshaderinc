@@ -17,6 +17,9 @@ vec4 school_left(vec3 p) {
 	float in_ = max(lo.x, max(lo.y, lo.z)), out_ = min(hi.x, min(hi.y, hi.z)); s.r = in_ >= 0.0 && in_ < out_ ? textureLod(school_tex, q + w * (in_ + 1e-4), 0.0).r : 1.0;
 	return s;
 }
+// What the fish take away is the light that came straight; the water between them goes on glowing, and it glows blue. So a shade in the school is deep blue, not grey: s = what is left, to a colour. DEFAULT, held beside Gary's trevally photo
+const vec3 SCHOOL_BLUE = vec3(0.05, 0.17, 0.32);
+vec3 school_hue(float s) { return s + (1.0 - s) * SCHOOL_BLUE; }
 float school_sky(vec4 s, float y) { return mix(s.b, y > 0.0 ? s.g : s.a, y * y); }      // on a face that looks up by y
 float school_water(vec3 p) { vec4 s = school_left(p); return 0.5 * s.r + 0.25 * s.g + 0.2 * s.b + 0.05 * s.a; }      // DEFAULT: what lights the water at a place
 // the water along a ray, as place_glow asks for it: j 0 to 1, c what a metre takes
