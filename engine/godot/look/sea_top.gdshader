@@ -186,12 +186,12 @@ void fragment() {
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #endif
 #ifdef SEA_TOUCH
-	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); wsh_ *= q.z * wash_own(wi.xy, q.y);
+	float wsh_ = wash_in(wi.xy), dry_ = 0.0; if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); dry_ = wsh_ * smoothstep(0.03, 0.0, q.y); wsh_ *= q.z * wash_own(wi.xy, q.y);
 #ifdef SEA_BOIL
 		wsh_ *= 1.0 - sea_water_at.w * smoothstep(0.10, 0.60, q.y);      // (in a storm the pool's white goes into the sea's own map, adapters/godot/sea_water.gd: one foam. Here only the thin sheet on the stone)
 #endif
 		tal.w = max(tal.w, 0.9 * wsh_); }
-	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w, wsh_);
+	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w, wsh_); fo.foam *= 1.0 - dry_;      // (where stone stands in the pool there is no foam to float: in a trough the net came out from under a round belly of stone there, as a white chip)
 #endif
 #if defined(WAKE_HERE) || defined(SEA_BOIL)
 	boil_foam(fo, still, length(wi - cam) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))), 5.5, far_);
