@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Far sand in the calm garden melts into the water's blue, no longer mint green (2 Jan 2027, garden picture thread; found in the film of the whole way) (Gary's card 2 Jan, 10:55 AM Bangkok, "Put the blue far sand in the calm garden?": "Yes, put it in")
+- What you will see: sand more than about 20 metres off turns the water's own blue. Before it stood mint green in nearly every open view and read as another ground. Sand near her keeps its cream.
+- Root: a level's "sand_far" took only the red out of the floor's paint with distance (`look/ground_surface.gdshader`), and cream without red is green. Now the yellow goes with it. Measured at 14:36: far dunes green/blue .96 before the water's .84; now .83 before .79. Only the calm garden uses the number (.07); every other place is drawn as before.
+- `tools/blockout/quick_stills.gd`: a view's fifth part may also try numbers of a level's water, {"water": {"sand_far": 0.07}}, its rooms of light, {"rooms": [...]}, and a sky, {"mood": "golden_hour"}, several in one run.
+
 ## The ship's scrapes are a few long rough gouges, with the layers of its coat in them (2 Jan 2027, ships thread; in the game on Gary's card, 11:01 Bangkok, "Yes, put it in")
 - What you will see: where the ship dragged along rock there are two to four long gouges that run one way, wide in one place and narrow in the next. Paint has broken off in flakes that show pale primer; the upper wall is dark undercoat, the bottom brushed metal, and the paint round it is worn deeper orange. Before, fine lines knotted like wood grain wherever two marks met.
 - WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary on the first version: "Yes, but fainter", "Right direction. But may need layers and refinement"; on a thin, clean second one: "They look too perfect." "Last version was better". This is the first one's shape, narrower, with layers.
