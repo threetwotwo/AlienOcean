@@ -14,6 +14,7 @@ day the milestone was reached.
 - Maker: the rows of a close-up fin lie in order from the root out (`cage/near_fins.py` `_rising`). The young batfish's belly fin, longer than its body, began past its own foot: an open ring. Fins already in order do not change.
 - fish_close.gd: views `wings`, `wingsturn`, `wingsmeet` for fish much taller than they are long.
 - Stores: assets/creatures/lives/ (one .tar a body, with the record it was built from). Test: tests/test_school_lives.gd (L1 to L7).
+
 ## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.
