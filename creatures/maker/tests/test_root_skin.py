@@ -280,3 +280,8 @@ def test_lips_silver_by_a_mark_alone_are_skin_too():
     from creature_maker import maps
     s = inspect.getsource(maps); i = s.index('col, metal, rough = soft_lips('); assert '(metal > LIP_MIRROR).any()' in s[i - 600:i]
     col = np.full((2, 3), .6); k = np.clip(np.array([0.5, 0.0]) / maps.LIP_MIRROR, 0, 1); c, M, R = maps.soft_lips(col, np.array([0.5, 0.0]), np.full(2, .3), k, k, np.ones(2)); assert M[0] < .2 and R[0] > .4 and R[1] == .3 and np.allclose(c[1], col[1])
+
+
+def test_round_lips_without_a_jaw_plate_the_fold_is_skin_too():
+    from creature_maker import maps
+    col = np.full((2, 3), .6); lip = np.ones(2); _, M, _ = maps.soft_lips(col, np.full(2, .5), np.full(2, .3), lip, np.zeros(2), np.zeros(2), plate=False); _, P, _ = maps.soft_lips(col, np.full(2, .5), np.full(2, .3), lip, np.zeros(2), np.zeros(2)); assert M[0] < .2 < P[0]

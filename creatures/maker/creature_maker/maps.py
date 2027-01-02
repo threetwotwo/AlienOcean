@@ -46,13 +46,13 @@ def scale_step(rec, xend=1.0):
     n = rec['scales']['lateral_line']; return LINE_ARCH * (xend - rec['gill_u']) / n if n > 0 else float(rec['scales'].get('grain') or BARE_GRAIN)      # (record scales.grain, SL; a fish without scales, a boxfish in its shell of plates: what is measured in scales is measured in its skin's grain)
 
 
-def soft_lips(col, metal, rough, lip, roll, marked=0.0):
+def soft_lips(col, metal, rough, lip, roll, marked=0.0, plate=True):
     """a silver fish's lips, its jaw plate and the fold round that (`lip`, 0 to 1; face.on_lips 'fold') are soft skin, rough and hardly a mirror; the lips themselves (`roll`) are no paler than LIP_L. In chrome they were
     a white wire between the jaws, hooks at the mouth's corners and, from the front, a bar like false teeth (blind judge, bluefin trevally, 2 Jan 2027). Where no mark gives them a colour of their own (`marked`) they
     are plain grey, LIP_SKIN: the cool paint that lies under a mirror turned mint green there, bare in blue water. The plate stays as pale as the chin: part of the skin it lies on goes down with the lower jaw, and
     any darker it was a stain under the corner of the open mouth (bigeye trevally biting, 2 Jan). A plate without a colour of its own is silver skin like the chin under it and goes only PLATE_SOFT of the way: as dull as
     the lips it lay on the silver face like plaster (the same fish, the same day)."""
-    lip = lip * (PLATE_SOFT + (1 - PLATE_SOFT) * np.maximum(roll, marked))
+    if plate: lip = lip * (PLATE_SOFT + (1 - PLATE_SOFT) * np.maximum(roll, marked))      # (without a plate all of `lip` is the soft skin of the mouth)
     lab = skin.to_lab(col); own = lip * (1 - marked); L = lab[:, 0] + roll * (np.minimum(lab[:, 0], LIP_L) - lab[:, 0]); ab = lab[:, 1:] + own[:, None] * (np.array(LIP_SKIN) - lab[:, 1:])
     return np.where((lip > 0)[:, None], skin.to_rgb(np.c_[L, ab]), col), metal * (1 - LIP_DULL * lip), rough + LIP_DULL * lip * np.maximum(LIP_ROUGH - rough, 0)
 
@@ -895,7 +895,7 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK and (PA.get('silvery') or (metal > LIP_MIRROR).any()):
         from .face import Face
         F_ = Face(form); k_ = 1.0 if PA.get('silvery') else np.clip(metal / LIP_MIRROR, 0, 1)      # (a fish that is silver by its marks alone, a sergeant major: as far as its lips are a mirror)
-        col, metal, rough = soft_lips(col, metal, rough, k_ * F_.on_lips(P, 'fold'), k_ * F_.on_lips(P, 'rolls'), 0 if mark_cover is None else np.clip(mark_cover, 0, 1))
+        col, metal, rough = soft_lips(col, metal, rough, k_ * F_.on_lips(P, 'fold'), k_ * F_.on_lips(P, 'rolls'), 0 if mark_cover is None else np.clip(mark_cover, 0, 1), plate=bool(F_.plate))
     if LK and LK.get('skin'):
         SK = skin.of_species(LK['skin'], rec.get('style'), PA.get('silvery'))
         # (a mark is fullest in its middle; a tone the ground runs into, record airbrush or fade_SL, is ground and has no middle: a sergeant major's pearl throat was lit 12 L* over the belly it is one with, 26 Dec)

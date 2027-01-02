@@ -243,7 +243,7 @@ class Face:
     def on_lips(self, P, part='lips'):
         """the skin of the lips themselves, 1 on both rolls and out in the fold behind them (record: a mark's `on`: "lips"). A lip has a colour of its own that ends where the lip ends; laid on by its
         place along and down the body it ran off a small mouth onto the chin, like a bruise, and left half of a big one grey (26 Dec). `part`: "lips" all of them, "upper_lip" the roll above the mouth's line with its jaw plate,
-        "fold" the lips with the skin right round the jaw plate, "over_lips" the fold of the cheek just over them (a bluefin trevally's blue line), 2 Jan. "rolls" the two lips without the plate."""
+        "fold" the lips with the skin right round the jaw plate (or, without a plate, right round the lips), "over_lips" the fold of the cheek just over them (a bluefin trevally's blue line), 2 Jan. "rolls" the two lips without the plate."""
         P = np.asarray(P, float); k = np.zeros(len(P)); m = np.where(P[:, 0] < max(self.M[:, 0].max(), self.blade[:, 0].max() if self.plate else 0) + 4 * self.rm)[0]
         if not len(m): return k
         q = P[m] * [1, 1, 0] + np.abs(P[m][:, 2:]) * [0, 0, 1]; up, low = tube(q, self._fine['Cu'], self._fine['ru'])[0], tube(q, self._fine['Cl'], self._fine['rl'])[0]
@@ -252,6 +252,8 @@ class Face:
         if part == 'over_lips':      # (the fold of the cheek over the upper lip and its plate: a line that begins at their edge and fades up the cheek, and runs out before the plate's end)
             bar = self.bar(q) if self.plate else np.full(len(q), 1.0); d = np.minimum(up, bar); end = (self.blade if self.plate else self.M)[-1, 0]; y = np.interp(q[:, 0], self.M[:, 0], self.M[:, 1])
             k[m] = sstep(d / LIP_LINE[0]) * (1 - sstep((d - LIP_LINE[0]) / LIP_LINE[1])) * sstep((q[:, 1] - y) / 0.004) * (1 - sstep((q[:, 0] - 0.8 * end) / (0.25 * end))); return k
+        if part == 'fold' and not self.plate:      # (no jaw plate: the fold right round the lips and their corners. Left a mirror it was a chrome wire over the sergeant major's lip and a spark at its corner, 3 Jan 2027)
+            k[m] = np.maximum(k[m], 1 - sstep((d * self.rm - LIPS[0] * self.rm - PLATE_FOLD[0]) / PLATE_FOLD[1]))
         if self.plate and part != 'rolls':      # (the upper lip of a perch-like fish is the front of its jaw plate: one colour to the plate's rear end)
             ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); k[m] = np.maximum(k[m], self.stands(ub) * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004) * (sstep((0.5 * PLATE_W - self.bar(q)) / PLATE_W) if part != 'fold' else 1 - sstep((self.bar(q) - PLATE_FOLD[0]) / PLATE_FOLD[1])))
         return k
