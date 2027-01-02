@@ -1,5 +1,5 @@
 ## Blockout shells 0.1.0 (blockout kit, crustacean thread, 27 Dec 2026): single small animals in a jointed shell (fish/shell_animal.gd), each on its own spot of wood or sand. A GameRoot plug, and things she can film.
-## Record "shells": a file with a list of {species, body: "banded_shrimp" | "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways,
+## Record "shells": a file with a list of {species, body: "banded_shrimp" | "boxer_crab" | "cleaner_shrimp" | "harlequin_shrimp", label, seed, p, up: its spot in engine metres, face: the way it looks at rest, roam: m it goes from there, side: true = walks sideways, form: another body of the same kind ("eggs/": a mother who carries hers),
 ##   relief: the skin one sees under it (blockout/drawn_skin.gd)}. Written by tools/blockout/shells_place.gd.
 ## What it does: stands, now and then goes a little way and stands again. She comes near: it looks at her. She rushes near it: it draws back to the far side of its spot and waits until she is calm or gone.
 extends Node3D
@@ -60,7 +60,7 @@ func _ready() -> void:
 	add_to_group("observe_subjects")
 	for q: Dictionary in (JSON.parse_string(FileAccess.get_file_as_string(_file)) as Dictionary).shells:
 		var o := One.new(); o.start(q); o.body = load(BODIES[q.body]).new(); add_child(o.body); o.body.top_level = true
-		if not o.body.dress("", int(q.seed), float(q.get("size", 1.0))): push_warning("Shells: no body for " + String(q.body))
+		if not o.body.dress(String(q.get("form", "")), int(q.seed), float(q.get("size", 1.0))): push_warning("Shells: no body for " + String(q.body))
 		o.body.ground = func(p: Vector3, _up: Vector3) -> Vector3: return o.relief.at(p).p
 		o.body.eye_at = func() -> Vector3: return _eye
 		o.own_way(q.body); ones.append(o)

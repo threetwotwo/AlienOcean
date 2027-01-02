@@ -44718,6 +44718,27 @@
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/eggs/body.glb",
+   "md5": "b393e597c9a65b802425a2ac1eb70ef1",
+   "bytes": 10721000,
+   "store": "project files assets/creatures/shell/r12/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis --eggs"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/eggs/body_LOD1.glb",
+   "md5": "400f72e71eec38f7da93ca0dba6e6b9d",
+   "bytes": 625444,
+   "store": "project files assets/creatures/shell/r12/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis --eggs"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/eggs/body_LOD2.glb",
+   "md5": "5117fa02281dc387fed4376fa9ae1e59",
+   "bytes": 330044,
+   "store": "project files assets/creatures/shell/r12/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis --eggs"
+  },
+  {
    "path": "engine/godot/assets/creatures/harlequin_shrimp/body.glb",
    "md5": "5872e3eae944d39a75b7c2068c089e4a",
    "bytes": 10344152,
