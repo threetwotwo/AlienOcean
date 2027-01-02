@@ -205,7 +205,7 @@ const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM",
 ## "sand_cool" how far the floor's shade leans to blue-green. "sand_deep" the floor's paint where it lies deep, in place of "sand" (0 = "sand" everywhere), with its own
 ## "sand_deep_pale", "sand_deep_red" (x its red) and "sand_deep_shade" (x its soft light, sun left as it is; 1 = true); it begins "sand_deep_m" metres down and is whole 2 m further: a paint darkened for bright shallow sand turns brown deeper down
 ## "sand_red" x the red of the floor's own paint (1 = as painted): where "red" gives things nearly all their red back over a distance, so that gold stays gold, cream sand would go orange
-## "sand_far" how fast the floor loses that red with the way to the eye, /m past 10 m (0 = no faster than the corals): far dunes then melt into the water's turquoise
+## "sand_far" how fast the floor loses its own paint, red and yellow, with the way to the eye, /m past 10 m (0 = no faster than the corals): far dunes then melt into the water's blue
 ## "red_to" how many metres off things still have all of that red; past it half goes again, so that a far reef steps back into blue haze (0 = no such step)
 ## "edges" the share of the light lost at the corners of the picture under water, as in a film lens (0 = none): the middle, where she looks, is the brightest
 ## "tint_from" how many metres deeper than over the lagoon the deep water's blue begins on what is near the eye (0 = from 4 m of water over the eye and 8 m over the floor)
@@ -548,7 +548,7 @@ func sky_hours() -> float: return run_day if not is_nan(run_day) else hours if s
 var held_ev := 0.0      # stops the eye is held back, or helped, while they do: the light of a night and a day in nine seconds goes in leaps, an eye does not
 ## The sky's mood by name (world_dress/sky/moods.json), "" = none. It brings its sea and cloud cover, and its hour unless told not to.
 func set_sky_mood(n: String, its_hour := true) -> void:
-	_wear_mood(n, its_hour); _take_sea()
+	_wear_mood(n, its_hour); _take_sea(); _rains()
 func _wear_mood(n: String, its_hour: bool) -> void:
 	if n == "":
 		if sky_map: sky_map.off(); sky_map.free_rd_later(); sky_map = null; sky_overcast = 0.0
@@ -992,6 +992,8 @@ func _process(_dt: float) -> void:
 	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
 	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
 	if sky_map: sky_map.step(_dt)
+	if rain: var rc := get_viewport().get_camera_3d() if get_viewport() else null; rain.tick(_dt, rc, rc != null and rc.global_position.y < water.level + _eye_wave - 0.05, is_instance_valid(_surface) and bool(_surface.fft.params.get("breakers", false)))
+	if rain and not WetBody.all.is_empty(): var we := get_viewport().get_camera_3d() if get_viewport() else null; WetBody.tick_all(_dt, _wet_level, we != null and we.global_position.y > water.level + _eye_wave)
 	if (Plankton.lit >= Engine.get_frames_drawn() - 3) != (_film_share <= 0.0 and agx_fx.film > 0.0): _film_now()
 	var vc := get_viewport().get_camera_3d() if get_viewport() else null
 	if vc:
@@ -1026,11 +1028,13 @@ func _process(_dt: float) -> void:
 			_sea_reach(minf(0.8 * maxf(LagoonWaterField.SURFACE_Y - floor_y, 0.0), 12.0) if SEA_VIEW > 0.0 and is_instance_valid(_surface) and cy > water.level - (1.0 if sea_air > 0.0 else 0.3) else 0.0)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
-	if under_mat == null: return
 	var vp := get_viewport()
-	var f8 := float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
-	under_mat.set_shader_parameter("god_frame", f8)
+	var f8 := noise_frame(vp)
 	if lens_fx: lens_fx.frame8 = f8
+	if sun_fx: sun_fx.frame8 = f8
+	Plankton.frame8 = f8
+	if under_mat == null: return
+	under_mat.set_shader_parameter("god_frame", f8)
 	_sea_god()
 	_reef_light_step()
 	if vc: sun_map.step(vc.global_position, water.level, _sun_w, _surface.fft.time_s if is_instance_valid(_surface) and _surface.fft else 0.0)
@@ -1118,7 +1122,7 @@ func _sea_god() -> void:
 	var tmp := vp != null and temporal(vp)
 	var eye := vp.get_camera_3d() if vp else null
 	if vp: SeaFreshEffect.settings(vp, eye != null and eye.global_position.y - _eye_wave < water.level)
-	RenderingServer.global_shader_parameter_set(&"sea_god", Vector4(1.0 if god_rays else 0.0, float(Engine.get_frames_drawn() % 8) if tmp else 0.0, 1.0 if tmp else 0.0, 1.0 if WaterlineEffect.sea_on else 0.0))
+	RenderingServer.global_shader_parameter_set(&"sea_god", Vector4(1.0 if god_rays else 0.0, noise_frame(vp), 1.0 if tmp else 0.0, 1.0 if WaterlineEffect.sea_on else 0.0))
 
 func set_eye_wave(h: float) -> void:
 	## the wave's height over the still level at the eye (m): the under-water view treats the surface as there (GameRoot)
@@ -1130,6 +1134,9 @@ static func temporal(vp: Viewport) -> bool:
 	## frames are averaged on this viewport (TAA, FSR 2 or MetalFX temporal), so per-frame noise may move on each frame
 	var m := vp.scaling_3d_mode
 	return vp.use_taa or (vp.scaling_3d_scale < 0.999 and (m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL))
+
+## The one count every screen noise steps with (2 Jan 2027): the frame, 0 to 7, where frames are averaged, else 0. A noise that stands still stays on the picture as dots, one that moves where nothing averages it boils (test_image_quality IQ6)
+static func noise_frame(vp: Viewport) -> float: return float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
 
 static func no_dof(attr: CameraAttributesPhysical) -> void:
 	## Deep focus, as f/22 was meant to give (perf thread, 28 Nov): Godot's physical camera turns its depth-of-field blur on by
@@ -1168,8 +1175,13 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	if REEF_LIGHT: set_reef_light(true)   # only a world with a sea and its floor map: the aquarium, turnarounds and bare tests keep SDFGI
 	s.take(sea_params())
 	water.waves = s.fft            # water.water_y(x, z) follows the drawn crests
-	_surface = s
+	_surface = s; if rain == null: rain = Rain.new(); add_child(rain); _rains()
 	return s
+## how hard it rains in the mood that is worn now ("rain", mm an hour), and the wind it leans with
+var rain: Rain = null      # the rain round the eye (adapters/godot/rain.gd), where there is a sea
+func _wet_level(x: float, z: float) -> float: return SeaTouch.now.level_at(x, z) if SeaTouch.now != null and is_instance_valid(SeaTouch.now) else water.level + (_surface.fft.height_at(x, z) if is_instance_valid(_surface) and _surface.fft.has_height() else 0.0)
+func _rains() -> void:
+	if rain: var w: Dictionary = sky_mood.get("wind", {}); rain.mm_h = float(sky_mood.get("rain", 0.0)); rain.wind = Vector2.from_angle(-deg_to_rad(float(w.get("toward", 40.0)))) * float(w.get("m_s", 0.0))
 
 ## The cloud cover drawn: sky_overcast, or the storm's if the drawn sea is rougher (SeaSpectrum.storm_overcast, Gary 28 Nov:
 ## storms bring overcast from force 7, full by force 10). A mood that says how closed its sky is ("cover") knows it better: its low sun may break through over any sea (29 Dec).
@@ -1584,6 +1596,7 @@ static func declare_globals() -> void:
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)], "water_net_far": [V, Vector3(4.0, 24.0, 0.3)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
+		"rain_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],      # rain: how hard, its clock, its slant (adapters/godot/rain.gd)
 		"moon_rim": [F, 0.0], "sky_mirror": [F, 1.0],      # look/girl_light, girl_hair; look/painted_shell
 		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "moon_eye_to": [V, Vector3.ZERO], "sea_here": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_here_tilt": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
