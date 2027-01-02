@@ -17,12 +17,13 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'rock_cast'), os.path.join(HERE, '..', 'reef_rock')]
 from isle_build import Rock
-ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('pieces'); ap.add_argument('--seed', type=int, default=4); ap.add_argument('--plants', type=int, default=170); ap.add_argument('--map', default='', help='a .npy of heights on this grid: the island\'s own ground in place of the made slope'); a = ap.parse_args(); rng = np.random.default_rng(a.seed)
+ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('pieces'); ap.add_argument('--seed', type=int, default=4); ap.add_argument('--plants', type=int, default=170); ap.add_argument('--map', default='', help='a .npy of heights on this grid: the island\'s own ground in place of the made slope'); ap.add_argument('--heart', action='store_true', help='plants as pillars round one wide open heart, one old giant, the roof open where the sun falls into it'); ap.add_argument('--lay', default='', help='this forest as solved by tools/kelp/kelp_lay.gd: the opening is cut from it'); a = ap.parse_args(); rng = np.random.default_rng(a.seed)
 
 X0, Y0, NX, NY, CELL = -70.0, -70.0, 281, 281, 0.5
 WAY = np.array([[4, -46], [1, -32], [-4, -20], [-3, -8], [1, 3], [5, 14], [3, 26], [-4, 40]], float)      # her way: the groove
 GLADE = (1.0, 3.0, 7.5)                                                                                      # the clearing: x, y, radius
 SUN = (-0.136, 0.291, 0.947)
+if a.heart: WAY = np.array([[2, -46], [1, -20], [0, 0], [0, 8], [-1, 40]], float); GLADE = (0.0, 4.0, 11.0)
 CURRENT = (0.14, 0.06)                                                                                       # m/s at the surface: across the ribs, a little up the slope
 x = X0 + CELL * np.arange(NX); y = Y0 + CELL * np.arange(NY); X, Y = np.meshgrid(x, y)
 def noise(s, k): n = gaussian_filter(rng.standard_normal((NY, NX)), s / CELL, mode='wrap'); return n / n.std() * k
@@ -69,6 +70,8 @@ for r, M, at in rows:
 rock = top > -90; gz = np.where(rock, top, S0); sx = np.hypot(*np.gradient(gz, 0.4))
 # plants settle: the best place first, each keeps others off, the older the wider
 score = np.where(rock & (sx < 1.1), 1.0, 0.0) * (0.6 + 0.4 * rng.random(GX.shape)) * np.clip((off_way(GX, GY) - 1.8) / 1.2, 0, 1) * np.clip((np.hypot(GX - GLADE[0], GY - GLADE[1]) - GLADE[2]) / 1.5, 0, 1); edge = np.clip((34 - np.abs(GX)) / 8, 0.15, 1) * np.clip((42 - np.abs(GY)) / 6, 0.15, 1); score *= edge
+if a.heart:      # pillars: three to five plants whose crowns share one stretch of rock, open water of 7 m and more between pillar and pillar
+    PIL = np.array([[-8, -19], [9, -17], [-14, -6], [14, -3], [-14.5, 9], [14.5, 11], [-8, 20], [8, 21], [-22, 0], [22, 5], [-20, 20], [20, 22], [0, 29], [-19, -22], [20, -20], [-27, 11], [28, -8]], float); score *= np.exp(-(np.min([np.hypot(GX - u, GY - v) for u, v in PIL], axis=0) / 1.7) ** 2)
 plants = []; base_n = 0
 for i in range(a.plants):
     j = np.unravel_index(np.argmax(score * (0.75 + 0.25 * rng.random(score.shape))), score.shape)
@@ -96,7 +99,17 @@ def open_roof(plants):
             for q in np.arange(0.0, s[2] - d, 0.4):
                 at = foot + (c + side * way) * (3.0 + 0.65 * q)
                 if any((at[0] - h[0]) ** 2 + (at[1] - h[1]) ** 2 < h[2] ** 2 for h in holes): s[2] = d + max(q, 0.6); break
-open_roof(plants)
+if not a.heart: open_roof(plants)
+else:      # the old giant, her landmark: on the far side of the heart, twice the stems of any other
+    k = min(range(len(plants)), key=lambda i: math.hypot(plants[i]['at'][0] - 8, plants[i]['at'][1] - 21)); g_ = plants[k]; g_['r'] = .8; old = list(g_['stems'])
+    for q in range(3):
+        for t in old: b = rng.uniform(0, 6.283); rr = rng.uniform(.15, .55); g_['stems'].append([rr * math.cos(b), rr * math.sin(b), -g_['at'][2] * rng.uniform(1.05, 1.12) + rng.uniform(8, 16), rng.uniform(0, 6.283), rng.uniform(1.1, 1.45), 1.0, rng.uniform(.26, .38), 0.0])
+if a.lay:
+    L_ = json.load(open(a.lay)); S_ = np.array(SUN) / np.linalg.norm(SUN); A_ = np.array([GLADE[0], GLADE[1], -DEPTH]); all_ = [s for p in plants for s in p['stems']]; assert len(L_) == len(all_), 'solve this forest first'; cut = 0
+    for s, l_ in zip(all_, L_):
+        q = np.array(l_) - A_; t = q @ S_; r_ = np.linalg.norm(q - np.outer(t, S_), axis=1); hit = np.nonzero(r_ < 4.6)[0]
+        if len(hit): s[2] = max(s[2] * hit[0] / (len(l_) - 1) - .8, 1.5); cut += 1
+    print('stems cut for the great opening', cut)
 # what stands over whom: leaves at the surface, downstream of their feet, seen along the sun
 c = np.array(CURRENT) / np.hypot(*CURRENT); top_at = np.array([[p['at'][0] + c[0] * 4.0, p['at'][1] + c[1] * 4.0, sum(s[2] for s in p['stems'] if s[2] > -p['at'][2])] for p in plants])
 for p in plants:
