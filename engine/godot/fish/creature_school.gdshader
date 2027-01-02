@@ -103,8 +103,9 @@ uniform vec4 shine_shape = vec4(0.26, 2.2, 0.75, 0.3);
 uniform float shine_wide = 0.15;
 uniform float shine_spread = 0.3;
 uniform float silver_grey = 0.0;
+const float COVER_CLEAR = 0.6;      // (a coat as light as this hides nothing of the plates under it)
 const float BELLY_PLATES = -0.3;      // (the plates in a belly lean up the more, the further its skin turns under: the lightest part of a silver fish in open water, under a side of dark steel; Gary's school photo, L 59 belly, 46 side, 53 back)
-const vec3 PLATE_CAST = vec3(0.97, 1.03, 0.92);      // (what the plates throw back of a plain grey light: the garden's finish turns a plain grey to lavender, and no silver fish on any photo has a above 0, 2 Jan)
+const vec3 PLATE_CAST = vec3(0.92, 1.03, 0.93);      // (what the plates throw back of a plain grey light: the garden's finish turns a plain grey to lavender, and no silver fish on any photo has a above 0, 2 Jan)
 const float GREY_LEVEL = 0.45;      // (... and how much of that where it looks level or up: a flank keeps some of the blue around it, a belly is the palest and least coloured part of every silver fish, Gary's school photo)
 uniform float shine_head = 2.0;      // (a silver cheek is crumpled foil, not scales: the lean of its plates, x this, read where the map is too coarse to hold the skin's pores. With the pores in it was orange peel)
 const float FOIL_BIAS = 4.5;
@@ -1214,15 +1215,16 @@ void fragment() {
 			lit = mix(lit, dot(lit, lw) * PLATE_CAST, 0.7);
 			// The light from above comes in through a window over the fish, wide as far as the surface lets it through (41 degrees over the level line), and as bright from every side. How far a plate has to
 			// lean further up to throw some of it to the eye is the same whichever way the fish heads; laid out from the eye's own side only, a fish that turned or came head-on was a matt grey (Gary, 2 Jan)
-			const float WINDOW = 0.6;
+			// (and above it the band ends: toward the back the plates lie under ever more pigment, and the top of every trevally on the photos is dark over its bright band)
+			const float WINDOW = 0.6, ZENITH = 0.9;
 			vec3 sn = (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz; sn = normalize(sn * vec3(1.0, sn.y < 0.0 ? BELLY_PLATES : 1.0 - shine_shape.z, 1.0)); if (dot(sn, vw) < 0.0) sn = -sn;
 			vec3 lean = shine_shape.y * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;
 			if (foil_ > 0.0) { vec2 c = texture(normal_tex, skin_uv, FOIL_BIAS).rg * 2.0 - 1.0; lean = mix(lean, shine_head * (TANGENT * c.x + BINORMAL * c.y) + 0.6 * (NORMAL - skin_n), foil_); }
 			vec3 tn = normalize(sn + (INV_VIEW_MATRIX * vec4(lean, 0.0)).xyz);
-			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, a = 0.5 * max(WINDOW - asin(clamp(reflect(-vw, tn).y, -1.0, 1.0)), 0.0), b = 0.5 * max(WINDOW - asin(clamp(reflect(-vw, sn).y, -1.0, 1.0)), 0.0);
+			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, e_ = asin(clamp(reflect(-vw, tn).y, -1.0, 1.0)), a = 0.5 * (max(WINDOW - e_, 0.0) + max(e_ - ZENITH, 0.0)), b = 0.5 * max(WINDOW - asin(clamp(reflect(-vw, sn).y, -1.0, 1.0)), 0.0);
 			float through = shine_shape.w * smoothstep(0.08, 0.45, sv);      // (only over plates that are there: a red squirrelfish has next to none, and went pink)
 			vec3 own = mir / max(max(mir.r, max(mir.g, mir.b)), 1e-3);
-			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) + shine_wide * exp(-4.0 * b * b)) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * lip_sees;
+			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) + shine_wide * exp(-4.0 * b * b)) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * min(dot(mir, lw) / COVER_CLEAR, 1.0) * lip_sees;      // (a dark back's pigment lies over its plates and takes the light twice: without that a bluefin's blue green back went pale)
 		}
 	}
 	float clear = fin_clear > 0.0 ? fin_clear * 0.9 * smoothstep(0.62, 0.3, col.a) : 0.0;
