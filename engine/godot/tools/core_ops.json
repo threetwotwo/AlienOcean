@@ -78,5 +78,20 @@
   ],
   "many": "about 55: one job a hold, two hands seldom begin together; for her movement's thread when it next works there"
  },
- "packed pictures": {"start": ["adapters/godot/kept.gd:_work"], "files": []}
+ "packed pictures": {
+  "start": [
+   "adapters/godot/kept.gd:_work"
+  ],
+  "files": []
+ },
+ "water on rock and ship": {
+  "start": [
+   "adapters/godot/rock_wash.gd:_look",
+   "adapters/godot/rock_wash.gd:_outline",
+   "adapters/godot/rock_wash.gd:_heaps"
+  ],
+  "files": [
+   "adapters/godot/rock_wash.gd"
+  ]
+ }
 }

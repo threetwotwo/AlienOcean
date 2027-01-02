@@ -371,7 +371,7 @@ void vertex() {
 		// eye in the water on that bent ray, as near as the bend makes it look, and is then laid on the ray that reaches the lens, over the water that is drawn there already
 		bool over = cam.y > water_y; float path = 0.0, through = 1.0, front = 1.0; vec3 lens = cam, ray = vec3(0.0); p_eye = vec4(cam, 0.0);
 		if (over) {
-			vec3 ap = sea_seen(vec3(c.x, min(c.y, water_y - 0.002), c.z), lens) - lens; float n = sea_n(lens.y - water_y); p_eye.w = length(ap); ray = ap / p_eye.w;
+			vec3 ap = sea_seen(vec3(c.x, min(c.y, water_y - 0.002), c.z), lens) - lens; float n = sea_n(lens.y - water_y - sea_bend.y); p_eye.w = length(ap); ray = ap / p_eye.w;
 			float air = min((lens.y - water_y) / max(-ray.y, 1e-3), p_eye.w); path = p_eye.w - air;
 			through = 1.0 - fresnel(clamp(-ray.y, 0.0, 1.0), 1.0 / n);
 			vec3 d = refract(ray, vec3(0.0, 1.0, 0.0), 1.0 / n); cam = c - d * (air + path / n); p_eye.xyz = cam; front = max(0.5 * air, 0.05);

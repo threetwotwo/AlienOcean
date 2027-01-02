@@ -110,6 +110,7 @@ suite still_corals_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "keeps i
 suite fsr2_history env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fsr2_history.gd
 suite water_light_table env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_water_light_table.gd
 suite shader_numbers env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_shader_numbers.gd
+suite foam_grains env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 20 --script res://tests/test_foam_grains.gd
 suite program_fit "$G" --headless --path . --script res://tests/test_program_fit.gd
 suite reef_fine_pick "$G" --headless --path . --script res://tests/test_reef_fine_pick.gd
 suite reef_big_near "$G" --headless --path . --script res://tests/test_reef_big_near.gd
@@ -171,6 +172,7 @@ suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-d
 suite far_sea_fault bash -c "! GALLIVM_PERF=no_aos_sampling $XVFB $G --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd -- --fault"
 suite storm_dress env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_storm_dress.gd
 suite hull_wave env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 20 --script res://tests/test_hull_wave.gd
+suite wake_water env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 20 --script res://tests/test_wake_water.gd
 suite smooth_steps env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_smooth_steps.gd
 suite eye_shade env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_shade.gd
 suite place_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_place_light.gd
