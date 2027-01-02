@@ -114,10 +114,17 @@ uniform float glow_nits = 0.0;    // the crust's own light at night, as of the c
 #else
 #define IS_CORAL false
 #endif
+#ifdef WET      // a rock that stands out of the sea (adapters/godot/wet_body.gd): each wave leaves a sheet of water on it that runs off, and the stone dries behind it
+#include "res://look/sky_dome.gdshaderinc"
+#include "res://look/wet.gdshaderinc"
+#endif
 varying vec3 wpos;
 varying vec3 wnorm;
 varying vec3 opos;
 varying vec3 onorm;
+#ifdef WET
+varying vec3 v_slide; varying float v_shine;      // how much water lies on the stone here: light() gives it the sun's sparkle
+#endif
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -301,6 +308,22 @@ void fragment() {
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf); jf = max(jf, 0.85 * df);      // under sand no pit of the rock shows, in relief or in shade
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(lies, 0.0)).xyz, max(jf * 0.85, df)));
+#ifdef WET
+	v_shine = 0.0; v_slide = vec3(0.0); vec3 wet_e = vec3(0.0); float above_ = wet_over(wpos, INV_VIEW_MATRIX[3].xyz);
+	if (above_ > 0.0) {
+		mat3 m_ = mat3(MODEL_MATRIX); float one_ = length(m_[0]); vec3 up_ = normalize(vec3(0.0, 1.0, 0.0) * m_); float px_ = d * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35);
+		vec3 p_ = opos * one_, no_ = normalize(onorm), w_ = wet_here(p_, no_), v_ = normalize(CAMERA_POSITION_WORLD - wpos), rn_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		float held_ = smoothstep(0.12, 0.62, w_.x + 0.40 * (wet_n(vec2(p_.x + 0.6 * p_.y, p_.z - 0.5 * p_.y) / 0.13) - 0.5) * (1.0 - w_.x)) * above_;      // (the stone drinks unevenly: its wet edge is soft and no line)
+		float gloss_ = max(max(0.30 * held_, 0.85 * smoothstep(0.15, 0.9, w_.y)), smoothstep(0.05, 0.45, w_.z)) * above_, run_ = wet_stream(p_, no_, up_, 0.45 * smoothstep(0.2, 1.0, w_.y) * (1.0 - w_.z), 0.5, px_) * smoothstep(0.0, 0.06, wpos.y - wet_sea_y(wpos)), line_ = smoothstep(0.0, 0.06, wpos.y - wet_sea_y(wpos)), white_ = wet_stream(p_, no_, up_, max(w_.z, 0.62 * smoothstep(0.25, 1.1, w_.y) * (1.0 - rain_k.x)), smoothstep(0.85, 0.35, texture(bake_orm, UV).r), px_) * line_;      // (a drying stone loses its shine long before its dark)
+		alb = mix(alb, alb * (0.24 + 0.05 * rain_k.x + 0.36 * alb), held_);      // (wet stone is a third as bright: Lekner & Dorf 1988)
+		alb = mix(alb, vec3(0.80, 0.84, 0.86), 0.52 * white_); v_shine = gloss_ * (1.0 - white_);
+		vec2 pit_ = (texture(bake_n, UV).xy * 2.0 - 1.0) * normal_k * (1.0 - 0.35 * gloss_); vec4 f_ = wet_film(p_, no_, up_, max(w_.z, 0.5 * smoothstep(0.2, 1.0, w_.y)), px_); vec3 slide_ = m_ * f_.rgb / one_; v_slide = (VIEW_MATRIX * vec4(slide_ * 0.5, 0.0)).xyz;      // (the water on it runs: its shine slides down)
+		vec3 fn_ = normalize(rn_ + slide_ * 0.5 + (INV_VIEW_MATRIX * vec4(TANGENT * pit_.x + BINORMAL * pit_.y, 0.0)).xyz); wet_e = wet_sky(normalize(reflect(-v_, fn_) + vec3(0.0, 0.5, 0.0))) * (0.10 + 0.19 * rain_k.x * smoothstep(0.25, 0.9, fn_.y) + 0.65 * pow(1.0 - clamp(dot(fn_, v_), 0.0, 1.0), 3.0)) * smoothstep(-0.5, 0.6, fn_.y) * v_shine * smoothstep(-0.12, 0.03, wpos.y - wet_sea_y(wpos)) + wet_sky(vec3(0.0, 1.0, 0.0)) * 0.10 * run_;      // (rough stone under water's skin: never a full mirror at its edge)
+	}
+#endif
+#ifdef WET
+	alb = mix(alb, alb * (0.24 + 0.05 * rain_k.x + 0.36 * alb), 1.0 - above_);      // (what lies under the line is wet through too: seen from the air it was a pale skirt under dark stone)
+#endif
 	ALBEDO = sediment_skirt(alb, wpos, wnorm);
 	NORMAL_MAP = mix(texture(bake_n, UV).rgb, vec3(0.5, 0.5, 1.0), max(jf, calm_k > 0.0 ? calm_k * smoothstep(0.62, 0.38, 0.65 * skirt_field(wpos.xz * 0.42 + wpos.yy * 0.5) + 0.35 * skirt_field(wpos.zx * 1.3 - wpos.yy * 0.9)) : 0.0));
 	NORMAL_MAP_DEPTH = normal_k;
@@ -322,6 +345,9 @@ void fragment() {
 	vec3 nemo_b = ALBEDO * w_bounce_at(z, wn.y);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		v_fr = w_fill_here(wpos, wn, z, up);
+#ifdef WET
+		v_fr = mix(v_fr, wet_fill(wn, up), wet_air(above_, wpos, INV_VIEW_MATRIX[3].xyz));
+#endif
 #ifdef CRUST
 		if (grown > 0.0) EMISSION = grown * (1.6 * ct_pigment(w_fill_pigment(v_fr, z, up, 0.2), z, d) * ALBEDO * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV)) + glow_nits * ct_canopy(ALBEDO, wn.y) * screen_ao(SCREEN_UV));      // the coral's own light, as in look/giant_coral.gdshaderinc: by day what its pigment gives back, at night the canopy's
 #endif
@@ -337,6 +363,9 @@ void fragment() {
 		AO = 0.0;
 	}
 	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
+#ifdef WET
+	EMISSION += wet_e * aob;
+#endif
 }
 
 void light() { float sun_att = SUN_ATT(wpos);
@@ -354,5 +383,8 @@ void light() { float sun_att = SUN_ATT(wpos);
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * sun_att * LIGHT_COLOR / PI * sun_k / fr;
+#ifdef WET
+	if (v_shine > 0.0) SPECULAR_LIGHT += v_shine * (0.34 * pow(clamp(dot(normalize(NORMAL + v_slide), normalize(LIGHT + VIEW)), 0.0, 1.0), 70.0) + 0.07 * pow(clamp(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0, 1.0), 14.0)) * clamp(ndl_r * 4.0, 0.0, 1.0) * sun_att * LIGHT_COLOR / PI;      // the sun in the water on every small face of the stone
+#endif
 	if (LIGHT_IS_DIRECTIONAL && reef_shade_water > 0.0 && !coral) SPECULAR_LIGHT += shade_water(sun_att, ndl_r, ALBEDO / fr, z, fr);
 }

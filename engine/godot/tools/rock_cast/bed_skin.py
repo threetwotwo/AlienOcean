@@ -29,7 +29,7 @@ def paint(P, N, soft, shade, plan=None, near=None):
         c = float(plan['cell']); at = nd.map_coordinates(plan['bed0'], ((P[:, 1] - float(plan['y0'])) / c, (P[:, 0] - float(plan['x0'])) / c), order=1, mode='nearest') - P[:, 2]; T = plan['steps']; r = np.floor(at / T[-1]); k = np.searchsorted(T, at - r * T[-1], side='right') - 1; n = (r * (len(T) - 1) + k).astype(int)
         tone = np.random.default_rng(7).uniform(-1, 1, (64, 2)); q = tone[n % 64] * (1 - 0.4 * up)[:, None]; C = C * (1 + 0.17 * q[:, :1]) * (1 + 0.035 * q[:, 1:] * np.array([1, 0, -1]))
     if near is not None:      # round a root the stone lies a shade deeper: her skin's crust stands out against it
-        c = float(near['cell']); m = nd.map_coordinates(near['near'], ((P[:, 1] - float(near['y0'])) / c, (P[:, 0] - float(near['x0'])) / c), order=1, mode='nearest'); C = C * (1 - 0.26 * np.exp(-(m / 0.4) ** 2))[:, None]
+        c = float(near['cell']); m = nd.map_coordinates(near['near'], ((P[:, 1] - float(near['y0'])) / c, (P[:, 0] - float(near['x0'])) / c), order=1, mode='nearest'); C = C * (1 - 0.26 * np.exp(-(m / 0.4) ** 2))[:, None]; C = C * (1 + (0.75 * np.exp(-(m / 0.6) ** 2) * np.clip(0.75 + 0.5 * broad(P, 1.6, 3), 0.2, 1))[:, None] * np.array([0.10, -0.22, 0.02]))      # and the pink of coralline crusts, which live in such shade, runs out over it in clouds (six judges, 2 Jan: from pink to brown in one line)
     C = C * (1 + 0.09 * broad(P, 5.0, 3))[:, None] * (1 + 0.05 * broad(P, 9.0, 4)[:, None] * np.array([1, -0.2, -1]))
     return np.c_[np.clip(C, 0.02, 1), np.clip(0.25 + 0.75 * np.clip(shade, 0, 1), 0, 1) * np.clip(0.7 + 0.3 * N[:, 2], 0.45, 1)]
 

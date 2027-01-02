@@ -9,6 +9,10 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_screen.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
+#ifdef WET      // out of the sea (adapters/godot/wet_body.gd)
+#include "res://look/sky_dome.gdshaderinc"
+#include "res://look/wet.gdshaderinc"
+#endif
 uniform float soft_k = 0.0;         // softer light on the same locks, see below
 uniform float vary = 0.11;          // lock to lock
 uniform float vary_more = 0.12;
@@ -124,13 +128,23 @@ void fragment() {
 	vec3 tv = normalize(mat3(VIEW_MATRIX) * v_tw); float tip = smoothstep(0.55, 1.0, UV.y); float face_ = abs(dot(normalize(v_geo), VIEW));
 	NORMAL = normalize(normalize(mix(NORMAL, normalize(v_vol), whole * mix(1.0, loose, smoothstep(0.30, 0.85, UV.y)) * soft_k)) + normalize(cross(tv, VIEW)) * dot(s, mix(vec3(0.55, 0.50, 0.35), vec3(0.34, 0.20, 0.10), soft_k)));
 	vec3 base = v_col * (1.0 + streak * 2.0 * mix(g, dot(s, vec3(0.34, 0.26, 0.16)), soft_k)) * mix(vec3(1.0), tone * mix(1.0 - root_deep, 1.0, smoothstep(0.0, 0.45, UV.y)) * mix(vec3(1.0), tip_tone, tip) * mix(gap, 1.0, max(smoothstep(0.05, 0.62, face_), 0.7 * tip)) * mix(1.0 - under, 1.0, smoothstep(0.86, 1.02, v_in)), soft_k); base *= mix(vec3(1.0), pow(vec3(v_shut), vec3(0.85, 1.05, 1.2)), shut_k); SPECULAR = 0.0; ROUGHNESS = 0.6;
+#ifdef WET      // wet hair: dark, in hanks that stick together, and bright along its bend
+	float above_ = wet_over(wpos, INV_VIEW_MATRIX[3].xyz), held_ = wet_own.x * above_; base *= mix(vec3(1.0), 0.66 + 0.30 * base, held_);
+#endif
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float sa = screen_ao(SCREEN_UV);
 	vec3 rim = water_rim_k * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * mix(base * 4.0, vec3(1.0), 0.3) * w_fill_at(z, 1.0); vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
 	v_sea = mix(1.0, v_round, round_k); vec3 here = vec3(1.0);
 	if (water_fill_ao > 0.5) {
-		vec3 fr = w_fill_here(wpos, nw, z, up); here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here) * mix(1.0, v_round, round_k); rim *= here; fr *= form_at(nw, 0.0, base); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		vec3 fr = w_fill_here(wpos, nw, z, up);
+#ifdef WET
+		fr = mix(fr, wet_fill(nw, up), wet_air(above_, wpos, INV_VIEW_MATRIX[3].xyz));
+#endif
+		here = w_sheen_here(fr, z, up); v_sea = w_sea_round(here) * mix(1.0, v_round, round_k); rim *= here; fr *= form_at(nw, 0.0, base); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * form_at(nw, 0.0, base) + rim; ALBEDO = base; AO = 0.0; }
 	EMISSION += bounce * here * sa;
+#ifdef WET
+	if (held_ > 0.0) { float c_ = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))); EMISSION += held_ * 0.55 * pow(max(1.0 - c_ * c_, 0.0), 8.0) * (0.35 + 0.65 * smoothstep(-0.2, 0.5, s.y + s.z)) * smoothstep(-0.3, 0.6, nw.y) * wet_sky(vec3(nw.x, 0.6, nw.z)) * sa; }
+#endif
 	if (soft_k > 0.0) { float ch = dot(tv, normalize(VIEW + normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0)))) + own_shine * (UV2.x - 0.5); EMISSION += soft_k * sheen * pow(max(1.0 - ch * ch, 0.0), sheen_e) * smoothstep(-0.2, 0.8, nw.y) * base * mix(vec3(1.0), honey, 0.45) * w_fill_at(z, 1.0) * here * (0.3 + 0.7 * sa); }
 	if (edge_k > 0.0) EMISSION += edge_k * (1.0 + moon_rim) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.75, nw.y) * (0.25 + 0.75 * sa) * mix(base * 4.0, vec3(1.0), 0.25) * w_fill_at(z, 1.0) * here;
 }
