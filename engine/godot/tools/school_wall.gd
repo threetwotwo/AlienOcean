@@ -6,7 +6,7 @@ extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Crowd := preload("res://adapters/godot/school_crowd.gd")
-var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--skin": "{}", "--card": "0", "--light": "open_sea", "--live": "0", "--sun": "{}", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
+var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--skin": "{}", "--card": "0", "--mood": "", "--light": "open_sea", "--live": "0", "--sun": "{}", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
 var v3 := {"--off": Vector3.ZERO, "--stops": Vector3(0.9, 0.5, 0), "--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var card: MeshInstance3D = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
 
 func _initialize() -> void:
@@ -57,13 +57,16 @@ func _eye() -> void:
 ## --light NAME: the light and water of world_dress/light/NAME.json ("" = that of --like)
 ## --card 1: a ball of neutral paint (albedo 0.8) before the camera, 2.5 m off and to the left: what this water and its light do to white
 func _card() -> void:
-	if card != null: return
+	if card != null: card.queue_free()
 	var sh := Shader.new(); sh.code = """shader_type spatial;
 #include "res://look/plain_body_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 void vertex() { bl_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(bl_pos); }
 void fragment() { ALBEDO = vec3(0.8); ROUGHNESS = 1.0; SPECULAR = 0.0; bl_fr = body_fill(bl_pos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)); ALBEDO *= bl_fr; }"""
-	var m := ShaderMaterial.new(); m.shader = sh; var b := SphereMesh.new(); b.radius = 0.25; b.height = 0.5; b.material = m; card = MeshInstance3D.new(); card.mesh = b; root.add_child(card); card.global_position = cam.global_transform * Vector3(-2.2, -0.6, -3.0)
+	var m := ShaderMaterial.new(); m.shader = sh; var b := SphereMesh.new(); b.radius = 0.25; b.height = 0.5; b.material = m; card = MeshInstance3D.new(); card.mesh = b; root.add_child(card)
+	var lad := Shader.new(); lad.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled;\n#include \"res://look/water_physics.gdshaderinc\"\nuniform float k;\nvoid fragment() { ALBEDO = vec3(k); }"
+	for i in 12: var q := MeshInstance3D.new(); var lm := ShaderMaterial.new(); lm.shader = lad; lm.set_shader_parameter("k", pow(2.0, 2.0 - float(i))); var qm := QuadMesh.new(); qm.size = Vector2(0.11, 0.2); qm.material = lm; q.mesh = qm; card.add_child(q); q.position = Vector3(-1.5 + 0.12 * i, 1.9, 0.0)
+	card.global_transform = cam.global_transform * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.4), Vector3(-0.88, -0.24, -1.2))
 
 func _school() -> void:
 	s = FishSchool.new() if old else Crowd.new(); s.species_id = a["--species"]; s.count = int(a["--n"]); s.seed_ = int(a["--seed"]); s.body_m = float(a["--body"]); s.home_radius_m = float(a["--r"]); s.position = c + v3["--off"]; load("res://adapters/godot/school_shade.gd").stops = Vector2(v3["--stops"].x, v3["--stops"].y)
@@ -74,6 +77,7 @@ func _school() -> void:
 	else: s.floor_y = -float(a["--floor"]); s.surf_y = wr.water.level
 	s.actors = [{"pos": cam.position, "vel": Vector3.ZERO, "radius": 0.3, "kind": "player"}]; root.add_child(s)
 	if a["--card"] == "1": _card()
+	elif card != null: card.queue_free(); card = null
 	if not old:      # (numbers of the fish's coat for this picture alone, every level alike: what a fault in the skin comes from)
 		var k: Dictionary = JSON.parse_string(a["--skin"]); var body := load("res://fish/creature_school_mesh.gd")
 		for m in s.asset.meshes: for q in body.materials(m): for w in k: q.set_shader_parameter(w, k[w] if not k[w] is Array else Vector4(k[w][0], k[w][1], k[w][2], k[w][3]))
@@ -93,10 +97,15 @@ func _more() -> bool:
 		if v3.has(k): v3[k] = Vector3(got[k][0], got[k][1], got[k][2])
 		elif k == "--old": old = got[k]
 		else: a[k] = JSON.stringify(got[k]) if got[k] is Dictionary else str(got[k])
+	c = Vector3(0, wr.water.level - float(a["--down"]), 0); _sky(); if rig != null and got.has("--down"): rig.free(); rig = null; clock = 0.0; _her()
 	_light(); s.free(); cam.fov = float(a["--fov"]); cam.look_at_from_position(c + v3["--eye"], c + v3["--eye"] + v3["--to"]); at = Array(a["--at"].split(",")).map(func(q): return float(q)); held = -1; shots = 0; go = false; t = 0.0; _school(); return true
 
+## --mood NAME: a sky of world_dress/sky/moods.json with its own hour (grey day, late sun); "" = the plain sky at --hour
+func _sky() -> void:
+	wr.set_sky_mood(a["--mood"]); if a["--mood"] == "": wr.hours = float(a["--hour"])
+
 func _process(d: float) -> bool:
-	n += 1; if n == 2: _school()
+	n += 1; if n == 2: _sky(); _school()
 	if n == 2 and a["--her"] != "": _her()
 	if n < 3: return false
 	_eye()
