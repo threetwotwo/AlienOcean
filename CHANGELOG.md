@@ -7,6 +7,61 @@ day the milestone was reached.
 ## The garden's way out looks like the Canyons behind it (2 Jan 2027, light thread; found in the film of the whole way)
 - What you will see: over the garden's last 30 metres the water turns clear blue and the sand cream, so the two sides of the door are one sea. By day only; the nights, and the garden before the arch, stay as they are.
 - Rough: her suit gets a little lighter and yellower there. Not checked: the swim through the real door, the Mac.
+
+## The sand at the First Cave's way out has no hole any more (2 Jan 2027, caves thread)
+- What you will see: round the dark low rock to the left of her, where she leaves the cave, the rippled sand goes on. There lay a flat pale patch with a cut edge.
+- Root: `sand_waves.py` left the sand out round a low ledge ("bare"), and the level's old ground showed in the hole. 0.3.0 lets it run on there, thin and even, a finger over the ground. Supersedes sand_out.glb of new_first_cave_r4 (store new_first_cave_r6).
+
+## Atlas follows her in the Canyons and the First Cave (2 Jan 2027, caves thread; on Gary's yes of 04:00Z to his place at the edge of the picture)
+- sandboxes/canyons/profile.json "companion": "atlas". Two scripted swims: never in rock (nearest 0.36 m), 0.25 to 0.32 ms a tick. C11 holds him under 0.5 ms, C8 and N11 count the place without him.
+- He stood flat white in the dark hall: the sun that his paint lets into its own shade counted the eye's opening in the dark as open sea. It asks the place's grid now (look/reef_light.gdshaderinc w_sea_at, painted_shell.gdshader room_k, set for Atlas only). Places without a grid of their own look as before.
+- Canyons C8 0.95 ms without him: a bubble under rock goes on from the climb an earlier one felt (roof_air.gd), the sharks think 15 times a second while she is over 40 m off (blockout_heap.gd; the same story to 0.6 s in 8 minutes).
+
+## The First Cave's long visits pass again; its animals cost less (2 Jan 2027, caves thread)
+- The nightly run's N10: the test's own record still stood at 12:36 and sent its swimmer to where the old cave's sharks lay. It takes the hour and the places from sandboxes/cave_noon/place.json now. The game was right.
+- N11: the silver sweepers under the roof live at half the beat while they only hang, and every told school (blockout/told_sim.gd) keeps each fish's way as angles: plugs 1.55 to 1.21 ms a tick, the animals among them 0.74 (game_root.gd stats.lives_ms). Moves as before, to 0.00003.
+
+## The squirrelfish opens its gill covers wide for its cleaner again (2 Jan 2027, fish maker thread)
+- What you will see: while the cleaner shrimp works on the squirrelfish its gill covers stand as far open as before its rebuild (.78 of their reach; since this morning only .55).
+- Cause: a fish with the linked mouth damps what a breath asks of its covers, and the game counted covers held open on purpose as a breath. `fish/head_motion.gd` now takes those whole (`asks_cover` in `fish/acting.gd`). Found by the crustacean thread.
+- Tests: `test_cleaner.gd` all five runs pass, `test_eats`, `test_kept_work`, `test_head_pass` pass. `test_head_turn.py`: the low eye's planted fault is planted again (the redrawn eye had needed no holding, so the test proved nothing).
+
+## A clear shrimp with golden eggs, and males and females in the shrimp maker (2 Jan 2027, crustacean thread)
+- What you will see: in the calm garden the clear shrimp that cleans fish has a calmer, whole body: one warm belly of golden eggs in clear glass, a tail that holds together, a wider tail fan (Gary's card, 2 Jan: "Yes, put her in"). Supersedes the body of 29 Dec.
+- The maker of crabs and shrimps builds a male and a female from one record now (after Gary's "Let's add sexual dimorphism as well. Without it something's missing."). No pair is in the game yet: they wait for their own cards.
+- Rough: the finest feelers break into dots from half a metre; not seen at night, not timed on the Mac. Details: `engine/godot/CHANGELOG.md`.
+
+## The ship: layers in its torn patches, and yellow seams on the outer side of the black desk (2 Jan 2027, ships thread; in the game on Gary's cards, 12:45 and 12:46 Bangkok, "Yes, put it in" and "Yes, but pure black")
+- What you will see: a patch torn by a hard blow has flakes of pale primer, dark undercoat under its upper edge and calmer metal, darker at the top of the hollow and lighter at the bottom. And from outside, the black desk in front of her shows its parts: the seams she sees from her seat now also run where each display case grows out of the base and along the front. The leather stays as black as it was.
+- WHY: beside the new gouges the patches looked flat and grey; and both judges of the catalogue named the desk, "one flat, near-black shape" that hides her, as what holds the ship back most.
+- HOW: `look/ship_scars.gdshaderinc`, `look/cabin_finish.gdshaderinc`; details in engine/godot/CHANGELOG.md.
+- Tests: test_ship_scars 23, test_sub_model 34, ship body 13, thrift 8, programs 3, shader places 2.
+- Still rough: not timed on the Mac. The bottom of the glass still fades into a blurry dark edge.
+
+## A fish that has seen her keeps an eye on her (2 Jan 2027, fish movement thread; found by the fish maker's thread)
+- `test_fish_senses.gd` F7 (no twitch) failed on main since 28 Dec (PR 856): 6 reversals of a fish's attention a minute, 4 allowed. CAUSE: she was lost at a hard line at the rim of its sight, and since each fish swims its own way the trevally really turns in arcs, so one degree of turn switched her on and off. Now the eye of a fish that is aware of her turns back after her by up to 20 degrees (ESTIMATE) before she is lost (`core/m31_school/fish_senses.gd` FOLLOW). 3 a minute. New check F15.
+- What changes in play: once a fish has seen her, she is out of its sight only within 10 degrees of straight behind it, not within 30.
+
+## The silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
+- What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
+- ROOTS: the gill slit follows the measured edge of the cover round its lower corner (`cage/gill.py`); the line along the side grows out of the gill (`maps.py`); in a bite the upper lip swings only as far as its skin has room for (`mouth_system.py` `lip_room`; before, a batfish's folded through itself); the gill's lining is no longer pushed out where the cover's edge rolls in (`cage/near.py` `_beneath`: a black speck on the batfish's cheek).
+- Marks on a silver fish may hold mirror and their own hue (`shine`, `own_hue` in the living file, `species_tracer/read_coat.py`).
+- All ten are built and packed by one frozen maker (d2a00600).
+- With the new mouths some fish breathed alike: squirrelfish, Moorish idol and hawkfish have their own rest between breaths (`core/m31_school/gaits.json` `work`; `tests/test_eats.gd` B1).
+- Rough: a tiny dark speck under the sweeper's gill from very near; the triggerfish's open mouth is too wide and flat; the flashlight fish's thin skin between eye and lip runs into itself (black there).
+- NOT checked: motion and time on the Mac.
+
+## One count for all screen noise (2 Jan 2027, sky thread; nightly test IQ6)
+- What you will see: next to nothing. The beam of the ship's lamps showed a fine grid of dots where it is strong (clear at ten times its light, at its own light under half a step of 255), the shade on anemones had the same fault.
+- WHY: a pass that takes few steps starts each dot a little further on, and the next pictures average that out, if the starting points change from picture to picture. In `look/ship_beam.gdshader` and `look/kept_shade.gdshaderinc` (`kept_free`, asked by `look/soft_life.gdshader`) they stood still, so the grid stayed. The kept sun shade (`look/sun_screen.glsl`) stepped by the wall clock and the plankton's haze by a count of its own, also where nothing averages: there it boiled.
+- HOW: `WorldRoot.noise_frame` is the one count (0 to 7 where pictures are averaged, else 0); global `sea_god.y` for materials, `frame8` for the passes.
+- The check (`tests/test_image_quality.gd` IQ6) had failed since 28 Dec for five programs. It now knows what else may stand still: what is drawn after the averaging (`sleep_fade`) and a picture made once and kept (`sky_map`).
+
+## One film of the whole way, in pieces (tools only, 2 Jan 2027, whole-way thread)
+- `tools/rock_cast/way_film.gd` 0.2.0: `--draw` (only these seconds are drawn, the rest is swum unseen), `--also` and `--every` (one picture a second, for judging), `--mood` (under another sky), `--settle`. `tools/rock_cast/film_look.py`: sheets, and the places where one picture jumps.
+- Found with it: corals hanging in the water at the garden's end (PR 1070), the grey figure behind the door (PR 1075), the light in the First Cave stepping in one picture at four places (light thread).
+- Nothing in the game changes.
+
 ## The red cleaner shrimp with eggs looks after them (2 Jan 2027, crab and shrimp movement thread; Gary's card, 10:57 Bangkok: "Yes, put it in")
 - What you will see: she calls less than her mate and keeps her tail high. Her swimming legs beat in slow waves, the eggs sway with them, and every few seconds she lifts the whole tail and lets it down. Now and then one slim claw after the other reaches back under her, feels along the eggs and comes out to her mouth. After a fright she looks to them first.
 - HOW: record `cleaner_shrimp_eggs` ("like" her mate's) in `fish/shell_ways.json`, `_do_brood` and `_do_tend` in `fish/shell_ways.gd`.

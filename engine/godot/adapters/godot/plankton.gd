@@ -21,6 +21,7 @@ const HUE := Vector3(0.0, 0.6976, 11.3244)          # the tank's plankton blue (
 const SPARK := Vector3(0.0, 0.70, 11.3)              # a spark's: the glow's own blue; white hot only in the heart of the brightest (look/agx_post living()). It had more green and some red in it, was no longer taken for living light and went pale and icy (Gary, 30 Dec 2026: "should they be neon blue/white hot too")
 const THICK := 0.30                                 # m: a thicker body than this takes less of its cells' water along
 const LAYER := 1 << 3                               # the eye's own layer, as the marine snow
+static var frame8 := 0.0      # WorldRoot.noise_frame, each frame
 static var lit := -99      # the picture in which the water glows (look/agx_post living())
 static var marked := -1      # the picture whose alpha tells what covers the sky (Haze, look/agx_post)
 static var ON := OS.get_environment("AO_PLANKTON") != "0"
@@ -326,7 +327,7 @@ void main() { ivec2 p = ivec2(gl_GlobalInvocationID.xy); if (any(greaterThanEqua
 		Plankton.lit = Engine.get_frames_drawn()
 		var a := PackedFloat32Array(); for m: Projection in [rsd.get_view_projection(0).inverse(), Projection(rsd.get_cam_transform())]: for c in 4: a.append_array([m[c].x, m[c].y, m[c].z, m[c].w])
 		var L := Vector3(Plankton.WATER) * Plankton.CELL
-		a.append_array([o.middle.x, o.middle.y, o.middle.z, Plankton.CELL * 0.5, L.x, L.y, L.z, o._t, full.x, full.y, SMALL, o._frame % 8, o.water_y, Plankton.RAGGED, 0.0, 0.0]); a.append_array([o.haze_gain, o.trail_gain, 0.75, 0.08]); var by := a.to_byte_array(); rd.buffer_update(_ubo, 0, by.size(), by)
+		a.append_array([o.middle.x, o.middle.y, o.middle.z, Plankton.CELL * 0.5, L.x, L.y, L.z, o._t, full.x, full.y, SMALL, Plankton.frame8, o.water_y, Plankton.RAGGED, 0.0, 0.0]); a.append_array([o.haze_gain, o.trail_gain, 0.75, 0.08]); var by := a.to_byte_array(); rd.buffer_update(_ubo, 0, by.size(), by)
 		var us := []; var k := 0
 		for t: RID in [rsb.get_depth_layer(0), o._tex["d%d" % o._side], o._tex.w2, o._tex.map, o._tex.noise]: var u := RDUniform.new(); u.binding = k; u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.add_id(_near if k == 0 else o._lin); u.add_id(t); us.append(u); k += 1
 		var fw := RDUniform.new(); fw.binding = 7; fw.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; fw.add_id(o._lin); fw.add_id(o._tex["f%d" % o._side]); us.append(fw)
