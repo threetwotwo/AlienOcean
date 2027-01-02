@@ -187,6 +187,7 @@ void main() {
 	// whom it meets: the girl, a hunter, one who watches, a ridden giant
 	bool direct = false; vec3 flee = vec3(0.0); float flee_v = 0.0, v0i = me.own.y, nerve = me.own.z;
 	for (uint a = 0u; a < na; a++) {
+		if (actor[a].vk.w == 4.0) continue;      // ("clear": a place nobody swims into, and nobody to react to. As one more diver, the line from the camera to her had the school close up round her)
 		Actor ac = actor[a]; vec3 ap = nearest(ac, xi); float rf = 1.0, aw = 1.0; int kind = int(ac.vk.w);
 		if (senses && a < 4u) {
 			vec3 off = (ap - xi) * bl; aw = aware(me.aw[a], ac, ei, off, dt); me.aw[a] = aw; rf = smoothstep(0.2, 0.6, aw);

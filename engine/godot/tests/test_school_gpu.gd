@@ -1,6 +1,6 @@
 ## The school on the graphics chip (core/m31_school/school_step.glsl) against the one on the processor (school_sim.gd), fish by fish, with the same random numbers. Needs a renderer:
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_school_gpu.gd [-- --fault]      (exit 0 = all pass)
-## SG1 one step at a time, from the other's own state, 200 trevallies while she rushes in among them; SG2 the same with no help for 30 steps; SG3 a watcher, a hunter, a ridden giant, shallow water; SG4 the school it makes: 300 fish on their own numbers, 20 s; SG5 3,000 fish for 20 s; SG6 a school placed high over deep ground stays where a level put it; SG7 nobody swims between the camera and her.
+## SG1 one step at a time, from the other's own state, 200 trevallies while she rushes in among them; SG2 the same with no help for 30 steps; SG3 a watcher, a hunter, a ridden giant, shallow water; SG4 the school it makes: 300 fish on their own numbers, 20 s; SG5 3,000 fish for 20 s; SG6 a school placed high over deep ground stays where a level put it; SG7 nobody swims between the camera and her; SG8 and nobody minds that line.
 extends SceneTree
 const Sim := preload("res://core/m31_school/school_sim.gd"); const Species := preload("res://core/m31_school/school_species.gd"); const Rng := preload("res://core/m31_school/school_rng.gd"); const Gpu := preload("res://adapters/godot/school_gpu.gd")
 var rd: RenderingDevice; var bad := 0; var fault := false
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	pair("SG3 a giant", "trevally", func(s): return [{"pos": Vector3(5 - 0.04 * s, 0.5, 0), "vel": Vector3(-1.2, 0, 0), "radius": 0.8, "kind": "ride"}], 30, 1, -12.0, 6.0)
 	pair("SG3 shallow", "trevally", func(_s): return [], 30, 1, -1.2, 1.2)
 	pair("SG3 another kind", "lagoon_baitfish", rush, 40, 1, -3.0, 2.0)
-	if not "--pairs" in OS.get_cmdline_user_args(): alone(); crowd(); stays(); sees()
+	if not "--pairs" in OS.get_cmdline_user_args(): alone(); crowd(); stays(); sees(); minds()
 	print("RESULT ", "ALL GREEN" if bad == 0 else "%d FAIL" % bad); rd.free(); quit(1 if bad else 0)
 
 func pair(id: String, kind: String, who: Callable, steps: int, free_run: int, floor_: float, surf: float) -> void:
@@ -106,6 +106,21 @@ func sees() -> void:      # (2 Jan 2027: a fish swam between the camera and her 
 			g.actors = who; g.step()
 			if q % 10 != 9: continue
 			rd.submit(); rd.sync(); var f := rd.buffer_get_data(g.newest()).to_float32_array()
-			for i in 6000: var x := Vector3(f[i * 28], f[i * 28 + 1], f[i * 28 + 2]) * bl; if x.distance_to(Geometry3D.get_closest_point_to_segment(x, her, eye)) < 0.5: n[way] += 1
+			for i in 6000: var x := Vector3(f[i * 28], f[i * 28 + 1], f[i * 28 + 2]) * bl; if x.distance_to(Geometry3D.get_closest_point_to_segment(x, her + Vector3(0, 0.75, 0), eye)) < 0.5: n[way] += 1
 		g.free_all()
 	ok("SG7", n[0] == 0 and n[1] > 0, "no fish between the camera and her: %d seen there in 60 looks as she climbs through the school, %d without the clear line" % n)
+
+func minds() -> void:      # (2 Jan 2027: taken for one more diver, that line had the school close up round her and the climb went dark)
+	var p := Species.params("trevally", 0.52); var seen: Array[PackedVector3Array] = []; var turned := [0.0, 0.0]
+	for way in 3:      # nobody, the clear line, a diver: at the same place beside the school
+		var g := Gpu.new(); g.setup(p, 300, 1, 0.52, Vector3.ZERO); g.floor_y = -40.0; g.surf_y = 15.0; g.first = first_of(p, 300, 1); g.start(rd); var side := read_places(g)
+		var far := 0.0; for x in side: far = maxf(far, x.x * 0.52)
+		if way > 0: g.actors = [{"pos": Vector3(far + 1.5, 0, 0), "vel": Vector3.ZERO, "radius": 0.3, "axis": Vector3.UP, "half_len": 1.5, "kind": ["", "clear", "player"][way]}]
+		for q in 20: g.step()
+		rd.submit(); rd.sync(); seen.append(read_places(g)); g.free_all()
+	for way in 2: for i in 300: turned[way] = maxf(turned[way], seen[0][i].distance_to(seen[way + 1][i]))
+	ok("SG8", turned[0] == 0.0 and turned[1] > 0.01, "a clear line 1.5 m beside the school moves no fish (%.4f BL in 20 steps), a diver there does (%.4f BL)" % turned)
+func read_places(g) -> PackedVector3Array:
+	var f := rd.buffer_get_data(g.newest()).to_float32_array(); var x := PackedVector3Array()
+	for i in g.N: x.append(Vector3(f[i * 28], f[i * 28 + 1], f[i * 28 + 2]))
+	return x

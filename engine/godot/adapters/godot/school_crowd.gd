@@ -148,12 +148,12 @@ func _now(cam: Camera3D, dt: float) -> PackedByteArray:
 	return b
 
 ## the clear line between the eye and the player it follows: {} where she is farther off than SIGHT_M or is the eye herself
-const SIGHT_M := 7.0; const SIGHT_R := 0.15      # m: how far off she may be; how thick the line is, a fish's own keep_out comes on top
+const SIGHT_M := 7.0; const SIGHT_R := 0.3      # m: how far off she may be; how thick the line is (half her head and a hand), a fish's own keep_out comes on top
 static func sight(who: Array, eye: Vector3) -> Dictionary:
 	for w: Dictionary in who:
 		if w.get("kind", "") != "player" or w.get("id", "") == "lens": continue
-		var d: Vector3 = w.pos - eye; var l := d.length()
-		if l > 0.6 and l < SIGHT_M: return {"id": "sight", "pos": eye + 0.5 * d, "vel": Vector3.ZERO, "radius": SIGHT_R, "axis": d / l, "half_len": 0.5 * l, "kind": "player"}
+		var d: Vector3 = w.pos + (w.get("axis", Vector3.UP) as Vector3) * (float(w.get("half_len", 0.0)) + float(w.get("radius", 0.0))) - eye; var l := d.length()      # to the top of her head (to her middle, one still swam over her hair)
+		if l > 0.6 and l < SIGHT_M: return {"id": "sight", "pos": eye + 0.5 * d, "vel": Vector3.ZERO, "radius": SIGHT_R, "axis": d / l, "half_len": 0.5 * l, "kind": "clear"}
 	return {}
 
 func _notification(what: int) -> void:
