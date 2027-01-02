@@ -1,0 +1,253 @@
+{
+ "what": "a few corals on the rocks before the Canyons' door, more the nearer the door: written by tools/reef/plant_rock.py from way_corals_plan.json, named by \"beside\" in profile.json",
+ "groups": [
+  {
+   "name": "step",
+   "why": "the first colour after the bare rock: seen through the arch, it says where the way goes on",
+   "corals": [
+    {
+     "kind": "kf_fan_tall_amber_v279",
+     "near": [
+      87.25,
+      48.95,
+      -12.9
+     ],
+     "size": 0.52,
+     "out": 0.1,
+     "lean": [
+      0.28,
+      -0.12
+     ],
+     "face": [
+      0.35,
+      0.94
+     ],
+     "light": 1.0
+    },
+    {
+     "kind": "kf_fan_tall1_amber_v279",
+     "near": [
+      86.7,
+      48.75,
+      -13.0
+     ],
+     "size": 0.27,
+     "out": 0.1,
+     "lean": [
+      -0.3,
+      -0.15
+     ],
+     "face": [
+      -0.1,
+      1
+     ],
+     "light": 0.9
+    },
+    {
+     "kind": "kf_kit_fingers_gold_d_v246",
+     "near": [
+      87.65,
+      48.5,
+      -13.05
+     ],
+     "size": 0.62,
+     "out": 0.35,
+     "turn": 20,
+     "light": 0.95
+    },
+    {
+     "kind": "kf_kit_bush_rose_o6_v238",
+     "near": [
+      87.0,
+      48.4,
+      -13.1
+     ],
+     "size": 0.6,
+     "out": 0.5,
+     "turn": 140,
+     "light": 0.85
+    }
+   ]
+  },
+  {
+   "name": "corner",
+   "why": "one fan on the wall's corner leans into the opening: a pointing hand",
+   "corals": [
+    {
+     "kind": "kf_fan_tall1_amber_v279",
+     "near": [
+      90.1,
+      49.5,
+      -13.55
+     ],
+     "size": 0.42,
+     "out": 0.6,
+     "face": [
+      0.3,
+      0.95
+     ],
+     "light": 1.0
+    },
+    {
+     "kind": "kf_thicket_f2_orchid_v241",
+     "near": [
+      90.0,
+      49.25,
+      -13.75
+     ],
+     "size": 0.7,
+     "out": 0.6,
+     "turn": 60,
+     "light": 0.85
+    }
+   ]
+  },
+  {
+   "name": "shelf",
+   "why": "the fullest group, last before the door: from here the Canyons' own corals take over",
+   "corals": [
+    {
+     "kind": "kf_fan_tall_amber_v279",
+     "near": [
+      95.55,
+      58.75,
+      -12.55
+     ],
+     "size": 0.82,
+     "out": 0.25,
+     "lean": [
+      0.3,
+      -0.1
+     ],
+     "face": [
+      0.2,
+      0.98
+     ],
+     "light": 1.0
+    },
+    {
+     "kind": "kf_fan_tall1_amber_v279",
+     "near": [
+      97.35,
+      59.95,
+      -13.35
+     ],
+     "size": 0.5,
+     "out": 0.5,
+     "lean": [
+      0.15,
+      0
+     ],
+     "face": [
+      0.35,
+      0.94
+     ],
+     "light": 1.0
+    },
+    {
+     "kind": "kf_fan_tall_amber_v279",
+     "near": [
+      94.7,
+      57.95,
+      -12.6
+     ],
+     "size": 0.46,
+     "out": 0.12,
+     "lean": [
+      -0.22,
+      -0.1
+     ],
+     "face": [
+      0.05,
+      1
+     ],
+     "light": 0.9
+    },
+    {
+     "kind": "kf_kit_fingers_gold_e_v246",
+     "near": [
+      95.95,
+      58.6,
+      -12.95
+     ],
+     "size": 0.85,
+     "out": 0.45,
+     "turn": 200,
+     "light": 1.0
+    },
+    {
+     "kind": "kf_kit_fingers_gold_b_v240",
+     "near": [
+      96.7,
+      59.4,
+      -13.15
+     ],
+     "size": 0.8,
+     "out": 0.5,
+     "turn": 75,
+     "light": 0.9
+    },
+    {
+     "kind": "kf_thicket_f1_orchid_v241",
+     "near": [
+      96.35,
+      59.15,
+      -12.95
+     ],
+     "size": 1.1,
+     "out": 0.4,
+     "turn": 10,
+     "light": 0.95
+    },
+    {
+     "kind": "kf_thicket_f2_orchid_v241",
+     "near": [
+      95.1,
+      58.1,
+      -12.9
+     ],
+     "size": 1.0,
+     "out": 0.5,
+     "turn": 130,
+     "light": 0.85
+    },
+    {
+     "kind": "kf_kit_tubes_violet_c_v269",
+     "near": [
+      94.45,
+      57.45,
+      -12.85
+     ],
+     "size": 0.8,
+     "out": 0.35,
+     "turn": 40,
+     "light": 0.95
+    },
+    {
+     "kind": "kf_kit_bush_rose_o3_v238",
+     "near": [
+      93.9,
+      56.95,
+      -12.95
+     ],
+     "size": 0.9,
+     "out": 0.5,
+     "turn": 300,
+     "light": 0.85
+    },
+    {
+     "kind": "kf_kit_fingers_gold_c_v240",
+     "near": [
+      93.2,
+      55.95,
+      -12.8
+     ],
+     "size": 0.6,
+     "out": 0.5,
+     "turn": 150,
+     "light": 0.85
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): corals on the way out to the Canyons, more the nearer the door
+- What you will see: on the new rock before the Canyons' door stand 16 corals in three groups: four on the low step she sees through the arch, two on the wall's corner, ten on its last shelf. Orange fans lead, as on the Canyons' own first walls. Everything else there stays bare.
+- `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count looks at rest where rest is now
 - `handover_count` row HC4 went red (411 sets a picture) because the kept shade is now gathered while the calm garden loads, so the loading ends at picture 39. The row now looks at pictures 55 to 60: 9 sets, at most 12 allowed. `mac_session.sh` garden_new31 also times a school close by.
 
