@@ -16,5 +16,6 @@ A species gets a body of its own for the other sex only where a source shows a d
 | Convict surgeonfish, Acanthurus triostegus | none described | spawns in groups of thousands, or in pairs | Animal Diversity Web |
 | Moorish idol, Zanclus cornutus | none described | twos and threes, sometimes large schools | Wikipedia Moorish idol |
 | Bluefin trevally, Caranx melampygus | none described | males ripe at 35 cm, females at 32.5; the dark dress belongs to hunting, not to one sex | Wikipedia Bluefin trevally |
-| Bluestripe snapper, longfin batfish, squirrelfish, flashlight fish, glassy sweeper | not found yet | | |
+| Bluestripe snapper, Lutjanus kasmira | no size difference; none described in looks | 714 fish, 375 males and 339 females: "size frequency distribution between sexes was not significantly different" | Egyptian journals, ekb.eg article 338636; Wikipedia Common bluestripe snapper (silent) |
+| Longfin batfish, sabre squirrelfish, flashlight fish, glassy sweeper | nothing found | silent: Wikipedia Platax; FishBase morphology page of Anomalops katoptron (the fields for the sexes are empty); FAO family page Pempheridae; for the squirrelfish only searches. Silence is no proof that they look alike: keep one body for both | searched 2 Jan 2027 |
 | Manta, nurse shark, coelacanth, nautilus, humpback | other makers | not looked up here | |
