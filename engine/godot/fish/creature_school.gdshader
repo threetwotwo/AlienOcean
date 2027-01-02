@@ -95,8 +95,8 @@ uniform float platelet = 0.92;
 // lean together, and where the lean turns one to the light overhead it stands bright (bluefin and giant trevallies, sergeant majors; Gary's "10/10 silver fish", 1 Jan). The mirror's fan
 // (mirror_lobe) is too wide and looks too level to hold that: with any share of it a side read as cream or grey paint. 0 = none.
 //   shine_shape: how wide one plate throws the light (rad); how far the plates lean, x the skin's own lean in the near map; the share of the form's up and down they do not follow
-//   (platelet, as the light finds it); the share that comes through pigment (a back's colour lies over the same plates, and tints what they throw back).
-//   shine_wide: the share of the broad sheen on the form itself. shine_spread (rad): the lean of scales too fine for this fish's map: the same light, spread as wide as they lean.
+//   (below 0 they lean further than it: a living trevally is rounder between its line and its back than ours, and its bright stripe lies just over the line, photo 047 of silver_fish_jan2); the share that comes through pigment (a back's colour lies over the same plates, and tints what they throw back).
+//   shine_wide: the share of the clear band of light on the form itself, where the whole side turns up to the window: the one bright stripe along every trevally on the photos (2 Jan). shine_spread (rad): the lean of scales too fine for this fish's map: the same light, spread as wide as they lean.
 // silver_grey: how far the mirror greys what it takes (0 = as the water is). Over pale sand a true mirror is cream, and cream is paint to the eye.
 uniform float silver_shine = 0.0;
 uniform vec4 shine_shape = vec4(0.26, 2.2, 0.75, 0.3);
@@ -106,9 +106,9 @@ uniform float silver_grey = 0.0;
 const float CALM_BELLY = 0.7;      // (under the middle of a side the plates lie smooth, the muscle blocks show over it: every living trevally, 2 Jan. With the blocks down to the keel a near fish's belly was crumpled grey paper)
 const float COVER_CLEAR = 0.75;      // (a coat whose strongest colour is as light as this hides nothing of the plates under it: black hides them, blue is the plates themselves)
 const float BLUE_PLATES = 0.5;      // (a blue grey cheek, a bluefin's blue scales: how much of their blue the plates' mirror keeps)
-const float BELLY_PLATES = -0.3;      // (the plates in a belly lean up the more, the further its skin turns under: the lightest part of a silver fish in open water, under a side of dark steel; Gary's school photo, L 59 belly, 46 side, 53 back)
-const vec3 PLATE_CAST = vec3(0.92, 1.03, 0.93);      // (what the plates throw back of a plain grey light: the garden's finish turns a plain grey to lavender, and no silver fish on any photo has a above 0, 2 Jan)
-const float GREY_LEVEL = 0.45;      // (... and how much of that where it looks level or up: a flank keeps some of the blue around it, a belly is the palest and least coloured part of every silver fish, Gary's school photo)
+const float BELLY_LEAN = 0.21;      // (rad: the plates in a belly lean up a little, all alike, however far its skin turns under: lighter than the steel over it, as in Gary's school photo (L 59 belly, 46 side, 53 back), and no white line along the keel)
+const vec3 PLATE_CAST = vec3(0.93, 1.02, 0.97);      // (what the plates throw back of a plain grey light: the garden's finish turns a plain grey to lavender, and no silver fish on any photo has a above 0, 2 Jan)
+const float GREY_LEVEL = 0.25;      // (... and how much of that where it looks level or up: a flank keeps some of the blue around it, a belly is the palest and least coloured part of every silver fish, Gary's school photo)
 uniform float shine_head = 2.0;      // (a silver cheek is crumpled foil, not scales: the lean of its plates, x this, read where the map is too coarse to hold the skin's pores. With the pores in it was orange peel)
 const float FOIL_BIAS = 4.5;
 
@@ -1221,14 +1221,16 @@ void fragment() {
 			// lean further up to throw some of it to the eye is the same whichever way the fish heads; laid out from the eye's own side only, a fish that turned or came head-on was a matt grey (Gary, 2 Jan)
 			// (and above it the band ends: toward the back the plates lie under ever more pigment, and the top of every trevally on the photos is dark over its bright band)
 			const float WINDOW = 0.6, ZENITH = 0.9;
-			vec3 sn = (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz; sn = normalize(sn * vec3(1.0, sn.y < 0.0 ? BELLY_PLATES : 1.0 - shine_shape.z, 1.0)); if (dot(sn, vw) < 0.0) sn = -sn;
+			vec3 sn = (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz; sn.y = sn.y < 0.0 ? BELLY_LEAN * smoothstep(0.0, 0.5, -sn.y) * length(sn.xz) : sn.y * (1.0 - shine_shape.z); sn = normalize(sn); if (dot(sn, vw) < 0.0) sn = -sn;
 			vec3 lean = shine_shape.y * calm_ * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;
-			if (foil_ > 0.0) { vec2 c = texture(normal_tex, skin_uv, FOIL_BIAS).rg * 2.0 - 1.0; lean = mix(lean, shine_head * (TANGENT * c.x + BINORMAL * c.y) + 0.6 * (NORMAL - skin_n), foil_); }
+			if (foil_ > 0.0) { vec2 c = texture(normal_tex, skin_uv, FOIL_BIAS).rg * 2.0 - 1.0; lean = mix(lean, shine_head * (TANGENT * c.x + BINORMAL * c.y) + 0.2 * (NORMAL - skin_n), foil_); }
 			vec3 tn = normalize(sn + (INV_VIEW_MATRIX * vec4(lean, 0.0)).xyz);
-			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, e_ = asin(clamp(reflect(-vw, tn).y, -1.0, 1.0)), a = 0.5 * (max(WINDOW - e_, 0.0) + max(e_ - ZENITH, 0.0)), b = 0.5 * max(WINDOW - asin(clamp(reflect(-vw, sn).y, -1.0, 1.0)), 0.0);
+			const float BAND = 0.09;
+			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, e_ = asin(clamp(reflect(-vw, tn).y, -1.0, 1.0)), a = 0.5 * (max(WINDOW - e_, 0.0) + max(e_ - ZENITH, 0.0)), f_ = asin(clamp(reflect(-vw, sn).y, -1.0, 1.0)), b = 0.5 * (max(WINDOW - f_, 0.0) + max(f_ - ZENITH, 0.0)) / BAND;
 			float through = shine_shape.w * smoothstep(0.08, 0.45, sv);      // (only over plates that are there: a red squirrelfish has next to none, and went pink)
+			open_ = min(open_ / COVER_CLEAR, 1.0);
 			vec3 own = mir / max(max(mir.r, max(mir.g, mir.b)), 1e-3);
-			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) + shine_wide * exp(-4.0 * b * b)) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * min(open_ / COVER_CLEAR, 1.0) * lip_sees;      // (a dark back's pigment lies over its plates and takes the light twice: without that a bluefin's blue green back went pale)
+			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) * open_ + shine_wide * exp(-b * b) * sqrt(open_)) * (1.0 - 0.6 * foot) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * lip_sees;      // (a dark back's pigment lies over its plates and takes the light twice: without that a bluefin's blue green back went pale)
 		}
 	}
 	float clear = fin_clear > 0.0 ? fin_clear * 0.9 * smoothstep(0.62, 0.3, col.a) : 0.0;
