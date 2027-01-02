@@ -47,7 +47,7 @@ What Gary would notice first if it were fake:
 | The ear: gulps in order, one dive is one dive, a trembling mark starts a sound once | yes | S6 |
 | Voices | at most 40 of 48, none stolen | S7 |
 | In the game; silent with AO_SOUND=0 and in a run without a window (unless AO_SOUND=1) | yes | S8 |
-| A sound that waits for Gary's yes (recipes.json, "not_yet") is not in the game, and what he approved keeps its lines; AO_SOUND_NEW=1 plays all, AO_SOUND_NEW=rain only the lot of that name | yes | S15 |
+| A sound that waits for Gary's yes (recipes.json, "not_yet") is not in the game, and what he approved keeps its lines; AO_SOUND_NEW=1 plays all, AO_SOUND_NEW=ship or touch only the lot of that name ("lot" beside the mark) | yes | S15 |
 | Files older than the recipes: only the sounds without a recording are silent, with a warning | yes | S15 |
 | Atlas's words: on the music's scale, never the same way twice running, never over each other | within 12 cents, 0, 0 | S9 |
 | His motor climbs with his rotors; higher coming, lower going; a cut of the camera is no flight | yes | S10 |
@@ -97,5 +97,5 @@ Not there yet: caves (their echo), the storm's own wind and breaking waves, musi
 ## What is in, what waits (29 Dec 2026)
 - In: the second version (card of 05:53Z) and, since the card of 08:37Z "Put the ship's start-up, with its sound, in the main game?", every ship sound that plays in the film shown there (plans/ships/r34/startup_film.mp4): relay, engines, displays, lines, bars, ready, off, the lever, the lid, sitting down, going out, drips, and what goes on in the ship (engines, wash, hull, small motors, cabin).
 - Waits ("not_yet" in recipes.json, 36 whole sounds and 13 changed lines): what she touches, suit and bag, boost, sonar, lamps and the other keys, knocks, vents, how the ship greets her, Atlas's dock, Atlas's ears, lens and push, Atlas's voice inside the cabin, strokes heard a little sooner.
-- Waits since 2 Jan 2027: the rain (nine lines that begin with "rain", and the lapping that grows softer under it).
+- In since 2 Jan 2027 (card of 00:47Z, "Put the sound of the rain in the game?" "Yes, put it in"): the rain over and under the sea, on her and on the ship, and the storm's own wind ("gale").
 - After a yes: take "not_yet": true out of that line (or put the lines of "not_yet": {...} in the place of the old ones), nothing else.

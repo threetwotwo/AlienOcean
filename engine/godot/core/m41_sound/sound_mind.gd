@@ -29,7 +29,7 @@ var _way := {}; var _gap := {}; var _talks := -1.0      # the way a word was sai
 var _said := {}                # family -> the pieces heard last
 var _since := {}; var _armed := {}; var _last := {}; var _next := {}; var _dice := RandomNumberGenerator.new(); var _rests := {}
 
-## the book as the game plays it: what is marked "not_yet" (made, Gary has not said yes) stays out, or keeps its old lines; all = true: with everything that waits; lot: with what waits for that one yes ("lot": "rain" beside "not_yet")
+## the book as the game plays it: what is marked "not_yet" (made, Gary has not said yes) stays out, or keeps its old lines; all = true: with everything that waits; lot: with what waits for that one yes ("lot": "ship" beside "not_yet")
 static func agreed(recipes: Dictionary, all := false, lot := "") -> Dictionary:
 	for part: String in ["beds", "cues", "rains", "buses"]:
 		for k: String in recipes[part].keys():

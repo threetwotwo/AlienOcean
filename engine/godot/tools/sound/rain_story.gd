@@ -1,7 +1,7 @@
 ## The rain's sound on film 1.0.0 (2 Jan 2027, sound thread): 36 s over plain sand in the game itself. She hangs a few metres under a sea it rains on, swims up into the rain, floats in it while it grows
 ## to a downpour, and dives under it again. The sky is the storm's, the sea calm (as in the rain thread's own film), so that the rain is heard for itself; SEA=storm: the storm's own sea.
 ## SHIP=0.7: she sits in the small ship instead, which lies with its middle that many metres under the sea and goes down after half the time (by itself it lies so deep that only waves bare its glass).
-## Sound only:  AO_SOUND=1 AO_SOUND_NEW=1 AO_SOUND_TRACK=/tmp/r.track AO_GIRL_BODY=girl godot --headless --fixed-fps 10 --path . --script res://tools/sound/rain_story.gd
+## Sound only:  AO_SOUND=1 AO_SOUND_TRACK=/tmp/r.track AO_GIRL_BODY=girl godot --headless --fixed-fps 10 --path . --script res://tools/sound/rain_story.gd
 ## The film: without --headless, with OUT=dir FROM= TO= EVERY=2 W=960 HH=540, as tools/sub_film.gd; then tools/sound/play_track.sh for its sound.
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")

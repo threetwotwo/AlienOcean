@@ -69,8 +69,8 @@ func _waits(raw: Dictionary) -> void:
 	for k: String in ["cues", "buses"]: for c: String in mine[k]: if mine[k][c].has("not_yet") or (raw[k][c].get("not_yet") is Dictionary and mine[k][c].db_by != raw[k][c].db_by if k == "buses" else raw[k][c].get("not_yet") is Dictionary and mine[k][c].db != raw[k][c].db): odd.append(c)
 	for f: String in P: if not bank.grains.has(f): odd.append(f)
 	var few := bank.duplicate(); few.beds = bank.beds.duplicate(); few.beds.erase("ship_engine"); few.grains = bank.grains.duplicate(); few.grains.erase("ship_bell"); var old := mine.duplicate(true); var gone := SoundMind.known(old, few); if not gone.has("ship engine left") or not gone.has("ship ready") or gone.has("ship relay") or gone.has("breath in") or not SoundMind.known(mine.duplicate(true), bank).is_empty(): odd.append("older files: %s" % [gone])
-	var lot := SoundMind.agreed(raw.duplicate(true), false, "rain"); for b: String in raw.beds: if raw.beds[b].get("not_yet") is bool and lot.beds.has(b) != (raw.beds[b].get("lot", "") == "rain"): odd.append("lot " + b)
-	if str(lot.beds.wind.db) == str(mine.beds.wind.db) or not lot.rains.has("rain drops"): odd.append("lot")
+	var lot := SoundMind.agreed(raw.duplicate(true), false, "ship"); for b: String in raw.beds: if raw.beds[b].get("not_yet") is bool and lot.beds.has(b) != (raw.beds[b].get("lot", "") == "ship"): odd.append("lot " + b)
+	if not mine.rains.has("rain drops") or not mine.beds.has("rain on the sea"): odd.append("the rain he said yes to")
 	say("S15", heard.is_empty() and mute.is_empty() and odd.is_empty() and held > 0, "%d sounds wait for Gary's yes and are not in the game %s; silent though they should be heard: %s" % [held, heard + odd, mute])
 
 func _book() -> void:

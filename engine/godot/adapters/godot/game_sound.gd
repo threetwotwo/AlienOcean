@@ -1,4 +1,4 @@
-## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"); AO_SOUND_NEW=rain: only the lot that waits for that one yes. AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
+## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"); AO_SOUND_NEW=ship or touch: only the lot that waits for that one yes. AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
 ##   SoundEar  (sound_ear.gd)                 the game as numbers and happenings
 ##   SoundMind (core/m41_sound/sound_mind.gd) which pieces of which recordings, when, how loud (recipes.json)
 ##   here                                     the voices and the mixing desk
