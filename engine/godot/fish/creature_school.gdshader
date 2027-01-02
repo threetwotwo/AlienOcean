@@ -309,6 +309,7 @@ uniform vec2 wave_p2[18];
 uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
 #define CL_FLESH
+#define CL_KEPT
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
@@ -1222,6 +1223,9 @@ void fragment() {
 #endif
 			);
 	}
+	// what the water takes of it and the water behind it: asked once for the web, the whole fish and the farther fin
+	vec3 eye_ = INV_VIEW_MATRIX[3].xyz, behind_ = vec3(0.0); float red_; vec3 kept_ = creature_kept(cl_wpos, eye_, red_); bool wet_ = kept_.g <= 0.995; cl_kept = kept_ * vec3(red_, 1.0, 1.0);
+	if (wet_ || fin_see > 0.0) behind_ = creature_behind(eye_);
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
 		float see = clamp(max(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), clear), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
@@ -1238,7 +1242,7 @@ void fragment() {
 #ifdef FIN_THROUGH
 		through_ = see * shows * over_; see *= 1.0 - over_;
 #endif
-		EMISSION += see * shows * creature_behind(INV_VIEW_MATRIX[3].xyz);
+		EMISSION += see * shows * behind_;
 	}
 #ifdef FIN_DIM
 	ALBEDO = 1.0 - cover * (1.0 - through_);      // (what is left of the picture behind; the fin's own light comes in the pass after this one)
@@ -1385,14 +1389,14 @@ void fragment() {
 		EMISSION += vec3(0.0, 0.11, 1.0) * water_alive * cl_wakes * mix(0.12, 1.0, turned * sqrt(turned)) / max(water_exposure, 1e-12); }
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)
 #ifndef FIN_THROUGH
-	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
+	if (wet_) EMISSION = creature_in_water_by(EMISSION, kept_, behind_);
 #else
-	EMISSION = mix(EMISSION, creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz), 1.0 - through_);      // (what shows through the web has its water already)
+	if (wet_) EMISSION = mix(EMISSION, creature_in_water_by(EMISSION, kept_, behind_), 1.0 - through_);      // (what shows through the web has its water already)
 	{	// the water between the eye and the fin, which the full-screen water pass has laid over everything else already (as fish and sand get it there: look/underwater_view, over a few metres)
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);
 		ALPHA = 0.0; PREMUL_ALPHA_FACTOR = cover;      // (adds only)
-		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * w_silt_gain(L) * creature_behind(eye); }
+		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * w_silt_gain(L) * behind_; }
 	}
 #endif
 #endif

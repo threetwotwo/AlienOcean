@@ -153,12 +153,18 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 // what a mirror at wpos reflects along r: open water's light there; in a place with its own grid less by what stands round it, and from below the place's own sand and rock (the open sea's
 // table knows one flat floor, not a canyon's 20 m deeper: a belly over it mirrored a floor that is not there and burnt white, 24 Dec)
 vec3 creature_water_by(vec3 wpos, vec3 r, float env_tir, vec3 kw) {
-	if (reef_light_k.w < 0.0) return creature_water_open(wpos, r, env_tir, kw) * creature_share(normalize(r), 0.0);
-	r = normalize(r); return mix(creature_place(r), creature_water_open(wpos, vec3(r.x, max(r.y, 0.0), r.z), 0.0, kw) * creature_share(vec3(r.x, max(r.y, 0.0), r.z), max(water_y - wpos.y, 0.0)), smoothstep(-0.1, 0.15, r.y));
+	r = normalize(r); bool own = reef_light_k.w >= 0.0; float up = max(r.y, 0.0); vec3 open = creature_water_open(wpos, vec3(r.x, own ? up : r.y, r.z), own ? 0.0 : env_tir, kw);      // (asked once, or a near fish carries all of it twice)
+	if (!own && reef_light_org.w <= 0.5) return open;
+	vec3 here = creature_place(r);
+	return own ? mix(here, open * here / creature_fill_open(max(water_y - wpos.y, 0.0), 0.5 + 0.5 * up, 1.0), smoothstep(-0.1, 0.15, r.y)) : open * here;
 }
 vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_by(wpos, r, env_tir, vec3(1.0)); }
 vec3 creature_behind(vec3 eye) { return creature_water_by(cl_wpos, cl_wpos - eye, 1.0, w_behind(distance(cl_wpos, eye))); }      // the water behind this spot of the creature, as the picture draws it beside it
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
+#ifdef CL_KEPT      // the includer asks creature_kept once in fragment() and leaves the answer here (x red, its own extra loss): light() asked it again for the sun and for each kind of lamp, 800 of a near fish's instructions
+varying vec3 cl_kept;
+vec3 creature_in_water_by(vec3 own, vec3 kept, vec3 behind) { return own * cl_kept + (1.0 - kept) * behind; }
+#endif
 vec3 creature_in_water(vec3 own, vec3 eye) { if (cl_small_thing <= 0.0) return own; float red; vec3 k = creature_kept(cl_wpos, eye, red); return k.g > 0.995 ? own : own * k * vec3(red, 1.0, 1.0) + (1.0 - k) * creature_behind(eye); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
@@ -189,7 +195,11 @@ void light() { float sun_att = SUN_ATT(cl_wpos);
 	// take ATTENUATION whole; the sun is unchanged.
 	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, sun_att, cl_shadow) : sun_att;
 	if (LIGHT_IS_DIRECTIONAL) k *= cl_pl4.w;
+#ifdef CL_KEPT
+	k *= cl_kept;
+#else
 	if (cl_small_thing > 0.0) { float red; k *= creature_kept(cl_wpos, INV_VIEW_MATRIX[3].xyz, red); k.r *= red; }
+#endif
 	vec3 li = att * LIGHT_COLOR * k;   // cl_shadow 1 = today's
 	float nd = nl;
 	if (cl_bands > 0.5) {
