@@ -300,9 +300,9 @@ def fair(x, y, tol, length, hold=()):
     return np.clip(r.x, y - t, y + t)
 
 
-def pch_fair(tab, tol, length):
-    """pch through the faired knots (ends held: where the table closes it stays closed)."""
-    a = np.array(tab, float); return pch(np.c_[a[:, 0], fair(a[:, 0], a[:, 1], tol, length, hold=(0, -1))])
+def pch_fair(tab, tol, length, keep=None):
+    """pch through the faired knots (ends held: where the table closes it stays closed; keep: knots that stay too)."""
+    a = np.array(tab, float); k = [0, -1] + ([] if keep is None else np.where(keep)[0].tolist()); return pch(np.c_[a[:, 0], fair(a[:, 0], a[:, 1], tol, length, hold=k)])
 
 
 def cap_smooth(r, c, k):
@@ -432,7 +432,11 @@ class Form:
             k = np.r_[True, X1[1:] > np.maximum.accumulate(X1)[:-1] + 1e-7]; g = PchipInterpolator(X1[k], Y1[k]); self.FRONT_FAIRED = max(self.FRONT_FAIRED, float(np.abs(g(X[2:-2]) - Y[2:-2])[X[2:-2] > 0.004].max())); e = FRONT_FAIR[1]
             return lambda x: np.where(np.asarray(x, float) < e, g(np.clip(x, 0, e)), own(x))
         self._TOP0, self._BOT0 = _front(self._TOP0), _front(self._BOT0)
-        _hw0 = np.array(O['hw'], float); _hw = pch_fair(O['hw'], HW_FAIR_TOL, HW_FAIR_LEN)
+        _hw0 = np.array(O['hw'], float)
+        # a run of sections is one body, each laid as its share of the width there: that width is theirs, no trace to be evened. Faired, every section slid by another bit, and round the foot of
+        # a cowfish's tube of a mouth, where the width goes from .05 to .10 in .02, a sharp crest stood up that tore in the near body (1 Jan 2027)
+        _run = np.sort([q['x'] for q in O.get('sections') or [dict(x=np.inf)]]); _gap = np.r_[np.inf, np.diff(_run), np.inf]; _run = _run[np.maximum(_gap[:-1], _gap[1:]) <= SECT_RUN]
+        _hw = pch_fair(O['hw'], HW_FAIR_TOL, HW_FAIR_LEN, np.abs(_hw0[:, :1] - _run[None]).min(1) < SECT_RUN / 2 if len(_run) else None)
         self.HW_FAIRED = float(np.max(np.abs(_hw(_hw0[:, 0]) - _hw0[:, 1])))       # how far the fairing moved a knot (SL)
         # structure rule: the snout is round seen from above where it is blunt seen from the side. A side outline that starts
         # with height at x = 0 (a blunt snout: the tracer's first column) over a top view that starts at zero width and
@@ -614,11 +618,11 @@ class Form:
         xc, yc = self.rear[-1]; zc = float(self.z_on(xc, yc)); xa = CV.get('apex_x'); xa = xj if xa is None else xa
         # the fan's angles are taken round the section scaled to its half-width: |z| = half-width x cos(angle)
         if zc <= float(self.HW(xc)) * np.cos(np.radians(CV.get('membrane_top_deg', 25))) and xa < xc - 0.03:
-            za = max(float(self.HW(xa)) * np.sin(np.radians(CV.get('isthmus_deg', 20))), self.isthmus_z(xa))
-            if za < zc:
-                self.vedge = dict(xa=xa, za=za, xc=xc, zc=zc, fa=za / float(self.HW(xa)), fc=zc / float(self.HW(xc)))
-                px, py = self.preop[low_end(self.preop)]          # under the opercle's lower side
-                self.vunder = [[float(min(px, xc - 1e-3)), float(py)], [float(xc), float(yc)]]
+            # (the isthmus' width is an estimate, the edge is measured: where the edge has already come in closer to the midline, as a sweeper's, it runs straight on from there)
+            za = min(max(float(self.HW(xa)) * np.sin(np.radians(CV.get('isthmus_deg', 20))), self.isthmus_z(xa)), zc)
+            self.vedge = dict(xa=xa, za=za, xc=xc, zc=zc, fa=za / float(self.HW(xa)), fc=zc / float(self.HW(xc)))
+            px, py = self.preop[low_end(self.preop)]          # under the opercle's lower side
+            self.vunder = [[float(min(px, xc - 1e-3)), float(py)], [float(xc), float(yc)]]
         # gill cover: opercle, subopercle and (with a V) the branchiostegal membrane are one cover with one free margin, from
         # the top of the rear edge round the lower corner to the isthmus; it is buried along the preopercle margin, at its
         # top, and under the head along the line from the preopercle's front to the apex
@@ -764,7 +768,7 @@ class Form:
         # lobe reaches in front of the cover's free margin it lies UNDER the cover. Raised through it, the lobe was pressed into the
         # flap itself, a round tongue on the cover's edge that swung out with it (trevally, 22 Dec)
         if F.get('fault') != 'lobe_on_cover':
-            rl = np.array(sorted(rec['cover']['rear'], key=lambda p: p[1]), float); in_ = (P_[:, 1] >= rl[0, 1]) & (P_[:, 1] <= rl[-1, 1])
+            rl = np.array(rec['cover']['rear'], float); rl = rl[:int(np.argmin(rl[:, 1])) + 1][::-1]; in_ = (P_[:, 1] >= rl[0, 1]) & (P_[:, 1] <= rl[-1, 1])
             P_[:, 0] = np.where(in_, np.maximum(P_[:, 0], np.interp(P_[:, 1], rl[:, 1], rl[:, 0]) + LOBE_CLEAR), P_[:, 0])
         front, rear = P_[:nf], P_[nf:]
         return dict(front=front, rear=rear, step=step, over=over, ridge=ridge, fore=fore, root=np.array([R0[0], R0[-1]]),

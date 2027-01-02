@@ -114,7 +114,7 @@ var _turn := Basis.IDENTITY      # the world seen in the display's axes
 
 ## once a picture: everything where the ship is drawn, not where the tick left it
 func draw() -> void:
-	var g := c.shine * lerpf(DIM, 1.0, c.lit); visible = g > 0.0 and c.tube.y > 0.0; _in.visible = visible
+	var g := c.shine * c.night * lerpf(DIM, 1.0, c.lit); visible = g > 0.0 and c.tube.y > 0.0; _in.visible = visible
 	_pane.set_shader_parameter("glow", g); _pane.set_shader_parameter("tube", c.tube.y)
 	if not visible: return
 	g *= smoothstep(0.55, 0.95, c.tube.y); var opened := smoothstep(0.0, 0.5, c.open.y)      # as the ship wakes: the glass first, then the small ship, then the sea round it (core/m09_vessel/ship_start.gd)

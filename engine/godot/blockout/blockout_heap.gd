@@ -84,11 +84,12 @@ func _ready() -> void:
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _fog; mi.material_override = sm; mi.top_level = true; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.custom_aabb = AABB(Vector3(-600, -80, -600), Vector3(1200, 90, 1200)); add_child(mi)
 
-const FAR := 40.0        # m: farther off, behind the cave's rock, they live at every second step
+const FAR := 40.0        # m: farther off, behind the cave's rock, they live at every fourth step (15 a second: the same story to 0.6 s in 8 minutes, tests/test_cave_noon_alone.gd, 2 Jan 2027)
 var _held := 0.0
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); _held += dt
-	if a != null and _held < 1.5 * dt and not heap.sharks.is_empty() and a.pos.distance_to(heap.sharks[0].body.pos) > FAR: return
+	if a != null and _held < 3.5 * dt and not heap.sharks.is_empty() and a.pos.distance_to(heap.sharks[0].body.pos) > FAR: return
+	if _held < 1.5 * dt and heap.sharks.all(func(s): return s.state == Heap.SLEEP): return      # asleep only their gills move: every second step
 	dt = _held; _held = 0.0
 	var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); if heap.width.is_empty(): feel_walls()
 	_eye = a.pos if a != null else _eye
@@ -104,7 +105,7 @@ func plug_tick(dt: float, services) -> void:
 	if sky < DARK:
 		for s in heap.sharks:
 			if not heap.in_bed(s) and s.body.pos.distance_to(_eye) < 30.0: for k in 5: stir.stir(s.body.back(s.length * 0.2 * k), s.body.vel * (1.0 + 0.18 * k), 0.24, dt)
-		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+		if a != null: stir.stir_her(a.pos, a.vel, dt)
 
 func _process(dt: float) -> void:
 	for k in skins: k.draw(dt, _eye)

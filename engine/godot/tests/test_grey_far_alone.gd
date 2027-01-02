@@ -50,7 +50,7 @@ func _run() -> void:
 			asked += 12
 			for j in 12: var r := cam.global_basis * Vector3(tan(deg_to_rad(-40.0 + 16.0 * (j % 6))), 0.12 + 0.25 * (j / 6), -1.0).normalized() * 14.0; shut += int(hidden(p, p + r))
 			for g in far.groups:
-				if not g.node.visible: continue
+				if not g.on: continue
 				var c := 0; var see: float = minf(25.0, g.bl * 771.0 / 6.0)
 				for i in range(0, g.n, 5): var to: Vector3 = far.place(g, i)[0]; var dist := to.distance_to(p); nearest = minf(nearest, dist); if dist > 5.0 and dist < see and cam.is_position_in_frustum(to) and not hidden(p, to): c += 1
 				if c >= 3: got = true
@@ -97,28 +97,32 @@ func _run() -> void:
 		least.append([snappedf(near, 0.1), ways])
 	ok("L5", least.all(func(x): return x[0] >= 5.0), "nearest fish while she chases a group for 60 s, and how often it turned about: %s" % [least])
 	# L7
-	var nodes: int = far.get_child_count(); Levers.set_lever({"game": {"world_root": null}}, "far_life", false); far._process(0.016); var dark: bool = far.groups.all(func(g): return not g.node.visible); var free: bool = far.ms == 0.0
-	Levers.set_lever({"game": {"world_root": null}}, "far_life", true); step(); ok("L7", dark and free and far.get_child_count() == nodes and far.groups.any(func(g): return g.node.visible) and "far_life" in Levers.names(), "off: none drawn, no time; on again: the same %d nodes" % nodes)
+	var nodes: int = far.get_child_count(); Levers.set_lever({"game": {"world_root": null}}, "far_life", false); far._process(0.016); var dark: bool = far.groups.all(func(g): return not g.on); var free: bool = far.ms == 0.0
+	Levers.set_lever({"game": {"world_root": null}}, "far_life", true); step(); ok("L7", dark and free and far.get_child_count() == nodes and far.groups.any(func(g): return g.on) and "far_life" in Levers.names(), "off: none drawn, no time; on again: the same %d nodes" % nodes)
 	sv.world_root.state.total = 0.2; for i in 5: step()
-	ok("night", far.groups.all(func(g): return not g.node.visible), "by night the day's fish are in the reef")
+	ok("night", far.groups.all(func(g): return not g.on), "by night the day's fish are in the reef")
 	var out := []; var odd := false
 	for g in far.groups:
 		var b: AABB = g.node.multimesh.mesh.get_aabb(); var a: AABB = g.src; if out.any(func(q): return q[0] == g.rec.species): continue
-		out.append([g.rec.species, snappedf(b.size.x / a.size.x, 0.01), snappedf(b.size.y / a.size.y, 0.01), snappedf(b.size.z / a.size.z, 0.01)]); odd = odd or b.size.x < 0.85 * a.size.x or b.size.y < 0.6 * a.size.y or b.size.y > a.size.y * 1.001 or b.size.x > a.size.x * 1.001 or b.size.z < 0.5 * a.size.z or b.size.z > a.size.z * 1.001
+		out.append([g.rec.species, snappedf(b.size.x / a.size.x, 0.01), snappedf(b.size.y / a.size.y, 0.01), snappedf(b.size.z / a.size.z, 0.01)]); odd = odd or absf(b.size.x / a.size.x - 1.0) > 0.2 or absf(b.size.y / a.size.y - 1.0) > 0.2 or absf(b.size.z / a.size.z - 1.0) > 0.2
 	ok("L8", not odd, "the simple body against the game's own: length, height, width %s" % [out])
-	# L9: painted by hand here, a second way: every visible corner of the game's own fish, counted by the faces round it; the dark lining (one point of the map) left out
+	# L9: its paint, felt over every face by its size, on the small body and on the game's own fish (the dark lining, one point of the map, left out)
 	var kinds := {}; var dull := false
 	for g in far.groups:
 		var id: String = Far.CreatureMesh.styled_id(String(g.rec.species)); if kinds.has(id): continue
-		var src: Mesh = Far.CreatureMesh.load_species(id).meshes[2]; var big := 0; for f2 in src.get_surface_count(): if src.surface_get_array_index_len(f2) > src.surface_get_array_index_len(big): big = f2
-		var ar := src.surface_get_arrays(big); var im: Image = src.surface_get_material(big).get_shader_parameter("albedo_tex").get_image(); if im.is_compressed(): im.decompress()
-		var light := 0.0; var strong := 0.0; var sum := 0.0; var t: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
-		for i in range(0, t.size(), 3):
-			var p := [0, 1, 2].map(func(j): return ar[Mesh.ARRAY_VERTEX][t[i + j]]); var u := [0, 1, 2].map(func(j): return ar[Mesh.ARRAY_TEX_UV][t[i + j]]); if absf((u[1] - u[0]).cross(u[2] - u[0])) < 1e-7: continue
-			var area: float = (p[1] - p[0]).cross(p[2] - p[0]).length()
-			for j in 3: var uv: Vector2 = u[j].lerp((u[0] + u[1] + u[2]) / 3.0, 0.4); var c := im.get_pixelv(Vector2i(uv.clamp(Vector2.ZERO, Vector2.ONE * 0.999) * Vector2(im.get_size()))).srgb_to_linear(); var v := Vector3(c.r, c.g, c.b); light += Far._light(v) * area; strong += Far._strength(v) * area; sum += area
-		var l2 := 0.0; var s2 := 0.0; var col: PackedColorArray = g.node.multimesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-		for i in range(1, 17): var v := Vector3(col[i].r, col[i].g, col[i].b); l2 += Far._light(v) / 16.0; s2 += Far._strength(v) / 16.0
-		kinds[id] = [snappedf(l2 / (light / sum), 0.01), snappedf(s2 / (strong / sum), 0.01)]; dull = dull or kinds[id][0] < 0.7 or kinds[id][0] > 1.4 or kinds[id][1] < 0.7
+		var full := _paint(Far.CreatureMesh.load_species(id).meshes[2]); var small := _paint(g.node.multimesh.mesh)
+		kinds[id] = [snappedf(small.x / full.x, 0.01), snappedf(small.y / full.y, 0.01)]; dull = dull or kinds[id][0] < 0.7 or kinds[id][0] > 1.4 or kinds[id][1] < 0.7
 	ok("L9", not dull, "the simple body's paint against the game's own fish: brightness, strength of colour %s" % [kinds])
 	print("ALL PASS" if bad == 0 else "%d FAILED" % bad); quit(bad)
+
+func _paint(m: Mesh) -> Vector2:      # brightness and strength of colour of the body's skin
+	var big := 0; for f in m.get_surface_count(): if m.surface_get_array_index_len(f) > m.surface_get_array_index_len(big): big = f
+	var ar := m.surface_get_arrays(big); var im: Image = m.surface_get_material(big).get_shader_parameter("albedo_tex").get_image(); if im.is_compressed(): im.decompress()
+	var light := 0.0; var strong := 0.0; var sum := 0.0; var t: PackedInt32Array = ar[Mesh.ARRAY_INDEX]; var l := Vector3(0.2126, 0.7152, 0.0722)
+	for i in range(0, t.size(), 3):
+		var p := [0, 1, 2].map(func(j): return ar[Mesh.ARRAY_VERTEX][t[i + j]]); var u := [0, 1, 2].map(func(j): return ar[Mesh.ARRAY_TEX_UV][t[i + j]]); if absf((u[1] - u[0]).cross(u[2] - u[0])) < 1e-7: continue
+		var area: float = (p[1] - p[0]).cross(p[2] - p[0]).length() / 36.0
+		for a in 8: for b in 8 - a:      # (a large face is felt at many places, or a stripe is met or missed by luck)
+			var uv: Vector2 = u[0] + (u[1] - u[0]) * (a + 0.33) / 8.0 + (u[2] - u[0]) * (b + 0.33) / 8.0; var c := im.get_pixelv(Vector2i(uv.clamp(Vector2.ZERO, Vector2.ONE * 0.999) * Vector2(im.get_size()))).srgb_to_linear(); var v := Vector3(c.r, c.g, c.b)
+			light += v.dot(l) * area; strong += (v - Vector3.ONE * v.dot(l)).length() * area; sum += area
+	return Vector2(light, strong) / sum

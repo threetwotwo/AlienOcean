@@ -53,7 +53,7 @@ echo "== M38 mechanisms (hinges, slides, pistons; ported from Thalassa)"
 for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechanism.gd -- --fault $f >/dev/null 2>&1 && { echo "MECHANISM PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Mechanism planted fault $f caught"; done
 echo "== M39 companion flight (Atlas beside her; ported from Thalassa)"
 "$G" --headless --path . --script res://tests/test_companion_flight.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_companion_flight.gd >/dev/null 2>&1 || rc=1
-for f in through jump asleep ship forgets; do "$G" --headless --path . --script res://tests/test_companion_flight.gd -- --fault $f >/dev/null 2>&1 && { echo "COMPANION PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Companion planted fault $f caught"; done
+for f in through jump asleep ship forgets straight front; do "$G" --headless --path . --script res://tests/test_companion_flight.gd -- --fault $f >/dev/null 2>&1 && { echo "COMPANION PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Companion planted fault $f caught"; done
 "$G" --headless --path . --script res://tests/test_atlas_perch.gd > "$OUT/atlas_perch.txt" 2>&1 || rc=1; grep -E "FAIL|ATLAS PERCH|SCRIPT ERROR" "$OUT/atlas_perch.txt"
 for f in drops hangs blind stiff loose; do "$G" --headless --path . --script res://tests/test_atlas_perch.gd -- --fault $f >/dev/null 2>&1 && { echo "ATLAS PERCH PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Atlas perch planted fault $f caught"; done
 echo "== Atlas's moving parts (blades and folding arms, against the poses he was designed in)"
@@ -424,6 +424,9 @@ AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/t
 echo "== The girl's backpack (breathes with her, hangs on her straps, belt ends stay out of her jacket)"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd > "$OUT/girl_pack.txt" 2>&1 || rc=1; grep -E "FAIL|girl pack" "$OUT/girl_pack.txt"
 AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_girl_pack.gd -- --fault >/dev/null 2>&1 && { echo "GIRL PACK PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Girl pack planted fault caught"
+echo "== Work on several cores: no line that two of them can trip over at its very first run (a school crashed so, 1 Jan 2027)"
+GODOT="$G" python3 tools/core_ops.py > "$OUT/core_ops.txt" 2>&1 || { echo "FAIL core ops (see $OUT/core_ops.txt)"; rc=1; }; tail -9 "$OUT/core_ops.txt"
+GODOT="$G" python3 tools/core_ops.py --fault "fish poses" > "$OUT/core_ops_fault.txt" 2>&1 && { echo "CORE OPS PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Core ops planted fault caught"
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
 for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_sand_grain test_layered_floor test_reef_rim test_sand_pieces test_reef_fine_pick test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }

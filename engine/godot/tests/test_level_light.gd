@@ -24,6 +24,11 @@
 ##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
+##   T34 a room that is the day's only ("by_day") gives way to the level's own light at night
+##   T33 the soft light in the shade follows her eye in every picture
+##   T32 what a level adds in the finish counts as seen by her eye
+##   T31 her eye's meter opens only under something, by day, in shallow water; where a level's rooms name their stops, up to those
+##   T30 a room's steps leave the water under a roof as clear as the roof made it (1 Jan 2027: each step took the whole silt back, the water in a door went pale in one picture)
 ##   T29 the sun's strength holds all the way through a room's door, also where its waves lie flat (29 Dec: a dark flash half way)
 ##   T28 while it is still too open, bright light spills over what she sees (ROOM_DAZZLE), and no longer once it has closed
 ##   T27 her eye takes time between a level's rooms (WorldRoot.ROOM_EYE): at once into the dark, slowly into the light, never past either's own stops, settled where she is put
@@ -68,10 +73,10 @@ func _bounce(level: Node) -> void:
 	var put_code := FileAccess.get_file_as_string("res://adapters/godot/world_root.gd"); var skin := FileAccess.get_file_as_string("res://look/ground_surface.gdshader")
 	var floor_of := func(w: Dictionary) -> Array:      # (each number as WorldRoot hands it on: the level's, or what stands there for one that does not ask)
 		WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); var got := []
-		for n: String in ["sand_deep_shade", "sand_deep", "sand_deep_red"]: var m := RegEx.create_from_string('put\\("water_%s", of_level\\("%s", ([\\d.]+)\\)\\)' % [n, n]).search(put_code); got.append(WorldRoot.of_level(n, float(m.get_string(1))) if m != null and skin.contains("water_" + n) else NAN)
+		for n: String in ["sand_deep_shade", "sand_deep", "sand_deep_red", "sand_far"]: var m := RegEx.create_from_string('put\\("water_%s", of_level\\("%s", ([\\d.]+)\\)\\)' % [n, n]).search(put_code); got.append(WorldRoot.of_level(n, float(m.get_string(1))) if m != null and skin.contains("water_" + n) else NAN)
 		WorldRoot.drop_level_water(level); return got
-	var floors := [floor_of.call({"sand_deep_shade": 1.4, "sand_deep": 1.05, "sand_deep_red": 0.93}), floor_of.call({"neutral": 20.0})]
-	_say("T16 deep sand's own paint and lighter shade reach the floor of the place that asks: %s, no other's: %s" % floors, floors == [[1.4, 1.05, 0.93], [1.0, 0.0, 1.0]])
+	var floors := [floor_of.call({"sand_deep_shade": 1.4, "sand_deep": 1.05, "sand_deep_red": 0.93, "sand_far": 0.07}), floor_of.call({"neutral": 20.0})]
+	_say("T16 deep sand's own paint and lighter shade, and how fast far sand loses its paint, reach the floor of the place that asks: %s, no other's: %s" % floors, floors == [[1.4, 1.05, 0.93, 0.07], [1.0, 0.0, 1.0, 0.0]])
 	var net_code := FileAccess.get_file_as_string("res://look/caustics.gdshaderinc") + FileAccess.get_file_as_string("res://look/sun_under.gdshaderinc"); var rip_of := func(w: Dictionary) -> Array:      # (the same for the ripples of light)
 		WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); var got := []
 		for n: String in ["net_knots", "net_dark", "net_hue"]: var m := RegEx.create_from_string('of_level\\("%s", ([\\d.]+)\\)' % n).search(put_code); got.append(WorldRoot.of_level(n, float(m.get_string(1))) if m != null and put_code.contains('put("water_%s"' % n) and net_code.contains("water_" + n) else NAN)
@@ -137,6 +142,44 @@ func _bounce(level: Node) -> void:
 		for i in 1200: WorldRoot.room_step(Vector3(0.03 * i, LagoonWaterField.SURFACE_Y - 5.0, 0)); lo_ = minf(lo_, SunMap.base()); hi_ = maxf(hi_, SunMap.base()); flat = minf(flat, SunMap.level.waves)
 		suns_.append([lo_, hi_, flat])
 	_say("T29 a swim through a door never loses the sun, though its waves lie flat half way: least, most, lowest waves %s" % [suns_], suns_ == [[7.5, 7.5, 0.0], [7.5, 7.5, 0.0]])
+	# T30: what the roof over her left of the silt (SkyShare) holds while a room changes the light round it
+	WorldRoot.set_light({"water": {"ev": -0.6, "silt": 1.0}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level); wr.silt_left = 0.3; var silts := [9.0, 0.0]
+	for i in 400: if WorldRoot.room_step(Vector3(0.05 * i, LagoonWaterField.SURFACE_Y - 5.0, 0)): wr._take_level_water(); silts = [minf(silts[0], wr.scat_k), maxf(silts[1], wr.scat_k)]
+	wr.silt_left = 1.0; _say("T30 a room's steps leave the water under a roof as clear as it was: silt least, most %s" % [silts], is_equal_approx(silts[0], 0.3) and is_equal_approx(silts[1], 0.3))
+	# T32: the weather's own haze ("haze" in moods.json) over the place's: worn twice it counts once, a cave with water of its own keeps it, and with the mood it goes
+	var was_mood := wr.sky_mood; var haze := []; var sea_ := {"water": {"silt": 1.2, "clear": 6.0, "cdom": 0.02}, "rooms": [{"what": "a cave", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"silt": 1.8, "clear": 3.0, "cdom": 0.03}}]}
+	var see := func() -> void: wr._take_level_water(); wr._set_haze(); haze.append([snappedf(wr.scat_k, 0.001), snappedf(wr.of_water("clear", 1.0), 0.001), snappedf(wr.cdom, 0.001)])
+	WorldRoot.set_light(sea_, Transform3D.IDENTITY, level); WorldRoot.room_step(Vector3(40, LagoonWaterField.SURFACE_Y - 5.0, 0)); wr.sky_mood = {}; see.call()
+	wr.sky_mood = {"haze": {"silt": 4.8, "clear": 0.5, "cdom": 0.02}}; see.call(); see.call()
+	WorldRoot.room_step(Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0)); see.call()
+	WorldRoot.room_step(Vector3(40, LagoonWaterField.SURFACE_Y - 5.0, 0)); wr.sky_mood = {}; see.call(); wr.sky_mood = was_mood; wr._set_haze()
+	_say("T32 the weather's haze: none, worn, worn again, in a cave of its own, gone: %s" % [haze], haze == [[1.2, 6.0, 0.02], [6.0, 3.0, 0.04], [6.0, 3.0, 0.04], [1.8, 3.0, 0.03], [1.2, 6.0, 0.02]])
+	# T33: every ready set arrives whole: a setting the world trips over takes all after it along
+	var short := []
+	for f in DirAccess.get_files_at("res://world_dress/light"):
+		if not f.ends_with(".json"): continue
+		var w_: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f)).get("water", {}); WorldRoot.set_level_water(w_, level)
+		for k: String in w_: if not WorldRoot.level_water.has(k): short.append(f + " " + k)
+	_say("T33 every ready light arrives whole, missing: %s" % [short], short.is_empty())
+	# T31: how far the meter may open
+	WorldRoot.set_light({"water": {"ev": -0.6}}, Transform3D.IDENTITY, level); WorldRoot.room_step(Vector3.ZERO); var opens := []; var day := wr._day_eye
+	for q: Array in [[1.0, 5.0, 1.0], [0.1, 5.0, 1.0], [0.1, 5.0, 0.0], [0.1, 60.0, 1.0]]: wr.sky_seen = q[0]; wr._day_eye = q[2]; opens.append(snappedf(wr.meter_opens(q[1], 0.0), 0.01))
+	WorldRoot.set_light({"water": {"ev": -0.6}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level); wr._day_eye = 1.0
+	for x: float in [0.0, 30.0]: WorldRoot.room_step(Vector3(x, LagoonWaterField.SURFACE_Y - 5.0, 0)); opens.append(snappedf(wr.meter_opens(5.0, WorldRoot.room_ev()), 0.01))
+	wr.sky_seen = 1.0; wr._day_eye = day; _say("T31 the meter opens: open sky, under a roof, there by night, there at 60 m, in a room that names its stops, outside it: %s" % [opens], opens == [0.0, WorldRoot.METER_UP, 0.0, 0.0, 1.5, 0.0])
+	# T32: what a level adds in the finish counts as seen (the coral trees), but where the rooms name their stops those decide
+	var fin := []; var fs := wr._film_share; wr._film_share = 1.0
+	for lv: Dictionary in [{"water": {"ev": 0.0}}, {"water": {"ev": 0.0, "film_ev": 2.3}}, {"water": {"ev": 0.0, "film_ev": 2.3}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}]: WorldRoot.set_light(lv, Transform3D.IDENTITY, level); fin.append(wr.meter_finish())
+	wr._film_share = fs; _say("T32 the stops a level's finish adds count as seen, not beside rooms that name theirs: %s" % [fin], fin == [0.0, 2.3, 0.0])
+	WorldRoot.set_light({"water": {"ev": -0.6}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level)
+	# T33: the soft light in the shade goes with her eye, and does not wait for the next time the light is set
+	wr.apply(LagoonWaterField.SURFACE_Y - 5.0); var ex0 := wr.exposure; var even := wr.env.ambient_light_energy / ex0; var off := 0.0
+	for i in 40: wr.view_adapt(1.0, 0.1, 5.0); off = maxf(off, absf(wr.env.ambient_light_energy / wr.exposure / even - 1.0))
+	_say("T33 her eye turned up closes to %.2f of its opening, and the shade's soft light with it (off by %.4f at most)" % [wr.exposure / ex0, off], wr.exposure < 0.9 * ex0 and off < 1e-3)
+	# T34: a room of the day's light only
+	WorldRoot.set_light({"water": {"silt": 1.0}, "rooms": [{"what": "a door", "at": [0, 0, -5], "r": 8, "edge": 5, "by_day": true, "water": {"silt": 2.0}}]}, Transform3D.IDENTITY, level); var silty := []; var was_h := wr.hours; var was_m := wr.sky_mood; wr.sky_mood = {}
+	for h: float in [14.0, 1.0, 14.0]: wr.hours = h; wr.apply(LagoonWaterField.SURFACE_Y - 5.0); WorldRoot.room_step(Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0)); silty.append(snappedf(WorldRoot.of_level("silt", 9.0), 0.01))
+	wr.hours = was_h; wr.sky_mood = was_m; wr.apply(LagoonWaterField.SURFACE_Y - 5.0); _say("T34 a room of the day's light only, by day, at night, by day: %s" % [silty], silty[0] == 2.0 and silty[1] < 1.3 and silty[2] == 2.0)
 	# T27: a swim at 3 m a second from the open into the hall and back, her eye on its own pace; then a leap, then the switch off
 	var kept := WorldRoot.ROOM_EYE; var into := []; var hall := Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0); var over := 0.0
 	for pace: float in [2.5, 0.0]:

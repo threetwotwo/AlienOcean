@@ -26,6 +26,7 @@ var _eye := Vector3.INF
 var _open_scat := -1.0
 var _lamps: Array[RoundLamp] = []
 var _open := [PackedByteArray(), PackedByteArray(), PackedByteArray()]
+var _sum := [RAYS, RAYS, RAYS]       # how many of each are open, kept as they change: adding all 96 up each tick was two fifths of this
 var _k := 0
 
 func _init() -> void:
@@ -49,17 +50,16 @@ func plug_tick(dt: float, services) -> void:
 	for s in 3:
 		var p := eye + ahead * minf(AT[s], _far)
 		var up: float = services.water_y(p.x, p.z) - p.y
-		if up <= 0.0: _open[s].fill(1)
-		else: _open[s][_k] = 1 if d.y < 0.08 or services.world.ray(p, p + d * minf(up / maxf(d.y, 0.08), 160.0)).is_empty() else 0
+		if up <= 0.0: _open[s].fill(1); _sum[s] = RAYS
+		else:
+			var was: int = _open[s][_k]; _open[s][_k] = 1 if d.y < 0.08 or services.world.ray(p, p + d * minf(up / maxf(d.y, 0.08), 160.0)).is_empty() else 0; _sum[s] += _open[s][_k] - was
 	_k = (_k * 5 + 7) % RAYS                               # every direction once in 32 ticks, neighbours far apart
-	var n := [0.0, 0.0, 0.0]
-	for s in 3:
-		for o in _open[s]: n[s] += float(o) / RAYS
 	var soft := 1.0 - exp(-3.0 * dt)
-	seen = lerpf(seen, n[0] * SEE[0] + n[1] * SEE[1] + n[2] * SEE[2], soft)
+	seen = lerpf(seen, (_sum[0] * SEE[0] + _sum[1] * SEE[1] + _sum[2] * SEE[2]) / RAYS, soft)
 	var wr = g.world_root
+	wr.sky_seen = seen
 	var left := dark
-	for q in pools:
+	for q in (pools if wr.place_light == null else []):      # (a place with its own light grid does not ask)
 		if q.has("fill"):
 			var c := Vector3(q.at[0], q.at[2] + LagoonWaterField.SURFACE_Y, -q.at[1])
 			for s in 3: left += float(q.fill) * SEE[s] * exp(-pow((eye + ahead * minf(AT[s], _far)).distance_to(c) / float(q.get("fill_m", 25.0)), 2.0))
@@ -72,12 +72,13 @@ func plug_tick(dt: float, services) -> void:
 	# Under a roof the shadow's camera backs off as far as the roof can be. At the open reef's 1 m (WorldRoot, 22 Dec: dots under thin corals) the sun
 	# came through 20 m of rock as bright bands on the walls next to her. No thin corals grow in the dark, so nothing is lost here.
 	wr.light.directional_shadow_pancake_size = lerpf(ROOF_PANCAKE_M, wr.SUN_PANCAKE_M, smoothstep(NONE, FULL, seen))
-	if _open_scat < 0.0: _open_scat = wr.scat_k
-	var open := WorldRoot.of_level("silt", _open_scat)      # (a level may change its water while she is in it)
+	if _open_scat < 0.0: _open_scat = wr.scat_k if wr._lw_own.is_empty() else wr._lw_own[2]
+	var open: float = wr.of_water("silt", _open_scat)      # (a level may change its water while she is in it)
 	# The lagoon's silt stays outside the mouth: clear as soon as part of the sky is roof. A place with its own light grid already has the dark of each spot in its water, so there only a
 	# real roof counts: under a big coral tree or between canyon walls (24 Dec: 0.3 to 0.5 of the sky) the open water went as clear and black as in a cave.
 	# "clear" is a guess for caves that say nothing: a room with a haze of its own ("rooms": "silt") keeps it (24 Dec: the First Cave asked for 4 and was left with 0.55, no sunbeam stood in it).
 	wr.scat_k = lerpf(lerpf(minf(clear, open), open, WorldRoot.room_says("silt")), open, smoothstep(0.08, 0.30, seen) if wr.place_light != null else smoothstep(0.55, FULL, seen))
+	wr.silt_left = wr.scat_k / maxf(open, 1e-6)      # (a room that changes the level's silt keeps this share of it)
 	for k in pools.size() if wr.place_light == null else 0:
 		var q: Dictionary = pools[k]
 		if k >= _lamps.size():

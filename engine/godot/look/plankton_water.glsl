@@ -47,7 +47,7 @@ vec3 whirls(vec3 x, out float how) {
 float still(float rim) { return 1.0 - smoothstep(0.42, 0.485, rim); }      // nothing where the box comes round
 
 #if defined(STEP_BODIES) || defined(STEP_GLOW)
-struct Body { vec4 a; vec4 b; vec4 va; vec4 vb; };      // front end, radius | back end, radius | its speed, weight | its speed, 0
+struct Body { vec4 a; vec4 b; vec4 va; vec4 vb; };      // front end, radius | back end, radius | its speed, weight | its speed, how slim its trail is kept (0 = as the water makes it .. 1)
 layout(set = 0, binding = 1, std430) readonly buffer Bodies { Body body[]; };
 const int NEAR = 24;
 shared uint near_n; shared uint near_[NEAR];
@@ -98,7 +98,7 @@ void main() {
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) {
 		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), g = 1.0 - smoothstep(-0.5 * hv, 0.5 * hv, d - 0.5 * hv);
 		// a body thinner than a cell moves only its share of that cell's water
-		float w = min(1.0, r / (0.6 * hv)); v.xyz = mix(v.xyz, bv, g * body[i].va.w * (1.0 - exp(-dt * N.more.w * w * w)));
+		float w = min(1.0, r / (0.6 * hv)); v.xyz = mix(v.xyz, bv, g * body[i].va.w * (1.0 - body[i].vb.w) * (1.0 - exp(-dt * N.more.w * w * w)));
 	}
 	float edge = still(rim) * (1.0 - smoothstep(-hv, 0.0, x.y - N.more.x)); v.xyz *= edge; v.w *= edge;
 	imageStore(to, p, v);
@@ -188,6 +188,11 @@ float churn(vec3 x) {
 }
 uvec3 pcg(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
 vec3 u01(uvec3 v) { return vec3(v) * (1.0 / 4294967296.0); }
+float cloud(vec3 x) {      // 0 .. 1, patches a hand or two wide that stay where they are
+	vec3 q = x * 3.4, i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); float m = 0.0;
+	for (int c = 0; c < 8; c++) { ivec3 o = ivec3(c & 1, (c >> 1) & 1, c >> 2); vec3 w = mix(1.0 - f, f, vec3(o)); m += w.x * w.y * w.z * float(pcg(uvec3(ivec3(i) + o + 4096)).x) / 4294967296.0; }
+	return smoothstep(0.5, 0.78, m);
+}
 void main() {
 	find_near(hd, 9.0 * hd); const float SKIN = 0.8;      // brightest is the torn water behind a body, not its skin, and the parts that face forward stay dark: so dolphins shine at night (Rohr, Latz et al., J. Exp. Biol. 201, 1998: nothing on beak, forehead and fins' front edges; a parted flow far more than a smooth one)
 	
@@ -208,22 +213,24 @@ void main() {
 	float open_ = 1.0;
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { uint i = near_[k]; vec3 a = body[i].a.xyz, go = body[i].va.xyz; float v = length(go); if (v > 0.2) { vec3 q = x - mix(a, body[i].b.xyz, clamp(dot(x - a, body[i].b.xyz - a) / max(dot(body[i].b.xyz - a, body[i].b.xyz - a), 1e-6), 0.0, 1.0)); float w = max(body[i].a.w, body[i].b.w), l = length(q); open_ = min(open_, 1.0 - 0.97 * smoothstep(-0.25, 0.35, dot(q, go) / (v * max(l, 1e-4))) * (1.0 - smoothstep(2.8 * w + hd, 5.0 * w + 2.0 * hd, l))); } }
 	// strong silhouettes, no comets (Gary, 29 Dec 2026): the light stays at whoever tears the water, as deep as half its own thickness; what it leaves behind is a tail that falls off fast and stays under the light at its skin ("the comet tail was awe inspiring. Bring that back, but make falloff higher so the rim is heightened")
-	float at_it = 0.0; for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { float r; vec3 bv; float d = skin_dist(near_[k], x, r, bv); at_it = max(at_it, exp(-max(d, 0.0) / (0.05 + 0.32 * r))); }
-	tg *= open_ * mix(0.66, 1.0, at_it); tg = max(tg, 0.85 * beaten * (0.35 + 0.65 * fresh));
+	// SLIM TRAILS (1 Jan 2027, Gary: "comet trails of her and atlas might need to be even tighter so they do not hog the screen/view, when observing other animals"): these two are in every picture, so the water beside them lights less and leaves less behind; the light at their skin stays
+	float at_it = 0.0, slim = 0.0; for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) { float r; vec3 bv; float d = skin_dist(near_[k], x, r, bv); at_it = max(at_it, exp(-max(d, 0.0) / (0.05 + 0.32 * r))); slim = max(slim, body[near_[k]].vb.w * (1.0 - smoothstep(5.0 * hd, 9.0 * hd, d))); }
+	at_it = pow(max(at_it, 1e-6), 1.0 + 2.5 * slim); tg *= open_ * mix(0.66 * (1.0 - slim), 1.0, at_it); tg = max(tg, 0.85 * beaten * (0.35 + 0.65 * fresh));
 	s.g = tg > s.g ? mix(s.g, tg, up) : s.g * exp(-dt / N.flash.y);
-	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * min(s.g, 1.5));
+	s.b = max(s.b * exp(-dt / 1.4), min(tg, 1.0)); s.r = max(s.r, 0.8 * (1.0 - 0.85 * slim) * mix(1.0, at_it, slim) * min(s.g, 1.5));
 	float in_ = 0.0, rub = 0.0;
 	for (uint k = 0u; k < min(near_n, uint(NEAR)); k++) {
 		float r; vec3 bv; uint i = near_[k]; float d = skin_dist(i, x, r, bv), wgt = body[i].va.w; float skin = d > -0.5 * hd ? exp(-pow(d / (0.5 * hd + 0.25 * min(r, 0.3)), 2.0)) : 0.0;
 		// the smaller the animal, the faster and wilder it must go for the same light (Gary, 29 Dec 2026): a cruising school is dim, one that darts lights up
 		float sp = length(bv - w0.xyz * 0.5) * clamp(pow(r / 0.10, 0.35), 0.55, 1.25), sh = pow(clamp((sp - N.skin.x) / (N.skin.y - N.skin.x), 0.0, 1.0), 1.1) * fresh * skin * wgt * SKIN * smoothstep(0.1, 0.8, open_);      // half the drag: the water at the skin already goes along
-		s.r = min(s.r + N.skin.z * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, (0.1 + 0.9 * smoothstep(0.1, 0.8, open_)) * skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
+		s.r = min(s.r + N.skin.z * (1.0 - 0.85 * slim) * dt * sh, max(s.r, 1.5)); s.g = max(s.g, mix(s.g, sh, up)); s.b = max(s.b, sh); rub = max(rub, (0.1 + 0.9 * smoothstep(0.1, 0.8, open_)) * skin * wgt * fresh * smoothstep(N.skin.x, 1.0, sp));
 		if (d < -hd) in_ = 1.0;
 	}
 	if (rub > 0.02) s.b = max(s.b, 1.0 + rub);
 	s *= (1.0 - in_) * still(rim) * (1.0 - smoothstep(-hd, hd, x.y - N.more.x)); s = mix(s, vec4(0.0), lessThan(s, vec4(1e-3)));
 	imageStore(to, p, s);
-	float torn = clamp(max(s.g, 0.0), 0.0, 1.0), odds = N.skin.w * dt * hd * hd * hd * (torn * torn + 0.10 * smoothstep(0.05, 0.4, s.b) * torn + N.more.z * rub * rub * 0.5) * still(rim);
+	float torn = clamp(max(s.g, 0.0), 0.0, 1.0), odds = N.skin.w * dt * hd * hd * hd * (torn * torn + 0.10 * smoothstep(0.05, 0.4, s.b) * torn + N.more.z * rub * rub * 0.5) * still(rim) * (1.0 - 0.6 * slim);      // (a slim trail holds its sparks close together: as many as before would crowd it)
+	odds *= 3.0 * (0.12 + 2.2 * cloud(x));      // they come in clusters, where the water holds most of it
 	if (odds > 0.0 && in_ < 0.5) {
 		uvec3 h = pcg(uvec3(p) + uvec3(uint(N.cells.w)) * uvec3(71u, 1931u, 40503u)); vec3 g = u01(h);
 		if (g.x < odds) {

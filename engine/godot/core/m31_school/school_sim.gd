@@ -37,6 +37,7 @@
 ##      turns). No path = no change (every rule above, the golden trace and its random sequence are untouched).
 extends RefCounted
 
+const HALT := 0.1      # ESTIMATE (s): a fish that backs up brakes with its side fins in about a tenth of a second, before the rock behind it
 const Journey := preload("res://core/m31_school/journey.gd")
 const Rng := preload("res://core/m31_school/school_rng.gd")
 const Senses := preload("res://core/m31_school/fish_senses.gd")
@@ -660,6 +661,7 @@ func step(env: Dictionary = {}) -> void:
 				var a_bl := acc_m * rf / bl
 				var apar := a_bl.dot(ei)
 				Si += (a_bl - ei * apar) / maxf(v[i] * k_turn, 0.3)
+				if kind != "observer" and kind != "ride" and apar > 0.0: apar *= clampf((1.2 * v0i[i] - v[i]) / (0.2 * v0i[i]), 0.0, 1.0)      # (it looks at her at its own easy pace, at most a fifth over its cruise: the pull round her was a steady push from behind, and a school that ringed her raced at three times its cruise, 2 Jan 2027)
 				dvv[i] += apar
 			if kind == "observer": continue          # silent observation: no flight from her (Thalassa: no scatter)
 			if dp >= R: continue
@@ -779,7 +781,8 @@ func step(env: Dictionary = {}) -> void:
 		if own and not agit:
 			vt = 0.0 if seat else lerpf(maxf(go.v[i] * pace, 1.0), go.v[i] * pace, ease) * v0i[i] * lk
 			dvv[i] = (0.0 if seat else dvv[i]) + (vt - v[i]) / maxf(go.tau[i], dt)
-			v[i] = clampf(v[i] + dvv[i] * dt, minf(vt, vmin * v0), burst_v + 2.0)      # (slower than the school's least only where its journey says so: it hovers, it backs up)
+			var least := minf(vt, vmin * v0); if v[i] < least and not go.eating(i): least = v[i] + (least - v[i]) * minf(dt / maxf(minf(go.tau[i], HALT) if v[i] < 0.0 else go.tau[i], dt), 1.0)      # (out of a hang or of backing it comes at its own pace, whatever pushes it: until 2 Jan 2027 it stood dead, or was off, within one picture. At its food its journey eases its speed by the distance, and a second easing would have it miss)
+			v[i] = clampf(v[i] + dvv[i] * dt, least, burst_v + 2.0)      # (slower than the school's least only where its journey says so: it hovers, it backs up)
 		else:
 			dvv[i] += (vt - v[i]) / (0.12 if burst else (tau_v if flee_v <= v0i[i] else flee_tau))
 			v[i] = clampf(v[i] + dvv[i] * dt, vmin * v0, burst_v + 2.0)

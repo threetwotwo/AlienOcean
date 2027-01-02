@@ -7,14 +7,14 @@
 ## --questions now30: the run of 30 Dec (NOW30). --night 1: at the very end the moonless night with its glowing plankton: she hangs in it, then swims the way in, with the glow and without.
 ## --ride: afterwards she swims along the record's way in at about so many metres a second (1.4 to 3.3), with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
 ## Started with --rendering-driver vulkan --gpu-profile it also writes what each drawing pass takes on the card (Metal gives none).
-## views.json: [[name, [x, y, z], [look x, y, z], "eyes"], ...]; "eyes" = through her own eyes, the lens (not she) at that point, for things as near as the polyps; "brief" = its speed only, no questions; "life" = the game runs on and each of what lives here is taken out in turn, drawing and thinking (Atlas, the small sub, the schools, she herself); "glass" = through her glass at its full zoom, with the questions about what it is given; in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
+## views.json: [[name, [x, y, z], [look x, y, z], "eyes"], ...]; "eyes" = through her own eyes, the lens (not she) at that point, for things as near as the polyps; "brief" = its speed only, no questions; "fish" = the lens beside the first fish of a kind and going with it, ["name", her place, where she looks, "fish", species, m off]; "her" = the lens that far from her own face; "life" = the game runs on and each of what lives here is taken out in turn, drawing and thinking (Atlas, the small sub, the schools, she herself); "glass" = through her glass at its full zoom, with the questions about what it is given; in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
 extends SceneTree
 
 var a := {"--record": "", "--views": "", "--out": "/tmp/place_time", "--secs": "4", "--questions": "", "--ride": "0", "--water": "", "--only": "", "--night": "0"}
 const Clock := preload("res://tools/perf_runner/perf_runner.gd")
 var m: KitPlay; var g: GameRoot; var at_ := Vector3.ZERO; var to_ := Vector3.FORWARD
 const O := preload("res://core/m06_observe/observe_camera.gd"); var glass := false
-const LIFE := {"atlas": "AtlasPlug", "small_sub": "", "grazers": "Graze", "snappers": "Meeting", "clownfish": "Family", "far_schools": "FarLife", "crab": "Perch", "foxfaces": "Dwell_shy"}      # what lives here -> its node's name (the subs are a group)
+const LIFE := {"atlas": "AtlasPlug", "small_sub": "", "grazers": "Graze", "snappers": "Meeting", "clownfish": "Family", "far_schools": "FarLife", "crab": "Perch", "foxfaces": "Dwell_shy", "triggerfish": "Dwell_digger"}      # what lives here -> its node's name (the subs are a group)
 const TODAY := ["a quarter of the pixels", "corals", "sand", "stones", "sun_shadows", "short_haze", "god_rays", "coral counted as moving, as before", "the sand's cut", "corals' short program far off", "anemones drawn as standing still",
 	"mirror", "sea", "polyps", "a splash that never ends", "a sky mood", "small_sub", "atlas", "her drawing"]      # --questions today: the short session of 28 Dec, the most telling first
 const NOW29 := ["a quarter of the pixels", "corals", "large corals as fine as before", "sun_shadows", "kept_shade", "MetalFX instead of FSR 2", "sand", "stones", "god_rays", "short_haze", "lists that stand still", "corals' short program far off", "sea", "mirror",
@@ -63,17 +63,39 @@ func _wait(s: float, frames := 10) -> void:
 ## Through the glass the lens itself is set, after the camera's own step: moved by moving her, it swung 1.6 to 9 m off its place (27 Dec)
 var pinned := false
 func _pin(_tick = 0) -> void:
+	if pinned and _after.is_valid(): _after.call()
 	if pinned: g.cam.look_at_from_position(at_, to_)
+
+## The lens beside something that moves, a fish or her own head, and going with it (views "fish", "her"); she herself waits where the view says, so that the fish is not frightened
+var _after := Callable()
+func _fish(species: String) -> Callable:      # where the first fish of this kind is, [place, heading, length]
+	for n in get_nodes_in_group("observe_subjects"):
+		if n.get("mind") != null and n.get("rec") is Dictionary and n.rec.get("species", "") == species and "fish" in n.mind and not n.mind.fish.is_empty(): return func() -> Array: var f = n.mind.fish[0]; return [f.pos, f.face, f.len]
+	for n in g.school_nodes: if n.species_id == species and n.sim != null: return func() -> Array: return [n.sim.origin + n.sim.x[0] * n.sim.bl, n.sim.e[0], n.sim.bl * n.sim.L[0]]
+	return Callable()
+func _beside(of: Callable, far: float) -> bool:      # an open side of it: as seen from abeam and a little ahead, or the next best
+	var q: Array = of.call(); var ray := PhysicsRayQueryParameters3D.new(); ray.collision_mask = 1; var sky := g.get_world_3d().direct_space_state; var yaw := atan2(-q[1].z, q[1].x)
+	for up: float in [0.15, 0.45, 0.9]:
+		for k: float in [70.0, -70.0, 110.0, -110.0, 40.0, -40.0, 150.0, -150.0, 0.0, 180.0]:
+			var d := Vector3(1, up, 0).normalized().rotated(Vector3.UP, yaw + deg_to_rad(k)) * far; ray.from = q[0] + d; ray.to = q[0]
+			if not sky.intersect_ray(ray).is_empty(): continue
+			_after = func() -> void: to_ = of.call()[0]; at_ = to_ + d
+			_after.call(); return true
+	return false
 
 ## ms from the last picture to this one, taken before this round's steps of the game. The clock read at process_frame comes after them: with one step in one picture and two in the next it goes to and fro by what a step
 ## takes (7 ms on the Mac, 28 Dec), though the pictures come evenly: every p95 of a running game before 29 Dec 2026 is too high by that. Godot cuts it at eight steps: a long stop shows in the other clock
 func _shot(to: String) -> void:
 	if DisplayServer.get_name() == "headless": return      # (a dry run without a window: nothing is ever drawn)
 	await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join(to), 0.92)
+## What the game holds, MB: pictures and shapes on the card (on a Mac the same memory as all else), and what its own code and data take. Programs and the system's own share are in neither: a Mac's "footprint" tells the whole
+func _memory(at: String) -> String:
+	var mb := func(m: int) -> float: return Performance.get_monitor(m) / 1048576.0
+	return "PLACE MEMORY %-8s on the card %.0f MB (pictures %.0f, shapes %.0f), code and data %.0f, at most %.0f so far" % [at, mb.call(Performance.RENDER_VIDEO_MEM_USED), mb.call(Performance.RENDER_TEXTURE_MEM_USED), mb.call(Performance.RENDER_BUFFER_MEM_USED), mb.call(Performance.MEMORY_STATIC), mb.call(Performance.MEMORY_STATIC_MAX)]
 func _gap() -> float: return root.get_process_delta_time() * 1000.0
 
 func _glass_down() -> void:
-	hold = false; pinned = false
+	hold = false; pinned = false; _after = Callable()
 	if glass: glass = false; Input.action_release("thrust"); m.kit.cam_core._zoom_spr.reset(1.0); await _wait(1.5, 20)
 
 ## The mean of a stretch, ms; `ab`: the frames with the water's mirror and those without, apart (it is drawn every second frame)
@@ -90,8 +112,10 @@ func _clock(secs: float) -> Dictionary:
 	return {"mean_ms": (s[0] + s[1]) / ms.size(), "ab": [maxf(s[0], s[1]) / h, minf(s[0], s[1]) / h], "p95_ms": so[int(ms.size() * 0.95)], "frames": ms.size(), "passes": on_card}
 
 func _run() -> void:
+	if g != null: g.ready.connect(func() -> void: print(_memory("built")))
 	root.add_child(m)
 	while not g.ready_done or m.kit == null: await process_frame
+	print(_memory("loaded"))
 	while (Kept._busy >= 0 or not Kept._todo.is_empty()) and DisplayServer.get_name() != "headless": await process_frame      # at a first start the fish's pictures are packed behind the play: not while the clock runs
 	m.ui.visible = false
 	if not "--windowed" in OS.get_cmdline_user_args() and OS.get_environment("AO_WINDOWED") != "1":
@@ -119,6 +143,7 @@ func _run() -> void:
 	for n: String in LIFE:
 		var those: Array = get_nodes_in_group("vessels") if n == "small_sub" else root.find_children(LIFE[n], "Node", true, false)
 		if not those.is_empty(): ask[n] = [_life.bind(those, false), _life.bind(those, true)]
+	for n in g.school_nodes: ask[String(n.species_id)] = [n.set.bind("visible", false), n.set.bind("visible", true)]      # a school of its own: cowfish, boxfish
 	ask["Atlas's display"] = [_feed.bind(true), _feed.bind(false)]      # "without" = the display in the ship with what Atlas's camera sees is ON, from where she looks: saves less than nothing; limit 25 ms a second, 3 ms a picture
 	ask["a sky mood"] = [w.set_sky_mood.bind("trade_day", false), w.set_sky_mood.bind("", false)]      # "without" = clouds and true air on, at the place's own hour: saves less than nothing. Only when asked for by name
 	if g.girl.mq != null: ask["her drawing"] = fx.call(g.girl.mq, "visible", false, true)
@@ -164,6 +189,12 @@ func _run() -> void:
 			print("PLACE %-8s the lens stands %.2f m from its place" % [view[0], g.cam.global_position.distance_to(at_)])
 			if tries >= 300: print("PLACE %-8s the glass did not zoom in: %.2f" % [view[0], m.kit.cam_core.zoom])
 		stand_ = b.global_position if eyes else stand_ if glass else at_; hold = true
+		if how in ["fish", "her"]:
+			var of := _fish(String(view[4])) if how == "fish" else func() -> Array: return [g.girl.eye_point(), -Basis(Vector3.UP, g.girl.body.motor.swimmer.yaw).z, 0.3]
+			if not g.ticked.is_connected(_pin): g.ticked.connect(_pin)
+			await _wait(2.0 if secs >= 1.0 else 0.1, 20)
+			if not of.is_valid() or not _beside(of, float(view[5])): print("PLACE %-8s not found, or no open side" % view[0]); continue
+			pinned = true; print("PLACE %-8s the lens %.2f m from it, she %.1f m" % [view[0], at_.distance_to(to_), stand_.distance_to(to_)])
 		print("PLACE at %s, %d s" % [view[0], Time.get_ticks_msec() / 1000])
 		await _wait(6.0 if secs >= 1.0 else 1.0, 20)      # the maps round her are drawn anew, the light settles, the programs are built
 		if eyes and place and place.bodies and PolypField.on:
@@ -174,11 +205,12 @@ func _run() -> void:
 			while not place.cell.idle(): _aim(); await process_frame
 		var run := await _clock(secs)      # the game running
 		if "suit_room" in names and view[0] in ["arrival", "ledge"]: await _suit_room(secs)
-		var asks: Array = [] if how == "brief" or names.is_empty() else SHIP_ASKS if how == "ship" else names if a["--questions"] != "" else (LIFE.keys() + ["her drawing"] if how == "life" else GLASS_ASKS if glass else names)
-		g.clock.paused = not how in ["life", "ship"]; await _wait(1.0); var base := await _clock(secs)
+		var asks: Array = [] if how == "brief" or names.is_empty() else SHIP_ASKS if how == "ship" else ["her drawing"] if how == "her" else [view[4]] if how == "fish" else names if a["--questions"] != "" else (LIFE.keys() + ["her drawing"] if how == "life" else GLASS_ASKS if glass else names)
+		g.clock.paused = not how in ["life", "ship", "fish"]; await _wait(1.0); var base := await _clock(secs)
 		await _shot(view[0] + ".jpg")
 		var R := RenderingServer; var tris := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var row := {"view": view[0], "running": run, "still": base, "triangles": tris, "eye": _eye(), "size": str(root.get_visible_rect().size), "scale": share, "parts": []}; rows.append(row)
+		print(_memory(view[0]))
 		print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), standing still %.1f, %d thousand triangles (the eye's own + its sun shadows: %s), %s at %.2f; polyps %d" % [view[0], run.mean_ms, run.p95_ms, base.mean_ms, tris / 1000, row.eye, row.size, share, place.bodies.drawn if place and place.bodies else 0])
 		var steps: Array = base.get("passes", {}).keys(); steps.sort_custom(func(x, y): return base.passes[x] > base.passes[y])
 		for k in steps.slice(0, 24): print("PLACE %-8s on the card %-44s %6.2f ms" % [view[0], k, base.passes[k]])
@@ -215,6 +247,10 @@ func _night(secs: float, speed: float) -> void:
 		await _wait(4.0 if secs >= 1.0 else 0.1, 4); got[how] = await _clock(secs); await _shot("night_%s.jpg" % how.replace(" ", "_"))
 	rows.append({"view": "night", "with": got["with"], "without": got["without"], "again": got["with again"], "awake": pl.awake, "lux": dark.call()}); _save()
 	print("PLACE night    hanging still: with the glow %.1f and %.1f ms, without %.1f (light on the sea %.4f lux, water stirred %.1f)" % [got["with"].mean_ms, got["with again"].mean_ms, got["without"].mean_ms, dark.call(), pl.awake])
+	var ship: Node = get_first_node_in_group("vessels")
+	if ship: 
+		var of_: Vector3 = ship.global_position if ship is Node3D and ship.global_position != Vector3.ZERO else ship.frame().origin; to_ = of_; at_ = of_ + (_v([21, 29, -8.0]) - of_).normalized() * 6.0; stand_ = at_
+		await _wait(8.0 if secs >= 1.0 else 0.5, 20); await _built(); var c := await _clock(secs); await _shot("night_ship.jpg"); rows.append({"view": "night_ship", "running": c}); _save(); print("PLACE night    at the ship, 6 m: %.1f ms (95 of 100 under %.1f)" % [c.mean_ms, c.p95_ms])
 	if speed <= 0.0: return
 	for on: bool in [true, false]:
 		pl.lux = dark if on else func() -> float: return 1e6

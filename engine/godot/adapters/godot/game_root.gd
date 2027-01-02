@@ -96,7 +96,9 @@ var _applied_hours := -INF
 var _applied_under := false
 var plankton: Plankton = null
 var _plugs: Array = []                         # [[node, mount]] in registration order
-var stats := {"tick_ms": 0.0, "max_tick_ms": 0.0, "phase_ms": {}}
+var plug_us := {}                              # what each plug has taken so far; counted only when something is in it at the start (tests/test_calm_garden.gd, G10)
+var stats := {"tick_ms": 0.0, "max_tick_ms": 0.0, "phase_ms": {}, "lives_ms": 0.0}      # lives_ms: what the level itself brought of the plugs (its animals), without the game's own (her bubbles, sand marks, sound, open sky)
+var _lives := {}
 
 func _init() -> void:
 	name = "GameRoot"
@@ -113,8 +115,7 @@ func _ready() -> void:
 	add_child(world_root); world_root.lit_anew.connect(func() -> void: _applied_hours = -INF)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	FirstPicture.rest(get_tree()); _build_lagoon(); KeptShade.take.call_deferred(lagoon); FirstPicture.rest(get_tree())
-	if use_sea and RenderingServer.get_rendering_device() != null:
-		sea = world_root.make_surface(); add_child(sea)
+	_make_sea()
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)
 	world_root.streamer = streamer
 	streamer.ground_changed.connect(world_root.ground_changed)
@@ -150,7 +151,7 @@ func _ready() -> void:
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	if SandMarks.ON: var sand := SandPlug.new(); add_child(sand); register_plug(sand)      # sand that keeps marks (AO_SAND_MARKS=0: none)
-	for n in level.get("plugs", []): register_plug(n)
+	for n in level.get("plugs", []): _lives[n] = register_plug(n)
 	if GameSound.ON and GameSound.there(): sound = GameSound.new(); add_child(sound); register_plug(sound)      # the game's sound (AO_SOUND=0: none)
 	if Plankton.ON: plankton = Plankton.new(); add_child(plankton); plankton.live_in(self)      # plankton that glows where something swims, in the dark (AO_PLANKTON=0: none)
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
@@ -269,9 +270,12 @@ func _physics_process(_delta: float) -> void:
 	_mark("fauna", tp)
 	# plugs
 	tp = Time.get_ticks_usec()
+	var lives := 0
 	for pm in _plugs:
-		if pm[1] == "" or mounts.is_mounted(pm[1]): pm[0].plug_tick(dt, services)
-	_mark("plugs", tp)
+		if pm[1] != "" and not mounts.is_mounted(pm[1]): continue
+		var tl := Time.get_ticks_usec(); pm[0].plug_tick(dt, services); tl = Time.get_ticks_usec() - tl; if _lives.has(pm[0]): lives += tl
+		if not plug_us.is_empty(): _count(pm[0], tl)
+	_mark("plugs", tp); stats.lives_ms = lives / 1000.0
 	# camera, then the girl drawn with the camera's head / alpha choice
 	tp = Time.get_ticks_usec()
 	var wy: float = services.water_y(girl.body.global_position.x, girl.body.global_position.z)
@@ -331,6 +335,10 @@ func _process(delta: float) -> void:
 func _mark(phase: String, since: int) -> void:
 	trace.append(phase)
 	stats.phase_ms[phase] = (Time.get_ticks_usec() - since) / 1000.0
+
+func _count(n: Node, us: int) -> void:
+	var r = n.get("rec"); var k: String = n.get_script().resource_path.get_file().get_basename() + (" " + String(r.get("species", r.get("label", ""))) if r is Dictionary else "")
+	plug_us[k] = plug_us.get(k, 0) + us
 
 ## Add a plug to the tick (after GameRoot is ready). Returns false when refused (unknown mount, no plug_tick).
 func register_plug(node: Node, mount := "") -> bool:
@@ -404,9 +412,21 @@ var grey_toggle: Node = null                   # F7 grey mode (blockout/grey_mod
 var sky_share: SkyShare = null
 var level := {}                                # BlockoutLevel.build() result of kit_level
 
+## The level's light and ground first, then the sea (its programs are built once, with the level's own numbers), then the place. The sea brings the pictures that nearly every material reads (its waves, the floor seen from above, the
+## reef's light, the mirror). Made after the place, as until 1 Jan 2027, all that was there already was handed to the graphics card a second time, in one picture: 43 of the 64 KB a Mac takes, and more with every new thing in it.
+## AO_SEA_FIRST=0 = after the place, as before (tools/perf_runner/handover_count)
+func _take_level(ground: Dictionary) -> void:
+	if FirstPicture.screen_first: world_root.screen_pictures(Graphics.drawn(get_viewport()))
+	world_root.take_level(ground)
+	if OS.get_environment("AO_SEA_FIRST") != "0": _make_sea()
+	if FirstPicture.screen_first and sea != null and sea.mirror != null: sea.mirror.prepare(get_viewport())
+
+func _make_sea() -> void:
+	if use_sea and sea == null and RenderingServer.get_rendering_device() != null: sea = world_root.make_surface(); add_child(sea)
+
 func _build_lagoon() -> void:
 	if not kit_level.is_empty():
-		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y, world_root.take_level)
+		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y, _take_level)
 		spawn_feet = level.spawn; spawn_swim = true
 		schools.append_array(level.schools)
 		return

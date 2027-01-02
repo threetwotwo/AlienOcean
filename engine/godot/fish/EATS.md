@@ -22,10 +22,11 @@ Off: `AO_EATS=0`. A species without a record bites as before. Stories that move 
 | E6 | over corals it still finds its bites and nothing it bumps into turns it about at once | 3 bites a minute, 500 degrees/s, head inside a coral 4 % of the time (before: up to 6.5) |
 | E7 | grains and dust are drawn for the eye alone, never into the maps of shade and floor | no other layer |
 | E8 | every bite is seen to draw its water and lift its sand, however quick the next one comes (28 Dec: a bite held its place for 2.4 s, and of quick bites every second or third was left out) | 0.95 of its bites |
+| B3 | at speed a fish with `ram` stops pumping and holds its mouth as far open as its own `ajar` says (bluefin .34; bigeye .06, a crack: every mouth in Gary's school photo of 28 Dec is all but shut) | 0.02 of its reach; the bluefin over 0.3, none under 0.03 |
 | F1, F2 | movement still names every species (`tests/test_gaits.gd`) | as in GAIT.md |
 | blind | a fresh eye tells from the films which fish does what | all |
 
-Planted: `--fault same` (all bite as the snapper), `--fault air` (nobody swims down to its food).
+Planted: `--fault same` (all bite as the snapper), `--fault air` (nobody swims down to its food), `--fault pump` (a trevally at speed goes on pumping).
 
 ## Films
 
@@ -49,6 +50,6 @@ Planted: `--fault same` (all bite as the snapper), `--fault air` (nobody swims d
 
 ## Breathing (28 Dec 2026)
 
-Key `breath`: hz (breaths a second at rest), jaw, throat, cover (shares of its reach), lag (how far the covers follow the mouth, breaths), work (share of a breath that is movement), ram + ajar (from this speed on it stops pumping and holds its mouth so far open). All ESTIMATE.
+Key `breath`: hz (breaths a second at rest), jaw, throat, cover (shares of its reach), lag (how far the covers follow the mouth, breaths), work (share of a breath that is movement), ram + ajar (from this speed on it stops pumping and holds its mouth so far open), rest (how far open the mouth stands between breaths, share of its reach; unsaid 0.06). All ESTIMATE.
 Searched for counted breaths at rest: none found for our fifteen. Found: striped bass and bluefish of 25 cm stop pumping at about 38 and 27 cm/s, some 1.1 to 1.5 lengths a second ([Freadman 1981](https://cob.silverchair.com/jeb/article-pdf/90/1/253/3195040/jexbio_90_1_253.pdf)); a bluegill takes about one breath every second beat of its side fins ([Tytell & Alexander 2007](https://bpb-us-e1.wpmucdn.com/sites.harvard.edu/dist/6/58/files/2022/03/TytellAlexander2007.pdf)).
 Limits seen by a blind judge: over about .4 of its reach a clownfish's snout goes beaky; a throat sunk over about .7 shows a mauve strip under the snapper's chin (skin, for the maker).

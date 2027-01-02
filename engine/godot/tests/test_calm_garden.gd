@@ -51,6 +51,16 @@ func _solid() -> Array:
 		seen[at] = true; var up := Basis(Vector3(c.hard_xf[k], c.hard_xf[k + 1], c.hard_xf[k + 2]), Vector3(c.hard_xf[k + 3], c.hard_xf[k + 4], c.hard_xf[k + 5]), Vector3(c.hard_xf[k + 6], c.hard_xf[k + 7], c.hard_xf[k + 8])).y; var q := PhysicsRayQueryParameters3D.create(at + up.normalized() * 1.5, at - up.normalized() * 0.1, 1)
 		n += 1; ok += int(not space.intersect_ray(q).is_empty())
 	return [ok, n]
+## The corals borrowed from the Canyons ("forest"): [how many, how many of them have no rock of a wall or a big stone within .6 m]. A wall was taken out and 904 of them stayed in the water (2 Jan 2027).
+var where_bare := []      # the first of those without rock, x, y, height
+func _borrowed() -> Array:
+	var rec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/profile.json")); if not rec.has("forest"): return [0, 0]
+	var life: Array = load("res://blockout/blockout_level.gd")._borrowed(rec.forest).life; var sp := g.get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = 0.6; q.shape = b; q.collision_mask = 1; var bare := 0; where_bare = []
+	for r: Array in life:
+		q.transform.origin = Vector3(r[1][0], float(r[1][2]) + LagoonWaterField.SURFACE_Y, -float(r[1][1]))
+		if not sp.intersect_shape(q, 256).any(func(h: Dictionary) -> bool: var n: CollisionObject3D = h.collider; return n.get_parent().has_meta("rock") or not n.has_meta("substrate") and n.shape_owner_get_shape(n.shape_find_owner(h.shape), 0).resource_path.begins_with(String(rec.ledges.dir))):
+			bare += 1; if where_bare.size() < 5: where_bare.append(r[1].map(func(v: float) -> float: return snappedf(v, 0.1)))
+	return [life.size(), bare]
 var solid := []
 var corals := PackedVector3Array()
 
@@ -65,7 +75,8 @@ func _rock(p: Vector3) -> float:
 ## [m to the nearest coral or big rock, m to the nearest animal]
 func _row() -> Array:
 	if solid.is_empty():
-		solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
+		g.plug_us = {"all": 0}; solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
+		var b2 := _borrowed(); marks.append([0.0, "borrowed %d %d %s" % [b2[0], b2[1], JSON.stringify(where_bare)]])
 		for b in g.level.beside: marks.append([0.0, "beside %s" % JSON.stringify(b.stats)])
 		for q in g.level.plugs: if q.has_signal("passed"): q.passed.connect(func(to: String) -> void: marks.append([snappedf(g.clock.t, 0.1), "through the door to " + to]))
 	var p: Vector3 = g.girl.centre(); var c := 1e9; var a := 1e9
@@ -90,4 +101,5 @@ func _finish() -> void:
 	var ms := tick_ms / maxf(tick_n, 1); super._finish()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.plugs_ms = ms; d.atlas_ms = 0.0
 	for q in g.level.plugs: if q.get("used_us") != null: d.atlas_ms = q.used_us / 1000.0 / maxf(q.ticks, 1)
-	d.place_ms = ms - d.atlas_ms; d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
+	d.parts = {}; for k: String in g.plug_us: if k != "all": d.parts[k] = g.plug_us[k] / 1000.0 / maxf(tick_n, 1)
+	d.place_ms = lives_ms / maxf(tick_n, 1) - d.atlas_ms; d.game_ms = ms - lives_ms / maxf(tick_n, 1); d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()

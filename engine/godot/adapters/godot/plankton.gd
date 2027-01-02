@@ -21,6 +21,7 @@ const HUE := Vector3(0.0, 0.6976, 11.3244)          # the tank's plankton blue (
 const SPARK := Vector3(0.0, 0.70, 11.3)              # a spark's: the glow's own blue; white hot only in the heart of the brightest (look/agx_post living()). It had more green and some red in it, was no longer taken for living light and went pale and icy (Gary, 30 Dec 2026: "should they be neon blue/white hot too")
 const THICK := 0.30                                 # m: a thicker body than this takes less of its cells' water along
 const LAYER := 1 << 3                               # the eye's own layer, as the marine snow
+static var frame8 := 0.0      # WorldRoot.noise_frame, each frame
 static var lit := -99      # the picture in which the water glows (look/agx_post living())
 static var marked := -1      # the picture whose alpha tells what covers the sky (Haze, look/agx_post)
 static var ON := OS.get_environment("AO_PLANKTON") != "0"
@@ -31,15 +32,27 @@ var eye_most := 24.0                                # the eye's opening counts u
 var skin_v := Vector2(0.06, 1.0); var after_s := 1.9; var sparks_m3 := 1600.0; var flash_s := 0.28; var tires_s := 0.35      # (v47: 0.3 and 2.5 m/s, 1.5 s, 0.6 s, 0.5 s; short since 29 Dec, Gary: "the overall glow should hug them more tightly. Maybe shorten the half life?")
 var rows_of := {}      # id -> its parts as they go now, four rows each, for whoever has points on its skin (plankton_skin.gd put_boned)
 var skin_gain := 0.045; var see_ := 0.0; var water_tex := Texture3DRD.new(); var map_tex := Texture3DRD.new()      # what PlanktonSkin asks for
+const SLIM := {"girl": 0.85, "atlas": 0.9}      # whose trail is kept slim, and how much (look/plankton_water.glsl): they are in every picture, and the eye belongs to the animals. AO_SLIM=0 = as on 30 Dec
+static var SLIM_ON := OS.get_environment("AO_SLIM") != "0"
+static func slim(id) -> float: return float(SLIM.get(id, 0.0)) if SLIM_ON else 0.0
 const SPLASH := Vector3(0.0005, 0.026, 0.19) # nits
 var _glows := false; var _was_mid := Vector3.ONE * 1e6; var awake := 0.0; var bodies := 0; var _ticks := 1; var middle := Vector3.ZERO; var eye: Camera3D = null
 var fx: Haze; var _t := 0.0; var _frame := 0; var _last := {}; var _seen := {}; var _at := -1; var _quad: MeshInstance3D; var _pts: MultiMeshInstance3D; var _mq: ShaderMaterial; var _mp: ShaderMaterial; var _spark_tex := Texture2DRD.new()
 var rd: RenderingDevice; var _sh := {}; var _pipe := {}; var _tex := {}; var _all: Array[RID] = []; var _sets := {}; var _now: RID; var _buf: RID; var _spk: RID; var _lin: RID; var _side := 0; var bad := false
 
 func _init() -> void: name = "Plankton"; top_level = true
+
+## Animals no list of the game names tell of themselves (blockout/blockout_stir.gd: the anemone's fish, what hunts in the caves): this one, here, goes so fast, for this tick
+static var live: Plankton = null
+static func lives() -> bool: return is_instance_valid(live) and live.is_inside_tree() and not live.bad
+var _told := []; var _told_at := -1
+func tell(p: Vector3, v: Vector3, r: float) -> void:
+	var tick := Engine.get_physics_frames()
+	if tick != _told_at: _told = []; _told_at = tick
+	_told.append([p, v, r])
 func _ready() -> void:
 	if not ON or RenderingServer.get_rendering_device() == null: set_process(false); return
-	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); _give.call_deferred())
+	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); FirstPicture.hand_out(_give))
 	fx = Haze.new(self)
 	# after the stars seen from below (adapters/godot/star_field.gd, 4): they multiply what is behind them, and the glow is before them, not behind
 	_mq = ShaderMaterial.new(); _mq.shader = load("res://look/plankton_haze.gdshader"); _mq.render_priority = 5; _mq.set_shader_parameter("haze", fx.tex)
@@ -61,6 +74,7 @@ func _give() -> void: if not bad: _spark_tex.texture_rd_rid = _tex.sparks; water
 
 ## the game's own sea: its eye, its light, everyone in it
 func live_in(g: Node) -> void:
+	live = self
 	actors = g.actors; schools = g.school_nodes; parts_fn["girl"] = func() -> Array: var a = g.girl.body.motor.act; return [] if a.kind == "aboard" and a.phase == "seated" else g.girl.parts()      # (in the ship she stirs no sea)
 	lux = func() -> float: return float(g.world_root.state.get("total", 1e6)); live_eye = func() -> float: return g.world_root.exposure
 	_home = g
@@ -157,7 +171,7 @@ func gather(at: Vector3) -> PackedVector4Array:
 			var n: Array = now[i]; var p: Array = was[i]
 			if (p[0] as Vector3).distance_to(n[0]) > 1.0 * _ticks: p = n      # it was put there and did not swim
 			var a := (p[0] as Vector3).lerp(n[0], f); var b := (p[1] as Vector3).lerp(n[1], f)
-			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0) * (float(n[3]) if n.size() > 3 else 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
+			if box.grow(n[2]).has_point((a + b) * 0.5): var thin := clampf(sqrt(THICK / maxf(n[2], 0.01)), 0.4, 1.0) * (float(n[3]) if n.size() > 3 else 1.0); list.append([-1.0, a, b, n[2], n[2], (n[0] - p[0]) * hz * thin, (n[1] - p[1]) * hz * thin, 1.0, slim(id)])      # the layer a large hull drags along is thin for its size: our cells would let it tear all the water round it (the ship drowned in its own light)
 			if rows_of.has(id): var va: Vector3 = (n[0] - p[0]) * hz; var vb: Vector3 = (n[1] - p[1]) * hz; var rw: PackedVector4Array = rows_of[id]; rw.append_array([Vector4(a.x, a.y, a.z, n[2]), Vector4(b.x, b.y, b.z, n[2]), Vector4(va.x, va.y, va.z, 0), Vector4(vb.x, vb.y, vb.z, 0)]); rows_of[id] = rw
 	for sc in schools:
 		if not is_instance_valid(sc) or not "_cur" in sc or (sc._cur as PackedVector3Array).is_empty() or sc.sim == null: continue
@@ -170,16 +184,21 @@ func gather(at: Vector3) -> PackedVector4Array:
 			var v := (cur[i] - prv[i]) / float(sc.sim.dt); var fwd: Vector3 = sc.drawn_heading(i) if sc.has_method("drawn_heading") else v.normalized()
 			var size: float = bl * (sc._p_size[i] if i < sc._p_size.size() else 1.0); var side := fwd.cross(Vector3.UP).normalized(); var beat := cos(float(sc._swim_ph[i])) if i < sc._swim_ph.size() else 0.0
 			# its tail goes from side to side and draws the wake: about a fifth of its length each way, faster as it swims faster
-			list.append([p.distance_to(at), p + fwd * 0.36 * size, p - fwd * 0.44 * size, 0.13 * size, 0.06 * size, v, v + side * beat * 0.9 * v.length(), 1.0])
+			list.append([p.distance_to(at), p + fwd * 0.36 * size, p - fwd * 0.44 * size, 0.13 * size, 0.06 * size, v, v + side * beat * 0.9 * v.length(), 1.0, 0.0])
+	if tick - _told_at < 3:
+		for q in _told:
+			var p: Vector3 = q[0]; var v: Vector3 = q[1]; var r: float = q[2]; var to := v.normalized() * r
+			if box.has_point(p): list.append([p.distance_to(at), p + to, p - to, r, r * 0.6, v, v, 1.0, 0.0])
 	if list.size() > BODIES: list.sort_custom(func(x, y): return x[0] < y[0])
 	var o := PackedVector4Array(); bodies = mini(list.size(), BODIES)
 	for i in bodies:
 		var e: Array = list[i]; var a: Vector3 = e[1]; var b: Vector3 = e[2]; var va: Vector3 = e[5]; var vb: Vector3 = e[6]
-		o.append(Vector4(a.x, a.y, a.z, e[3])); o.append(Vector4(b.x, b.y, b.z, e[4])); o.append(Vector4(va.x, va.y, va.z, e[7])); o.append(Vector4(vb.x, vb.y, vb.z, 0.0))
+		o.append(Vector4(a.x, a.y, a.z, e[3])); o.append(Vector4(b.x, b.y, b.z, e[4])); o.append(Vector4(va.x, va.y, va.z, e[7])); o.append(Vector4(vb.x, vb.y, vb.z, e[8]))
 		if maxf(va.length(), vb.length()) > skin_v.x: awake = REACH
 	return o
 
 ## SWIRLS: whenever a tail (a wing's tip, a foot, a hand) turns back at the end of its stroke it lets go of a turning ring of water (a swimmer's wake is a street of them, each turning against the last). As wide as the stroke was
+static var RAGGED := float(OS.get_environment("AO_RAGGED")) if OS.has_environment("AO_RAGGED") else 1.0      # how patchy the glow is (look/plankton_haze.glsl clouds)
 const RING_S := 2.6
 var _strokes := {}; var _rings: Array = []; var whirls := _no_whirls()
 static func _no_whirls() -> PackedFloat32Array: var o := PackedFloat32Array(); o.resize(128); return o
@@ -199,7 +218,7 @@ func _shed(hz: float) -> void:
 			if st.is_empty(): _strokes[key] = [v.normalized(), 0.0, 0.0]; continue
 			st[1] += v.length() / hz; st[2] = maxf(st[2], v.length())
 			if v.dot(st[0]) >= 0.0: st[0] = (st[0] as Vector3).lerp(v.normalized(), 0.2).normalized(); continue
-			var r := clampf(1.15 * st[1], 0.0, 0.22 * long + 0.05);      # (how far the stroke went, not where the whole animal went meanwhile)
+			var r := clampf(1.15 * st[1], 0.0, 0.22 * long + 0.05) * (1.0 - 0.5 * slim(id));      # (how far the stroke went, not where the whole animal went meanwhile)
 			var ax := fwd.cross(st[0]).normalized()
 			if r > 0.07 and ax != Vector3.ZERO: _rings.append([p - fwd * 0.4 * r, ax, r, _t, go * 0.06 + (st[0] as Vector3) * 0.10, clampf(1.1 * st[2], 0.2, 4.0)])
 			_strokes[key] = [v.normalized(), 0.0, 0.0]
@@ -227,6 +246,9 @@ func _process(delta: float) -> void:
 	var sea := SeaTouch.now; var beaten := sea != null and is_instance_valid(sea) and sea.awake and sea.pool.ready_ok
 	if beaten: awake = maxf(awake, 1.0)
 	if awake <= 0.0: _show(false); return
+	if PlanktonLamps.ON:
+		if lamps == null: lamps = PlanktonLamps.new(); add_child(lamps)
+		lamps.go(rows, eye.global_position, water_y, minf(delta, LONGEST))
 	_whirl(minf(delta, LONGEST)); _show(true); step(rows, minf(delta, LONGEST)); var see := minf(float(live_eye.call()) if live_eye.is_valid() else 11.6, eye_most) * strength; see_ = see
 	_mq.set_shader_parameter("level", see); _mq.set_shader_parameter("hue", HUE); _mq.set_shader_parameter("whole", haze_gain); _mp.set_shader_parameter("level", see * spark_gain); _mp.set_shader_parameter("hue", SPARK)
 var live_eye := Callable()      # Callable() -> the eye's opening now (WorldRoot.exposure)
@@ -239,10 +261,12 @@ func _light(on: bool) -> void:
 		for q in lights: q[0].material_overlay = q[1] if on else null
 	if on: for q in lights: var l: ShaderMaterial = q[1]; l.set_shader_parameter("map", map_tex); l.set_shader_parameter("box_mid", middle); l.set_shader_parameter("box", Vector3(WATER) * CELL); l.set_shader_parameter("level", see_ * lit_gain * 11.3); l.set_shader_parameter("sea_y", water_y); if q[0].material_overlay == null: q[0].material_overlay = l
 
+var lamps: PlanktonLamps = null
 var _alive_on := false      # (the game's own fish are bent in their shader: they take the light from water_alive, fish/creature_school.gdshader)
 func _show(on: bool) -> void:
 	_light(on)
 	if on or _alive_on: RenderingServer.global_shader_parameter_set(&"water_alive", see_ * lit_gain * 11.3 if on else 0.0); _alive_on = on
+	if not on and lamps != null and _quad.visible: lamps.rest()
 	if _quad.visible != on: _quad.visible = on; _pts.visible = on; fx.active = on
 
 func step(rows: PackedVector4Array, dt: float) -> void:
@@ -303,7 +327,7 @@ void main() { ivec2 p = ivec2(gl_GlobalInvocationID.xy); if (any(greaterThanEqua
 		Plankton.lit = Engine.get_frames_drawn()
 		var a := PackedFloat32Array(); for m: Projection in [rsd.get_view_projection(0).inverse(), Projection(rsd.get_cam_transform())]: for c in 4: a.append_array([m[c].x, m[c].y, m[c].z, m[c].w])
 		var L := Vector3(Plankton.WATER) * Plankton.CELL
-		a.append_array([o.middle.x, o.middle.y, o.middle.z, Plankton.CELL * 0.5, L.x, L.y, L.z, o._t, full.x, full.y, SMALL, o._frame % 8, o.water_y, 0.0, 0.0, 0.0]); a.append_array([o.haze_gain, o.trail_gain, 0.75, 0.08]); var by := a.to_byte_array(); rd.buffer_update(_ubo, 0, by.size(), by)
+		a.append_array([o.middle.x, o.middle.y, o.middle.z, Plankton.CELL * 0.5, L.x, L.y, L.z, o._t, full.x, full.y, SMALL, Plankton.frame8, o.water_y, Plankton.RAGGED, 0.0, 0.0]); a.append_array([o.haze_gain, o.trail_gain, 0.75, 0.08]); var by := a.to_byte_array(); rd.buffer_update(_ubo, 0, by.size(), by)
 		var us := []; var k := 0
 		for t: RID in [rsb.get_depth_layer(0), o._tex["d%d" % o._side], o._tex.w2, o._tex.map, o._tex.noise]: var u := RDUniform.new(); u.binding = k; u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.add_id(_near if k == 0 else o._lin); u.add_id(t); us.append(u); k += 1
 		var fw := RDUniform.new(); fw.binding = 7; fw.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; fw.add_id(o._lin); fw.add_id(o._tex["f%d" % o._side]); us.append(fw)

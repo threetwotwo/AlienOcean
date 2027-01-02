@@ -43,9 +43,16 @@ static func quality_lines(window: int) -> int:
 
 ## A whole level at once, for whoever has no switches of its own (KitPlay). The test level does the same piece by piece, through its switches.
 static func apply(vp: Viewport, sun: DirectionalLight3D, preset: String) -> void:
-	canvas(vp.get_window(), preset); cascades(sun, preset); hold(preset)
-	if fine_screen() or OS.get_environment("AO_SCALE") != "": enlarge(vp, scale_of(preset))
+	picture(vp, preset); cascades(sun, preset); hold(preset)
 	print("GRAPHICS %s: drawn at %.3f of %s, enlarged by mode %d" % [preset, vp.scaling_3d_scale, str(vp.get_visible_rect().size), vp.scaling_3d_mode])
+
+## How large it draws and how it enlarges that, alone: asked for before the place is built, so that what has the screen's size has it from the start (KitPlay, GameRoot._take_level)
+static func picture(vp: Viewport, preset: String) -> void:
+	canvas(vp.get_window(), preset)
+	if fine_screen() or OS.get_environment("AO_SCALE") != "": enlarge(vp, scale_of(preset))
+
+## The size Godot draws the 3D at (its renderer_viewport: whole pixels, cut off)
+static func drawn(vp: Viewport) -> Vector2i: return Vector2i(vp.get_visible_rect().size * vp.scaling_3d_scale)
 
 ## The size of the finished picture: Performance 1080 lines in the window's shape, Quality 1440 on a finer screen. Comes before scale_of.
 static func canvas(win: Window, preset: String) -> void:
@@ -107,6 +114,7 @@ static func upscaler_of(what: String) -> int:
 
 ## A spatial upscaler does no anti-aliasing of its own: TAA goes with it
 static func needs_taa(mode: int) -> bool:
+	if OS.get_environment("AO_TAA") == "0": return false      # a still in the cloud: with it every program is built once more "with motion" and the garden takes 50 GB
 	return mode == Viewport.SCALING_3D_MODE_FSR or mode == Viewport.SCALING_3D_MODE_METALFX_SPATIAL or mode == Viewport.SCALING_3D_MODE_BILINEAR
 
 static func needs_smaa(mode: int) -> bool:
