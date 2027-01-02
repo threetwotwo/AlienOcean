@@ -20,6 +20,10 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Roots: the film reads the solver's own pictures (`WetBody.climbs`, wash_top and wash_flow); `wet_sea_y` asks the pool how high the sea stands at each spot of a rock, not one flat plane; the sun's ray into the ball is followed to the glass; the film's cells grow with the thing (half of a 7 m rock stayed dry).
 - Checks: RW8 in `test_rain_wet`; the wet programs are now in the Mac's slots check (`test_shader_slots`).
 - Rough: not timed on the Mac; no rock of the game stands out of the sea yet.
+## The calm garden's 46 mint green plates are new leaf corals (2 Jan 2027, big corals thread; placed by the garden picture thread on Gary's card of 7:06 PM Bangkok, "Yes, put them in")
+
+- Crowns of smooth, wavy leaves in the teal of their neighbours instead of one pleated sheet with torn edges: kf_plate_w4, w5, w6_mint_v319 for kf_plate_b1, b2, b3_mint v264, v265, v273, in the same places. Store: assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar.
+- Checked and not checked: see the pull request.
 
 ## The butterflyfish, hawkfish and silver sweeper are new (2 Jan 2027, fish maker thread; Gary's card of 12:02Z, "Yes, all three")
 - What you will see: the butterflyfish's two sets of stripes meet in one clean chevron; the hawkfish has a rosy tail and clear fins; the silver sweeper's fins are clear glass instead of violet. New above, before below: look/fish_mends_jan2/three_new_and_today.jpg in the project files.

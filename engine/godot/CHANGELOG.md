@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals in the calm garden
+- What you will see: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.
+- `tools/reef/kit/hero_leaf.py` 0.4.0: three new shapes (w4, w5, w6); paint "sea" in `hero_plate.py` is a cooler teal. Pack mint_leaves_v319. Supersedes kf_plate_b1, b2, b3 mint v264, v265 and v273. Gary's card, 2 Jan, 7:06 PM Bangkok: "Yes, put them in". All 2,212 corals stand on rock; one lavender fan that stood through the new leaves moved 17 cm. `fetch_fast.py` with ONLY=<pack> fetches one pack in seconds.
+
 ## The butterflyfish, hawkfish and silver sweeper are new (2 Jan 2027, fish maker thread; Gary's card of 12:02Z, "Yes, all three")
 - What you will see: the butterflyfish's two sets of stripes meet in one clean chevron; the hawkfish has a rosy tail and clear fins; the silver sweeper's fins are clear glass instead of violet. New above, before below: look/fish_mends_jan2/three_new_and_today.jpg in the project files.
 - Cause of the violet fins: a photo's colour of a clear fin is skin and rays averaged. Painted into the skin it is pink glass, which reads violet on blue water. The skin is now near clear and the colour sits in the rays (rule in creatures/maker/README.md, test_clear_web.py).
