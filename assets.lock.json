@@ -2,6 +2,286 @@
  "version": 1,
  "files": [
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287.glb",
+   "md5": "8b662422c70c9190a762df6598665222",
+   "bytes": 2669540,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l1.glb",
+   "md5": "e6f65cb3539e4f3d9ef43796eb959fa3",
+   "bytes": 793564,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l2.glb",
+   "md5": "5255d0c52879c66c25ea6ded55e8f01a",
+   "bytes": 181600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l3.glb",
+   "md5": "46abe478a3efe95e5a18c289277c21ee",
+   "bytes": 44740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l4.glb",
+   "md5": "c1b0e686c8a610c62567df25f3625ac8",
+   "bytes": 12332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287.glb",
+   "md5": "50f82d86a6cdb3f3b347f64df61acbcb",
+   "bytes": 2669592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l1.glb",
+   "md5": "aad6d57a4b935159f0f051579878c57f",
+   "bytes": 793568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l2.glb",
+   "md5": "f965a42a5a7321eb8a6ea4daf9b6904a",
+   "bytes": 181604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l3.glb",
+   "md5": "c8e1bed9153e99cb4234469f6a084439",
+   "bytes": 44744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l4.glb",
+   "md5": "4a36e39f5b4255752df00e340392c488",
+   "bytes": 12336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287.glb",
+   "md5": "08140711a1f497694aedda754cc462a3",
+   "bytes": 2523292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l1.glb",
+   "md5": "96cbdb3691bb71967821e157228bb013",
+   "bytes": 793132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l2.glb",
+   "md5": "782b26080a300a7f183a4eaf9191a3ba",
+   "bytes": 181120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l3.glb",
+   "md5": "b5d94b01b7215cab7309fd4886f5fbeb",
+   "bytes": 44308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l4.glb",
+   "md5": "5751a317342cbd9d5c1106ce85424bbc",
+   "bytes": 12044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287.glb",
+   "md5": "6f91242abaa3d83706a4c701d652f5e3",
+   "bytes": 2523344,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l1.glb",
+   "md5": "9109664b93768bd59f3d6786c751d946",
+   "bytes": 793136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l2.glb",
+   "md5": "f9af933747e3df2299f743afa6277835",
+   "bytes": 181124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l3.glb",
+   "md5": "357cca5a99211aca17d6ca7c4598302b",
+   "bytes": 44312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l4.glb",
+   "md5": "fc56eb5bcde5a1e4ff6d7975f0189641",
+   "bytes": 12048,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287.glb",
+   "md5": "bd5f694a3231a1cc57c3a6d9b296991a",
+   "bytes": 2541964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l1.glb",
+   "md5": "1959d715253ac611d96137a058277b15",
+   "bytes": 793224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l2.glb",
+   "md5": "2e5280fa2d8c39560da749e0d07516d6",
+   "bytes": 181212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l3.glb",
+   "md5": "e5819cc39498236b30e8817926964532",
+   "bytes": 44452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l4.glb",
+   "md5": "820981ae9f300f91f8bc30668ac185d6",
+   "bytes": 11996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287.glb",
+   "md5": "d499d699828ffe22d83d82f5e11f2b85",
+   "bytes": 2542016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l1.glb",
+   "md5": "b1f34febf51a4913e47ed777225025a6",
+   "bytes": 793228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l2.glb",
+   "md5": "4feb3d6f0cbf32b333786d0623605af4",
+   "bytes": 181216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l3.glb",
+   "md5": "0b064c484e063b9b05a696e45ce5af43",
+   "bytes": 44456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l4.glb",
+   "md5": "e348e86166216aa9b0f960c38dd9e201",
+   "bytes": 12000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282.glb",
+   "md5": "61fa3ea40e42c5f5881b761f592dcb9f",
+   "bytes": 3229080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l1.glb",
+   "md5": "cc4e3c2983300bfbaa452ae46857920c",
+   "bytes": 1476596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l2.glb",
+   "md5": "8e67155a48d63fa0b62d8bfb1e214827",
+   "bytes": 196824,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l3.glb",
+   "md5": "71dc248bdee07afd915d57dd008dae95",
+   "bytes": 57072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l4.glb",
+   "md5": "7975b6ac4190f3903a944adbcac33fd8",
+   "bytes": 10184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282.glb",
+   "md5": "06003fab717a4decd7875be34cb34ab5",
+   "bytes": 3564588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l1.glb",
+   "md5": "7769eea22f6dcd34f3f51b277f3c8bd8",
+   "bytes": 1618448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l2.glb",
+   "md5": "a16f3437ba1a142961ae9cf977205d78",
+   "bytes": 196820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l3.glb",
+   "md5": "5e29369aab1949abd0b193a42249c6eb",
+   "bytes": 56976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l4.glb",
+   "md5": "ab1a03c9c8aa1c11956f4f57ef478ee9",
+   "bytes": 10152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_0.glb",
    "md5": "aae5adb953dd4be91ff22897c6074d92",
    "bytes": 1381508,
@@ -38591,6 +38871,41 @@
    "bytes": 28912,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/thin_corals_v297.tar",
    "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313.glb",
+   "md5": "eafbeca0499164fd5c8db5607784d5fc",
+   "bytes": 2183864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l1.glb",
+   "md5": "10c7f74f087c0a906fc05b424df9cccc",
+   "bytes": 647536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l2.glb",
+   "md5": "e97cd312ac84f70743080909c750cdeb",
+   "bytes": 157028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l3.glb",
+   "md5": "07018e792fc1fd4ebcd5be575b598e16",
+   "bytes": 45400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l4.glb",
+   "md5": "85a661c8e7b8f5f1ab065600013bc54f",
+   "bytes": 28184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273.glb",
