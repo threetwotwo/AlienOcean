@@ -96,6 +96,15 @@ def scaled_from(nape, gill, y, eye):
     return gill if nape is None else gill - (gill - nape) * skin.smooth(eye['y'] + 0.5 * eye['d'], eye['y'] + 0.9 * eye['d'], y)
 
 
+def line_off(SC, x, fh, cap, hs=None, half=None):
+    """how far a point of the skin lies under the lateral line (SL). The line's course: record scales.grow.lateral_line.path_SL, [[place along the body (SL), height (-1 belly .. 1 back)], ...], measured
+    on the species; unset, ll_frac of the way round from the back, falling toward the stalk as on an ordinary fish. (A jack's line rises in an arch over the side fin and then runs level to the tail with
+    its scutes on it: on the ordinary course the plates stood in a row of their own over their dark colour, a line with a ghost, 2 Jan.)"""
+    if SC.get('ll_path'):
+        q = np.asarray(SC['ll_path'], float); return (np.interp(x, q[:, 0], q[:, 1]) - hs) * half
+    return (fh - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))) * cap
+
+
 def scutes(rec, x, off, g=None):
     """a jack's scutes: along the straight, hinder part of its lateral line the scales have become a row of hard plates, each with a keel that ends in a point toward the tail, the largest on the stalk
     (record scales.scutes: s [first, last] in SL, n plates, high_SL the largest one's height). Without them a trevally's stalk was "any fish's" (blind judge, 25 Dec). off: how far a point of the
@@ -602,7 +611,8 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK: amp = amp * LK['relief']
     hh = HBAR + (h - HBAR) * amp                          # mean-neutral relief for the material terms
     h = h * amp                                           # the height map itself (normal bake): no relief where amp is 0
-    ll = np.exp(-((fh - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))) / 0.006) ** 2) * (x > 0.3)
+    c_, a_, _ = form.sec(np.clip(x, 0, XEND)); off_ll = line_off(SC, x, fh, cap, (P[:, 1] - c_) / np.maximum(a_, 1e-9), a_)
+    ll = np.exp(-(off_ll / (0.006 * np.maximum(cap, 1e-9))) ** 2) * (x > (SC['ll_path'][0][0] if SC.get('ll_path') else 0.3))
     if LK and LK.get('near_skin'):
         # what the style leaves off the school's fish because it is under a pixel there, the near level draws (cage/near.py, blender/export_glb.py):
         # the scales' own relief, the pigment in their pockets, a little of its own tone to every scale, the lateral line
@@ -640,7 +650,7 @@ def bake_body(B, uvr, res, out, fins=None):
             fc_ = Face(form); wide_ = max(float(fc_.M[:, 2].max()), 1e-6); m_ = np.nonzero(x < fc_.M[:, 0].max() + 2 * wide_)[0]; shown_[m_] *= skin.smooth(*skin.GRANULES_OFF_LIPS, tube(P[m_] * [1, 1, 0] + np.abs(P[m_]) * [0, 0, 1], fc_.M, np.zeros(len(fc_.M)))[0] / wide_)
             shown_ = shown_ * (1 - skin.smooth(1.03, 1.15, np.abs(plates.height(form, P)))); relief = relief + G_.get('high', 1.0) * 0.55 * shown_ * up_; tone = tone + G_.get('pale', 0.0) * shown_ * (tip_ - skin.TIPS)
         if SC.get('scutes'):
-            sc_, st_ = scutes(SC['scutes'], x, arc - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1)) * cap, texel_grad(x, M)); relief = relief * (1 - st_) + sc_ * st_; tone = tone * (1 - st_) + nk['pocket'] * 1.5 * (sc_ - 0.5) * st_; ll_ = ll_ * (1 - st_)
+            sc_, st_ = scutes(SC['scutes'], x, off_ll, texel_grad(x, M)); relief = relief * (1 - st_) + sc_ * st_; tone = tone * (1 - st_) + nk['pocket'] * 1.5 * (sc_ - 0.5) * st_; ll_ = ll_ * (1 - st_)
         # ... and every scale leans its own way, neighbours a little together (coat/skin.lean): a flat plate needs far fewer texels than its relief does. The
         # cheek's smaller scales lean less, and a bare face's silver only drifts
         le_ = np.zeros((len(x), 2))

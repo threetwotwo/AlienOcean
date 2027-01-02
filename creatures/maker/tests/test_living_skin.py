@@ -733,3 +733,13 @@ def test_the_brows_colour_runs_down_to_the_mouth():
     assert over_mouth(hd, P(0.15 + LIP_PAST[1], 0.04), line, 1.0)[0] == -0.3 and over_mouth(np.array([0.9]), P(0.03, 0.04), line, 1.0)[0] == 0.9      # the cheek behind the corner and the brow as they were
     x = np.linspace(0.001, 0.3, 400); q = over_mouth(np.full(400, -0.3), np.stack([x, y(x) + 0.04, 0 * x], 1), line, 1.0); assert np.abs(np.diff(q)).max() < 0.01      # no upright line at the corner
     assert np.allclose(over_mouth(hd, P(0.08, 0.02), line, 0.0), hd)
+
+
+def test_a_lateral_line_runs_where_the_record_says():
+    """record scales.grow.lateral_line.path_SL: the line (and a jack's scutes on it) lie on the species' own course, on both sides of it the distance grows; without one the old course stays"""
+    import numpy as np
+    from creature_maker import maps
+    x = np.array([0.3, 0.6, 0.6, 0.9]); SC = dict(ll_frac=0.35, ll_path=[[0.3, 0.4], [0.6, 0.0], [1.0, 0.0]])
+    off = maps.line_off(SC, x, None, None, np.array([0.4, 0.0, -0.5, 0.25]), np.full(4, 0.2))
+    assert np.allclose(off, [0.0, 0.0, 0.1, -0.05])
+    assert np.allclose(maps.line_off(dict(ll_frac=0.35), np.array([0.5, 0.95]), np.array([0.35, 0.56]), np.array([0.5, 0.2])), 0.0)

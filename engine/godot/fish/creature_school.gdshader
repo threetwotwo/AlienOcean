@@ -1095,7 +1095,8 @@ void fragment() {
 	if (silver > 0.0) {
 		// melanophores lie over the reflectors (the dark specks and the dark back block the mirror): the share falls with the
 		// coat's luminance (round 3 close-up: dark specks mirrored the water through the film tint and read brown)
-		sv = clamp(silver * m, 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
+		// (more than 1: more mirror where there is mirror. The breath of silver in a red squirrelfish's scales stays as faint as it was)
+		sv = clamp(m * mix(min(silver, 1.0), silver, smoothstep(0.08, 0.3, m)), 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
 		mir = ALBEDO;
 		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12: a broadband mirror

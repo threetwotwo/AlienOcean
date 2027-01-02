@@ -95,6 +95,9 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     pigment lies over pale flesh and is looked through at a slant there. On 11 photos of living snappers the skin just inside the outline is 8 to 21 L* darker than
 ##     8 % of the length further in along the back, and 7 (median) darker than 3 % further in along the belly; ours was 5 darker and 3 LIGHTER: as bright at its edge as
 ##     anywhere, a paper cut-out. Off on a small fish (cl_small): there the whole flank is one or two pixels' worth of edge.
+##   silver (2 Jan, Gary: "10/10 silver fish"): a mirror that only shows the water beside it is the camouflage it is in life, and read as cream paint. What the eye calls silver is the light from above thrown
+##     back by plates that lean: each scale by its own lean, the scales on one block of muscle by nearly the same one (maker coat/skin.py lean_together), a bare cheek as soft foil (silver_shine, shine_shape).
+##     silver 2 = twice the mirror the map holds; silver_gain, silver_grey: what the mirror shows is darker and greyer than the water, so that the bright plates stand on something.
 const SKIN_DEEP := 0.2
 const _NEMO_BODY := {"cl_f0": 0.012, "roughness": 0.6, "silver": 2.0, "silver_gain": 0.6, "silver_diffuse": 0.15, "silver_grey": 0.7, "silver_shine": 0.9, "platelet": 0.75, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
