@@ -53259,50 +53259,50 @@
   },
   {
    "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_near.glb",
-   "md5": "59d75d1a50086ea42b7908a8ad196c6e",
-   "bytes": 25899964,
+   "md5": "8f485c8ce81bceb8b9dc3ef4d0b65396",
+   "bytes": 25779132,
    "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish.glb",
-   "md5": "382e8d1cc05916f2664dca88ea43e4f4",
-   "bytes": 3096804,
+   "md5": "dcc38d781471fca40c8b2ca1d736555a",
+   "bytes": 3100820,
    "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_LOD1.glb",
-   "md5": "906c460b1b628bb1c2ba3264002a0dfb",
-   "bytes": 380316,
+   "md5": "6b787fb54c5e508baa84216174fc6ae8",
+   "bytes": 380752,
    "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_LOD2.glb",
-   "md5": "8252138261433c07b2adec199c4c50b7",
-   "bytes": 303804,
+   "md5": "b8946dad839f330a977f0f8c3f01122f",
+   "bytes": 303820,
    "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_base.png",
-   "md5": "4267d1b697cba87a9aac58faf4d29a5c",
-   "bytes": 542669,
+   "md5": "24450ce57b2d0d7ddee0aa0ee41bda7e",
+   "bytes": 544564,
    "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_normal.png",
-   "md5": "febf95b8c2af8dfeebabb2fb4514b62d",
-   "bytes": 154254,
+   "md5": "bbe1a157f0d39f36de6fc928a53fbfbc",
+   "bytes": 154926,
    "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_orm.png",
-   "md5": "36993f8fce6b211be1c10a160349ca99",
-   "bytes": 63291,
+   "md5": "d04b91e614b6136cff4e1828a98e023f",
+   "bytes": 61506,
    "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }
