@@ -8,10 +8,11 @@ day the milestone was reached.
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.
 - Root: foam near a rock was a pattern laid over a soft map, so it marbled and looked flat. Now a quarter of a million small rafts of bubbles are carried by the solver's own water (the method of film effects, Ihmsen and others 2012), push each other apart, draw together and open round growing holes; the picture only adds the single bubbles. `adapters/godot/foam_grains.gd`, `look/foam_grains.glsl`, `look/foam_grains.gdshaderinc`; off: `AO_FOAM_GRAINS=0`.
+- A wave that strikes hard throws one white body of water that tears into falling strings and fine drops and leaves a thin veil; before, each clot was one round white ball (snow in the grey storm). Water that falls off a ledge is white and is read from the side; the sheet left on the stone ends in tongues.
 - In a storm the sea's own foam map no longer takes the rock's white inside the pool, only at its edge: one foam, not two.
 - No ready-made one: Godot's free shoreline waves have no foam of this kind, the good ones are for sale or for other engines.
 - Checks: FG1 to FG6 in `tests/test_foam_grains.gd`.
-- Rough: not timed on the Mac (the sea's program is 4 % longer there, and a new step runs on the graphics chip); the girl's own foam still is the older kind.
+- Rough: not timed on the Mac (the sea's program is 6 % longer there, near a rock or ship only, and a new step runs on the graphics chip); the girl's own foam still is the older kind.
 
 ## The wet film follows the water that climbs (2 Jan 2027, rain thread; goes in together with the white water solver, PR 1014, waits for Gary's card there)
 - What you will see: where the solver's water climbs a rock or the ship and pours back, the stone or paint under it is wet exactly as high as it came, and dries from the top. Bare wet stone shines; the dancing net of light lies only on what is under water, no longer on stone a trough lays bare nor on the seats in the ship's ball.
