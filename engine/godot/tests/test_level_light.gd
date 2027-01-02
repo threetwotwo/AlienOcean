@@ -72,10 +72,10 @@ func _bounce(level: Node) -> void:
 	var put_code := FileAccess.get_file_as_string("res://adapters/godot/world_root.gd"); var skin := FileAccess.get_file_as_string("res://look/ground_surface.gdshader")
 	var floor_of := func(w: Dictionary) -> Array:      # (each number as WorldRoot hands it on: the level's, or what stands there for one that does not ask)
 		WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); var got := []
-		for n: String in ["sand_deep_shade", "sand_deep", "sand_deep_red"]: var m := RegEx.create_from_string('put\\("water_%s", of_level\\("%s", ([\\d.]+)\\)\\)' % [n, n]).search(put_code); got.append(WorldRoot.of_level(n, float(m.get_string(1))) if m != null and skin.contains("water_" + n) else NAN)
+		for n: String in ["sand_deep_shade", "sand_deep", "sand_deep_red", "sand_far"]: var m := RegEx.create_from_string('put\\("water_%s", of_level\\("%s", ([\\d.]+)\\)\\)' % [n, n]).search(put_code); got.append(WorldRoot.of_level(n, float(m.get_string(1))) if m != null and skin.contains("water_" + n) else NAN)
 		WorldRoot.drop_level_water(level); return got
-	var floors := [floor_of.call({"sand_deep_shade": 1.4, "sand_deep": 1.05, "sand_deep_red": 0.93}), floor_of.call({"neutral": 20.0})]
-	_say("T16 deep sand's own paint and lighter shade reach the floor of the place that asks: %s, no other's: %s" % floors, floors == [[1.4, 1.05, 0.93], [1.0, 0.0, 1.0]])
+	var floors := [floor_of.call({"sand_deep_shade": 1.4, "sand_deep": 1.05, "sand_deep_red": 0.93, "sand_far": 0.07}), floor_of.call({"neutral": 20.0})]
+	_say("T16 deep sand's own paint and lighter shade, and how fast far sand loses its paint, reach the floor of the place that asks: %s, no other's: %s" % floors, floors == [[1.4, 1.05, 0.93, 0.07], [1.0, 0.0, 1.0, 0.0]])
 	var net_code := FileAccess.get_file_as_string("res://look/caustics.gdshaderinc") + FileAccess.get_file_as_string("res://look/sun_under.gdshaderinc"); var rip_of := func(w: Dictionary) -> Array:      # (the same for the ripples of light)
 		WorldRoot.set_light({"water": w}, Transform3D.IDENTITY, level); var got := []
 		for n: String in ["net_knots", "net_dark", "net_hue"]: var m := RegEx.create_from_string('of_level\\("%s", ([\\d.]+)\\)' % n).search(put_code); got.append(WorldRoot.of_level(n, float(m.get_string(1))) if m != null and put_code.contains('put("water_%s"' % n) and net_code.contains("water_" + n) else NAN)
