@@ -52815,6 +52815,139 @@
    "bytes": 58868,
    "store": "project files assets/world/rocks_wall_r2/rocks_wall_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_door_b.glb",
+   "md5": "1d139ba204e11759a9ce2daaf921efea",
+   "bytes": 6370772,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_door_b.sdf",
+   "md5": "50aebf6f64c1273ec76a62cfc644ce09",
+   "bytes": 548992,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_door_b.glb",
+   "md5": "1d139ba204e11759a9ce2daaf921efea",
+   "bytes": 6370772,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_door_b.sdf",
+   "md5": "50aebf6f64c1273ec76a62cfc644ce09",
+   "bytes": 548992,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_door_b_RC5.png",
+   "md5": "30122abdf484e84686767740e0aead58",
+   "bytes": 12922244,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_door_b_N5.png",
+   "md5": "001528ce537ca3c2b09deaa88f9f9bab",
+   "bytes": 26499754,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_door_b_ORM5.png",
+   "md5": "126ffb1c30c6d5f5ebb4965cd9485a6b",
+   "bytes": 7141714,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_wall_d.glb",
+   "md5": "1c7a5bd42b4c2c8f196f71700f349573",
+   "bytes": 6321064,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_wall_d.sdf",
+   "md5": "97ad6682183d25908611323e46aa5606",
+   "bytes": 848624,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_wall_d.glb",
+   "md5": "1c7a5bd42b4c2c8f196f71700f349573",
+   "bytes": 6321064,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_wall_d.sdf",
+   "md5": "97ad6682183d25908611323e46aa5606",
+   "bytes": 848624,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_wall_d_RC5.png",
+   "md5": "d68b35fe16e42cdf624e541e53ddaa7b",
+   "bytes": 13852360,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_wall_d_N5.png",
+   "md5": "bacf21ff0b4fcc83ae5ba81d91eaa7b8",
+   "bytes": 25618653,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_wall_d_ORM5.png",
+   "md5": "6b4a258d4abe4a11f39cbee297c6f48d",
+   "bytes": 8216622,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_gap_v307.glb",
+   "md5": "9a37b5fecb6a45b29126809a7e5c4545",
+   "bytes": 940736,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_gap_v307_l1.glb",
+   "md5": "1bf1a4fba1833a08bab077db796de0f1",
+   "bytes": 325472,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_gap_v307_l2.glb",
+   "md5": "74d2899ce4e2e353f512b3e03088f6ce",
+   "bytes": 135288,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_gap_v307_l3.glb",
+   "md5": "deb189fe67b4afb0845c411fb0d035a5",
+   "bytes": 105216,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_gap_v307_l4.glb",
+   "md5": "d7c78e0d8796a91cee2adfdc84e519ce",
+   "bytes": 105216,
+   "store": "project files assets/world/rocks_surface_r1/rocks_surface_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
   }
  ]
 }
