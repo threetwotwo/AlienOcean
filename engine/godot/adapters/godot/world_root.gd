@@ -261,7 +261,7 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 		if float(q.get("sun", {}).get("waves", 0.0)) > 0.0 and not SunMap.level.is_empty(): SunMap.level.on = true      # one sun for the level and its rooms
 		for k: String in q.water:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
-			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
+			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]; ShaderNumbers.moves(k, own[k][0], own[k][1])
 		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {}), bool(q.get("by_day", false))])
 ## True when the light has changed: apply() then takes it. In 32 steps a room, so that a swim through a door sets the light 32 times, not every frame.
 ## Where rooms overlap they share her: each counts by how far she is in it, so one room's light turns into the next one's. (Until 29 Dec 2026 only the strongest counted: the light jumped in one frame where a hall gave way to its door.)
@@ -1040,7 +1040,7 @@ func _process(_dt: float) -> void:
 			var see := maxf(VIEW_FAR_M, 1.05 * sqrt(4.0e5 * maxf(cy - water.level, 0.0))) if is_instance_valid(_surface) and cy > water.level + 80.0 else VIEW_FAR_M
 			if c.far >= VIEW_FAR_M and absf(c.far - see) > 0.02 * see: c.far = see
 			# from the air, things under the sea are drawn where its bent light shows them (look/port_view.gdshaderinc sea_seen)
-			_sea_bent = cy > water.level and is_instance_valid(_surface) and SEA_VIEW > 0.0
+			_tell_bend(); _sea_bent = cy - sea_bend.y > water.level and is_instance_valid(_surface) and SEA_VIEW > 0.0
 			RenderingServer.global_shader_parameter_set("sea_view", 1.0 if _sea_bent else 0.0)
 			_sea_reach(minf(0.8 * maxf(LagoonWaterField.SURFACE_Y - floor_y, 0.0), 12.0) if SEA_VIEW > 0.0 and is_instance_valid(_surface) and cy > water.level - (1.0 if sea_air > 0.0 else 0.3) else 0.0)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
@@ -1207,6 +1207,13 @@ func effective_overcast() -> float:
 	if is_instance_valid(_surface) and _surface.visible and _surface.fft:
 		oc = maxf(oc, SeaSpectrum.storm_overcast(float(_surface.fft.params.get("U10", 0.0))))
 	return oc
+
+## Where the light begins to bend for what is seen from the air (look/port_view.gdshaderinc 0.4.0): x = so far under the still level as this sea's troughs go (2.6 times its heights' spread: one
+## moment in two hundred at one spot goes lower, and there by little). It never moves with the waves, or what stands in them changes its shape with each. y = the wave at the eye; in the lagoon 0, as before
+static var sea_bend := Vector4.ZERO
+func _tell_bend() -> void:
+	var hs := WaterlineEffect.hs if is_instance_valid(_surface) else 0.0; var b := Vector4(0.65 * hs, _eye_wave * smoothstep(0.15, 0.5, hs), 0.0, 0.0)
+	if b != sea_bend: sea_bend = b; RenderingServer.global_shader_parameter_set(&"sea_bend", b)
 
 ## Seen from the air, a thing under the sea may stand in the picture while its true place is below the picture's edge: the bend lifts it by up to 0.8 of its
 ## depth. Godot leaves things out by their true place, so while the eye is in the air (and a little before, and until it is 1 m down again: no work at every
@@ -1620,7 +1627,7 @@ static func declare_globals() -> void:
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
 		"rain_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],      # rain: how hard, its clock, its slant (adapters/godot/rain.gd)
 		"moon_rim": [F, 0.0], "sky_mirror": [F, 1.0],      # look/girl_light, girl_hair; look/painted_shell
-		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "moon_eye_to": [V, Vector3.ZERO], "sea_here": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_here_tilt": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
+		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "moon_eye_to": [V, Vector3.ZERO], "sea_bend": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_rim": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)], "reef_light_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 1, 1, -1)], "place_glow_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()],   # adapters/godot/reef_light.gd
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],

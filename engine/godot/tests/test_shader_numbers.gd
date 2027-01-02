@@ -7,6 +7,7 @@
 ##   N6 a setting that moves in every frame is a uniform after its third step, and the programs are left alone from then on
 ##   N7 a wind that breaks waves: the whitecaps come into the sea's own two programs, and no other program is built anew
 ##   N8 nightfall (a sky mood, and no sun for the shapes overhead): only the underside and what shows the sky is built anew, no other program under water
+##   N9 a swim through every room of a level (the garden's way out, the First Cave and its doors): no program is built anew. 2 Jan 2027: each step built all of them, minutes each on a Mac
 ## --fault sets N5's value past put: must fail
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_shader_numbers.gd
 extends SceneTree
@@ -64,6 +65,14 @@ func _process(_d: float) -> bool:
 	_say("N7", "const float sea_foam_on = 1.0" in _text() and ShaderNumbers.builds[SEA] == b0[SEA] + 1 and ShaderNumbers.builds[ShaderNumbers.FILE] == b0[ShaderNumbers.FILE], "wind force 7: the sea's programs written %d time, the others %d" % [ShaderNumbers.builds[SEA] - b0[SEA], ShaderNumbers.builds[ShaderNumbers.FILE] - b0[ShaderNumbers.FILE]])
 	b0 = ShaderNumbers.builds.duplicate(); wr.tide_on = false; wr.set_sky_mood("star_night"); wr.hours = 0.0; for k in 4: wr.apply(1.0)
 	ShaderNumbers.settle(); _say("N8", ShaderNumbers.builds[MOOD] > b0[MOOD] and ShaderNumbers.builds[ShaderNumbers.FILE] == b0[ShaderNumbers.FILE], "nightfall: the sky's programs written %d time, the underside's %d, all others %d" % [ShaderNumbers.builds[MOOD] - b0[MOOD], ShaderNumbers.builds[UNDER] - b0[UNDER], ShaderNumbers.builds[ShaderNumbers.FILE] - b0[ShaderNumbers.FILE]])
+	var steps := 0; var anew := {}; var cam := root.get_camera_3d(); wr.set_sky_mood(""); wr.hours = 12.0
+	for what: String in ["calm_garden", "canyons"]:
+		WorldRoot.set_light({"light": what}, Transform3D.IDENTITY, wr); wr.apply(1.0); ShaderNumbers.settle(); b0 = ShaderNumbers.builds.duplicate(); var id: int = WorldRoot.level_water.id
+		for r: Array in WorldRoot._rooms: for i in 24:
+			var eye: Vector3 = r[0] + Vector3(0.0, 0.0, (r[1] + r[2]) * (1.0 - i / 12.0)); cam.global_position = eye; WorldRoot.room_step(eye); wr.apply(1.0); ShaderNumbers.settle()
+			if WorldRoot.level_water.id != id: steps += 1; id = WorldRoot.level_water.id
+		for f: String in b0: if ShaderNumbers.builds[f] != b0[f]: anew[what + " " + f.get_file()] = ShaderNumbers.builds[f] - b0[f]
+	_say("N9", steps > 30 and anew.is_empty(), "%d steps of light through the rooms of two levels, programs built anew: %s" % [steps, anew])
 	if OS.get_environment("OUT") != "": for k: int in pic: pic[k].save_png(OS.get_environment("OUT").path_join("sn%d.png" % k))
 	print("== SHADER NUMBERS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(mini(bad, 1)); return true
 

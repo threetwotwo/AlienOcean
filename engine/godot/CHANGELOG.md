@@ -1,5 +1,49 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the first corals before the Canyons' door
+- What you will see: the Canyons' corals no longer begin at a line. On the garden's last shelf before the door stand seven small ones, two of them tiny, led by an orange fan like those on the Canyons' own first walls. The new arch and all other rock on the way out stay bare: three corals were tried on the arch's far leg, and two blind judges found them stuck on.
+- `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
+- `tests/calm_garden_check.py`: the corals and moss of the parts beside a level are counted and looked at for their foot too (G8, G12); a part may be corals alone. `tools/blockout/quick_stills.gd`: AO_STAY=1 keeps the loaded level and waits for the next list of pictures (next.json), "parts" builds a part anew from another file: five tries of a coral group in one loading.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count finds rest by itself
+- `handover_count` row HC4 looks at the six pictures just before she is taken to the next view, wherever that falls, so the row need not be moved each time the garden grows (found by the garden picture thread). 80 pictures are recorded, not 75.
+
+## 0.6.0-dev (2 Jan 2027, ecosystem thread): silver fish under the last arch before the Canyons (Gary: "Only the silver fish")
+- What you will see: in the shade under the last arch on the long way out a school of silver sweepers hangs, all facing one way, and opens as she swims through. In the Canyons the manta wears its real skin in play; until now it swam there as the grey stand-in blocks (`blockout/blockout_visitor.gd` 0.2.0).
+- WHY: the film of the whole way (2 Jan, `plans/whole_way_jan2`) found 20 s with nothing alive there.
+- Sweepers read as scattered specks at first: they faced her head on. They hang side on to her way now.
+- NOT in the game: a manta on that way too. It was ready and stays out by his choice, so that it is special to the Canyons. Its mind `core/m35_lives/passer.gd` 0.1.0 (any large slow animal that passes, each time on another line, comes and goes unseen, and looks at who hangs still) keeps its trial place `sandboxes/grey_passer`.
+- Tests: `tests/test_way_out.gd` (rows W1 to W9 in `sandboxes/calm_garden/PASS.md`). Not seen on the Mac, nor at night. The arch is being grown anew (rock thread): the school's place is fitted again then.
+- Two older checks that ran red: the calm garden's surgeonfish wait for a slow swimmer as they cross before her (`graze.gd` CROSS_SLOW), so their stripes read again; the clownfish family's F8 judges its own share of a drawn frame apart from the face and fins that every close fish needs (`school_node.gd`, 0.13 ms a fish on the cloud machine; with the speed thread).
+## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; in the main game on Gary's card of 20:09 Bangkok, "Yes, put it in")
+- What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
+- WHY: both judges of the catalogue, 2 Jan, glass ball 66: "Towards the bottom the glass fades into a blurry dark edge"; "A crisp, thick rim".
+- ROOT CAUSE: a ball of air under water mirrors what lies round it, and low down that is pale sand. The mirror came in softly over a tenth of the ball's radius; over white it passed for glass, over the black desk for a blur.
+- HOW (`look/ship_ball.gdshader`): `from_low` .86 to .935 (the ring begins at .96), `mirror_low` .60 to .35, `line` .30 to .45, and what counts as low begins higher, at her elbows. No new work for the graphics chip.
+- TESTS: test_sub_model 34, test_ship_body 13, test_shader_slots 2, test_rain_wet 7 (it reads this glass; 3 minutes).
+- Seen: near, front, three-quarter, side, by day; three-quarter by moonlight, near in the blue hour. NOT checked: time on the Mac (nothing was added).
+
+## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals in the calm garden
+- What you will see: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.
+- `tools/reef/kit/hero_leaf.py` 0.4.0: three new shapes (w4, w5, w6); paint "sea" in `hero_plate.py` is a cooler teal. Pack mint_leaves_v319. Supersedes kf_plate_b1, b2, b3 mint v264, v265 and v273. Gary's card, 2 Jan, 7:06 PM Bangkok: "Yes, put them in". All 2,212 corals stand on rock; one lavender fan that stood through the new leaves moved 17 cm. `fetch_fast.py` with ONLY=<pack> fetches one pack in seconds.
+
+## The butterflyfish, hawkfish and silver sweeper are new (2 Jan 2027, fish maker thread; Gary's card of 12:02Z, "Yes, all three")
+- What you will see: the butterflyfish's two sets of stripes meet in one clean chevron; the hawkfish has a rosy tail and clear fins; the silver sweeper's fins are clear glass instead of violet. New above, before below: look/fish_mends_jan2/three_new_and_today.jpg in the project files.
+- Cause of the violet fins: a photo's colour of a clear fin is skin and rays averaged. Painted into the skin it is pink glass, which reads violet on blue water. The skin is now near clear and the colour sits in the rays (rule in creatures/maker/README.md, test_clear_web.py).
+- Packs: chaetodon_auriga_nemo r4_jan2, paracirrhites_forsteri_nemo r5_jan2, parapriacanthus_ransonneti_nemo r5_jan2.
+- Maker, for every fish at its next build: a fin's small marks keep their size (test_small_marks.py). Their outline was evened over the same length as a broad bar's, and a narrow black tooth lost up to nine tenths of itself. These three packs were built before that.
+- On the way, not in the game: the titan triggerfish's reading, her gait with a back spine that folds into its groove (gaits.json `spiny`) and eyes that each look by themselves. Her body waits for its own pictures and its own yes.
+- Rough: a dark speck at the sweeper's gill. Not seen in motion, not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): the game no longer stands still where the light of a place changes
+- What you will see: swimming out of the calm garden towards the Canyons, and in and out of the First Cave, goes on without a stop. Same picture.
+- Cause, found in the Mac run of 2 Jan (the game hung at the garden's end wall for at least 7 minutes): settings of the water that stand still are numbers in the programs (`ShaderNumbers`). A level's "rooms" turn such settings with her as she swims, and each step built every program anew. The garden got its first room that morning (the way out); the First Cave had its own already.
+- `ShaderNumbers.moves`: what a room says otherwise than its level is a uniform from the start (`WorldRoot.set_rooms`). Test N9 swims through the rooms of both levels: no program built anew. A number that changes in play now says so in the log.
+- `place_time.gd` no longer waits without end for the corals' pick.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): a test for a shorter first start on the Mac
+- `mac_session.sh` garden_first: the calm garden's first start with Godot building only the program kinds it uses (GODOT_MTL_SHADER_LOAD_STRATEGY=lazy, read in Godot 4.7's source) against all of them, each with a HOME of its own. garden_fastcard waits 45 minutes, not 15: it draws through Vulkan and has a first start of its own; on 2 Jan it was cut off while loading.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count looks at rest where rest is now
 - `handover_count` row HC4 went red (411 sets a picture) because the kept shade is now gathered while the calm garden loads, so the loading ends at picture 39. The row now looks at pictures 55 to 60: 9 sets, at most 12 allowed. `mac_session.sh` garden_new31 also times a school close by.
 

@@ -21,6 +21,18 @@ vec3 sky_horizon_ms(vec3 L, float vy) {
 	float w = sky_horizon_k * exp(-max(vy, 0.0) / 0.12);
 	return mix(L, Y * PALE * HZ_LIFT, clamp(w, 0.0, 1.0));
 }
+// the sky's light l (nits) on something white: foam, mist, a wet film. They give back all colours alike, and by day the eye takes the sky's blue off them: k = how much of it (0 none, 1 they are grey).
+// In the dark it takes off some two thirds (truly grey looks beige in a picture that is blue all over), and the light is as strong as the clock says it is on level ground, the very light the water under the foam gets (water_ek0). A sky mood may paint its dome far darker than that: the blue hour's dome gives
+// 2 lux of deep violet where the water is lit by 16, so white foam lay on the sea as brown dirt (2 Jan 2027, found by the rain thread)
+#ifndef WATER_EK0
+#define WATER_EK0
+global uniform float water_ek0;
+#endif
+vec3 sky_on_white_at(vec3 l, float k, float clock_) {      // clock_: how far up to the clock's light. What lies on the water .45; what hangs before the sky only about as bright as that is painted, .35 (at .1 it was black smoke, at 1 a bank of fog)
+	float day_ = smoothstep(5.0, 7.5, log2(max(l.g, 1e-3))), Y = max(dot(l, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+	return mix(l, vec3(Y), mix(0.62, k, day_)) * mix(max(clock_ * water_ek0 * 1.344 / (3.14159 * Y), 1.0), 1.0, day_);      // (1.344: what WorldRoot takes off on the way in, FRESNEL_SKY and sky_fill_k)
+}
+vec3 sky_on_white(vec3 l, float k) { return sky_on_white_at(l, k, 0.45); }
 vec3 sky_dome_shape(vec3 v, vec3 s) {
 	float zenith_angle = clamp(s.y, -1.0, 1.0);
 	float sun_energy = max(0.0, 1.0 - exp(-((PI * 0.5) - acos(zenith_angle))));
