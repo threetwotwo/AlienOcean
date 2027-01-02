@@ -50,7 +50,9 @@ def soft_lips(col, metal, rough, lip, roll, marked=0.0):
     """a silver fish's lips, its jaw plate and the fold round that (`lip`, 0 to 1; face.on_lips 'fold') are soft skin, rough and hardly a mirror; the lips themselves (`roll`) are no paler than LIP_L. In chrome they were
     a white wire between the jaws, hooks at the mouth's corners and, from the front, a bar like false teeth (blind judge, bluefin trevally, 2 Jan 2027). Where no mark gives them a colour of their own (`marked`) they
     are plain grey, LIP_SKIN: the cool paint that lies under a mirror turned mint green there, bare in blue water. The plate stays as pale as the chin: part of the skin it lies on goes down with the lower jaw, and
-    any darker it was a stain under the corner of the open mouth (bigeye trevally biting, 2 Jan)."""
+    any darker it was a stain under the corner of the open mouth (bigeye trevally biting, 2 Jan). A plate without a colour of its own is silver skin like the chin under it and goes only PLATE_SOFT of the way: as dull as
+    the lips it lay on the silver face like plaster (the same fish, the same day)."""
+    lip = lip * (PLATE_SOFT + (1 - PLATE_SOFT) * np.maximum(roll, marked))
     lab = skin.to_lab(col); own = lip * (1 - marked); L = lab[:, 0] + roll * (np.minimum(lab[:, 0], LIP_L) - lab[:, 0]); ab = lab[:, 1:] + own[:, None] * (np.array(LIP_SKIN) - lab[:, 1:])
     return np.where((lip > 0)[:, None], skin.to_rgb(np.c_[L, ab]), col), metal * (1 - LIP_DULL * lip), rough + LIP_DULL * lip * np.maximum(LIP_ROUGH - rough, 0)
 
@@ -440,6 +442,7 @@ PALE_CLIMB = 0.22    # ESTIMATE from photos: ... and climbs a fin this share of 
 SOFT_LEAST = 0.07    # ESTIMATE from photos (living bluefin trevally, face): the back's colour gives way to the belly's over at least this much skin, however low the body is there (SL)
 FACE_DULL = 0.5      # ESTIMATE from photos (living bluefin trevally): the bare skin of a silver fish's face holds this much less mirror than its scaled flank: jaw and lips are drawn in their own pale
                      # skin. As good a mirror as the flank it gave back the water in front of it, and the face was gone (both blind judges, 25 Dec)
+PLATE_SOFT = 0.4      # DEFAULT, by eye on the bigeye trevally (2 Jan 2027): how far a silver fish's jaw plate without a mark goes toward the lips' skin (soft_lips)
 LIP_DULL, LIP_ROUGH, LIP_L, LIP_SKIN = 0.75, 0.5, 76.0, (3.5, -12.0)      # DEFAULT, ESTIMATE from photos (four living bluefin trevallies): a silver fish's lips hold this much less mirror still, are this rough, and no paler than this (L*): a belly's white paint lies under its mirror, and bare it shone like lipstick; their skin where no mark colours it (a*, b*): plain grey as seen in blue water (the paint under the mirror, -3, -12, came out mint green; 6, 2 was tan, with lipstick; 3.5, -7 a shade too warm beside the cheek)
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
 

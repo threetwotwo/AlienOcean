@@ -392,6 +392,16 @@ def with_covers(grid, form):
     return dict(grid, covers=[], flat=0) if grid is not None and no_cover(form) else grid
 
 
+def pit_rims(C, V, VN, faces, tags, up):
+    """a nostril is a hole in smooth skin: its rim wears the way round of the skin outside it alone. With the pit's steep wall counted in, the rim leaned inward and the long thin faces round it ran from that to the
+    flank's own: a pale and a dark wedge in the shape of the cage cell it is cut into, a hole drilled into a diamond (every species, 2 Jan 2027). up: the cage face each face comes from.
+    -> (VN, the rims' points)"""
+    pits = [set(map(int, list(n['rim']) + list(n['floor']))) for n in C.get('nostrils') or [] if n.get('laid')]; inside = {k for k, f in enumerate(C['faces']) if any(q.issuperset(map(int, f)) for q in pits)}
+    if not inside: return VN, np.zeros(0, int)
+    out = [f for f, t, k in zip(faces, tags, up) if t in SKIN_TAGS and int(k) not in inside]; rim = np.array(sorted({v for f, k in zip(faces, up) if int(k) in inside for v in f} & {v for f in out for v in f}), int)
+    VN = VN.copy(); VN[rim] = vnormals(V, out)[rim]; return VN, rim
+
+
 def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
@@ -519,6 +529,7 @@ def build(C, V0, form, face):
             G = np.asarray(G); j_ = np.where((full_ > 0) & (w_ < 0.4))[0]
             for r_ in range(len(G) - 1): q_ = np.clip(w_[j_] / 0.4, 0, 1)[:, None]; N_ = VN[G[r_, j_]] * q_ + VN[G[-1, j_]] * (1 - q_); VN[G[r_, j_]] = N_ / np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-12)
     lit = np.unique(np.concatenate([np.ravel(np.asarray(G)[:-1]) for G in grid['covers']])).astype(int) if grid is not None and grid['covers'] else np.zeros(0, int)      # the skin's points whose way round is given here: what packs the mesh takes it from VN and not from the faces (blender/lights.py)
+    VN, pits_ = pit_rims(C, V, VN, faces, tags, up); lit = np.union1d(lit, pits_).astype(int)
     m = np.where(on_skin & (~held | eyed))[0]; m = m[V[m, 0] < end + 0.05]
     fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)
     # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
