@@ -103,7 +103,8 @@ uniform vec4 shine_shape = vec4(0.26, 2.2, 0.75, 0.3);
 uniform float shine_wide = 0.15;
 uniform float shine_spread = 0.3;
 uniform float silver_grey = 0.0;
-const float BELLY_PLATES = 0.08;      // (the plates in a belly stand upright however far its skin turns under: it throws back as much as the flank, and is the brightest part of a silver fish in open water, Gary's school photo)
+const float BELLY_PLATES = -0.3;      // (the plates in a belly lean up the more, the further its skin turns under: the lightest part of a silver fish in open water, under a side of dark steel; Gary's school photo, L 59 belly, 46 side, 53 back)
+const vec3 PLATE_CAST = vec3(0.97, 1.03, 0.92);      // (what the plates throw back of a plain grey light: the garden's finish turns a plain grey to lavender, and no silver fish on any photo has a above 0, 2 Jan)
 const float GREY_LEVEL = 0.45;      // (... and how much of that where it looks level or up: a flank keeps some of the blue around it, a belly is the palest and least coloured part of every silver fish, Gary's school photo)
 uniform float shine_head = 2.0;      // (a silver cheek is crumpled foil, not scales: the lean of its plates, x this, read where the map is too coarse to hold the skin's pores. With the pores in it was orange peel)
 const float FOIL_BIAS = 4.5;
@@ -1137,6 +1138,9 @@ void fragment() {
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
 		mir = ALBEDO;
 		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral * (1.0 - dye));   // round A12: a broadband mirror
+		// (what light the plates scatter is as plain as what they mirror: a pale coat's faint lavender goes out of it. Green, blue and yellow coats keep their colour)
+		float l_ = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)), hi_ = max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b));
+		ALBEDO = mix(ALBEDO, l_ * PLATE_CAST, smoothstep(0.0, 0.4, sv) * (1.0 - smoothstep(0.3, 0.5, 1.0 - min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b)) / max(hi_, 1e-3))));
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse) * (1.0 - 0.5 * dye);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
@@ -1202,15 +1206,15 @@ void fragment() {
 			}
 			env += fl;
 		}
-		env = mix(env, dot(env, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.93, 1.01, 1.04), silver_grey * mix(1.0, GREY_LEVEL, smoothstep(-0.3, 0.3, rr.y)));
+		env = mix(env, dot(env, vec3(0.2126, 0.7152, 0.0722)) * PLATE_CAST, silver_grey * mix(1.0, GREY_LEVEL, smoothstep(-0.3, 0.3, rr.y)));
 		EMISSION = sv * f * env * lip_sees;
 		if (silver_shine > 0.0) {
 			float z = max(water_y - cl_wpos.y, 0.0); vec3 up = vec3(0.0, 1.0, 0.0), lw = vec3(0.2126, 0.7152, 0.0722), bx = w_box_radiance(cl_wpos, up);
 			vec3 lit = bx.x >= 0.0 ? bx : cl_wpos.y < water_y ? water_es0 * water_sun_in * wl_Td(z) * water_roof / PI * creature_share(up, z) + creature_fill_veiled(z, 1.0) : water_amb_ref;
-			lit = mix(lit, vec3(dot(lit, lw)), 0.7);
+			lit = mix(lit, dot(lit, lw) * PLATE_CAST, 0.7);
 			// The light from above comes in through a window over the fish, wide as far as the surface lets it through (41 degrees over the level line), and as bright from every side. How far a plate has to
 			// lean further up to throw some of it to the eye is the same whichever way the fish heads; laid out from the eye's own side only, a fish that turned or came head-on was a matt grey (Gary, 2 Jan)
-			const float WINDOW = 0.72;
+			const float WINDOW = 0.6;
 			vec3 sn = (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz; sn = normalize(sn * vec3(1.0, sn.y < 0.0 ? BELLY_PLATES : 1.0 - shine_shape.z, 1.0)); if (dot(sn, vw) < 0.0) sn = -sn;
 			vec3 lean = shine_shape.y * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;
 			if (foil_ > 0.0) { vec2 c = texture(normal_tex, skin_uv, FOIL_BIAS).rg * 2.0 - 1.0; lean = mix(lean, shine_head * (TANGENT * c.x + BINORMAL * c.y) + 0.6 * (NORMAL - skin_n), foil_); }
@@ -1400,9 +1404,9 @@ void fragment() {
 		EMISSION += vec3(0.0, 0.11, 1.0) * water_alive * cl_wakes * mix(0.12, 1.0, turned * sqrt(turned)) / max(water_exposure, 1e-12); }
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)
 #ifndef FIN_THROUGH
-	if (wet_) { EMISSION = EMISSION * own_ + (1.0 - kept_) * behind_; cl_dalb *= own_; cl_spec_here *= own_.g; }      // (creature_in_water; light() finds its share taken: CL_KEPT)
+	if (wet_) { EMISSION = EMISSION * own_ + (1.0 - kept_) * behind_; cl_dalb *= own_; cl_spec_here *= own_.g; cl_mir.rgb *= own_ / max(own_.g, 1e-3); }      // (creature_in_water; light() finds its share taken: CL_KEPT)
 #else
-	if (wet_) { EMISSION = mix(EMISSION, EMISSION * own_ + (1.0 - kept_) * behind_, 1.0 - through_); cl_dalb *= own_; cl_spec_here *= own_.g; }      // (what shows through the web has its water already)
+	if (wet_) { EMISSION = mix(EMISSION, EMISSION * own_ + (1.0 - kept_) * behind_, 1.0 - through_); cl_dalb *= own_; cl_spec_here *= own_.g; cl_mir.rgb *= own_ / max(own_.g, 1e-3); }      // (what shows through the web has its water already)
 	{	// the water between the eye and the fin, which the full-screen water pass has laid over everything else already (as fish and sand get it there: look/underwater_view, over a few metres)
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);
