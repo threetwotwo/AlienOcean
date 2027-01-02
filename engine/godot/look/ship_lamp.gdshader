@@ -8,12 +8,13 @@ shader_type spatial;
 render_mode unshaded, shadows_disabled;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/water_fill_read.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"
 uniform float lit = 0.0; uniform float heat = 0.0; uniform float focus = 0.4;
 const float R = 0.1672; const float FRONT = -0.341; const float AXLE = 1.80; const float AXLE_Y = -0.30;      // m: the glass, where its rim stands before the axle; where the axle stands in the ship (far off the lamps are one piece with the hull)
 const float PLATE = 0.020; const float RING = 0.0985; const float CUP = 0.0430; const float DEEP = 0.050; const float BULB = 0.0095; const float LIP = 0.0036;      // m: how far the plate lies behind the glass's rim, where the six stand, how wide and deep a cup, its light, its bright lip
 const float PETALS = 14.0;      // facets round a cup
 varying vec3 at; varying vec3 eye;
-void vertex() { vec3 o = abs(VERTEX.x) > 1.0 ? vec3(sign(VERTEX.x) * AXLE, AXLE_Y, 0.0) : vec3(0.0); at = VERTEX - o - vec3(0.0, 0.0, FRONT); eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - o - vec3(0.0, 0.0, FRONT); }
+void vertex() { vec3 o = abs(VERTEX.x) > 1.0 ? vec3(sign(VERTEX.x) * AXLE, AXLE_Y, 0.0) : vec3(0.0); at = VERTEX - o - vec3(0.0, 0.0, FRONT); eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - o - vec3(0.0, 0.0, FRONT); vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(w); }      // (the sea bends it as it bends the hull: seen from the air the lamp hung loose below its engine)
 // the sea as polished metal mirrors it: the bright round window overhead, blue level water, pale sand below
 vec3 sea(vec3 r, float z, float rough) {
 	float win = smoothstep(0.66 - rough, 0.66 + rough, r.y), lo = smoothstep(0.05, 0.6, -r.y);

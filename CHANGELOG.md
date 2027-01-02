@@ -9,6 +9,22 @@ day the milestone was reached.
 - HOW: record `cleaner_shrimp_eggs` ("like" her mate's) in `fish/shell_ways.json`, `_do_brood` and `_do_tend` in `fish/shell_ways.gd`.
 - All crabs and shrimps: two or more close to her take turns with the heavy part of their work and glide in between; feelers cost a third less. The pair at the leaning trees: .45 ms a tick.
 - Rough: the beat (1.1 a second) is an estimate. Not timed on the Mac, not filmed at the leaning trees.
+## Far sand in the calm garden melts into the water's blue, no longer mint green (2 Jan 2027, garden picture thread; found in the film of the whole way) (Gary's card 2 Jan, 10:55 AM Bangkok, "Put the blue far sand in the calm garden?": "Yes, put it in")
+- What you will see: sand more than about 20 metres off turns the water's own blue. Before it stood mint green in nearly every open view and read as another ground. Sand near her keeps its cream.
+- Root: a level's "sand_far" took only the red out of the floor's paint with distance (`look/ground_surface.gdshader`), and cream without red is green. Now the yellow goes with it. Measured at 14:36: far dunes green/blue .96 before the water's .84; now .83 before .79. Only the calm garden uses the number (.07); every other place is drawn as before.
+- `tools/blockout/quick_stills.gd`: a view's fifth part may also try numbers of a level's water, {"water": {"sand_far": 0.07}}, its rooms of light, {"rooms": [...]}, and a sky, {"mood": "golden_hour"}, several in one run.
+
+## The ship's scrapes are a few long rough gouges, with the layers of its coat in them (2 Jan 2027, ships thread; in the game on Gary's card, 11:01 Bangkok, "Yes, put it in")
+- What you will see: where the ship dragged along rock there are two to four long gouges that run one way, wide in one place and narrow in the next. Paint has broken off in flakes that show pale primer; the upper wall is dark undercoat, the bottom brushed metal, and the paint round it is worn deeper orange. Before, fine lines knotted like wood grain wherever two marks met.
+- WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary on the first version: "Yes, but fainter", "Right direction. But may need layers and refinement"; on a thin, clean second one: "They look too perfect." "Last version was better". This is the first one's shape, narrower, with layers.
+- HOW: what runs the same way on the same side is one scrape with its own straight frame (`ship_scars.gd gouges()`); each layer breaks along an edge of its own (`look/ship_scars.gdshaderinc scar_gouges()`). Details: engine/godot/CHANGELOG.md.
+- Tests: test_ship_scars 23 (one new, with a planted fault), test_sub_model 34, ship body 13, thrift 8, programs 3, shader places 2.
+- Still rough: dents and torn patches do not have these layers yet. Not timed on the Mac (the hull's paint weighs 3.8 % more).
+
+## The Grandmother stands on thick main roots, with a finer web between (2 Jan 2027, giant coral thread; Gary's cards: "Mix the two", 02:55Z, and "Put the mix of thick and fine roots in the game?", 03:58Z: "Yes, put it in")
+- What you will see: a few thick braided roots come down out of her trunk, get thinner, fork and go into cracks of the rock; finer ones grow out of them and feel their way along the joints. The rock has risen beside each root, so it lies in it instead of on it, and the torn flat edges are gone. Trunk, crown, colour and the Sisters are as before.
+- Supersedes the roots of 28 Dec (`giants_r8`, `coral_trees_bed_r4`, `coral_trees_crust_r2`). Details: `engine/godot/CHANGELOG.md`.
+- Rough: close up, root and rock change colour in one line. Not checked: speed on the Mac.
 
 ## Nightly: run_all gets 4.5 h; a kill before the limit is named as one (2 Jan 2027, nightly tests thread)
 - run_all grew past the 3 h a suite gets (2 Jan: cut in M31 fish schools, no test hung). It now has AO_RUN_ALL_TIMEOUT, 16200 s by default.
@@ -163,6 +179,17 @@ day the milestone was reached.
 - Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
 
 
+
+## It rains, and what the rain and the sea touch is wet (2 Jan 2027, rain thread)
+- Gary, 2 Jan 2027 00:19 Bangkok: "10/10 rain. Photo refs. And how rain interacts with surfaces. We need wet surfaces sim. For water/rain."
+- What you will see: in both storms rain falls round her. Each drop throws up a small crown, leaves a ring on the sea (from below too), and the far sea is lost in the rain. Ship and Atlas are beaded like a car's paint, drops run down the glass ball in threads while the cabin stays dry, rain bursts on the hull and drips off its edges. Her face has drops on it, her suit is darker, her hair shines. What comes up out of the sea is wet too, runs off and dries in a few minutes.
+- ALSO SEEN: out of the water ship, Atlas and girl are lit by the sky. They were lit by the water's light up there, which made the ship brown.
+- THE SEA ON THINGS (Gary, 2 Jan 05:50 Bangkok: "surfaces like ship or rock or half submerged objects should have a dynamic wet film when waves/water touches them"; 07:25, of the first film: "Jittery and doesn't look right especially on rock"): each wave leaves a sheet of water that thins from its top and runs off. On paint and glass it is one quiet skin, then drops. Stone goes dark and shiny with a soft upper edge and thin white threads run out of its cracks for a few seconds (photographs of sea rock; the glassy layer of the first try is in none of them). The water is worked out 15 times a second and drawn gliding between two steps: that was the jitter on the skin; the sea's own height still goes in steps in calm seas until PR 1014 is in.
+- After a second critique: wet tops catch the grey sky in the rain, thin long runs instead of chalky drips, a fine bright lip where the sea meets rock, hull and legs, wet paint darker than dry. The ship's lamps are bent by the sea like her hull (they hung loose below the engines, seen from the air).
+- Half in the sea: there is air in the ship's glass ball, the sea no longer runs through the cabin; hull, rock and suit keep their colour right under the line (they went black in the storm, then pale).
+- HOW: `adapters/godot/rain.gd` (the rain round the eye; a mood's "rain" in mm an hour, `world_dress/sky/moods.json`), `adapters/godot/wet_body.gd` + `look/wet_body.glsl` (the water on a thing's skin, worked out in a small box of cells that goes with it) + `look/wet.gdshaderinc` (how it looks). One system for everything above the sea. Under water each thing wears its old program, so it costs nothing there.
+- Check: `tests/test_rain_wet.gd` (RW1 to RW7). Workbench: `tools/rain_lab.gd`. AO_WET=0 = without the wetness.
+- Weight on the M1: the sea from above 5,628 to 5,958 instructions, from below 9,791 to 10,068, the wet hull 17,898 to 22,977 (only over the water). Not timed on the Mac.
 
 ## Sand close to her has form: ripples after photos of real ones (2 Jan 2027, sand thread; on Gary's card of 01:22 Bangkok, "Yes, the calmer one"; AO_SAND_CLOSE=0 = off)
 - What you will see: within 5 m about half the sand has ripples a hand apart with thin sharp crests and wide round hollows, here and there faint rungs across the hollows; the other half stays smooth. Further off it is as calm as before

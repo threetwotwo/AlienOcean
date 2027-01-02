@@ -133,6 +133,8 @@ func _load() -> bool:
 		pack = Pack.new(); add_child(pack)
 		for i in pack.mats.size(): mats["pack%d" % i] = pack.mats[i]
 	if OS.get_environment("AO_GIRL_FINISH") != "0": put_finish(FINISH)      # Gary, 28 Dec 2026: "2: Softly painted", "Hazel green"
+	for k in ["suit", "skin", "hands"]: if mats.has(k) and gear.has("girl_%s_LOD0" % k): mats[k].set_shader_parameter("wet_sheet", WetBody.sheet_m(gear["girl_%s_LOD0" % k].mesh))
+	WetBody.soft(skel, ["suit", "skin", "hands", "suit_far", "skin_far", "hands_far", "hair"].filter(func(k: String) -> bool: return mats.has(k)).map(func(k: String) -> ShaderMaterial: return mats[k]) + (pack.mats if pack != null else []), 0.9, Vector3(0, 0.95, 0))      # out of the sea she is wet, and dries
 	return not lods.is_empty() and eye_mi.size() == 2
 
 ## HER FINISH (28 Dec 2026, Gary: "Girl lighting still looks flat", "Basically like a fish coat layer that address the plastic look"): a coat grown in thin layers on face and hands (blood near the skin in
