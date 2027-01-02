@@ -13,6 +13,11 @@ day the milestone was reached.
 - The nightly run's N10: the test's own record still stood at 12:36 and sent its swimmer to where the old cave's sharks lay. It takes the hour and the places from sandboxes/cave_noon/place.json now. The game was right.
 - N11: the silver sweepers under the roof live at half the beat while they only hang, and every told school (blockout/told_sim.gd) keeps each fish's way as angles: plugs 1.55 to 1.21 ms a tick, the animals among them 0.74 (game_root.gd stats.lives_ms). Moves as before, to 0.00003.
 
+## The squirrelfish opens its gill covers wide for its cleaner again (2 Jan 2027, fish maker thread)
+- What you will see: while the cleaner shrimp works on the squirrelfish its gill covers stand as far open as before its rebuild (.78 of their reach; since this morning only .55).
+- Cause: a fish with the linked mouth damps what a breath asks of its covers, and the game counted covers held open on purpose as a breath. `fish/head_motion.gd` now takes those whole (`asks_cover` in `fish/acting.gd`). Found by the crustacean thread.
+- Tests: `test_cleaner.gd` all five runs pass, `test_eats`, `test_kept_work`, `test_head_pass` pass. `test_head_turn.py`: the low eye's planted fault is planted again (the redrawn eye had needed no holding, so the test proved nothing).
+
 ## A clear shrimp with golden eggs, and males and females in the shrimp maker (2 Jan 2027, crustacean thread)
 - What you will see: in the calm garden the clear shrimp that cleans fish has a calmer, whole body: one warm belly of golden eggs in clear glass, a tail that holds together, a wider tail fan (Gary's card, 2 Jan: "Yes, put her in"). Supersedes the body of 29 Dec.
 - The maker of crabs and shrimps builds a male and a female from one record now (after Gary's "Let's add sexual dimorphism as well. Without it something's missing."). No pair is in the game yet: they wait for their own cards.
