@@ -14,6 +14,16 @@ static var want := int(OS.get_environment("AO_FIRST_MOTION")) if OS.get_environm
 static func moves(root: Window) -> bool:
 	return want == 1 if want >= 0 else root.use_taa or Graphics.fine_screen() or OS.get_environment("AO_SCALE") != ""
 static var rests := 0; static var resting := false      # pictures drawn so, and: one is being drawn
+## The same for what works at the screen's size (the shade, the sun's edges, the shafts): they stay out of a loading picture. It is 16 x 16, and until 2 Jan 2027 they took it for a new screen: every material of the finished place
+## went to the graphics card again for it, and once more for the true size (61 and 69 of a Mac's 64 KB in the calm garden's first two pictures of play). AO_SCREEN_FIRST=0 = as before
+static var screen_first := OS.get_environment("AO_SCREEN_FIRST") != "0"
+static var small: bool:
+	get: return resting and screen_first
+## A picture that every material reads, just made (not from within a picture that is being drawn): named now. "Deferred", as Godot wants it from a thread that draws, came only when the whole loading was over, and then the finished
+## place was handed over anew for the sea's waves, the reef's light, the shafts and the plankton
+static func hand_out(name_it: Callable) -> void:
+	if screen_first and OS.get_thread_caller_id() == OS.get_main_thread_id(): name_it.call()
+	else: name_it.call_deferred()
 
 ## Hands over what is there so far. The tree's own views stand still meanwhile: they would draw a half-built place. eye: the finished place through this camera, for what each thing gets when it is first seen
 ## with motion (its places of the picture before, a list again).

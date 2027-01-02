@@ -265,7 +265,14 @@ func _make_targets(sz: Vector2i) -> void:
 	hist = [rd.texture_create(f, RDTextureView.new()), rd.texture_create(f, RDTextureView.new())]
 	f.format = RenderingDevice.DATA_FORMAT_R32_SFLOAT
 	hdepth = [rd.texture_create(f, RDTextureView.new()), rd.texture_create(f, RDTextureView.new())]
-	_publish.call_deferred(out)
+	if _early: _publish(out)
+	else: _publish.call_deferred(out)
+
+## Its picture at the screen's size before there is a place to read it (GameRoot._take_level): handed out later, every material in the place goes to the graphics card a second time
+var _early := false
+func prepare(sz: Vector2i) -> void: RenderingServer.call_on_render_thread(_prepare.bind(sz))
+func _prepare(sz: Vector2i) -> void:
+	if ok and sz != size and sz.x > 0 and sz.y > 0: _early = true; _make_targets(sz); _early = false
 
 func _work_size(sz: Vector2i) -> Vector2i:
 	## where the occlusion and filter passes run: half of each side with half_res_ao (half pixel h sits at full pixel 2h + 1)
@@ -296,7 +303,7 @@ static func _u(type: int, binding: int, ids: Array) -> RDUniform:
 	return u
 
 func _render_callback(_type: int, render_data: RenderData) -> void:
-	if not ok: return
+	if not ok or FirstPicture.small: return      # (a loading picture of 16 x 16 is no new screen)
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var rsd := render_data.get_render_scene_data()
 	if rsb == null or rsd == null: return

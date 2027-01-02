@@ -1,5 +1,54 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The ship's scrapes are a few long gouges, cut through the layers of its coat (2 Jan, ships thread; in the main game on Gary's card of 11:01 Bangkok, "Yes, put it in")
+- What you will see: where the ship dragged along rock there are two to four long rough gouges that run one way, wide in one place and narrow in the next. Paint has broken off in flakes along their edges; the flakes show pale primer, the upper wall of the groove dark undercoat, the bottom brushed metal, and the paint round it is worn deeper orange. Before: a field of fine lines that knotted like wood grain wherever two marks met. Blows and dents stay as they were.
+- WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary, 2 Jan Bangkok: first version 06:13 "Yes, but fainter" and "Right direction. But may need layers and refinement"; second version, thin and clean, its edge following the depth of the groove, 06:24 "They look too perfect." "Last version was better". So this is the first version's shape, a quarter narrower, with layers in it.
+- ROOT CAUSE of the tangle: every scratch took its lines from one grain laid through the whole ship, along a direction read from the coarse box of marks. Between two marks that direction turns a little, and two metres from the middle of the ship a small turn moves the lines by centimetres.
+- HOW: `ship_scars.gd gouges()` joins what runs the same way on the same side into ONE scrape with a straight frame of its own, kept where it first caught, so it only grows while she drags on; the worst eight are drawn. `look/ship_scars.gdshaderinc scar_gouges()`: the groove (`wide`) and the flakes beside it (`flake`) each have a broken edge of their own, so the layers lie bare unevenly: flakes show primer, `held` keeps undercoat on the upper wall, `left` keeps primer in the bottom here and there. The box of marks now only says where the lacquer is rubbed matt.
+- LEARNT: bare metal that mirrors the sky glows like a lamp at dusk: little mirror in a groove (`metal` .42), and its own light and dark painted by which wall looks up. Layers that follow one depth field run side by side like a drawn outline and look too clean: give each layer its own break.
+- TOOLS: tools/ship_studio.gd takes `"scars"` (the knocks of ship_look.gd SCARS) as an order.
+- TESTS: test_ship_scars 23 (new S16, planted fault `tangle`), test_sub_model 34, test_shader_slots 2. Weight of the hull on the M1: 18,695 to 19,414 instructions, 3.8 %.
+- Seen: knocks set by hand, one scrape made by driving along a wall, by day, at the blue hour, by moonlight. NOT checked: time on the Mac.
+
+## The Grandmother stands on thick main roots, with a finer web between (2 Jan 2027, giant coral thread; Gary's cards: "Mix the two", 02:55Z, and "Put the mix of thick and fine roots in the game?", 03:58Z: "Yes, put it in")
+- What you will see: a few thick braided roots come down out of her trunk, get thinner, fork and go into cracks of the rock; finer ones grow out of them and feel their way along the joints. The rock has risen beside each root, so it lies in it instead of on it, and the torn flat edges are gone. Trunk, crown, colour and the Sisters are as before.
+- `tools/reef/kit/giants/grow.py` (`main_root`, `bed_of`, `lay`, `strand_on`, `creep`), `grandmother.py` (`MAINS`, `reroot`, `fine`); `tools/rock_cast/root_cracks.py` is new: the rock rises in shoulders beside roots (`shoulder`), closes over their ends and cracks on past them (README "And it RISES beside every root").
+- Level: `giants_r9` (Grandmother), `coral_trees_bed_r5` (stone, moss, light), `coral_trees_crust_r3`; they supersede `giants_r8`'s Grandmother, `coral_trees_bed_r4`'s stone and light, `coral_trees_crust_r2`. Way back: `sandboxes/coral_trees/README.md` "Her main roots". Measured and judged: `PASS.md` there.
+- Rough: close up, root and rock change colour in one line. Not checked: speed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, companions thread): Atlas finds the way through rock, and leaves her the view
+- Asked for by the caves thread (Atlas into the Canyons) and by the thread that films the whole way.
+- `core/m39_companion/companion_flight.gd`: rock between them: takes the way she came (`_her_way`; stood behind a wall until she was 17 m off, now 3.7 m at most). Keeps up in a stream (`LATE`; 7.6 m behind before). While she swims on it keeps out at the edge of her picture (`WIDE`: 1.75 m aside instead of 1.0), all of it still in the picture (`_whole`; measured on the whole garden way: never cut, near the middle only at the start and beside the big fan), where there is water for that, and comes back to her shoulder when she stops: it hung right before what she swims to. Tests P9, P10.
+- `core/m39_companion/atlas_meets.gd`: the dart to a new species goes round her (`PAST_HER`; went through her). Test M15.
+- A group (a colony over a coral, a hanging cloud, flashlight fish) told Atlas only its middle, which is empty water, and a colony gave the scan's light no body: `atlas_one()`, `atlas_body()` in `blockout/blockout_colony.gd`, `blockout_hang.gd`, `blockout_lamps.gd`; `atlas_light.gd` `begin_body()`. Eels and sleeping sharks keep the line of text. Tests AL8, AL9, T8.
+- Cost in the cloud .22 to .25 ms a tick (.26 to .28 before). `tools/atlas_way.gd` follows Atlas on the Canyons' own visits.
+- Rough: animals in a shell are still scanned without the light. Not looked at in pictures, not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
+- What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
+- `creatures/shell/shrimp.py RECORD OUT --eggs`, record word `eggs` (README 1.9): her tail plates hang lower and wider round one soft body of eggs, seen through clear flanks. Without the word every shrimp keeps the shape it had. Replaces the beads under the hems.
+- Body `assets/creatures/cleaner_shrimp/eggs/` (store shell/r12); `blockout/blockout_shells.gd`: word `form` in a "shells" file = another body of the same kind; `world_dress/coral_trees_shells.json` has her spot.
+- `tests/test_shell_animals.gd` tries her body too (row `cleaner_shrimp/eggs`, 300 triangles more at the middle level). `test_shells_place.gd`: all four there pass, .37 ms a tick beside the boxer crab (limit .40; .34 without her).
+- `fish/shell_hair.gdshader` answers the screen-shade gate with `own_shade` (its own shade was there already, the gate had no word of it): same picture, G1 green again.
+- Rough: she moves like the other one. She does not fan her eggs yet, and when she brushes herself a small claw goes 3 mm into them for a moment (movement thread next). About twice life size. Not seen at night, not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): the first pictures of play hand the finished place over no more
+- Found by the rock thread: two pictures of the calm garden took 61 and 69 KB (a Mac's buffer holds 64). They are the first two of PLAY: pictures that every material reads were named only when the loading was over ("deferred"), and for the shade, the sun's edges and the shafts once at the 16 x 16 of our own loading pictures and once at the true size. Each time every material under water went to the graphics card anew.
+- Cure: `FirstPicture.hand_out` (named at once: the sea's waves, the reef's light, the shafts' beam, the plankton's water), `FirstPicture.small` (the screen's effects stay out of a loading picture), `prepare(size)` in `cortao_effect`, `sun_screen_effect`, `god_rays_effect`, `sea_mirror_effect`, called by `GameRoot._take_level` before the place is built; `KitPlay` settles how large it draws first (`Graphics.picture`). AO_SCREEN_FIRST=0 = as before.
+- RULE: a picture that nearly every material reads is named before the place's materials exist, and with `FirstPicture.hand_out`, not `call_deferred`. `tools/perf_runner/handover_count` only sees it when PICTURES reaches past the first picture of play (the garden's packing of pictures can hold that back to number 135 to 160).
+- Counted in the grey place. The whole garden runs out of memory in the cloud just before that picture, so there it is not counted yet.
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (asked by the caves thread, agreed with the light thread)
+- What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
+- Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
+- `tools/blockout/quick_stills.gd`: `{"hour": 14.6, "tick": 1200}` in a view's fifth part draws hours of one place in one run, under the same waves.
+- Not checked: with the kept shadows drawn, and on the Mac.
+
+## The shade in the First Cave no longer jumps (2 Jan, film light thread; found in the whole-way film)
+- What you will see: swimming through the cave, the soft light on shaded rock and sand changes smoothly. Before, it jumped from one picture to the next where a room of the cave begins or ends.
+- CAUSE: Godot's even light is kept as exposed already (`env.ambient_light_energy`), and only `WorldRoot.apply` wrote it. While her eye opened (up to 1.4 stops since PR 1050) all shade stood still, then caught up in one picture at the next apply. `view_adapt` carries it along now, and tells the corals' own light (`look/own_light.gd`). `tests/test_level_light.gd` T33.
+- Measured at the passage into the hall, mean brightness of 255: 40.0 to 47.3 in one picture before, 49.9 to 47.2 now; settled pictures are the same to a tenth. Toward the sun in the garden's water (grey stand-ins): no difference to the eye.
+- Rough: the other three places of the film are not drawn again one by one; the real cave without the corals outside.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
 - `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
 - `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.
@@ -14,6 +63,9 @@
 ## Her adjusting eye no longer washes out the coral trees (2 Jan, film light thread; found by the giant coral thread)
 - What you will see: the giant coral trees are as deep and dark in the shade as in the pictures of 29 Dec again. Caves, arches and the garden stay as they are.
 - CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
+- Checked by the giant coral thread in the whole forest: with the eye and without it the arrival is the same picture (middle lightness .401, darkest tenth .318 in both; before .576 and .488).
+
+
 - Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
 ## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
 - `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
