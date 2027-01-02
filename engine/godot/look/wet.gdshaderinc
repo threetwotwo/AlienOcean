@@ -79,7 +79,7 @@ vec4 wet_film(vec3 p, vec3 n, vec3 up, float s, float px) {
 float wet_stream(vec3 p, vec3 n, vec3 up, float s, float deep_, float px) {
 	float steep = smoothstep(0.25, 0.65, length(cross(up, n))), much = smoothstep(0.16, 0.62, s) * steep; if (much <= 0.0) return 0.0;
 	vec3 f = p - up * dot(p, up), side = cross(up, n); float x = dot(f, abs(side.x) > abs(side.z) ? vec3(1.0, 0.0, 0.45) : vec3(0.45, 0.0, 1.0)), y = dot(p, up); x += 0.030 * sin(y * 8.0 + x * 5.0) + 0.012 * sin(y * 23.0 + 2.0);
-	float lane = 0.6 * wet_n(vec2(x / 0.060, y / 0.80)) + 0.4 * wet_n(vec2(x / 0.021 + 5.0, y / 0.45)) + 0.25 * deep_, at = 0.92 - 0.30 * much, thread = smoothstep(at, at + 0.22, lane);
+	float lane = 0.6 * wet_n(vec2(x / 0.050, y / 1.50)) + 0.4 * wet_n(vec2(x / 0.011 + 5.0, y / 1.10)) + 0.25 * deep_, at = 0.92 - 0.30 * much, thread = smoothstep(at, at + 0.22, lane);
 	float t = rain_k.y * 0.90, close_ = smoothstep(0.009, 0.003, px), fall = mix(0.5, 0.6 * wet_n(vec2(x / 0.011, (y + t) / 0.16)) + 0.4 * wet_n(vec2(x / 0.005 + 3.0, (y + t * 1.25) / 0.07)), close_);      // (water torn white by its fall: fine strands, never a whole white band)
 	return thread * smoothstep(0.62 - 0.45 * thread, 0.95 - 0.35 * thread, fall + 0.12) * much;
 }

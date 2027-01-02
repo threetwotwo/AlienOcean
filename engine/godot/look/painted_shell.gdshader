@@ -99,7 +99,7 @@ void fragment() {
 		WetSkin q = wet_skin(v_at + part_at, nb_, up_, smoothstep(0.45, 0.75, sur.x) * (1.0 - metal), px_); wet_f = q.film * above_; wet_b = q.edge * above_; dust *= 1.0 - q.held;
 		base = mix(base, base * (0.42 + 0.35 * base), q.deep * above_);      // (light that goes in comes out less often, and deeper: Lekner & Dorf 1988)
 		vec3 tilt_ = mat3(MODEL_MATRIX) * q.lean; base *= 1.0 - above_ * q.bead * (0.10 + 0.62 * smoothstep(0.35, 0.95, q.edge) * clamp(0.55 - 0.45 * tilt_.y, 0.0, 1.0) - 0.30 * smoothstep(0.1, 0.5, -tilt_.y) * (1.0 - smoothstep(0.55, 0.9, q.edge)));      // (a drop is a lens: it gathers the sky's light on its lower half, inside a dark rim)
-		nw = normalize(nw + mat3(MODEL_MATRIX) * (q.lean * above_)); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); sur.x = mix(sur.x, 0.10, wet_f); base *= mix(vec3(1.0), vec3(0.72, 0.64, 0.56) + 0.25 * base, q.sheet * above_);      // (under a whole sheet of water the paint is deeper: one sees where the wave has just been)
+		nw = normalize(nw + mat3(MODEL_MATRIX) * (q.lean * above_)); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); sur.x = mix(sur.x, 0.10, wet_f); base *= mix(vec3(1.0), vec3(0.60, 0.50, 0.42) + 0.25 * base, q.sheet * above_);      // (under a whole sheet of water the paint is deeper: one sees where the wave has just been)
 	}
 #endif
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);

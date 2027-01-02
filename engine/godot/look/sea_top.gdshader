@@ -497,6 +497,7 @@ void fragment() {
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
 #endif
+	ALBEDO += wsc * air * 0.30 * exp(-th * 38.0) * (1.0 - clamp(fo.foam, 0.0, 1.0)) * water_sky_nits * water_exposure;      // the water climbs a hand's breadth of skin and its lip shines: one thin bright line where it meets a hull, a rock, a leg
 	ALBEDO += rain_k.x * 0.07 * water_sky_nits * water_exposure * (1.0 - clamp(fo.foam, 0.0, 1.0)) * (1.0 - wsc * exp(-3.0 * th));      // rain beats small bubbles into the top hand's width and throws up crowns too fine to see: the sea goes paler and matt
 	}
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the

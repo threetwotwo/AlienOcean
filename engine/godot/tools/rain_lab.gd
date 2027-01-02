@@ -84,7 +84,7 @@ func _touch(d: float) -> void:
 	if things.has("ship"): touch.call("hull", "ship", (things.ship as Node3D).global_transform, balls, d, t, sv.water_y)
 	if things.has("atlas"): touch.move("atlas", PackedVector3Array([things.atlas.global_position]), PackedFloat32Array([0.28]), PackedFloat32Array([0.05]), d, t, sv.water_y)
 	if things.has("rock") and touch.has_method("stone"): touch.call("stone", "rock", things.rock, d, t, sv.water_y)
-	if things.has("girl") and touch.has_method("stone"): touch.call("stone", "stand", things.girl, d, t, sv.water_y)
+	if things.has("girl"): var w_: Vector3 = (things.girl as Node3D).global_position; touch.move("girl", PackedVector3Array([Vector3(w_.x, S - 0.05, w_.z), Vector3(w_.x, S - 0.25, w_.z)]), PackedFloat32Array([0.13, 0.12]), PackedFloat32Array([0.012, 0.010]), d, t, sv.water_y)
 	if things.has("rock") and not touch.has_method("stone"): touch.call("hull", "rock", Transform3D(Basis.IDENTITY, Vector3(-6.0, S, -3.0)), [[0.9, -0.2, 0.0, 0.9], [-0.7, -0.2, 0.3, 0.9]], d, t, sv.water_y)
 	touch.tick(d, t)
 func _play(d: float) -> void:
