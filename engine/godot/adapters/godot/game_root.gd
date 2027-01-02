@@ -407,8 +407,10 @@ var level := {}                                # BlockoutLevel.build() result of
 ## reef's light, the mirror). Made after the place, as until 1 Jan 2027, all that was there already was handed to the graphics card a second time, in one picture: 43 of the 64 KB a Mac takes, and more with every new thing in it.
 ## AO_SEA_FIRST=0 = after the place, as before (tools/perf_runner/handover_count)
 func _take_level(ground: Dictionary) -> void:
+	if FirstPicture.screen_first: world_root.screen_pictures(Graphics.drawn(get_viewport()))
 	world_root.take_level(ground)
 	if OS.get_environment("AO_SEA_FIRST") != "0": _make_sea()
+	if FirstPicture.screen_first and sea != null and sea.mirror != null: sea.mirror.prepare(get_viewport())
 
 func _make_sea() -> void:
 	if use_sea and sea == null and RenderingServer.get_rendering_device() != null: sea = world_root.make_surface(); add_child(sea)

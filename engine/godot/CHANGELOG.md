@@ -1,5 +1,26 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, speed thread): the first pictures of play hand the finished place over no more
+- Found by the rock thread: two pictures of the calm garden took 61 and 69 KB (a Mac's buffer holds 64). They are the first two of PLAY: pictures that every material reads were named only when the loading was over ("deferred"), and for the shade, the sun's edges and the shafts once at the 16 x 16 of our own loading pictures and once at the true size. Each time every material under water went to the graphics card anew.
+- Cure: `FirstPicture.hand_out` (named at once: the sea's waves, the reef's light, the shafts' beam, the plankton's water), `FirstPicture.small` (the screen's effects stay out of a loading picture), `prepare(size)` in `cortao_effect`, `sun_screen_effect`, `god_rays_effect`, `sea_mirror_effect`, called by `GameRoot._take_level` before the place is built; `KitPlay` settles how large it draws first (`Graphics.picture`). AO_SCREEN_FIRST=0 = as before.
+- RULE: a picture that nearly every material reads is named before the place's materials exist, and with `FirstPicture.hand_out`, not `call_deferred`. `tools/perf_runner/handover_count` only sees it when PICTURES reaches past the first picture of play (the garden's packing of pictures can hold that back to number 135 to 160).
+- Counted in the grey place. The whole garden runs out of memory in the cloud just before that picture, so there it is not counted yet.
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (asked by the caves thread, agreed with the light thread)
+- What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
+- Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
+- `tools/blockout/quick_stills.gd`: `{"hour": 14.6, "tick": 1200}` in a view's fifth part draws hours of one place in one run, under the same waves.
+- Not checked: with the kept shadows drawn, and on the Mac.
+
+## The shade in the First Cave no longer jumps (2 Jan, film light thread; found in the whole-way film)
+- What you will see: swimming through the cave, the soft light on shaded rock and sand changes smoothly. Before, it jumped from one picture to the next where a room of the cave begins or ends.
+- CAUSE: Godot's even light is kept as exposed already (`env.ambient_light_energy`), and only `WorldRoot.apply` wrote it. While her eye opened (up to 1.4 stops since PR 1050) all shade stood still, then caught up in one picture at the next apply. `view_adapt` carries it along now, and tells the corals' own light (`look/own_light.gd`). `tests/test_level_light.gd` T33.
+- Measured at the passage into the hall, mean brightness of 255: 40.0 to 47.3 in one picture before, 49.9 to 47.2 now; settled pictures are the same to a tenth. Toward the sun in the garden's water (grey stand-ins): no difference to the eye.
+- Rough: the other three places of the film are not drawn again one by one; the real cave without the corals outside.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
+- `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
+- `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): anemone shrimps in the calm garden (Gary's card "Put these new anemone shrimps in the calm garden?", 2 Jan 00:48Z: "Yes, put them in")
 - `fish/anemone_shrimp.gd` 0.1.0, body in `assets/creatures/anemone_shrimp` (store shell/r11, built by `creatures/shell/shrimp.py thor_amboinensis`); BODIES `anemone_shrimp` in `blockout/blockout_shells.gd`; `world_dress/calm_garden_shells.json`, `"shells"` in `sandboxes/calm_garden/profile.json`.
 - Cheaper for every kind in a shell: `fish/shell_animal.gd` asks where the hips are once a pose, its mood every third tick, its contact shade every third when it stands, its solids every second; `blockout_shells.gd` asks the ground only after a step (test_shells_place P5: three near her .64 -> .38 ms a tick, limit .40).
@@ -10,6 +31,9 @@
 ## Her adjusting eye no longer washes out the coral trees (2 Jan, film light thread; found by the giant coral thread)
 - What you will see: the giant coral trees are as deep and dark in the shade as in the pictures of 29 Dec again. Caves, arches and the garden stay as they are.
 - CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
+- Checked by the giant coral thread in the whole forest: with the eye and without it the arrival is the same picture (middle lightness .401, darkest tenth .318 in both; before .576 and .488).
+
+
 - Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
 ## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
 - `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
