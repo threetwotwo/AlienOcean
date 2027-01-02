@@ -4,13 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Her hands: soft knuckles and fingers that bend a little (2 Jan 2027, girl model thread)
-- What you will see: her fingers are no straight pegs any more. Each one has a soft pad under every bone and a small waist at every joint, the back of her hand has four low round knuckles, the thumb has a middle and a round end, and the palm a full ball and a hollow. When her hand is free in the water every finger rests in a slight bow, the little finger most, the index finger least, and the thumb bends in both its joints.
-- HOW: shape in `tools/girl_light/hands.py` (FINGER, THUMB_, BOW, RISE, DIP, SIDE, SOFT; README "Soft knuckles and a slight bend"). The bow is motion, not shape: `ARCH`, `ARCH_THUMB`, `ROW_MORE` in `core/m04_body/hand_rig.gd`, gone while she reaches, touches or holds, and for a second after she lets go of rock. Joints and finger lengths are the same, so every grip and touch stays where it was. Store: `light_r26.tar`, supersedes the hands of `light_r25.tar` and `light_r19.tar`; her face, hair and suit are the same bytes.
+## Her hands, calm (2 Jan 2027, girl model thread)
+- Gary, 2 Jan 2027 07:28 Bangkok, on hands with knuckles, pads and waists: "Not yet", "Too much noise."
+- What you will see: clean hands. Each finger is one smooth taper to a round end, her skin is one colour with a little warmth at the tips, the nails stay as they were. Gone are the brushed blotches on the back of her hand, the red spots on every joint, the fold lines across her fingers, the white lines along the edges and most of the wet shine. A bent finger has a round outline, no corners. When her hand is free in the water the fingers rest in a slight bow, no longer straight as pegs.
+- HOW: shape and paint in `tools/girl_light/hands.py` (FINGER, THUMB_, BOW, SIDE, SOFT, NEAR; README "One line, one colour"), her coat without strokes, clouds and grain (`skin_paint.py hands stroke=0 cloud=0 grain=0 knuckle=0`), light in `girl_model.gd` FINISH "hands". The bow is motion, not shape: `ARCH`, `ARCH_THUMB`, `ROW_MORE` in `core/m04_body/hand_rig.gd`, gone while she reaches, touches or holds, and for a second after she lets go of rock. Joints and finger lengths are the same. Store: `light_r27.tar`, supersedes the hands of `light_r25.tar` (and `light_r26.tar`, never in the game); her face, hair and suit are the same bytes.
+- ROOT CAUSE of the corners: the net of her hand was thinned in the open pose, so nothing kept rings where a finger bends; now how the joints pull the skin counts in the thinning, and close by a hand has 5,200 triangles (3,800).
 - ROOT CAUSE mended on the way: `hands.py` dropped the normals of her face's shapes each time it ran (they had been put back by hand after it).
 - A very thick bar (60 mm) in a window: the thumb cut 4 mm into the bar's foot just before it lay still. ROOT CAUSE: the search for its way ended at .9 of it; now .97 (`core/m04_body/hand_grip.gd` `_thumb`, test N13).
-- Learnt: half a millimetre of form on a finger is not seen, one and a half is; over that it turns bony, and bony hands look old.
-- Tests: test_girl_hands 49, test_girl_touch 37, test_girl_gentle 9 (new Q4: no finger is ever straight; planted fault `-- --fault=paddle`), and all the girl's other tests.
+- Learnt: detail on a small thing seen in motion is noise. Ask first what can go.
+- Tests: TESTS
 
 ## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
 - Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".

@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from scipy import ndimage as nd
 D=os.path.join(HERE,'../../assets/girl/light/')
-what,out=sys.argv[1:3]; K=dict(soft=1.,tone=.55,paint=1.,body=.35,coat=1.,cloud=1.,stroke=1.,turn=9.,mix=.62,col=1.,zone=1.,L=1.,W=1.,cover=5.,seed=3,small=1.,touch=1.,warm=.85,lip=1.,seal=1.,freckle=1.,many=150,brow=1.,blush=1.,zones=1.,knuckle=1.,pad=1.,pale=1.)
+what,out=sys.argv[1:3]; K=dict(soft=1.,tone=.55,paint=1.,body=.35,coat=1.,cloud=1.,stroke=1.,turn=9.,mix=.62,col=1.,zone=1.,L=1.,W=1.,cover=5.,seed=3,small=1.,touch=1.,warm=.85,lip=1.,seal=1.,freckle=1.,many=150,brow=1.,blush=1.,zones=1.,grain=1.,knuckle=1.,pad=1.,pale=1.)
 for a in sys.argv[3:]: k,v=a.split('='); K[k]=float(v)
 t0=time.time(); rng=np.random.default_rng(int(K['seed']))
 m=G(D+'girl.glb').mesh('girl_%s_LOD0'%what); P=m['POSITION'].astype(float); N=m['NORMAL'].astype(float); T=m['TANGENT'].astype(float); UV=m['TEXCOORD_0'].astype(float); I=m['idx'].astype(int); C=m['COLOR_0'].astype(float)
@@ -140,7 +140,7 @@ else:
                 J_.append((b_,.56 if fg!='thumb' else .42,.0080*z_,.0130*z_,nz(c_-b_)))      # the middle joint: broad across the finger
                 J_.append((c_,.28,.0055*z_,.0110*z_,nz(c_-b_)))
         q_,kb_=skin_touch.hand(pt,nt,lin[live],J_,tips,pa,skin[live],K); lin[live]=q_; print('blood over the joints, most',kb_.max().round(2))
-    fe=coat.hand(pt,nt,tips,[k+0 for k in kn],pa); w_=np.exp(-((np.maximum(dk-.0125,0))/.005)**2)*(1-pa); fe=(fe[0]+.55*w_,fe[1],fe[2]*(1-w_),fe[3])
+    fe=coat.hand(pt,nt,tips,[k+0 for k in kn] if K['knuckle']>0 else [],pa); w_=np.exp(-((np.maximum(dk-.0125,0))/.005)**2)*(1-pa)*min(K['knuckle'],1.); fe=(fe[0]+.55*w_,fe[1],fe[2]*(1-w_),fe[3])
 od,mo=coat.layers(pt,nt,fe,K); od-=np.average(od,axis=0,weights=skin[live]); print('layers, spread',od.std(0).round(3))
 th=coat.thick(P,N,.05); thin=np.exp(-at(th[:,None])[:,0]/.009)
 # her ears and the wings of her nose. (Her temples counted as thin too, because the socket of the eye is hollow behind them: until 29 Dec they glowed red between the locks.)
@@ -151,7 +151,7 @@ lin0=lin.copy(); lin[live]=lin[live]*np.exp(-od*sk*K['coat'])
 dk=np.array([[.46,.78,.72]]); g_=np.exp(a*dk*K['tone']); hu=np.where(tn>0,1+K['stroke']*K['col']*tn*np.array([[.020,-.030,-.045]]),1+K['stroke']*K['col']*-tn*np.array([[-.035,.012,.045]]))
 c1[live]=lin[live]*(1-sk)+lin[live]*g_*hu*sk; print('mean before',lin0[live].mean(0).round(3),'after',c1[live].mean(0).round(3))
 def sheet(v): o=np.zeros((S,S,3),np.float32); o[ok]=v; return o[i_[0],i_[1]]
-m_=np.zeros((ok.sum(),3),np.float32); m_[:,0]=.35; m_[live,0]=mo; m_[:,1]=thin; m_[:,2]=.5; m_[live,2]=np.clip(.5+.25*oc[:,1]*skin[live]*nearf(pt),0,1); mp=sheet(m_)
+m_=np.zeros((ok.sum(),3),np.float32); m_[:,0]=.35; m_[live,0]=mo; m_[:,1]=thin; m_[:,2]=.5; m_[live,2]=np.clip(.5+.25*K['stroke']*oc[:,1]*skin[live]*nearf(pt),0,1); mp=sheet(m_)
 near=nd.distance_transform_edt(~ok)<9
 co=sheet(np.clip(c1,0,1)**(1/2.2)); co=np.where(near[...,None],co,col); ro=sheet(r1*.5+.5); ro=np.where(near[...,None],ro,rel)
 Image.fromarray((co*255+.5).astype(np.uint8)).save(out+'_color.png'); Image.fromarray((ro*255+.5).astype(np.uint8)).save(out+'_relief.png'); Image.fromarray((np.clip(mp,0,1)*255+.5).astype(np.uint8)).resize((S//2,S//2),Image.BOX).save(out+'_coat.png'); print('done',round(time.time()-t0,1),'s')

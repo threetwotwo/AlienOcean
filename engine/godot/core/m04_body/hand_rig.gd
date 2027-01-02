@@ -51,9 +51,9 @@ const DIP_RANGE := Vector2(0.0, 65.0)
 ## (2 Jan 2027, "fingers straight as pegs") her own hand is never straight when it is free: a relaxed finger is an arch, its knuckle a little back, its two other joints a little bent, and the thumb bends in both of its own.
 ## deg at curl 0 (the closed hand stays as it was): knuckle, middle joint, last joint; thumb's joints, towards the index finger, under the palm. ROW_MORE: how much more each finger after the index finger bends. On a
 ## surface, in a reach and on a handle all of it goes (arch): there the thing she touches shapes her fingers
-const ARCH := Vector3(-7.0, 20.0, 8.0)
-const ARCH_THUMB := Vector3(14.0, 4.0, 6.0)
-const ROW_MORE := [-0.02, -0.01, 0.02, 0.05]
+const ARCH := Vector3(-4.0, 15.0, 7.0)
+const ARCH_THUMB := Vector3(10.0, 3.0, 4.0)
+const ROW_MORE := [-0.01, 0.0, 0.01, 0.02]
 const ARCH_HL := 0.35      # s: slowly, and not while the fingers still keep the surface they left (PLANE_KEEP): a finger that bends on the way out knocks on it again and flicks (test_body_stress B90)
 var arch := {"L": 1.0, "R": 1.0}
 var arch_v := {"L": 0.0, "R": 0.0}

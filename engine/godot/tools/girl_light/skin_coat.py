@@ -36,8 +36,8 @@ KB=np.array([.030,.300,.265]); KY=np.array([.035,.075,.300]); KC=np.array([.215,
 def layers(p,n,f,K):
     b,y,c,mo=f; c1=noise(warp(p,.012,.003,31),.011,41); c2=noise(warp(p,.005,.0013,51),.0046,61); c3=noise(p,.0019,71); c4=noise(p,.00085,81)
     k=K.get('cloud',1.); z=K.get('zone',1.); b=b*z; c=c*K.get('cool',1.); blood=np.maximum(b*(1+.30*k*c1+.22*k*c2)+k*(.150*c1+.105*c2+.060*c3),-.35); yel=np.maximum(y*(1+.25*k*c2)+k*.10*noise(p,.016,91),-.2); cool=np.maximum(c*(1+.3*k*c1)+k*.10*noise(p,.0085,101),-.15)
-    s=K.get('coat',1.); od=s*(blood[:,None]*KB+yel[:,None]*KY+cool[:,None]*KC)+s*.022*c4[:,None]
-    mo=np.clip(mo+.10*c1+.12*c2+.12*c4,0.02,1.); return od,mo
+    s=K.get('coat',1.); od=s*(blood[:,None]*KB+yel[:,None]*KY+cool[:,None]*KC)+s*.022*K.get('grain',1.)*c4[:,None]
+    mo=np.clip(mo+K.get('grain',1.)*(.10*c1+.12*c2+.12*c4),0.02,1.); return od,mo
 @nb.njit(parallel=True,cache=True)
 def thick(P,N,mx):
     o=np.full(len(P),mx)
