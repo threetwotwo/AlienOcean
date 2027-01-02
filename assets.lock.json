@@ -47406,55 +47406,6 @@
    "built_by": "engine/godot/tools/rock_cast/drip_grow.py"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_column_c.glb",
-   "md5": "d6b62beaef5a81877ad7b185aa182e09",
-   "bytes": 5819644,
-   "store": "project files assets/world/new_first_cave_r5/new_first_cave_r5.tar",
-   "built_by": "engine/godot/tools/rock_cast/column_grow.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_column_c.sdf",
-   "md5": "ef84facddf41a53c8d68ffa18e05ab39",
-   "bytes": 90434,
-   "store": "project files assets/world/new_first_cave_r5/new_first_cave_r5.tar",
-   "built_by": "engine/godot/tools/rock_cast/column_grow.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_column_c.glb",
-   "md5": "d6b62beaef5a81877ad7b185aa182e09",
-   "bytes": 5819644,
-   "store": "project files assets/world/new_first_cave_r5/new_first_cave_r5.tar",
-   "built_by": "engine/godot/tools/rock_cast/column_grow.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_drip_column_c.sdf",
-   "md5": "ef84facddf41a53c8d68ffa18e05ab39",
-   "bytes": 90434,
-   "store": "project files assets/world/new_first_cave_r5/new_first_cave_r5.tar",
-   "built_by": "engine/godot/tools/rock_cast/column_grow.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_column_c_N5.png",
-   "md5": "d202999f50bc3f9a2383f0613c34adbd",
-   "bytes": 16333621,
-   "store": "project files assets/world/new_first_cave_r5/new_first_cave_r5.tar",
-   "built_by": "engine/godot/tools/rock_cast/column_grow.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_column_c_ORM5.png",
-   "md5": "3861719a657e6752ec49b6524dfaab01",
-   "bytes": 4961093,
-   "store": "project files assets/world/new_first_cave_r5/new_first_cave_r5.tar",
-   "built_by": "engine/godot/tools/rock_cast/column_grow.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_drip_column_c_RC5.png",
-   "md5": "6e58b4128a8ec798b80e59c019245462",
-   "bytes": 7646560,
-   "store": "project files assets/world/new_first_cave_r5/new_first_cave_r5.tar",
-   "built_by": "engine/godot/tools/rock_cast/column_grow.py"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_drip_hang_a.glb",
    "md5": "d0086f2d82eecfd6d1b925007dfca1f4",
    "bytes": 281232,

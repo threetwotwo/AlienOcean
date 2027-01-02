@@ -10,11 +10,6 @@ day the milestone was reached.
 - Root of the strange rock: it was the ground's own steep side where no wall covers it, in the lagoon's stone. A place's record may now say "ground": {"rock": [colour, its cracks]} (`blockout/blockout_level.gd`).
 - After a new build with canyons_level.py and canyon ground: run mesh_dump.gd, then sand_over_floor.py --way "81,-11;76,-16;70,-18;60,-22.5;54,-25.5;48,-26;43,-24.2".
 
-## A pillar of dripstone in the First Cave's hall (2 Jan 2027, caves thread; waits for Gary)
-- What you will see: the big pillar beside her path is built of long folds with torn edges, and its foot runs out into the sand, a small broken stump beside it. The light and the dark stay as they were.
-- Root: the old one was a small dripstone stretched to almost twice its size. New tool `engine/godot/tools/rock_cast/column_grow.py` grows it at true size from `columns/first_cave.json`: strands, skirts that drip off a torn edge, a mound at the foot. The record says where the sand lies ("sand"): the wide foot was buried before.
-- Supersedes v8_head_drip_column_b in the hall's two places (the files stay). Store: new_first_cave_r5.
-
 ## The calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (2 Jan 2027, garden picture thread; asked by the caves thread, agreed with the light thread)
 - What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
 - Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
