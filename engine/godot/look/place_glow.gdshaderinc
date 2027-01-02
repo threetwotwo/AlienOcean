@@ -25,6 +25,16 @@ vec3 place_body(vec3 p) {      // a thing that drifts at p and sends back the li
 	float sc = school_at.w > 0.5 ? school_water(p) : 1.0; if (reef_light_k.w < 0.0) return vec3(sc);
 	vec3 s = place_here(p); return s * place_lift(s, 1.0) * sc;
 }
+// What of the open water's own light is left behind a thing at p, in a place with its own grid: what has to stand there so that with the water before it, which the picture lays over it, the sum is the
+// water drawn beside it (place_glow of the whole ray less that of the way to p, over what the way lets through). A creature fades into this (look/creature_light creature_behind). c: what a metre takes of
+// green and blue, l: of brightness. Green and blue, for a near fish has no room for more (tests/test_shader_slots.gd); red goes with green. One number for both gave the Canyons' dark blue shade green fish
+vec2 place_beyond(vec3 eye, vec3 p, vec2 c, float l) {
+	vec3 d = p - eye; vec2 near = vec2(0.0), far = vec2(0.0); float L = clamp(length(d), 1e-3, 40.0), T = exp(-l * L); d = normalize(d); l = max(l, 0.02);
+	for (int i = 0; i < 2; i++) near += 0.5 * place_here(eye - d * log(1.0 - (float(i) + 0.5) / 2.0 * (1.0 - T)) / l).gb;
+	for (int i = 0; i < 4; i++) far += 0.25 * place_here(p - d * log(1.0 - (float(i) + 0.5) / 4.0) / l).gb;
+	vec2 whole = mix(near, far, T), k = exp(-c * L); whole *= place_lift(whole.xxy, PLACE_WATER); near *= place_lift(near.xxy, PLACE_WATER);
+	return clamp((whole - (1.0 - k) * near) / k, 0.2 * whole, 3.0 * whole);
+}
 vec3 place_glow(vec3 eye, vec3 d, float L, float c, float j) {      // the water along L m of a ray; c: what a metre takes, j: 0 to 1, another for each pixel
 	float sc = school_haze(eye, d, L, c, j);      // a school of thousands shades the water too
 #ifdef PLACE_OPEN

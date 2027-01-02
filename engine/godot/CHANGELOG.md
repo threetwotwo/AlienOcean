@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, fish schools thread): fish under the coral trees no longer glow cyan
+- What you will see: batfish and snappers under the coral trees fade into the blue that stands behind them and keep their stripes. (The Canyons asked the same wrong light; at the open spot measured there it happened to be right.) Since this morning (PR 1111) they turned flat bright cyan from about 4 m on. Found by the life stages and the animal stories threads.
+- CAUSE, `look/creature_light` `creature_behind`: in a place with its own light grid (`light_grid`) it took the light that falls ON that spot of the fish, opened for a wall's dark, for the water BEHIND it. The picture draws the open water's own light x what the grid leaves of it along the ray, the eye half opened (`look/place_glow`). Now the fish asks the same: `place_beyond`, worked out at the corners of its body (six looks, in such places alone). Turned to water, a fish at the coral trees was 2.1 to 2.6 times too bright in green; now it stands at most 24 steps of 255 off the water beside it.
+- Who asks `creature_behind` writes `#define CL_FADES` before the include (school and far fish do) and `CL_BEYOND_BLUE`, a number it hands from corner to pixel (shade is bluer than open water). Green's rides in `cl_wpos`'s free fourth, a near fish's blue in `UV2.y`: it has no slot left (`tests/test_shader_slots.gd` refused one of their own).
+- Cost on the M1's weigher: a near fish's pixel program 18,506 instructions (18,608 before), its corner program 6,217 (5,516).
+- `tests/run_fish_in_water.sh`: two more places, `trees` and `canyons` (`PLACES="trees canyons"`), and a planted fault (the coral trees must fail with it). `tools/far_fish_lab.gd`: keys `grid`, `x`.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count finds rest by itself
 - `handover_count` row HC4 looks at the six pictures just before she is taken to the next view, wherever that falls, so the row need not be moved each time the garden grows (found by the garden picture thread). 80 pictures are recorded, not 75.
 
