@@ -568,7 +568,7 @@ def paint_stays(C, V0, V, faces, uv, tags, up, free):
     """the corners' places on the map, led back to where the coat was painted. A map is painted on the cage as it stands, each of its faces a flat patch; the close-up level's points are then laid on the
     form and even out as they go, up to half a percent of the fish along its skin, while their places on the map stood still: the paint slid with them, at a line where wide cage faces meet narrow ones
     all at once, and a round black spot beside a boxfish's eye had a nick in it (28 Dec 2026). So each point asks where on the painted patches it lies now (its foot on them, walked over the map, for
-    the next patch may be stretched otherwise) and takes that place. A corner on the map's seam stays, so does every point the cage seats by hand (free 0; between 0 and 1 = so much of the way); where a face would turn
+    the next patch may be stretched otherwise) and takes that place. One on the map's seam goes along the seam (_hem), both its places alike; every point the cage seats by hand stays (free 0; between 0 and 1 = so much of the way); where a face would turn
     over, its corners go only part of the way."""
     tri = [(k, i) for k, t in enumerate(C['ftag']) if t in SKIN_TAGS for i in range(1, len(C['faces'][k]) - 1)]; pick = lambda A: np.array([[A[k][0], A[k][i], A[k][i + 1]] for k, i in tri], float)
     X, U = V0[pick(C['faces']).astype(int)], pick(C['uv']); B = np.stack([U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]], 2); det = B[:, 0, 0] * B[:, 1, 1] - B[:, 0, 1] * B[:, 1, 0]; ok = np.abs(det) > 1e-14; X, U, B = X[ok], U[ok], np.linalg.inv(B[ok]); T = np.stack([X[:, 1] - X[:, 0], X[:, 2] - X[:, 0]], 2) @ B      # (T: a step on the map -> a step on the patch)
@@ -580,6 +580,7 @@ def paint_stays(C, V0, V, faces, uv, tags, up, free):
         if tags[k] in SKIN_TAGS:
             for i, v in enumerate(f): at.setdefault(v, []).append((k, i))
     own = {v: np.array([uv[k][i] for k, i in c], float) for v, c in at.items() if free[v]}; v = np.array([w for w, q in own.items() if np.ptp(q, 0).max() < 1e-9], int)
+    hem = _hem(C, V0, V, uv, {w: at[w] for w in own})
     if not len(v): return uv, dict(slid=0.0, left=0.0, short=0, of=0)
     q0 = np.array([own[w][0] for w in v]); q = q0.copy(); P = V[v]; k, out = patch(q); good = out < 1e-3; foot = lambda q, k: X[k][:, 0] + np.einsum('nij,nj->ni', T[k], q - U[k][:, 0]); far0 = _along(P - foot(q, k), T[k]); far = far0.copy()
     step = np.ones(len(q))
@@ -596,8 +597,8 @@ def paint_stays(C, V0, V, faces, uv, tags, up, free):
         i, j = np.array([(f[a], f[a - 1]) for k, f in enumerate(faces) if tags[k] in SKIN_TAGS for a in range(len(f))]).T; there = np.zeros(len(V), bool); there[v] = True; m = there[i] & there[j]; i, j = i[m], j[m]; A = csr_matrix((np.ones(2 * len(i)), (np.r_[i, j], np.r_[j, i])), shape=(len(V),) * 2)[lost]; known = there & ~lost
         for _ in range(60):
             n = np.asarray(A @ known.astype(float)).ravel(); q_ = np.asarray(A @ (way * known[:, None])); w = np.where(lost)[0][n > 0]; way[w] = q_[n > 0] / n[n > 0, None]; known[w] = True
-    go = np.zeros(len(V)); go[v] = np.asarray(free, float)[v]; turn = lambda u: 0.5 * float((u[:, 0] * np.roll(u[:, 1], -1) - u[:, 1] * np.roll(u[:, 0], -1)).sum()); ks = [k for k, t in enumerate(tags) if t in SKIN_TAGS and go[faces[k]].any()]; own = {k: np.asarray(uv[k], float) for k in ks}; area = {k: turn(own[k]) for k in ks}
-    laid = lambda k: own[k] + go[faces[k], None] * way[faces[k]]
+    go = np.zeros(len(V)); go[v] = np.asarray(free, float)[v]; h = sorted({faces[k][i] for k, i in hem}); go[h] = np.asarray(free, float)[h]; turn = lambda u: 0.5 * float((u[:, 0] * np.roll(u[:, 1], -1) - u[:, 1] * np.roll(u[:, 0], -1)).sum()); ks = [k for k, t in enumerate(tags) if t in SKIN_TAGS and go[faces[k]].any()]; own = {k: np.asarray(uv[k], float) for k in ks}; area = {k: turn(own[k]) for k in ks}
+    laid = lambda k: own[k] + go[faces[k], None] * (way[faces[k]] + [hem.get((k, i), (0.0, 0.0)) for i in range(len(faces[k]))])
     for n in range(40):      # (where a face would turn over its corners go half as far, and half again: the lid's edge stands on another curve than the painted one)
         bad = [k for k in ks if turn(laid(k)) * area[k] <= 0.04 * area[k] ** 2]
         if not bad: break
@@ -605,6 +606,29 @@ def paint_stays(C, V0, V, faces, uv, tags, up, free):
     uv = list(uv)
     for k in ks: uv[k] = laid(k)
     m = go[v] == 1; p99 = lambda a: round(float(np.percentile(a, 99)) * 100, 3) if len(a) else 0.0; return uv, dict(slid=p99(far0[m]), left=p99(far[m]), short=int((~m).sum()), of=len(v))      # (% of the fish; short: those that went less than the whole way)
+
+
+def _hem(C, V0, V, uv, at):
+    """how far each corner on the map's seam goes along it. Where two islands of the map meet on the skin (the middle of the back, the face and the belly) a point has a place on both; they stayed while the
+    rows beside them went, and a round spot in the middle of a boxfish's forehead became a heart with a drip (2 Jan 2027). So such a point looks for its foot on the seam's own line, as painted, and
+    both its places go there. at: each point's corners (face, which) -> {corner: step on the map}"""
+    E = {}
+    for k, t in enumerate(C['ftag']):
+        if t in SKIN_TAGS:
+            f, u = C['faces'][k], np.asarray(C['uv'][k], float)
+            for i in range(len(f)): a, b = (i, (i + 1) % len(f)) if f[i] < f[(i + 1) % len(f)] else ((i + 1) % len(f), i); E.setdefault((f[a], f[b]), []).append((u[a], u[b]))
+    E = [(e, q) for e, q in E.items() if len(q) == 2 and np.abs(np.subtract(*q)).max(1).min() > 1e-9]
+    if not E: return {}
+    X = V0[np.array([e for e, _ in E])]; U = np.array([q for _, q in E]); d = X[:, 1] - X[:, 0]; dd = np.maximum((d * d).sum(1), 1e-30); W = U[:, :, 1] - U[:, :, 0]; WW = np.maximum((W * W).sum(-1), 1e-30); out = {}
+    for w, c in at.items():
+        q = np.array([uv[k][i] for k, i in c], float)
+        if np.ptp(q, 0).max() < 1e-9: continue
+        r = q[:, None, None] - U[None, :, :, 0]; t = np.clip((r * W).sum(-1) / WW, 0, 1); off = np.linalg.norm(r - t[..., None] * W, axis=-1)      # (corner, edge, which of its two places)
+        if off.min((1, 2)).max() > 1e-6 or len(set(map(tuple, q.round(9)))) != 2: continue      # (not on the seam's line, or where three islands meet)
+        near_ = off.min((0, 2)).argsort()[:8]; s = np.clip(((V[w] - X[near_, 0]) * d[near_]).sum(1) / dd[near_], 0, 1); j = np.linalg.norm(X[near_, 0] + s[:, None] * d[near_] - V[w], axis=1).argmin(); e, s = near_[j], s[j]
+        to = U[e, :, 0] + s * W[e]
+        for m, corner in enumerate(c): out[corner] = to[np.linalg.norm(to - q[m], axis=1).argmin()] - q[m]
+    return out
 
 
 def _nearest(P, X):

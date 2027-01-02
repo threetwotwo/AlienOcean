@@ -46,3 +46,11 @@ def test_a_point_on_a_crease_finds_its_way_over_it(monkeypatch):      # (at the 
         uv, _ = near.paint_stays(C, V0, V, F, U, ['body'] * len(F), up, np.ones(len(V))); return max(np.linalg.norm(painted_at(C, V0, np.array(u, float)) - V[f][:, :2], axis=1).max() for f, u in zip(F, uv))
     slides = (-0.006, -0.003, 0.003, 0.006); assert max(map(off, slides)) < 4e-4
     monkeypatch.setattr(near, 'STUCK', np.inf); assert max(map(off, slides)) > 0.002      # as it was
+
+
+def test_a_spot_over_the_middle_of_the_back_stays_round(monkeypatch):      # (the two flanks are two islands of the map; the points where they meet stayed while the rows beside them went, and a spot in the middle of a boxfish's forehead became a heart with a drip, 2 Jan 2027)
+    C, V0, V, F, U, up = close_up(); two = lambda uv, at: [[[a, b + (2.0 if k >= at else 0.0)] for a, b in u] for k, u in enumerate(uv)]; C['uv'] = two(C['uv'], 12); U = two(U, 48); seam = set(np.nonzero(np.abs(V[:, 1] - 0.05) < 1e-9)[0]); assert len(seam) == 13
+    def off():
+        uv, _ = near.paint_stays(C, V0, V, F, U, ['body'] * len(F), up, np.ones(len(V))); assert all((np.array(u)[:, 1] >= 2).all() == (k >= 48) for k, u in enumerate(uv))      # (each corner on its own island)
+        e = np.array([np.linalg.norm(painted_at(C, V0, np.array(u, float) - [0, 2.0 * (k >= 48)]) - V[f][:, :2], axis=1).max() for k, (f, u) in enumerate(zip(F, uv))]); return e.max()
+    assert off() < 2e-4; monkeypatch.setattr(near, '_hem', lambda *a: {}); assert off() > 0.004      # as it was
