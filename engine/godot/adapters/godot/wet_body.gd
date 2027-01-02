@@ -9,6 +9,9 @@ const DEFINE := "#define WET"
 static var ON := OS.get_environment("AO_WET") != "0"
 var root: Node3D; var mats: Array = []; var cell := 0.1; var org := Vector3.ZERO; var n := Vector3i.ONE; var level := 0.0; var wind := 4.0; var live := false      # live: it wears its wet programs
 var _skin: ImageTexture3D; var _out := Texture3DRD.new(); var _was := Texture3DRD.new(); var _gap := 1.0 / TICKS; var _told := -1.0; var _due := 0.0; var _wet_until := -1.0; var _t := 0.0; var _start := true; var _soaked := false; var _dry := {}; var _rd := {}; var skin_points := PackedVector3Array(); var skin_ways := PackedVector3Array()
+## 0.3.0 (2 Jan 2027, Gary: "Climbing surfaces", "White water solver"): water that runs over things above the sea's own level, told by whoever works it out: id -> {"tex": a picture on the graphics chip (RenderingDevice's RID; r = the water's top, m, world, g = how deep it is, m), "mid": Vector2(x, z) of its middle, "wide": m}. What such water covers is wet, and it drains and dries from there. Take the id away when it is gone.
+##   WetBody.climbs["rock"] = {"tex": rid, "mid": Vector2(x, z), "wide": 6.0}
+static var climbs := {}
 static var _coats := {}; static var all: Array[WetBody] = []
 var _from := []; var _reach := 0.0; var _mid := Vector3.ZERO; var _drops := Vector2i.ZERO; var wet := Vector2.ZERO      # what it is shaped from, when the sea first lets it go; wet: held, running, of a soft thing
 var _hit := PackedByteArray(); var hits: MeshInstance3D = null; var _wash := Vector2(-9.0, 99.0); var _awash := -1e9      # what leaps off it and drips from it (look/wet_hits.gdshader); when the sea last reached it
@@ -99,7 +102,8 @@ func tick(dt: float, water_y: Callable, see: bool) -> void:
 	_t += dt; if not ON or not is_instance_valid(root): return
 	var p := root.global_position + (_mid if _reach > 0.0 or n == Vector3i.ONE else root.global_basis.orthonormalized() * (org + Vector3(n) * cell * 0.5)); var y: float = water_y.call(p.x, p.z); var half := _reach if _reach > 0.0 else 3.5 if not _from.is_empty() else Vector3(n).length() * cell * 0.5; var rain := Rain.now.hard() if Rain.now else 0.0
 	if p.y - half < y: _awash = _t if p.y + half * 0.3 < y or _awash < -1e8 and p.y < y else _awash
-	if rain > 0.0 or p.y - half < y: _wet_until = _t + 150.0
+	var climb := {}; if _reach <= 0.0: for q: Dictionary in climbs.values(): if maxf(absf(p.x - q.mid.x), absf(p.z - q.mid.y)) < half + q.wide * 0.5: climb = q; break
+	if rain > 0.0 or p.y - half < y or not climb.is_empty(): _wet_until = _t + 150.0
 	if p.y + half * 0.5 < y: _soaked = true      # all of it is under: nothing is worked out down there, it comes up wet all over
 	var want := see and p.y + half > y; if want != live:
 		if want and not _from.is_empty(): _shape(); if _drops != Vector2i.ZERO: _make_drops(_drops.x, _drops.y)
@@ -119,7 +123,12 @@ func tick(dt: float, water_y: Callable, see: bool) -> void:
 	_gap = _due; _between(0.0)
 	var b := root.global_basis.orthonormalized().inverse(); var d := b * Vector3.DOWN; var f := Vector3(Rain.now.lean.x, -1.0, Rain.now.lean.y).normalized() if Rain.now else Vector3.DOWN; f = b * f; var sl := Vector3(-sx, 1.0, -sz).normalized()
 	var lv := b * sl; var at := lv.dot(b * (Vector3(p.x, y, p.z) - root.global_position) - org) / cell; var dry := DRIES * (1.0 + 0.12 * wind) * (0.0 if rain > 0.05 else 1.0)
-	RenderingServer.call_on_render_thread(_step.bind(PackedFloat32Array([d.x, d.y, d.z, 0.0, f.x, f.y, f.z, rain * WETS, lv.x, lv.y, lv.z, at, minf(_due, 0.2), dry, cell, 2.0 if _soaked else 1.0 if _start else 0.0]))); _due = 0.0; _start = false; _soaked = false
+	RenderingServer.call_on_render_thread(_step.bind(PackedFloat32Array([d.x, d.y, d.z, 0.0, f.x, f.y, f.z, rain * WETS, lv.x, lv.y, lv.z, at, minf(_due, 0.2), dry, cell, 2.0 if _soaked else 1.0 if _start else 0.0]) + _to_climb(climb), climb.get("tex", RID()))); _due = 0.0; _start = false; _soaked = false
+## from a place in cells to its place in the picture of climbing water, and to its height
+func _to_climb(q: Dictionary) -> PackedFloat32Array:
+	if q.is_empty(): var o := PackedFloat32Array(); o.resize(12); return o
+	var b := root.global_basis.orthonormalized(); var o := root.global_position + b * org; var x := b.x * cell; var y := b.y * cell; var z := b.z * cell; var w: float = q.wide
+	return PackedFloat32Array([x.x / w, y.x / w, z.x / w, (o.x - q.mid.x) / w + 0.5, x.z / w, y.z / w, z.z / w, (o.z - q.mid.y) / w + 0.5, x.y, y.y, z.y, o.y])
 ## the water is worked out TICKS times a second and drawn in between: how far from the step before (0) to the last one (1)
 func _between(k: float) -> void:
 	k = clampf(k, 0.0, 1.0); if k == _told: return
@@ -133,7 +142,7 @@ func _wear(yes: bool) -> void:
 		_dry[m] = m.shader; m.shader = coat(m.shader); if _reach > 0.0: continue
 		m.set_shader_parameter("wet_tex", _out); m.set_shader_parameter("wet_was", _was); m.set_shader_parameter("wet_org", org); m.set_shader_parameter("wet_inv", Vector3.ONE / (Vector3(n) * cell))
 
-func _step(k: PackedFloat32Array) -> void:      # (render thread)
+func _step(k: PackedFloat32Array, climb: RID) -> void:      # (render thread)
 	var rd := RenderingServer.get_rendering_device(); if rd == null: return
 	if _rd.is_empty():
 		var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = FileAccess.get_file_as_string("res://look/wet_body.glsl"); var sp := rd.shader_compile_spirv_from_source(src); if sp.compile_error_compute != "": push_error("wet_body: " + sp.compile_error_compute); ON = false; return
@@ -144,9 +153,16 @@ func _step(k: PackedFloat32Array) -> void:      # (render thread)
 			var u := []; for j in 2: var v := RDUniform.new(); v.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; v.binding = j; v.add_id(t[i if j == 0 else 1 - i]); u.append(v)
 			var s := RDUniform.new(); s.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; s.binding = 2; s.add_id(sm); s.add_id(RenderingServer.texture_get_rd_texture(_skin.get_rid())); u.append(s); sets.append(rd.uniform_set_create(u, sh, 0))
 		_rd = {"sh": sh, "pipe": rd.compute_pipeline_create(sh), "t": t, "sets": sets, "sm": sm, "i": 0}
+		var nf := RDTextureFormat.new(); nf.width = 1; nf.height = 1; nf.format = RenderingDevice.DATA_FORMAT_R32G32_SFLOAT; nf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT; _rd.none = rd.texture_create(nf, RDTextureView.new(), [PackedFloat32Array([0.0, 0.0]).to_byte_array()]); var ss := RDSamplerState.new(); ss.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; ss.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; _rd.cs = rd.sampler_create(ss); _rd.of = RID(); _rd.cset = RID()
+	var ct: RID = climb if climb.is_valid() and rd.texture_is_valid(climb) else _rd.none
+	if ct != _rd.of or not rd.uniform_set_is_valid(_rd.cset):
+		if _rd.cset.is_valid() and rd.uniform_set_is_valid(_rd.cset): rd.free_rid(_rd.cset)
+		var cu := RDUniform.new(); cu.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; cu.binding = 0; cu.add_id(_rd.cs); cu.add_id(ct); _rd.cset = rd.uniform_set_create([cu], _rd.sh, 1); _rd.of = ct
+	if ct == _rd.none: for j in range(16, 28): k[j] = 0.0
 	var c := rd.compute_list_begin(); rd.compute_list_bind_compute_pipeline(c, _rd.pipe)
-	rd.compute_list_bind_uniform_set(c, _rd.sets[_rd.i], 0); rd.compute_list_set_push_constant(c, k.to_byte_array(), 64); rd.compute_list_dispatch(c, ceili(n.x / 4.0), ceili(n.y / 4.0), ceili(n.z / 4.0)); rd.compute_list_end(); _rd.i = 1 - _rd.i; _out.texture_rd_rid = _rd.t[_rd.i]; _was.texture_rd_rid = _rd.t[1 - _rd.i]
+	rd.compute_list_bind_uniform_set(c, _rd.sets[_rd.i], 0); rd.compute_list_bind_uniform_set(c, _rd.cset, 1); rd.compute_list_set_push_constant(c, k.to_byte_array(), 112); rd.compute_list_dispatch(c, ceili(n.x / 4.0), ceili(n.y / 4.0), ceili(n.z / 4.0)); rd.compute_list_end(); _rd.i = 1 - _rd.i; _out.texture_rd_rid = _rd.t[_rd.i]; _was.texture_rd_rid = _rd.t[1 - _rd.i]
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and not _rd.is_empty(): _out.texture_rd_rid = RID(); _was.texture_rd_rid = RID(); RenderingServer.call_on_render_thread(_drop.bind(_rd))
 static func _drop(q: Dictionary) -> void:
-	var rd := RenderingServer.get_rendering_device(); for r in q.sets + [q.pipe, q.sh] + q.t + [q.sm]: if r.is_valid(): rd.free_rid(r)
+	var rd := RenderingServer.get_rendering_device(); if q.cset.is_valid() and rd.uniform_set_is_valid(q.cset): rd.free_rid(q.cset)
+	for r in q.sets + [q.pipe, q.sh] + q.t + [q.sm, q.none, q.cs]: if r.is_valid(): rd.free_rid(r)

@@ -10,7 +10,9 @@ layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 layout(set = 0, binding = 0, rgba16f) uniform readonly image3D was;
 layout(set = 0, binding = 1, rgba16f) uniform writeonly image3D now;
 layout(set = 0, binding = 2) uniform sampler3D skin;      // rgb = the way the skin looks (0 .. 1), a = skin 0/1
-layout(push_constant) uniform Step { vec4 down; vec4 rain; vec4 level; float dt; float dry; float cell; float start; } k;
+layout(set = 1, binding = 0) uniform sampler2D climb;      // 0.3.0: water that runs over the thing above the sea's own level, seen from over it: r = its top (m, world), g = how deep it is (m)
+layout(push_constant) uniform Step { vec4 down; vec4 rain; vec4 level; float dt; float dry; float cell; float start; vec4 cu; vec4 cv; vec4 ch; } k;
+// cu, cv, ch: from a place in cells to the place in that picture and to the height over the world's nought (m); all nought = there is none
 // down: gravity in the box's axes, w = how steady it lies; rain: the way it falls, w = how much (cells' film a second); level: the sea's plane in cells: dot(level.xyz, cell) < level.w is under it
 const float SHEET = 0.42;    // m/s, a whole sheet on an upright wall (its flux over its thickness)
 const float RUN = 0.22;      // m/s, how fast a sheet of water a few tenths of a millimetre thick runs down an upright wall
@@ -21,6 +23,10 @@ void main() {
 	float face = max(-dot(nn, k.rain.xyz), 0.0), open_ = 1.0; vec3 p = vec3(i) + 0.5 + nn * 1.2;
 	if (face > 0.0 && k.rain.w > 0.0) for (int j = 1; j < 40; j++) { ivec3 q = ivec3(floor(p - k.rain.xyz * float(j))); if (any(lessThan(q, ivec3(0))) || any(greaterThanEqual(q, n))) break; if (texelFetch(skin, q, 0).a > 0.5 && dot(vec3(q) - vec3(i), nn) > 1.1) { open_ = 0.03; break; } }
 	float in_ = k.rain.w * (0.015 + face * open_), under = clamp(k.level.w - dot(k.level.xyz, vec3(i) + 0.5) + 0.5, 0.0, 1.0);
+	if (k.ch.y != 0.0 || k.ch.x != 0.0 || k.ch.z != 0.0) {      // a wave has climbed it: whatever stands in that water wears a sheet. What lies under a ledge the water runs over stays as it is
+		vec4 q = vec4(vec3(i) + 0.5, 1.0); vec2 uv = vec2(dot(k.cu, q), dot(k.cv, q)), e = smoothstep(vec2(0.5), vec2(0.47), abs(uv - 0.5)); vec2 c = textureLod(climb, uv, 0.0).rg; float h = dot(k.ch, q), half_ = 0.5 * k.cell;
+		under = max(under, smoothstep(0.001, 0.005, c.g) * e.x * e.y * smoothstep(half_ + 0.02, half_, h - c.r) * smoothstep(c.g + 3.0 * half_, c.g + 2.0 * half_, c.r - h));
+	}
 	// (start: 1 = it was dry, 2 = it has just come up, wet all over)
 	// what runs in from above: along the skin, from where the water here would have come
 	vec3 way = k.down.xyz - nn * dot(k.down.xyz, nn); float steep = length(way); float come = 0.0, all = 0.0, comes = 0.0;
