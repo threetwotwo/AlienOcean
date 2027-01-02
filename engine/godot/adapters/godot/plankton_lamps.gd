@@ -7,7 +7,7 @@ static var ON := OS.get_environment("AO_PLANKTON_LAMPS") != "0"
 const COUNT := 8                       # lamps at most, the strongest near her eye
 const EVERY := 0.28; const STAYS := 1.1      # s between two lamps left behind, s until one is a third
 const HUE := Color(0.0, 0.33, 1.0)     # (sRGB) the glow's blue, as sand throws it back
-var lumens := 2.2                      # of a metre long swimmer at full light
+var lumens := 1.1                      # of a metre long swimmer at full light
 var _pool: Array = []; var _left: Array = []; var _power := {}; var _t := 0.0; var _drop := {}
 
 func _ready() -> void:
