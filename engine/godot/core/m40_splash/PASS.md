@@ -60,12 +60,14 @@ What makes it: SeaTouch.stone(id, node, ...) takes the thing's own skin once, as
 - ST-D no drop, sheet or mist of a splash is drawn inside the ship's cabin (HazeProgram.ball).
 
 ## Climbing water: one solver for whatever the sea strikes (2 Jan 2027)
-Gary, 2 Jan: "Right direction. Continue" "Until you are happy" (of the rock), then "Climbing surfaces" "White water solver". adapters/godot/rock_wash.gd, look/rock_wash.glsl: a pool of shallow water over the thing's own shape seen from above, which is the sea at its rim. tests/test_rock_wash.gd (RAFT=1 = only RW7 to RW9):
+Gary, 2 Jan: "Right direction. Continue" "Until you are happy" (of the rock), then "Climbing surfaces" "White water solver". adapters/godot/rock_wash.gd, look/rock_wash.glsl: a pool of shallow water over the thing's own shape seen from above, which is the sea at its rim. tests/test_rock_wash.gd (RAFT=1 = only RW7 to RW9, FOAM=1 = only RW10 and RW11):
 - RW1 still water round a rough rock stays still (under 1 cm/s).
 - RW2 before a wall the crest stands as high as the law says, twice the wave's (.8 to 1.3 H). RW3 on a slope of 45 degrees it climbs 1.0 to 2.0 H. RW4 a round rock: highest before it, lower beside and behind, all of it runs off between two waves.
 - RW5 where the pool meets the sea there is no step (under .04 H). RW6 no hole in the sea under what falls off a ledge (under .3 H).
 - RW7 a raft at 5 m/s over a still sea: deck dry (under 2 cm), the sea beside it within 1.2 m. RW8 water on her deck behind a low wall stays there and goes along (over 90 % after 2.5 s, half of it on the fore half) and piles up forward when she stops (over 58 %). RW9 she comes up from 2 m under: nothing stands higher than 2.2 m, no hole, the deck drains (under 5 cm after 4 s).
-- By picture (tools/storm_lab.gd THING=rock, and THING=ship CAM=deck): no folds of cloth, no towers, no white splinters, no closed white on thin water, and in a storm the foam it leaves is the sea's own (adapters/godot/sea_water.gd), not a net beside it.
+- RW10 what the pool beats white is foam in the touched water's own map: where the pool is white the map has foam (over 80 % of the places), none without a pool, and two seconds after the pool is gone more than a third of it is still there.
+- RW11 a hull told as balls has no hollow that holds water, and no gap between them that the sea could only enter from above.
+- By picture (tools/storm_lab.gd THING=rock, and THING=ship CAM=deck): no folds of cloth, no towers, no white splinters, no closed white on thin water, and in a storm the foam it leaves is the sea's own (adapters/godot/sea_water.gd), not a net beside it. White never ends like a cut sheet: foam, lace, milky water, sea.
 
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)
 Gary, 28 Dec: "How about stormy weather/seas too. Almost maximum Beaufort. Use big ship stand in. Foam work sprays etc". Waves, whitecaps and wind spray were there (core/world/sea_spectrum.gd, look/sea_foam, look/sea_spray); the
