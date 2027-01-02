@@ -1053,7 +1053,7 @@ void fragment() {
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	vec3 lip_sees = vec3(enclosed > 0.0 ? LIP_SEES : 1.0);      // what an open mouth's rim mirrors, seen edge on: the gum and the dark behind it, not the open water (a turquoise thread along the sergeant major's lip, 28 Dec)
 	if (lip_rose.a > 0.0) {
-		lip_sees = mix(vec3(1.0), LIP_SEES * lip_rose.rgb, max(smoothstep(0.03, 0.35, 1.0 - COLOR.g), smoothstep(0.0, 0.1, 1.0 - COLOR.r)) * smoothstep(LIP_PARTED.x, LIP_PARTED.y, cl_under.x));
+		lip_sees = mix(vec3(1.0), LIP_SEES * lip_rose.rgb, smoothstep(0.0, 0.1, 1.0 - COLOR.r) * smoothstep(LIP_PARTED.x, LIP_PARTED.y, cl_under.x));      // (the rim alone: COLOR.g, the shade between shut lips, is no measure of it. The upper jaw's blade covers the lower lip near the corner, and that skin, out in the open as the mouth opens, mirrored pink: bigeye trevally, 2 Jan 2027)
 		ALBEDO = mix(ALBEDO, lip_rose.rgb, smoothstep(0.0, 1.0, 1.0 - COLOR.r));
 		float open = 1.0 - LIP_SHADE * (1.0 - COLOR.g) * (1.0 - smoothstep(LIP_PARTED.x, LIP_PARTED.y, cl_under.x));      // two lips that lie on each other shade each other; parted they do not
 		ALBEDO *= open / (1.0 - ALBEDO * (1.0 - open));      // (what is left goes to and fro between them, so a fold in pink skin is a deeper pink)

@@ -55,6 +55,8 @@ Every record gets a `_trace` block listing MEASURED and ESTIMATE fields, the pho
 the tail's root, y off that line, shares of the standard length) and names every photo they were read from. How one is made: 5 to 10 side views of living adults, each cut out
 of its photo, turned into that frame by two landmarks (mouth front, tail root), laid over each other; the points follow the middle of the bunch, a folded back fin taken off.
 `mouth` = where the closed lips' line ends (`corner`; the jaws' bones go along up to the joint) and how tall the upper lip stands (`lip_up`, tip and corner).
+A mouth that ends behind the specimen's own jaw joint (a bigeye trevally laid on a bluefin's record) also says `joint`: the whole jaw, its muscles and the mouth's floor grow back to it. `lead` = how far the lower jaw stands ahead of the
+upper one (share of the length): the maker lays it on every finished level, skin, gum and teeth alike, along the mouth's own line (creature_maker/pose.py jaw_lead). An outline cannot say it: both lips became a beak.
 `bands` = the two edges of each white band of a coat, in the same frame, for a mark drawn by outlines. Photos under a non-commercial licence are for measuring only. The head's inner parts, nostrils, cheek bones and unmeasured fins ride along (`creature_maker/reseat.py`).
 
 ## From photos to a close fish, step by step (ready.py, read_living.py, read_coat.py)

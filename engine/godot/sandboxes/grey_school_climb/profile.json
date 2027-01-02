@@ -1,0 +1,91 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_school_climb",
+ "base": "res://sandboxes/grey_hollow_cathedral/profile.json",
+ "note": "The climb from the Boneyard up to Gary's Cathedral with the trevally wall on it (2 Jan 2027). Ground and sculpt are those of grey_hollow_cathedral. She starts in the dusk below, rises into the school, and the towers come out of the blue after it.",
+ "hour": 11.0,
+ "swimmer": "girl",
+ "light": "open_sea",
+ "water": {
+  "depth": 45.0
+ },
+ "sun": {
+  "turn": 60,
+  "places": [
+   {
+    "at": [
+     -20,
+     -42,
+     -15
+    ],
+    "r": 60,
+    "k": 1.5,
+    "sunny": 1.0
+   }
+  ],
+  "why": "a hole in the clouds over the school: light returns first"
+ },
+ "spawn": {
+  "at": [
+   -25.0,
+   -66.0,
+   -34.0
+  ],
+  "yaw": 9
+ },
+ "crowds": [
+  {
+   "species": "bigeye_trevally",
+   "at": [
+    -22.0,
+    -43.0,
+    -15.0
+   ],
+   "count": 6000,
+   "r": 6.0,
+   "seed": 1,
+   "params": {
+    "curious": 0.15,
+    "band_fit": false,
+    "d0": 2.0,
+    "pitch_max_deg": 25
+   },
+   "why": "light returns first, then silver flickers above her, then it closes round her"
+  }
+ ],
+ "roofed": false,
+ "cave": {},
+ "colonies": [],
+ "items": [],
+ "visitors": [],
+ "schools": [],
+ "rooms": [],
+ "stars": [],
+ "shapes": [
+  [
+   "rock",
+   {
+    "file": "sculpt.b64"
+   },
+   [
+    0,
+    0,
+    0
+   ],
+   0
+  ],
+  [
+   "rock",
+   {
+    "file": "sill.b64"
+   },
+   [
+    0,
+    0,
+    0
+   ],
+   0
+  ]
+ ]
+}
