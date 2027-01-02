@@ -12,7 +12,7 @@ def say(k, ok, text):
 runs = lambda k: [R[n] for n in sorted(R) if n.rsplit("_", 1)[0] == k]
 off = lambda r: sum(e[1] == "off" for e in r["events"])
 N, S, A, Q = runs("none"), runs("still"), runs("along"), runs("rush")
-say("G1", all(r["rounds"] >= 3 and max(r["spans"]) <= 10 for r in N) and max(r["rock"] for r in N + S + A) == 0 and max(r["rock"] for r in Q) <= 0.002, f"rounds in 12 minutes {[r['rounds'] for r in N]}; all seven are through the gate within {max(max(r['spans']) for r in N):.1f} s; in rock 0 of the time, in a rush {100 * max(r['rock'] for r in Q):.2f} %")
+say("G1", all(r["rounds"] >= 3 and max(r["spans"]) <= 10 for r in N) and max(r["rock"] for r in N + S + A) == 0 and max(r["rock"] for r in Q) <= 0.002, f"rounds in 12 minutes {[r['rounds'] for r in N]}; all seven are through the gate within {max(max(r['spans']) for r in N):.1f} s; in rock {100 * max(r['rock'] for r in N + S + A):.2f} % of the time, in a rush {100 * max(r['rock'] for r in Q):.2f} %")
 say("G2", all(0.4 <= r["gap"] <= 1.5 for r in R.values()) and min(r["least"] for r in N + S + A) >= 0.2, f"to the nearest neighbour {min(r['gap'] for r in N):.2f} to {max(r['gap'] for r in N):.2f} m in the middle case, never under {min(r['least'] for r in N + S + A):.2f}")
 say("G3", all(off(r) == 0 and min(r["near"][:3]) <= 2 for r in S), f"she hangs still by the gate: they come within {[min(r['near'][:3]) for r in S]} m, nobody flees")
 say("G4", all(r["with"] >= 0.8 and r["with_s"] > 60 and r["gates_with"] >= 1 and r["waited"] >= 10 for r in A), f"she swims with them: three or more within 3 m {[round(100 * r['with']) for r in A]} % of the time, through the gate together {[r['gates_with'] for r in A]} times, they wait {[round(r['waited']) for r in A]} s when she stops for 12")

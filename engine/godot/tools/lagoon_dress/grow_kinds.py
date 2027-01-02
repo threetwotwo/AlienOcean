@@ -1,4 +1,4 @@
-"""grow_kinds.py 0.4.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
+"""grow_kinds.py 0.5.0 (thread "Make the grass react to her", 29 Dec 2026): grows small beds of the other kinds of seagrass, as the table of leaves GrassField.plant() reads (the columns of
 grow_meadow.py: x y z, foot lean, own side, along, cross, droop, length, width, age, canopy, tone, phase, slope of the bed's top).
   paddle  Halophila ovalis: a thin runner puts up a small rosette of oval leaves on stalks every few centimetres; a low carpet that thins out over the sand
   noodle  Syringodium isoetifolium: tufts of 3 to 6 thin round strands that cross; close and soft, going over with the water
@@ -29,19 +29,33 @@ def round_bed(kind, R, seed):
     return bed(kind, F, lambda p: R * (0.92 + 0.30 * np.clip(big(p), -1.3, 1.3) + 0.10 * front(p)) - np.hypot(*(p * STRETCH).T), rng)
 
 
-TILE = 2.5      # m: a patch is laid in squares this wide, so that only the one she is in takes a place among the bent leaves (GrassField._touch_kinds)
-def patch(name, x, y, z, rn, rp, seed):
+PIECE = 4500    # leaves: a patch is laid in pieces of at most about so many, so that only the one she is in takes a place among the bent leaves (GrassField._touch_kinds). Few and full: each is
+                # drawn in 7 versions (distances, shade, mirror), and squares of 2.5 m, 35 for two patches, handed the Mac 71 KB in one picture, where 64 fit (tools/perf_runner/handover_count)
+def pieces(P, n, rng):      # n groups of places lying together
+    c = P[rng.choice(len(P), n, replace=False)]
+    for _ in range(40): q = cKDTree(c).query(P)[1]; c = np.array([P[q == k].mean(0) if (q == k).any() else c[k] for k in range(n)])
+    return q, c
+CLEAR = 0.5     # m: a patch keeps this far from rock and corals, where its ground is known
+def off_rock(path, x, z):
+    """How far a place of the patch is from the nearest rock or coral, less CLEAR (m); from a file of patch_ground.gd"""
+    m = json.load(open(path)); n = m['n']; sand = [v for k, v in m['who'].items() if k.startswith('Sand')]; g = np.array(m['g'])[:, 0].reshape(n, n); d = distance_transform_edt(np.isin(g, sand)) * 0.1; lo = np.array([m['c'][1], m['c'][0]]) - (n - 1) * 0.05
+    return lambda p: map_coordinates(d, ((p[:, ::-1] + [z, x] - lo) / 0.1).T, order=1, mode='constant', cval=0.0) - CLEAR
+
+
+def patch(name, x, y, z, rn, rp, seed, ground=None):
     """One meadow of its own on open sand: noodle in the middle (about rn m), paddle round it, running out at about rp; longer across than along the way she comes by. Bays and tongues, no round plate."""
     rng = np.random.default_rng(seed); F = Slow((-rp * 1.7,) * 2, (rp * 1.7,) * 2, rng); big, tongue, front, lobe, tuft = F.field(1.5), F.field(0.55), F.field(0.22), F.field(1.1), F.field(0.38); r = lambda p: np.hypot(*(p * STRETCH).T)
     body = lambda p: rn * (1.0 + 0.36 * np.clip(big(p), -1.6, 1.4) + 0.20 * np.clip(tongue(p), -1.8, 1.8) + 0.05 * front(p)) - r(p)
     core = lambda p: np.maximum(body(p), np.minimum(0.34 * (tuft(p) - 1.15 + 0.35 * body(p)), 0.3)); o = []      # and loose tufts ahead of it, fewer the farther out
     rim = lambda p: np.minimum(0.55 * (body(p) + (rp - rn) * (0.75 + 0.75 * np.clip(lobe(p), -1.1, 1.3)) + 0.30 * tongue(p)), 0.25 - core(p))      # thins out slowly over the sand (0.55); paddle also stands a little way in among the noodle's feet
     tall = lambda p: 0.42 + 0.58 * smooth(body(p) / 1.5)      # the oldest, longest stand in the middle; the front is young and low, so the patch rises from the sand and has no wall
-    for kind, inside in (("noodle", core), ("paddle", rim)):
-        L = np.array(bed(kind, F, inside, rng, tall if kind == "noodle" else None)); q = np.floor(L[:, [0, 2]] / TILE).astype(int); print(name, kind, len(L), 'leaves')
-        for c in np.unique(q, axis=0):
-            M = L[(q == c).all(1)].copy(); M[:, [0, 2]] -= c * TILE
-            o.append({"kind": kind, "name": "%s_%s_%d_%d" % (name, kind, *c), "at": [round(x + c[0] * TILE, 3), y, round(z + c[1] * TILE, 3)], "leaves": [[round(float(v), {11: 4, 15: 5}.get(i, 3)) for i, v in enumerate(a)] for a in M]})
+    if rn == 0: rim = lambda p: 0.55 * (rp * (1.0 + 0.30 * np.clip(big(p), -1.6, 1.2)) + 0.45 * tongue(p) - r(p)) - 0.55 * np.maximum(tuft(p) - 0.5, 0)      # paddle alone: a thin carpet with holes in it
+    if ground: far = off_rock(ground, x, z); near_, core_ = rim, core; rim = lambda p: np.minimum(near_(p), far(p)); core = lambda p: np.minimum(core_(p), far(p))
+    for kind, inside in (("noodle", core), ("paddle", rim))[rn == 0:]:
+        L = np.array(bed(kind, F, inside, rng, tall if kind == "noodle" else None)); q, c = pieces(L[:, [0, 2]], -(-len(L) // PIECE), np.random.default_rng(1)); print(name, kind, len(L), 'leaves', np.bincount(q))
+        for k, (cx, cz) in enumerate(c):
+            M = L[q == k].copy(); M[:, 0] -= cx; M[:, 2] -= cz
+            o.append({"kind": kind, "name": "%s_%s_%d" % (name, kind, k), "at": [round(x + cx, 3), y, round(z + cz, 3)], "leaves": [[round(float(v), {11: 4, 15: 5}.get(i, 3)) for i, v in enumerate(a)] for a in M]})
     return o
 
 
@@ -101,9 +115,9 @@ def meadows(table, layout, out, seed=29):      # both kinds round every meadow o
 
 if __name__ == '__main__':
     if sys.argv[1] == '--edge': meadows(*sys.argv[2:5]); sys.exit()
-    if sys.argv[1] == '--patch':      # out.json name:x:y:z:noodle radius:paddle radius[:seed] ...      (game metres; y = about the sand's height)
-        P = [q for a in sys.argv[3:] for a in [a.split(':')] for q in patch(a[0], *map(float, a[1:6]), int(a[6]) if len(a) > 6 else 7)]
-        json.dump({"version": "0.4.0", "patches": P}, open(sys.argv[2], 'w'), separators=(',', ':')); sys.exit()
+    if sys.argv[1] == '--patch':      # out.json name:x:y:z:noodle radius:paddle radius[:seed[:ground.json of patch_ground.gd]] ...   (noodle radius 0 = paddle alone)      (game metres; y = about the sand's height)
+        P = [q for a in sys.argv[3:] for a in [a.split(':')] for q in patch(a[0], *map(float, a[1:6]), int(a[6]) if len(a) > 6 else 7, a[7] if len(a) > 7 else None)]
+        json.dump({"version": "0.5.0", "patches": P}, open(sys.argv[2], 'w'), separators=(',', ':')); sys.exit()
     P = []
     for i, a in enumerate(sys.argv[2:]):
         a = a.split(':'); L = round_bed(a[0], float(a[3]), int(a[4]) if len(a) > 4 else 7 + i); P.append({"kind": a[0], "name": "%s_%d" % (a[0], i), "at": [float(a[1]), float(a[2])], "leaves": L}); print(a[0], len(L), 'leaves')

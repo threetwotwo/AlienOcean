@@ -249,7 +249,9 @@ void fragment() {
 	if (paint_k != 1.0)   // v8 lever (AO_SAND_K, value plan: the lit sand was a third of the key frame near white): the floor's paint x k, full inside the caustic pools (the light mass lives there)
 		ALBEDO *= mix(paint_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
 	if (pale_k > 0.0) ALBEDO = mix(ALBEDO, vec3(dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722))), pale_k);
-	ALBEDO.r *= water_sand_red * mix(1.0, water_sand_deep_red, deep) * exp(-water_sand_far * max(l - 10.0, 0.0));   // far dunes melt into the water: with their red given back whole, as gold corals need it, they stood grey-brown in it
+	float far_k = exp(-water_sand_far * max(l - 10.0, 0.0));   // how much of its own paint the floor still has with the way to the eye (a level's "sand_far"): far dunes melt into the water
+	ALBEDO.r *= water_sand_red * mix(1.0, water_sand_deep_red, deep) * far_k;   // with their red given back whole, as gold corals need it, they stood grey-brown in it
+	ALBEDO.b = mix(ALBEDO.g * 1.3, ALBEDO.b, far_k);   // and with the red gone alone, mint green (2 Jan 2027): cream is yellow under its red. Far dunes G/B .96 before the water's .84; now .83 before .79
 	v_seam = water_sand_seam > 0.0 ? sun_in(screen_ao(SCREEN_UV), vec2(0.5, 0.92), water_sand_seam, vec3(1.0), 0.0) : vec3(1.0);
 #ifdef SAND_MARKS
 	v_seam *= sm_sun(v_sm.xy, sm.r * sm_k * 0.001, vec2(sw.x, sw.z) / max(sw.y, 0.2), sm_k);

@@ -6,6 +6,7 @@
 ## IQ5: the tone curve Gary picked, Godot AgX with a tight soft glow (no veil, clarity kept).\n## Planted fault --fault: the old settings (filter low, FSR 1 without TAA, wide strong glow); it must be caught.
 ## Run: godot --headless --path . --script res://tests/test_image_quality.gd [-- --fault]
 extends SceneTree
+const MADE_ONCE := ["sky_map.glsl"]      # the clouds' map: worked out once, then read for minutes while it drifts (adapters/godot/sky_map.gd); a noise that moved from one map to the next would make the clouds crawl
 
 func _initialize() -> void:
 	var fault := "--fault" in OS.get_cmdline_user_args()
@@ -49,17 +50,24 @@ func _initialize() -> void:
 	# sea fans' skin stood still on the screen, so TAA had nothing to average and each fan was drawn as a sieve of dots.
 	# 24 Dec: found by the noise itself (its factor 52.98), whatever the pixel's variable is called, and each frame count that a
 	# shader reads must be one that WorldRoot really feeds (a renamed one would stay 0: noise that stands still again).
+	# 2 Jan 2027: it had failed since 28 Dec on five programs, two of them rightly. One count for all, WorldRoot.noise_frame (stands still where nothing averages), and the two
+	# places where noise belongs that stands still are told apart by what they are: drawn after the averaging (canvas_item: half a step of 8 bits against bands), or a picture made once and kept (MADE_ONCE).
 	var still := PackedStringArray(); var stepping := 0
-	var feeds := {"sea_god.y": "&\"sea_god\"", "god_frame": "\"god_frame\"", "frame8": "frame8"}   # in the shader: in world_root.gd
-	var root_code := FileAccess.get_file_as_string("res://adapters/godot/world_root.gd")
+	var feeds := {"sea_god.y": ["world_root", "&\"sea_god\", Vector4(1.0 if god_rays else 0.0, noise_frame(vp)"], "god_frame": ["world_root", "\"god_frame\", f8"], "P.frame8": ["world_root", "lens_fx.frame8 = f8"],
+		"P.net.y": ["sun_screen_effect", "Vector4(net_hue, frame8"], "S.full.w": ["plankton", "SMALL, Plankton.frame8"], "+ 5.588 * frame8": ["world_root", "noise_frame(vp)"]}   # in the shader: [whose code, how it is fed there]
+	var fed := {}
+	for k: String in feeds: fed[k] = FileAccess.get_file_as_string("res://adapters/godot/%s.gd" % feeds[k][0]).contains(feeds[k][1])
 	for f in DirAccess.get_files_at("res://look"):
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc") or f.ends_with(".glsl")): continue
-		for line in FileAccess.get_file_as_string("res://look/" + f).split("\n"):
-			if not line.get_slice("//", 0).contains("52.98"): continue
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc") or f.ends_with(".glsl")) or f in MADE_ONCE: continue
+		var code := FileAccess.get_file_as_string("res://look/" + f)
+		if code.contains("shader_type canvas_item"): continue
+		for line in code.split("\n"):
+			var asks := line.contains("kept_free(") and not line.begins_with("float kept_free(")      # (the noise is in look/kept_shade, the count comes from who asks)
+			if not line.get_slice("//", 0).contains("52.98") and not asks: continue
 			var steps := false
 			for k: String in feeds:
 				if fault: line = line.replace(k, "0.0")
-				if line.contains(k) and root_code.contains(feeds[k]): steps = true
+				if line.contains(k) and fed[k] and not (asks and k != "sea_god.y"): steps = true
 			if steps: stepping += 1
 			else: still.append(f)
 	var iq6 := still.is_empty() and stepping >= 2
