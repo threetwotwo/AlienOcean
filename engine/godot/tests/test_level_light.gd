@@ -147,7 +147,7 @@ func _bounce(level: Node) -> void:
 	var was_mood := wr.sky_mood; var haze := []; var sea_ := {"water": {"silt": 1.2, "clear": 6.0, "cdom": 0.02}, "rooms": [{"what": "a cave", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"silt": 1.8, "clear": 3.0, "cdom": 0.03}}]}
 	var see := func() -> void: wr._take_level_water(); wr._set_haze(); haze.append([snappedf(wr.scat_k, 0.001), snappedf(wr.of_water("clear", 1.0), 0.001), snappedf(wr.cdom, 0.001)])
 	WorldRoot.set_light(sea_, Transform3D.IDENTITY, level); WorldRoot.room_step(Vector3(40, LagoonWaterField.SURFACE_Y - 5.0, 0)); wr.sky_mood = {}; see.call()
-	wr.sky_mood = {"haze": {"silt": 5.0, "clear": 0.5, "cdom": 2.0}}; see.call(); see.call()
+	wr.sky_mood = {"haze": {"silt": 4.8, "clear": 0.5, "cdom": 0.02}}; see.call(); see.call()
 	WorldRoot.room_step(Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0)); see.call()
 	WorldRoot.room_step(Vector3(40, LagoonWaterField.SURFACE_Y - 5.0, 0)); wr.sky_mood = {}; see.call(); wr.sky_mood = was_mood; wr._set_haze()
 	_say("T32 the weather's haze: none, worn, worn again, in a cave of its own, gone: %s" % [haze], haze == [[1.2, 6.0, 0.02], [6.0, 3.0, 0.04], [6.0, 3.0, 0.04], [1.8, 3.0, 0.03], [1.2, 6.0, 0.02]])

@@ -320,11 +320,12 @@ func _set_motes() -> void:
 	if part > 0.0 and far == null: far = SnowFar.new(); far.motes = near; add_child(far)
 	if far: far.visible = part > 0.0; var f := far.material_override as ShaderMaterial; f.set_shader_parameter("share", part); f.set_shader_parameter("snow_k", k); f.set_shader_parameter("size_k", mm)
 ## How far one sees in the water: the place says how clear it is, the mood of the sky what the weather and the light make of that ("haze" in moods.json; a mood that says nothing leaves the place as it is).
-## silt: x the fine stuff that whitens the distance, clear: x the metres in front of her eye before it comes in, cdom: x the yellow substance (greener, darker; what a storm washes off the land), glow: x how brightly the haze shines (thick haze under a bright sky dims itself: most of the light is spent before it reaches her)
-const HAZE_OWN := {"silt": 1.0, "clear": 1.0, "cdom": 1.0, "glow": 1.0}
+## silt: + the fine stuff that whitens the distance (a storm stirs up as much in clear water as in milky), clear: x the metres in front of her eye before it comes in, cdom: + the yellow substance (greener, darker; what a storm washes off the land), glow: x how brightly the haze shines (thick haze under a bright sky dims itself: most of the light is spent before it reaches her)
+const HAZE_OWN := {"silt": 0.0, "clear": 1.0, "cdom": 0.0, "glow": 1.0}
+func of_water_x(k: String) -> float: return lerpf(float(sky_mood.get("haze", {}).get(k, HAZE_OWN[k])), HAZE_OWN[k], room_says(k))      # (a cave whose own water the place describes keeps it: the weather stays outside)
 func of_water(k: String, own: float) -> float:
-	var h := lerpf(float(sky_mood.get("haze", {}).get(k, HAZE_OWN[k])), HAZE_OWN[k], room_says(k))      # (a cave whose own water the place describes keeps it: the weather stays outside)
-	return of_level(k, own) * h
+	var h := of_water_x(k)
+	return maxf(of_level(k, own) + h, 0.0) if k == "silt" or k == "cdom" else of_level(k, own) * h
 func _set_haze() -> void:
 	if _lw_own.is_empty(): _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	var c := of_water("cdom", _lw_own[1]); var s := of_water("silt", _lw_own[2]) * silt_left
@@ -1683,7 +1684,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	live_exposure = exposure
 	rs.global_shader_parameter_set("sea_glint_soft", MOON_GLINT * (1.0 - _day_eye))
-	live_glow = glow_k * lerpf(1.0, of_water("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
+	live_glow = glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * of_water_x("glow") * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye) * _under("glow", 1.0)
 	rs.global_shader_parameter_set("water_glow_k", live_glow)
 	_sea_top = beam_h_lux * WaterOptics.FRESNEL_SUN + maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light; _sea_kd = _art_k((a + bbv) / tr.y).dot(Vector3(0.2126, 0.7152, 0.0722))
 	rs.global_shader_parameter_set("water_far_sand", WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k))   # the far stand-in floor is wet too (look/wet_ground.gdshaderinc)
