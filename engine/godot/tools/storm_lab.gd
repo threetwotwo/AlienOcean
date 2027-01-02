@@ -39,7 +39,7 @@ func _initialize() -> void:
 	_swap()
 	if _env("WHITE", "") != "":      # WHITE=fair (or 1, the grey storm): the sea that breaks by itself, cloud foam and flown spray (adapters/godot/white_water.gd, spray_parcels.gd). SP={..}: its own numbers.
 		p = SeaSpectrum.fair_gale(w) if _env("WHITE", "") == "fair" else (SeaSpectrum.tank_storm(int(_env("SEA", "10")), w) if _env("WHITE", "") == "tank" else SeaSpectrum.breaking_storm(w)); if _env("SP", "") != "": p.merge(JSON.parse_string(_env("SP", "{}")), true)
-	if _env("OWN", "") != "": p = SeaSpectrum.beaufort(int(_env("OWN", "4")))      # (OWN=4: an everyday open sea of that force instead of a storm)
+	if _env("OWN", "") != "": p = SeaSpectrum.beaufort(int(_env("OWN", "4"))); p.wind_deg = w; p.swell_deg = w + 20.0      # (OWN=4: an everyday open sea of that force instead of a storm)
 	wr._surface.take(p); white = wr._surface.white; fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)
 	if _env("DIM", "") != "": wr.storm_dim = float(_env("DIM", "2.5"))

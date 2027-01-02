@@ -286,6 +286,7 @@ void fragment() {
 	}
 #ifdef SEA_WAKES
 	fo.plume *= 1.0 - wsc * exp(-th * 2.2);      // (the air in the water hides what lies in it by how much of it lies over that: her legs, a hand under the top, turned the colour of skin in the milk behind her)
+	if (sea_touch_at2.w > 1.01) { float in_ = (sea_touch_at2.w - 1.0) * smoothstep(0.02, 0.55, tal.w); under *= 1.0 - 0.85 * in_ * (wsc > 0.5 ? 1.0 - exp(-1.3 * th) : 1.0); fo.plume = max(fo.plume, in_ * (wsc > 0.5 ? 1.0 - exp(-1.3 * th) : 1.0)); }      // round a rock in the surf the water is a cloud of air: pale and turquoise, and what lies deeper in it is gone
 	if (sea_touch_at2.w > 1.01 && wsc > 0.5 && tal.w > 0.03) {      // the last hand of water that runs over a rock a wave has broken on is white, in strings (2 Jan 2027, by a photo of a sea rock just after a wave; only while a thing that STANDS in the sea is washed: SeaTouch.stone. A swimmer's back stays clear)
 		float t_ = (sea_touch_at2.w - 1.0) * smoothstep(0.03, 0.40, tal.w) * exp(-hsc * hsc * 22.0), s_ = 0.6 * sf_vn(still * 5.0, 41u) + 0.4 * sf_vn(still * 14.0, 42u), f_ = 0.95 * t_ * smoothstep(0.75 - 0.75 * t_, 1.05 - 0.75 * t_, s_);
 		fo.young = mix(fo.young, 1.0, f_); fo.thick = max(fo.thick, 0.8 * f_); fo.foam = max(fo.foam, f_);
