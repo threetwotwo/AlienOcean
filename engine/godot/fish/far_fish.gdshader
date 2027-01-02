@@ -5,6 +5,9 @@ render_mode cull_disabled, skip_vertex_transform;
 // THE LIGHT IS EVERY OTHER FISH'S (look/creature_light, 30 Dec 2026). Until then this shader had a sum of its own: always the whole sun, no light net, no drifting shade, no rock's shadow, and from below the
 // sunlit sand's raw cream, which filled the shade side: a school of evenly lit paper fish, warm in cold water. The same faults had been cured in the school's light on 12 and 24 Dec and never came here.
 // So: no light of its own in any fish's shader (tests/test_far_belong.gd B3).
+#define CL_FADES      // (creature_behind: it fades into the water behind it)
+varying float beyond_blue;
+#define CL_BEYOND_BLUE beyond_blue
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/silver_plates.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
@@ -58,6 +61,6 @@ void fragment() {
 		EMISSION += (1.0 - see) * sv * silver_gain * mir * plate_grey(env, silver_grey, r.y);
 		if (silver_shine > 0.0) EMISSION += (1.0 - see) * silver_shine * plate_throw(face, face, -to, shine_shape.x, shine_spread, shine_wide, plate_open(col.rgb)) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w);
 	}
-	if (see > 0.0) EMISSION += see * creature_behind(INV_VIEW_MATRIX[3].xyz);
-	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
+	if (see > 0.0) EMISSION += see * creature_behind(INV_VIEW_MATRIX[3].xyz, CL_BEYOND_BLUE);
+	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz, CL_BEYOND_BLUE);
 }

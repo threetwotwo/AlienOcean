@@ -75,7 +75,7 @@ uniform float cl_f0 = 0.04;
 // A SMALL THING IN WATER (1 Jan 2027, small fish thread; Gary: "fish looks pasted"). Four fifths of what water scatters only leaves its way by a few degrees (look/water_physics DE_F), and the view counts that
 // light as still on its way: right for a reef, which gets from its left what it loses to its right. A fish 11 m off is a degree wide: its light is spread over the water round it and the water's over the fish.
 // So it keeps exp(-b f L) of its own light and takes the rest from the water behind it. cl_small: 0 = as a wall, 1 = this. It comes in with distance as all haze of the place does (water_silt): the first metres
-// stay clear. Written for bodies with their own fill (cl_own_fill); fragment(): EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz) at the end; light() takes its share by itself.
+// stay clear. Written for bodies with their own fill (cl_own_fill); fragment(): EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz, CL_BEYOND_BLUE) at the end; light() takes its share by itself.
 uniform float cl_small_thing = 0.0;
 // Two numbers set by eye, ART. The share of the clear first metres: beside Gary's own photo of a trevally school (28 Dec; look/fish_close_dec23/your_trevally_school_28dec.jpg), where a fish 2 m off is crisp
 // and one 8 m off is half water (0.5 until 2 Jan 2027, when the water behind a fish was still the wrong one and more of it turned low fish grey; 0.2 for an hour: a sergeant major's yellow back went pale at arm's length and a half). The view gives red back to everything for the reefs' sake
@@ -93,7 +93,8 @@ vec3 creature_kept(vec3 p, vec3 eye, out float red) {
 // window (0 = today's: only the glow up to the surface).
 uniform float cl_env_tir = 0.0;
 varying vec3 cl_dalb;
-varying vec3 cl_wpos;
+varying vec4 cl_wpos_own;      // (two in one, slots) xyz: where this spot of the creature is; w, for who fades into the water behind (CL_FADES): in a place with its own grid, what is left there of the open water's own green behind it (and blue: the includer says where, CL_BEYOND_BLUE, a number it hands from corner to pixel)
+#define cl_wpos cl_wpos_own.xyz
 varying vec4 cl_fill_bl;      // two in one: a shader has 32 slots in all and a school fish fills them
 #define cl_fill cl_fill_bl.xyz
 #define cl_bl cl_fill_bl.w
@@ -102,7 +103,12 @@ varying vec4 cl_fill_bl;      // two in one: a shader has 32 slots in all and a 
 global uniform sampler3D school_side_tex : filter_linear, repeat_disable;      // in a school of thousands: what comes level from +x, -x, +z, -z. A silver side is bright toward open water and dark toward the school's heart; with one number for all sides it was grey paint (Gary, 2 Jan 2027: "needs to be more silver/metallic")
 vec4 school_round(vec3 p) { vec3 q = (p - school_at.xyz) / school_size.xyz, c = clamp(q, 0.0, 1.0); return mix(textureLod(school_side_tex, c, 0.0), vec4(1.0), smoothstep(0.0, 0.6, length((q - c) * school_size.xyz) / max(school_size.x, school_size.z))); }
 varying vec4 cl_pl0; varying vec4 cl_pl1; varying vec4 cl_pl2; varying vec4 cl_pl3; varying vec4 cl_pl4;
-#define CREATURE_PLACE { cl_pl0 = vec4(1.0); cl_pl1 = vec4(1.0); cl_pl2 = vec4(1.0); cl_pl3.xyz = vec3(1.0); cl_pl4 = vec4(1.0); \
+#ifdef CL_FADES      // the includer asks creature_behind (look/place_glow place_beyond; 1 in open water)
+#define CL_BEYOND { vec2 by = reef_light_k.w >= 0.0 && !IN_SHADOW_PASS ? place_beyond(INV_VIEW_MATRIX[3].xyz, cl_wpos, w_c_obj().gb, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722))) : vec2(1.0); cl_wpos_own.w = by.x; CL_BEYOND_BLUE = by.y; }
+#else
+#define CL_BEYOND cl_wpos_own.w = 1.0;
+#endif
+#define CREATURE_PLACE { CL_BEYOND cl_pl0 = vec4(1.0); cl_pl1 = vec4(1.0); cl_pl2 = vec4(1.0); cl_pl3.xyz = vec3(1.0); cl_pl4 = vec4(1.0); \
 	if (!IN_SHADOW_PASS) { bool pl_own = reef_light_k.w >= 0.0, pl_fs = reef_fish_shade > 0.5; if (pl_fs) cl_pl4.w = creature_rock(cl_wpos, distance(cl_wpos, INV_VIEW_MATRIX[3].xyz) < CL_ROCK_NEAR); \
 	if (pl_own || (pl_fs && reef_light_org.w > 0.5)) { vec3 pl[6]; if (pl_own) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } \
 	if (school_at.w > 0.5 && cl_wpos.y < water_y) { vec4 sc = school_left(cl_wpos), sd = school_round(cl_wpos); vec3 back = school_hue(sd.w); cl_pl0 *= vec4(school_hue(sd.x), back.r); cl_pl3.xyz *= school_hue(sd.y); cl_pl4 *= vec4(school_hue(sd.z), sc.r); cl_pl1 *= vec4(school_hue(sc.g), back.g); cl_pl2 *= vec4(school_hue(sc.a), back.b); } } }      // in a school of thousands
@@ -163,9 +169,16 @@ vec3 creature_water_by(vec3 wpos, vec3 r, float env_tir, vec3 kw) {
 	return own ? mix(here, open * here / creature_fill_open(max(water_y - wpos.y, 0.0), 0.5 + 0.5 * up, 1.0), smoothstep(-0.1, 0.15, r.y)) : open * here;
 }
 vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_by(wpos, r, env_tir, vec3(1.0)); }
-vec3 creature_behind(vec3 eye) { return w_side_gold(creature_water_by(cl_wpos, cl_wpos - eye, 1.0, w_behind(distance(cl_wpos, eye))), normalize(cl_wpos - eye)); }      // the water behind this spot of the creature, as the picture draws it beside it (a low sun's gold as well)
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
-vec3 creature_in_water(vec3 own, vec3 eye) { if (cl_small_thing <= 0.0) return own; float red; vec3 k = creature_kept(cl_wpos, eye, red); return k.g > 0.995 ? own : own * k * vec3(red, 1.0, 1.0) + (1.0 - k) * creature_behind(eye); }
+#ifdef CL_FADES
+// the water behind this spot of the creature, as the picture draws it beside it (a low sun's gold as well). In a place with its own grid that is the open water's light x what the grid leaves of it on the way
+// behind, as look/underwater_view has it. Until 2 Jan 2027 it was what the SPOT got from that side, opened for a wall's dark and not for the water's: under the coral trees fish at 10 m were flat bright cyan
+vec3 creature_behind(vec3 eye, float blue) {      // (blue: CL_BEYOND_BLUE)
+	vec3 d = normalize(cl_wpos - eye), c = creature_water_open(cl_wpos, d, 1.0, w_behind(distance(cl_wpos, eye)));
+	return w_side_gold(c * (reef_light_k.w >= 0.0 ? vec3(cl_wpos_own.ww, blue) : reef_light_org.w > 0.5 ? creature_place(d) : vec3(1.0)), d);
+}
+vec3 creature_in_water(vec3 own, vec3 eye, float blue) { if (cl_small_thing <= 0.0) return own; float red; vec3 k = creature_kept(cl_wpos, eye, red); return k.g > 0.995 ? own : own * k * vec3(red, 1.0, 1.0) + (1.0 - k) * creature_behind(eye, blue); }
+#endif
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
 	if (cl_debug > 3.5) return vec3(sun_under(vec4(0.0), cl_wpos, sun_under_pixel_m(cl_wpos, inv_view, proj, vp), time_s, caustic_strength).g * 0.5);

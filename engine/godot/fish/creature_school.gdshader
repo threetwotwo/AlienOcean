@@ -310,6 +310,8 @@ uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
 #define CL_FLESH
 #define CL_KEPT
+#define CL_FADES      // (creature_behind: it fades into the water behind it)
+#define CL_BEYOND_BLUE UV2.y      // (free from the corner program on: UV2.x is film_tight's, and a slot of Godot's own)
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/silver_plates.gdshaderinc"   // the plates of a silver skin, the far fish's too
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
@@ -1230,7 +1232,7 @@ void fragment() {
 	if (cl_small > 0.0) cl_dalb *= 1.0 - THIN_SMALL * cl_small * (1.0 - smoothstep(0.05, 0.4, abs(dot(skin_n, VIEW))));
 	// what the water takes of it and the water behind it: asked once for the web, the whole fish and the farther fin
 	vec3 eye_ = INV_VIEW_MATRIX[3].xyz, behind_ = vec3(0.0); float red_; vec3 kept_ = creature_kept(cl_wpos, eye_, red_); vec3 own_ = kept_ * vec3(red_, 1.0, 1.0); bool wet_ = kept_.g <= 0.995;
-	if (wet_ || fin_see > 0.0) behind_ = creature_behind(eye_);
+	if (wet_ || fin_see > 0.0) behind_ = creature_behind(eye_, CL_BEYOND_BLUE);
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
 		float see = clamp(max(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), clear), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
