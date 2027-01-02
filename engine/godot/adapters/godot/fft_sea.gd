@@ -204,7 +204,7 @@ func _init_rd() -> void:
 	deriv_tex.texture_rd_rid = _deriv
 	ready_ok = true
 	_run.call(time_s)
-	_publish.call_deferred()
+	FirstPicture.hand_out(_publish)
 
 static var _published: Object = null   # the sea whose maps the globals hold now
 

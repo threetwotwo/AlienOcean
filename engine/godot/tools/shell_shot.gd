@@ -48,7 +48,7 @@ func _process(_d: float) -> bool:
 	if ci >= 0: root.get_texture().get_image().save_png("%s/%s%s.png" % [_env("OUT", "user://"), cams[ci], _env("TAG", "")]); print("SHOT ", cams[ci], " ", Time.get_ticks_msec() / 1000)
 	ci += 1
 	if ci >= cams.size(): return _done()
-	wait = int(_env("WAIT", "24")); var v: Array = AT[cams[ci]]; var c := Vector3(0, y + float(_env("MID", "0.045")), 0.0) if cams[ci] not in ["face", "close"] else Vector3(0, y + 0.05, -0.028); var way: Vector3 = v[0]; cam.look_at_from_position(c + way.normalized() * float(v[1]) * float(_env("NEAR", "1")), c, Vector3.UP); wr.set_fov(26.0); wr.apply(cam.global_position.y); return false
+	wait = int(_env("WAIT", "24")); var v: Array = AT[cams[ci]]; var c := Vector3(0, y + float(_env("MID", "0.045")), 0.0) if cams[ci] not in ["face", "close"] else Vector3(0, y + float(_env("FACE_Y", "0.05")), float(_env("FACE_Z", "-0.028"))); var way: Vector3 = v[0]; cam.look_at_from_position(c + way.normalized() * float(v[1]) * float(_env("NEAR", "1")), c, Vector3.UP); wr.set_fov(26.0); wr.apply(cam.global_position.y); return false
 func _done() -> bool:
 	FileAccess.open(_env("OUT", "user://") + "/done", FileAccess.WRITE).store_string("ok"); print("DONE ", _env("OUT", ""))
 	if _env("LIVE", "") == "": quit(); return true
