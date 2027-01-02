@@ -648,7 +648,7 @@ static func belly_sink(fins: Dictionary, body: Dictionary, bl: float, b: PackedV
 	var skin := _belly_skin(to * body.v, body.idx); if skin == null or c2.size() < 4 * fins.v.size(): return 0.0
 	for k in fins.v.size():
 		var w := (c2[4 * k + 2] + c2[4 * k + 3]) / 255.0; if w <= 0.0: continue
-		var q := belly_posed(to * fins.v[k], w, 0.0, flat); var y := _belly_y(skin, q.x, q.z); if y < INF: low = maxf(low, (y - q.y - BELLY_PEEK) / maxf(minf(BELLY_ROOT * w, 1.0), 0.3))      # (its foot goes along by less)
+		var q := belly_posed(to * fins.v[k], w, 0.0, flat); var y := _belly_y(skin, q.x, q.z); if y < INF: low = maxf(low, (y - q.y - BELLY_PEEK) / maxf(minf(BELLY_ROOT * w, 1.0), 0.2))      # (its foot goes along by less)
 	return low
 
 static func _belly_skin(v: PackedVector3Array, ix: PackedInt32Array) -> TriangleMesh:
