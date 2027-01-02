@@ -4,6 +4,7 @@
 ##   RW3 a thing dipped in the sea comes out wet, its running water is gone within 40 s, and after 4 minutes of dry wind it is dry
 ##   RW4 rain wets what looks up within 2 s; what stands under a roof stays at a fifth of that or less
 ##   RW5 every wet program compiles, and still does with one varying more (the Mac's own limit)
+##   RW7 the sheet a wave leaves thins from its top, is a third or less after 10 s; and between two steps of the sum the drawn water glides (0 to 1, never back)
 ##   RW6 the girl: wet when she comes out, dry after minutes, no box of cells
 ## Needs a renderer. Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_rain_wet.gd
 extends SceneTree
@@ -16,7 +17,7 @@ func _init() -> void: OS.add_logger(ear); _run.call_deferred()
 func _cells(w: WetBody) -> Array:      # held and running of each skin cell
 	RenderingServer.call_on_render_thread(func() -> void: got = RenderingServer.get_rendering_device().texture_get_data(w._rd.t[w._rd.i], 0)); RenderingServer.force_sync(); await process_frame; await process_frame
 	var o := []; var f := got
-	for i in w.n.x * w.n.y * w.n.z: if w._hit[i]: o.append([i, f.decode_half(i * 8), f.decode_half(i * 8 + 2)])
+	for i in w.n.x * w.n.y * w.n.z: if w._hit[i]: o.append([i, f.decode_half(i * 8), f.decode_half(i * 8 + 2), f.decode_half(i * 8 + 4)])
 	return o
 func _mean(c: Array, k: int, pick := func(_i: int) -> bool: return true) -> float:
 	var s := 0.0; var m := 0
@@ -41,8 +42,17 @@ func _run() -> void:
 	s = await _cells(w); var at := func(i: int) -> Vector3: return w.org + (Vector3(i % w.n.x, i / w.n.x % w.n.y, i / (w.n.x * w.n.y)) + Vector3.ONE * 0.5) * w.cell
 	var top := _mean(s, 1, func(i: int) -> bool: var p: Vector3 = at.call(i); return p.y > 0.08 and p.y < 0.3 and maxf(absf(p.x), absf(p.z)) > 0.42 and maxf(absf(p.x), absf(p.z)) < 0.55); var lee := _mean(s, 1, func(i: int) -> bool: var p: Vector3 = at.call(i); return p.y > 0.08 and p.y < 0.3 and maxf(absf(p.x), absf(p.z)) < 0.18)
 	check("RW4 rain wets what looks up, a roof keeps it dry", top > 0.7 and lee < 0.2 * top, "open %.2f, under the roof %.2f" % [top, lee])
+	r.set_now(0.0); r.tick(0.1, cam, false, false)
+	var at7 := func(i: int) -> Vector3: return w.org + (Vector3(i % w.n.x, i / w.n.x % w.n.y, i / (w.n.x * w.n.y)) + Vector3.ONE * 0.5) * w.cell
+	var wall := func(i: int, lo: float, hi: float) -> bool: var p: Vector3 = at7.call(i); return p.y > lo and p.y < hi and maxf(absf(p.x), absf(p.z)) > 0.55
+	sea[0] = 9.0; for i in 6: w.tick(0.1, y, true); await process_frame
+	sea[0] = -5.0; for i in 6: w.tick(0.1, y, true); await process_frame
+	s = await _cells(w); var hi7 := _mean(s, 3, wall.bind(0.05, 0.3)); var lo7 := _mean(s, 3, wall.bind(-0.3, -0.05)); for i in 100: w.tick(0.1, y, true); if i % 20 == 0: await process_frame
+	s = await _cells(w); var end7 := _mean(s, 3, wall.bind(-0.3, 0.3)); var was := 2.0; var jumps := 0; var seen := 0.0
+	for i in 40: w.tick(1.0 / 60.0, y, true); jumps += int(w._told < was and w._told > 0.0); was = w._told; seen = maxf(seen, was)
+	check("RW7 a wave's sheet thins from the top, and glides", hi7 > 0.1 and hi7 < lo7 and end7 < 0.34 and jumps <= 1 and seen > 0.7, "top %.2f foot %.2f, after 10 s %.2f; back %d, most %.2f" % [hi7, lo7, end7, jumps, seen])
 	ear.bad = ""; var mi2 := MeshInstance3D.new(); mi2.mesh = BoxMesh.new(); mi2.position = Vector3(0, 3, 0); root.add_child(mi2); var said := []
-	for f in ["painted_shell", "ship_ball", "ship_ball_within", "girl_light", "girl_hair"]:
+	for f in ["rock_surface", "painted_shell", "ship_ball", "ship_ball_within", "girl_light", "girl_hair"]:
 		for more in [false, true]:
 			var q := ShaderMaterial.new(); q.shader = WetBody.coat(load("res://look/%s.gdshader" % f))
 			if more: var t := Shader.new(); t.code = q.shader.code.replace("void fragment() {", "varying vec4 one_more_;\nvoid fragment() { if (one_more_.x > 9e9) discard;"); q.shader = t
