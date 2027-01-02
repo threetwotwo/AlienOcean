@@ -183,7 +183,7 @@ def palm_share(P,T,J,W):
 def weights(P,T,S,Q,fa):
     D=along(P,S); W=np.zeros((len(P),len(BN))); four=FN[:4]; r=np.stack([D[f]['r'] for f in four]); m=np.exp(-(r/7.)**2+(r.min(0)/7.)**2); m/=m.sum(0)
     for i,f in enumerate(four):
-        d=D[f]; t,L=d['t'],d['L']; a=ss(-13,13,t)*m[i]; b=ss(-10,10,t-L[1]); c=ss(-8,8,t-L[2]); k=BN.index(f+'_01'); W[:,k]=a*(1-b); W[:,k+1]=a*b*(1-c); W[:,k+2]=a*b*c
+        d=D[f]; t,L=d['t'],d['L']; a=ss(-13,13,t)*m[i]; b=ss(-7.5,7.5,t-L[1]); c=ss(-6,6,t-L[2]); k=BN.index(f+'_01'); W[:,k]=a*(1-b); W[:,k+1]=a*b*(1-c); W[:,k+2]=a*b*c
     d=D['thumb']; t,L=d['t'],d['L']; a=ss(-12,26,t)*np.maximum(ss(31,15,d['r']),ss(L[1]-4,L[1]+8,t)*(d['r']<20)); b=ss(-10,10,t-L[1]); c=ss(-7,7,t-L[2]); W*=(1-a)[:,None]; k=BN.index('thumb_01'); W[:,k]=a*(1-b); W[:,k+1]=a*b*(1-c); W[:,k+2]=a*b*c
     W[:,0]=np.clip(1-W[:,2:].sum(1),0,1); e=np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]; n=len(P); A=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)).tocsr(); A=((A+A.T)>0).astype(float); A=sp.diags(1/np.asarray(A.sum(1)).ravel())@A
     for _ in range(14): W=.4*W+.6*(A@W)
@@ -193,21 +193,14 @@ def weights(P,T,S,Q,fa):
 
 # ------------------------------------------------------------------ what a tube lacks to be a finger
 # The sculpted fingers are tubes: 24.7 mm wide from the root to the last centimetre, then cut flat (measured; Gary's judges: "mitten"). A child's finger (photographs of children's hands, Wikimedia Commons) is
-# plump at its root and slims towards a round end, in ONE line: pads under the bones, waists at the joints, knuckles and folds were tried on 2 Jan 2027 and refused (Gary: "Too much noise"). The thumb grows out of a ball. Lengths, joints and the hand's outline
+# plump at its root, slims towards the tip, has a soft pad under each bone, a waist where it bends and a round end; the thumb is broad at its last bone and grows out of a ball. Lengths, joints and the hand's outline
 # stay the artist's. Shares of the sculpted finger's own half width, thickness to the back and thickness to the palm; places: joint number + share of the way to the next.
 #           place  wide  back  palm
-FINGER=((0.50,1.00,1.00,1.00),(1.00,.985,.99,1.00),(1.60,.950,.95,1.00),(2.20,.925,.90,.98),(3.00,.895,.78,.93))
-THUMB_=((1.25,1.00,1.00,1.00),(1.60,.95,.98,1.00),(2.00,.94,.97,.98),(2.50,.945,.85,.99),(3.00,.875,.71,.89))
-# and no finger is straight: seen from the back it bows a little away from the middle finger and its tip leans back in. mm towards the thumb at the places 1 (joint), 2 and 3 (tip)
-BOW=dict(index=(1.1,.3,-1.2),middle=(.2,.1,-.2),ring=(-.6,-.2,.7),pinky=(-1.2,-.3,1.4),thumb=(0.,0.,0.))
-def bow(f,t,L):
-    from scipy.interpolate import PchipInterpolator as pchip
-    return pchip([-80,L[1]*.35,*L[1:4],L[3]+40],[0,0,*BOW[f],BOW[f][2]])(t)
+FINGER=((0.50,1.00,1.00,1.00),(0.78,1.00,.98,1.03),(1.00,.97,1.00,.97),(1.45,.955,.94,1.02),(2.00,.90,.93,.93),(2.40,.905,.88,1.00),(3.00,.88,.79,.93))
+THUMB_=((1.25,1.00,1.00,1.00),(1.60,.96,.98,1.01),(2.00,.95,1.00,.95),(2.45,.955,.86,1.00),(3.00,.865,.72,.87))
 WIDE=dict(index=1.,middle=1.02,ring=.97,pinky=.99,thumb=1.); DOME=dict(index=11.8,middle=12.2,ring=11.6,pinky=10.2,thumb=13.); BLUNT=2.15      # DOME: how long the round end is, mm; BLUNT: 2 = an egg, more = blunter. Gary, 28 Dec: "don't make the tips too pointy. The model we chose were stubby for art direction"
 # the palm: a full ball under the thumb, a softer one under the little finger, a hollow between them; the ridge under the fingers lies lower. (x, y, how wide along and across, how much out of the palm), mm
-SOFT=((40,-34,22,16,5.2),(56,-43,15,8,4.2),(40,27,23,14,4.4),(60,0,20,15,-2.8),(88,-2,13,46,-2.6))
-# the little finger's side went out from the wrist like a pear: (x, how wide, mm in)
-SIDE=(42.,20.,4.2)
+SOFT=((40,-34,22,16,4.2),(56,-43,15,8,4.2),(42,27,23,14,3.4),(62,0,20,14,-1.6),(88,-2,13,46,-2.6))
 def fair(Y,T,w,s):
     """every point laid onto the smooth bowed sheet its surroundings make (within 2 s mm, only those that look the same way): along its own normal, so nothing slides sideways and no big form is lost"""
     N=normals(Y,T); N=N*np.sign(((Y-Y.mean(0))*N).sum()); q=np.flatnonzero(w>.01); sub=np.arange(0,len(Y),2); d,j=cKDTree(Y[sub]).query(Y[q],k=int(min(420,3.1*(2*s)**2/3)),distance_upper_bound=2*s); ok=np.isfinite(d); j=sub[np.where(ok,j,0)]; n=N[q]; n=u((N[j]*(np.exp(-(np.where(ok,d,1e3)/s)**2))[...,None]).sum(1)); e1=u(np.cross(n,[0,1,.3])); e2=np.cross(n,e1); v=Y[j]-Y[q][:,None]; W_=np.where(ok,np.exp(-(np.where(ok,d,1e3)/s)**2),0)*np.clip((N[j]*n[:,None]).sum(2),0,1)**2
@@ -224,14 +217,13 @@ def grown(Q,T,J):
         ax=np.zeros((len(q),3)); up=ax.copy(); o=ax.copy()
         for j in range(3):
             y=(t>=L[j]) if j else np.ones(len(q),bool); v=u(S[f][j+1]-S[f][j]); ax[y]=v; up[y]=back_of(f,v,j); o[y]=S[f][j]-v*L[j]
-        sd=np.cross(ax,up); P=o+ax*t2[:,None]+(up*np.cos(a)[:,None]+sd*np.sin(a)[:,None])*r2[:,None]+sd*bow(f,t2,L)[:,None]; X[q]+=k[q,None]*(P-Q[q]); K[q]+=k[q]
+        sd=np.cross(ax,up); P=o+ax*t2[:,None]+(up*np.cos(a)[:,None]+sd*np.sin(a)[:,None])*r2[:,None]; X[q]+=k[q,None]*(P-Q[q]); K[q]+=k[q]
     Y=Q+X
     # small creases the coarse sculpted net left in the palm and on the back: evened over a centimetre, the big forms stay
     N=normals(Y,T); N=N*np.sign(((Y-Y.mean(0))*N).sum()); soft=lambda m,n:m if n==0 else soft(.4*m+.6*(A@m),n-1); K=soft(K,30); w=(ss(-8,5,Q[:,0])*ss(100,84,Q[:,0])*(1-K)*(.35+.65*soft(ss(.4,-.3,N[:,2]),40)))[:,None]
     Y=fair(Y,T,w[:,0],6.5); Y=fair(Y,T,w[:,0],5.)
     N=normals(Y,T); N=N*np.sign(((Y-Y.mean(0))*N).sum()); pal=soft(ss(.1,-.6,N[:,2]),40)*(1-K)
     for x,y,sx,sy,am in SOFT: Y=Y-np.outer(am*np.exp(-((Y[:,0]-x)/sx)**2-((Y[:,1]-y)/sy)**2)*pal,[0,0,1.])
-    y0=S['middle'][0,1]; Y[:,1]-=SIDE[2]*np.exp(-((Y[:,0]-SIDE[0])/SIDE[1])**2)*ss(y0+4,y0+46,Y[:,1])
     # between the fingers and round their roots the sculpted net lies in small hard folds: evened, without shrinking
     w=np.exp(-((Q[:,0]-91)/11.)**2)*(np.abs(Q[:,1]+2)<56)*(1-.6*K)+.75*np.exp(-((D['thumb']['t']-46)/14.)**2)*ss(34,22,D['thumb']['r']); w=np.clip(w,0,1)[:,None]
     for _ in range(26): Y=Y+.55*w*(A@Y-Y); Y=Y-.565*w*(A@Y-Y)
@@ -240,7 +232,6 @@ def grown(Q,T,J):
     for _ in range(40): Y=Y+.5*w*(A@Y-Y)
     return Y
 # ------------------------------------------------------------------ paint and fine relief, as functions of the place on the source
-NEAR=5200      # triangles of one hand close by: enough rings where a finger bends, or its outline gets corners
 PALM=[[(68,-41),(62,-30),(50,-18),(34,-11),(17,-10)],[(66,-39),(62,-25),(57,-8),(50,8),(44,23)],[(67,41),(71,30),(74,16),(77,3),(83,-9)]]      # round the thumb, the middle of the palm, under the fingers
 def line_dist(p,pts):
     from scipy.interpolate import splprep,splev
@@ -250,15 +241,24 @@ def skin(P,S,base,palm):
     D=along(P,S); h=np.zeros(len(P)); C=np.tile(base,(len(P),1)); g=lambda x,s:np.exp(-(x/s)**2); red=np.zeros(len(P)); dark=np.zeros(len(P)); nail=np.zeros(len(P)); moon=nail.copy(); edge=nail.copy(); rmin=np.stack([D[f]['r'] for f in FN]).min(0)
     N_up=ss(-11,-3,P[:,2]); pf=1-N_up
     for f in FN:
-        d=D[f]; t,L,a=d['t'],d['L'],np.abs(d['a']); on=(d['r']<=rmin+1e-6)&(d['r']<22); th=f=='thumb'; in_=ss(6,16,t) if not th else ss(L[1]-6,L[1]+4,t); pf=np.where(on,pf*(1-in_)+ss(1.25,1.9,a)*in_,pf)
-        red+=.20*on*ss(L[1]+4,L[3]+2,t)      # one soft warmth towards the tip
+        d=D[f]; t,L,a=d['t'],d['L'],np.abs(d['a']); on=(d['r']<=rmin+1e-6)&(d['r']<22); back=ss(1.75,1.15,a)*on; under=ss(1.35,1.9,a)*on; th=f=='thumb'; in_=ss(6,16,t) if not th else ss(L[1]-6,L[1]+4,t); pf=np.where(on,pf*(1-in_)+ss(1.25,1.9,a)*in_,pf)
+        bend=.9*(1-np.cos(a))      # the folds bow round the joint
+        for j,(sh,am) in {1:((-1.2,1.2),.035),2:((0,),.03)}.items():
+            if th and j==1: continue
+            for q in sh: x=t-L[j]-q*(1+.25*bend); w=back*g(x,.8); h-=am*w; dark+=.07*w
+        for q,j,am in ((0,1,.16),(0,2,.14)):
+            if th and j==1: q-=1
+            w=under*g(t-L[j]-q,.8); h-=am*w; dark+=.26*w
+        if not th: w=under*g(t-23.5 if f!='pinky' else t-21.5,.7); h-=.16*w; dark+=.26*w
+        red+=.16*back*ss(4,14,t)*g(t-L[1],7.)*(not th)+.6*on*ss(L[2]+2,L[3]-3,t)
         # nail: the sculpted one, painted
-        e=L[3]-t; hw,root,front,sx=NAIL[f]; hl=(root-front)/2; mid=(root+front)/2; sx=d['s']-sx-bow(f,np.clip(t,0,L[3]),L); q=(np.abs((e-mid)/hl)**2.6+np.abs(sx/hw)**2.6)**(1/2.6); m=on*ss(1.06,.98,q)*(a<1.7); nail=np.maximum(nail,m); moon=np.maximum(moon,m*ss(root-4.6,root-3.2,e-.15*sx**2)); edge=np.maximum(edge,m*ss(front+2.7,front+1.6,e-.05*sx**2))
-        h+=.10*m; w=on*(a<1.6)*g(q-1.06,.07); h-=.12*w; dark+=.30*w; red+=.2*on*(a<1.6)*g(q-1.2,.15)
+        e=L[3]-t; hw,root,front,sx=NAIL[f]; hl=(root-front)/2; mid=(root+front)/2; sx=d['s']-sx; q=(np.abs((e-mid)/hl)**2.6+np.abs(sx/hw)**2.6)**(1/2.6); m=on*ss(1.06,.98,q)*(a<1.7); nail=np.maximum(nail,m); moon=np.maximum(moon,m*ss(root-4.6,root-3.2,e-.15*sx**2)); edge=np.maximum(edge,m*ss(front+2.7,front+1.6,e-.05*sx**2))
+        h+=.10*m; w=on*(a<1.6)*g(q-1.06,.07); h-=.20*w; dark+=.50*w; red+=.4*on*(a<1.6)*g(q-1.2,.15)
+    for f in FN[:4]: q=np.hypot(P[:,0]-S[f][0,0],P[:,1]-S[f][0,1]); w=N_up*g(q,5.); h-=.45*w; red+=.2*N_up*g(q,9.)      # a dimple where a grown-up has a knuckle; round, from its own middle, so no seam between two fingers
     for i,(pts,am) in enumerate(zip(PALM,(.13,.07,.11))): 
         if not am: continue
-        d,s=line_dist(P,pts); w=ss(-7,-13,P[:,2])*g(d,1.0)*ss(0,.16,s)*ss(1,.80,s)*(rmin<60); h-=.6*am*w; dark+=.20*w
-    C=C*(1-pf[:,None])+palm*pf[:,None]; cheeks=ss(-7,-13,P[:,2])*(g(np.hypot(P[:,0]-48,P[:,1]+38),17)+.8*g(np.hypot(P[:,0]-50,P[:,1]-24),17)+.7*g(P[:,0]-101,7)*(np.abs(P[:,1]+2)<42)); red+=.25*cheeks
+        d,s=line_dist(P,pts); w=ss(-7,-13,P[:,2])*g(d,1.0)*ss(0,.16,s)*ss(1,.80,s)*(rmin<60); h-=am*w; dark+=.34*w; h+=.10*ss(-7,-13,P[:,2])*g(d-2.4,1.6)*ss(0,.2,s)*ss(1,.8,s)
+    C=C*(1-pf[:,None])+palm*pf[:,None]; cheeks=ss(-7,-13,P[:,2])*(g(np.hypot(P[:,0]-48,P[:,1]+38),17)+.8*g(np.hypot(P[:,0]-50,P[:,1]-24),17)+.7*g(P[:,0]-101,7)*(np.abs(P[:,1]+2)<42)); red+=.45*cheeks
     C=C*(1+np.clip(red,0,1)[:,None]*np.array([.03,-.17,-.16])); C*=1-np.clip(dark,0,1)[:,None]*np.array([.16,.30,.32])
     nc=np.array([.86,.43,.35]); mc=np.array([.93,.76,.70]); ec=np.array([.95,.88,.81]);      # Gary, 28 Dec, on nails painted like the skin: "Can't see the nails now. Make the nail more prominent with whiter areas": a light pink plate, a white free edge, a pale half moon, a warm line round it
     for m,c,k in ((nail,nc,.92),(moon,mc,.75),(edge,ec,.88)): C=C*(1-k*m[:,None])+c*k*m[:,None]
@@ -293,12 +293,12 @@ def main():
     palm=palm*np.array([1.05,1.12,1.13])
     print('skin, back and palm',base.round(3),palm.round(3))
     # three sizes that share points, one sheet
-    q32=(Q/1000).astype(np.float32); bend=lambda j:W[:,[BN.index('%s_0%d'%(f,q)) for f in FN for q in range(j,4)]].sum(1); att=np.c_[NQ,W[:,2:].max(1),bend(2),bend(3)].astype(np.float32); hN,hC,hn=skin(P,S,base,palm); hC=hC*E
+    q32=(Q/1000).astype(np.float32); att=np.c_[NQ,W[:,2:].max(1)].astype(np.float32); hN,hC,hn=skin(P,S,base,palm); hC=hC*E
     lib=mo.simplifier.lib; c_=ctypes; F_,U_,Z_=c_.POINTER(c_.c_float),c_.POINTER(c_.c_uint),c_.c_size_t; lib.meshopt_simplifyWithAttributes.argtypes=[U_,U_,Z_,F_,Z_,Z_,F_,Z_,F_,Z_,c_.c_void_p,Z_,c_.c_float,c_.c_uint,F_]; lib.meshopt_simplifyWithAttributes.restype=Z_; ptr=lambda a,t:a.ctypes.data_as(t)
     def simp(T_,n,att_,wt,V_,err=.02):
         i=np.ascontiguousarray(T_.reshape(-1).astype(np.uint32)); d=np.zeros(len(i),np.uint32); wt=np.array(wt,np.float32); a_=np.ascontiguousarray(att_); v_=np.ascontiguousarray(V_)
         r=lib.meshopt_simplifyWithAttributes(ptr(d,U_),ptr(i,U_),len(i),ptr(v_,F_),len(v_),12,ptr(a_,F_),a_.shape[1]*4,ptr(wt,F_),len(wt),None,n*3,err,0,None); return d[:r].reshape(-1,3).astype(np.int64)
-    L0=simp(T,NEAR,att,[.5,.5,.5,.1,.5,.5],q32); use=np.unique(L0); re=np.full(len(P),-1); re[use]=np.arange(len(use)); at=xatlas.Atlas(); at.add_mesh(q32[use],re[L0].astype(np.uint32),NQ[use].astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=9.; co.normal_seam_weight=.6; co.straightness_weight=4; po=xatlas.PackOptions(); po.resolution=1024; po.padding=5; po.bilinear=True; at.generate(co,po); vm,ix,uv=at[0]; src=use[vm]; T1=ix.astype(np.int64); H=1024; uv=uv*np.array([at.width,at.height])/max(at.width,at.height)
+    L0=simp(T,3800,att,[.5,.5,.5,.1],q32); use=np.unique(L0); re=np.full(len(P),-1); re[use]=np.arange(len(use)); at=xatlas.Atlas(); at.add_mesh(q32[use],re[L0].astype(np.uint32),NQ[use].astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=9.; co.normal_seam_weight=.6; co.straightness_weight=4; po=xatlas.PackOptions(); po.resolution=1024; po.padding=5; po.bilinear=True; at.generate(co,po); vm,ix,uv=at[0]; src=use[vm]; T1=ix.astype(np.int64); H=1024; uv=uv*np.array([at.width,at.height])/max(at.width,at.height)
     print('near',len(T1),'triangles',len(src),'points',at.chart_count,'pieces of sheet, %.0f %% used'%(100*at.get_utilization(0)))
     V,N=Q[src],NQ[src]; e1,e2=V[T1[:,1]]-V[T1[:,0]],V[T1[:,2]]-V[T1[:,0]]; d1,d2=uv[T1[:,1]]-uv[T1[:,0]],uv[T1[:,2]]-uv[T1[:,0]]; s=np.sign(d1[:,0]*d2[:,1]-d1[:,1]*d2[:,0])[:,None]; TU=np.zeros_like(V); TV=np.zeros_like(V)
     for c in range(3): np.add.at(TU,T1[:,c],u((e1*d2[:,1:]-e2*d1[:,1:])*s)); np.add.at(TV,T1[:,c],u((e2*d1[:,:1]-e1*d2[:,:1])*s))
