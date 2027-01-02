@@ -97,13 +97,15 @@ class Place:
     def law(s, S, Z):                             # one reef: beds 2.6 m thick on the whole, tilted the same way everywhere, bent by the same noise; hard beds stand out, soft ones are eaten back
         g = Z + .09 * s.P[..., None] + .05 * s.N[..., None] + .5 * s.n1; bed = np.sin(2 * np.pi * (g / 2.6 + .22 * np.sin(g * .9))); return S + (.30 + .12 * s.n2.clip(-1, 1)) * np.sign(bed) * np.abs(bed) ** .55 + .38 * s.n1 + .15 * s.n2
     def build(s):
-        s.ground(); rock = np.full(s.P.shape + (len(s.z),), -9.0, "f4"); cut = rock.copy()
+        s.ground(); rock = np.full(s.P.shape + (len(s.z),), -9.0, "f4"); cut = rock.copy(); late = None
         for i, p in ((i, p) for f, _, q0 in s.parts for i, p in enumerate(q0["pieces"]) if s.turn(f, q0)):
             if p["is"] in ("pool", "dune"): continue
             I, r, c = getattr(s, p["is"])(p, p.get("seed", i))      # "seed" = its outline; without one, its number in the list
-            if r is not None: rock[I] = np.maximum(rock[I], r)
+            if r is not None and p.get("late"):      # "late": stands in what the tunnels have cut (a stone inside a pool)
+                late = np.full(rock.shape, -9.0, "f4") if late is None else late; late[I] = np.maximum(late[I], r)
+            elif r is not None: rock[I] = np.maximum(rock[I], r)
             if c is not None: cut[I] = np.maximum(cut[I], c)
-        s.a, s.u, s.r = s.own; X, Y = np.meshgrid(s.x, s.y, indexing="ij"); s.P, s.N = s.tn(X, Y); s.fl = s.hs(X, Y); S = s.law(rock, s.z[None, None]); s.s = gf(np.minimum(S, -cut + .12 * s.n2), .55).astype("f4"); s.cut = cut; s.solid = np.maximum(s.s, s.fl[..., None] - s.z[None, None]); return s
+        s.a, s.u, s.r = s.own; X, Y = np.meshgrid(s.x, s.y, indexing="ij"); s.P, s.N = s.tn(X, Y); s.fl = s.hs(X, Y); S = s.law(rock, s.z[None, None]); S = np.minimum(S, -cut + .12 * s.n2); S = S if late is None else np.maximum(S, s.law(late, s.z[None, None])); s.s = gf(S, .55).astype("f4"); s.cut = cut; s.solid = np.maximum(s.s, s.fl[..., None] - s.z[None, None]); return s
     # ---- measuring
     def path(s, way, step=.5): A = np.array(s.ways[way], float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1))]; k = np.arange(0, d[-1], step); return np.c_[[np.interp(k, d, A[:, j]) for j in range(3)]].T
     def ijk(s, W): return [(W[..., 0] - s.x[0]) / C, (W[..., 1] - s.y[0]) / C, (W[..., 2] - s.z[0]) / C]
