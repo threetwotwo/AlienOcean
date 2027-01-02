@@ -3,7 +3,7 @@
 extends RefCounted
 const FILE := "res://fish/school_shade.glsl"; const N := Vector3i(32, 24, 32)
 const AREA := 0.17      # ESTIMATE: a trevally's outline seen from every side in turn, as a share of its length squared (its side .24, its back .1, its front .03)
-static var stops := Vector2(0.6, 0.3)      # DEFAULT: what of it a sunbeam loses, and the soft light: a silver flank sends most of what it gets on into the school
+static var stops := Vector2(0.9, 0.5)      # DEFAULT: what of it a sunbeam loses, and the soft light: a silver flank sends most of what it gets on into the school
 static var ON := OS.get_environment("AO_SCHOOL_SHADE") != "0"; static var _owner := 0
 var rd: RenderingDevice; var tex := Texture3DRD.new(); var at := Vector3.ZERO; var wide := 0.75; var _ids := []; var _pipe := {}; var _sets := {}; var _sh := {}; var _u: RID; var _cells: RID; var _thick: RID; var _left: RID; var _round: RID; var side_tex := Texture3DRD.new(); var _smp: RID; var bad := false; var _box := AABB()
 
