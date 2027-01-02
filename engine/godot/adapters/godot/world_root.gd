@@ -246,7 +246,9 @@ static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
 ## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}, "sun": {"waves", "wave_m", "haze"}: its own waves over it (SunMap.room)}].
 ## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. Rooms that overlap turn into each other.
-static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun]
+## "by_day": true = a room of the day's light only: as the night falls it gives way to the level's own (a stronger sun in a room would be a stronger moon too).
+static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun, by day only]
+static var room_day := 1.0        # 1 = day, 0 = night, in 32 steps (apply)
 static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 	for q: Dictionary in rooms:
@@ -255,7 +257,7 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 		for k: String in q.water:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
 			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
-		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {})])
+		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {}), bool(q.get("by_day", false))])
 ## True when the light has changed: apply() then takes it. In 32 steps a room, so that a swim through a door sets the light 32 times, not every frame.
 ## Where rooms overlap they share her: each counts by how far she is in it, so one room's light turns into the next one's. (Until 29 Dec 2026 only the strongest counted: the light jumped in one frame where a hall gave way to its door.)
 static func room_step(eye: Vector3) -> bool:
@@ -264,7 +266,7 @@ static func room_step(eye: Vector3) -> bool:
 	if _rooms.is_empty() or level_water.is_empty(): return false
 	var ks := PackedFloat32Array(); var most := 0.0; var sum := 0.0
 	for r: Array in _rooms:
-		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
+		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * (room_day if r[5] else 1.0) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
 	if ks == _room_in: return false
 	_room_in = ks; room_k = most; _room_share = PackedFloat32Array()
 	for k in ks: _room_share.append(k * most / sum if sum > 0.0 else 0.0)      # together as much as she is in the one she is deepest in
@@ -1211,14 +1213,15 @@ func _sea_reach_new(n: Node) -> void:
 
 func apply(cam_y: float) -> Dictionary:
 	var eye_ := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw)), 24.0, SkyClock.MONTHS, {}, SkyMap.orbits_of(sky_mood)), effective_overcast())
+	if not sky_mood.is_empty():      # the night sky's own light on the world: next to nothing under the moons, all there is without them
+		SkyMap.with_night(st, sky_mood)
+	room_day = roundf((1.0 - night_weight(st.total)) * 32.0) / 32.0
 	if eye_ != null: room_step(eye_.global_position)
 	_take_level_water()
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw)), 24.0, SkyClock.MONTHS, {}, SkyMap.orbits_of(sky_mood)), effective_overcast())
-	if not sky_mood.is_empty():      # the night sky's own light on the world: next to nothing under the moons, all there is without them
-		SkyMap.with_night(st, sky_mood)
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
