@@ -7,6 +7,7 @@
 ##  SK5 in play: the map drawn a piece a frame is the one drawn at once, and the picture shown never jumps between two frames, across the change from one map to the next too
 ##  SK6 a mood marked "draft" cannot be turned on in the game (take another name for the test once no mood is a draft)
 ##  SK8 a moon painted warm gives warm light: to its clouds, and as a path of its own on the sea; no such path by day, nor while that moon is down, nor in any other sky
+##  SK9 the storm with low sun: its cloud ceiling is open on the sun's side only, and closed down to the horizon everywhere else
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sky_map.gd
 extends SceneTree
 var bad := 0; var m: SkyMap; var n := 0; var todo: Array; var name_ := ""; var last := PackedFloat32Array(); var worst := 0.0; var turns := 0; var play := -1
@@ -54,6 +55,12 @@ func _judge() -> void:
 		var t := (y + .5) / SkyMap.SIZE.y; var w := cos(t * t * PI / 2) * t
 		for x in range(0, SkyMap.SIZE.x, 2): var c := im.get_pixel(x, y); var s := c.r + c.g + c.b + c.a; broken += 0 if is_finite(s) and c.a <= 1.001 and c.a >= 0.0 and minf(c.r, minf(c.g, c.b)) >= 0.0 else 1; most = maxf(most, maxf(c.r, maxf(c.g, c.b))); cover += (1.0 - c.a) * w; all += w
 	if name_ == "moon_night": var f := m._pack(2, SkyMap.SIZE).slice(32).to_float32_array(); _ok("SK8", f[16] > 2.0 * f[18] and f[22] > 1.3 * f[20], "its clouds get %.2f red to %.2f blue from the warm moon, %.2f to %.2f from the cool one" % [f[16], f[18], f[20], f[22]])
+	if name_ == "storm_break":      # the closed layer with depth: open only on the sun's side, and it reaches the horizon everywhere else (1 Jan: clear sky shone through in patches, the march stopped too soon)
+		var gap := 0.0; var open_ := 0.0; var of := 0
+		for x in SkyMap.SIZE.x:
+			var off := absf(wrapf((x + .5) / SkyMap.SIZE.x * TAU - PI - m._sun_turn(), -PI, PI))
+			for y in range(2, 20): var c := im.get_pixel(x, y).a; gap = maxf(gap, c if off > deg_to_rad(115) else 0.0); if off < deg_to_rad(20) and y > 9 and y < 14: open_ += c; of += 1
+		_ok("SK9", gap < .15 and open_ / of > .5, "the storm's ceiling: at most %.2f of the clear sky shows at the horizon away from the sun, %.2f under the break" % [gap, open_ / of])
 	_ok("SK4", broken == 0 and most < 3e4, "%s: broken points %d, brightest %.1f" % [name_, broken, most])
 	if name_ == "trade_day":
 		var wide := 0.0

@@ -30,15 +30,15 @@ static func _soft(p: Vector3, k: float) -> float:
 
 const ZONE_TAPS := [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(-1.0, 1.0), Vector2(1.0, 1.0)]
 
-func _zones(p: Vector3) -> Array:
-	var zs := []
-	for t in ZONE_TAPS:
+func _zones(p: Vector3) -> PackedInt32Array:
+	var zs := PackedInt32Array()
+	for t: Vector2 in ZONE_TAPS:
 		zs.append(int(world.substrate_at(p.x + t.x, p.z + t.y).zone))
 	return zs
 
 func paint(p: Vector3, n: Vector3) -> Color:
 	var base := _slope_paint(p, n)
-	if world == null: return base
+	if not is_instance_valid(world): return base
 	var s := world.substrate_at(p.x, p.z)
 	if int(s.zone) < 0: return base
 	var zs := _zones(p)
@@ -73,7 +73,7 @@ func _zone_paint(p: Vector3, n: Vector3, base: Color, s: Dictionary, z: int) -> 
 ## flat, fore reef, wall and talus, pinned places under 1 m deep) less where loose cover buries them. No record (outside the
 ## island square): (1, 0), the lagoon floor's own look.
 func reef_cover(p: Vector3, n: Vector3) -> Vector2:
-	if world == null: return Vector2(1.0, 0.0)
+	if not is_instance_valid(world): return Vector2(1.0, 0.0)
 	var s := world.substrate_at(p.x, p.z)
 	if int(s.zone) < 0: return Vector2(1.0, 0.0)
 	var zw := 0.0

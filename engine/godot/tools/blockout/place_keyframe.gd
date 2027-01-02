@@ -52,13 +52,21 @@ func _coral(t: Dictionary) -> void:
 			for mi in b.draw:
 				var who: Array = mi.get_meta("who", _was.get(mi.multimesh.mesh, [])); mi.set_meta("who", who)
 				if not who.is_empty(): mi.multimesh.mesh = kit[who[0]].mesh[who[1]]
-	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so
+	if t.has("hers"):      # "hers": {"suit": {"form_k": 0.5}}: other values on the game's own girl, part by part (adapters/godot/girl_model.gd FINISH); they stay for the tries after it
+		for w in root.find_children("*", "", true, false):
+			if not w.has_method("put_finish"): continue
+			var q := {}
+			for part in t.hers:
+				q[part] = {}
+				for k in t.hers[part]: var v: Variant = t.hers[part][k]; q[part][k] = Vector3(v[0], v[1], v[2]) if v is Array else v
+			w.put_finish(q); print("HERS ", w.name, q)
+	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so ("named": "v8_head_*" = the reusable rocks)
 		var c := DressCell.new()
-		for w in root.find_children("Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
-			var q: ShaderMaterial = w.material_override
+		for w in root.find_children(t.stone.named if t.stone.has("named") else "Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
+			var q := w.material_override as ShaderMaterial; if q == null: continue
 			for k in t.stone:
 				if k == "tile": q.set_shader_parameter("wide_c", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_top", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_n", _tex(c, t.stone.tile + "_n.png", true))
-				elif k != "begins": q.set_shader_parameter(k, t.stone[k])
+				elif not k in ["begins", "named"]: q.set_shader_parameter(k, t.stone[k])
 		c.free()
 var _texs := {}
 var _was := {}
@@ -130,6 +138,7 @@ func _pad(_t: float): var inp = preload("res://core/m01_input/input_packet.gd").
 func _swim_her() -> void:
 	var q: Dictionary = S.girl.merged(tries[mini(shot, tries.size() - 1)].get("girl", {}), true); var b = g.girl.body; var to := p(q.at); var way := (to - p(q.swims)).normalized(); var v := float(q.get("speed", 1.1))
 	var left := maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0)
+	if shot > 0 and tries[mini(shot, tries.size() - 1)].get("still", false): paused = true; return      # "still": true in a try: she keeps the pose of the try before it. Without it her pose differs from try to try, and a look compared so is not compared (2 Jan 2027)
 	paused = left <= 12 and n > 20      # everybody holds still for the last frames: the picture is gathered over several, and what moves gets a ragged edge
 	if paused: return
 	b.global_position = to - way * v * maxi(left - 12, 0) / 30.0; b.velocity = way * v; b.motor.mode = b.motor.Mode.SWIM; b.motor.swimmer.vel = way * v; b.motor.swimmer.yaw = atan2(-way.x, -way.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw

@@ -24,6 +24,11 @@
 ##   T24 the tall red fans at her start stand in the sun at every moment, whatever drifts over the garden
 ##   T18 the scattered sunlight a level lets into its shadows ("shade_open") stays in that level
 ##   T17 the look of the ripples of light a level asks for ("net_knots", "net_dark", "net_hue") stays in that level
+##   T31 her eye's meter opens only under something, by day, in shallow water; where a level's rooms name their stops, up to those
+##   T30 a room's steps leave the water under a roof as clear as the roof made it (1 Jan 2027: each step took the whole silt back, the water in a door went pale in one picture)
+##   T29 the sun's strength holds all the way through a room's door, also where its waves lie flat (29 Dec: a dark flash half way)
+##   T28 while it is still too open, bright light spills over what she sees (ROOM_DAZZLE), and no longer once it has closed
+##   T27 her eye takes time between a level's rooms (WorldRoot.ROOM_EYE): at once into the dark, slowly into the light, never past either's own stops, settled where she is put
 ##   T26 where two rooms of a level meet, one light turns into the other (29 Dec: only the nearest counted, and the light jumped in one frame at the First Cave's way out)
 extends SceneTree
 
@@ -127,6 +132,44 @@ func _bounce(level: Node) -> void:
 		if i in [0, 700, 1199]: whole.append(snappedf(is_[0], 0.01))
 		was = is_
 	_say("T26 out of a hall through its door: the light turns from one to the other, 3 cm of the way change it by at most %.3f; on the way it never falls under the darker of the two (%.2f); hall, door, open water %s" % [jump, dim, whole], jump <= 0.2 and dim >= 0.399 and whole == [0.9, 0.4, -0.6])
+	# T29: the sun itself holds all the way through a door, also where the waves lie flat, half way (29 Dec 2026: there it fell from 7.5 to 1, a dark flash); and in a level that names no waves of its own
+	var suns_ := []
+	for own_: Dictionary in [{"base": 7.5, "waves": 0.1, "wave_m": 3.5}, {"base": 7.5}]:
+		WorldRoot.set_light({"sun": own_, "water": {"ev": -0.6, "silt": 1.0}, "rooms": [two[0]]}, Transform3D.IDENTITY, level); var lo_ := 99.0; var hi_ := 0.0; var flat := 9.0
+		for i in 1200: WorldRoot.room_step(Vector3(0.03 * i, LagoonWaterField.SURFACE_Y - 5.0, 0)); lo_ = minf(lo_, SunMap.base()); hi_ = maxf(hi_, SunMap.base()); flat = minf(flat, SunMap.level.waves)
+		suns_.append([lo_, hi_, flat])
+	_say("T29 a swim through a door never loses the sun, though its waves lie flat half way: least, most, lowest waves %s" % [suns_], suns_ == [[7.5, 7.5, 0.0], [7.5, 7.5, 0.0]])
+	# T30: what the roof over her left of the silt (SkyShare) holds while a room changes the light round it
+	WorldRoot.set_light({"water": {"ev": -0.6, "silt": 1.0}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level); wr.silt_left = 0.3; var silts := [9.0, 0.0]
+	for i in 400: if WorldRoot.room_step(Vector3(0.05 * i, LagoonWaterField.SURFACE_Y - 5.0, 0)): wr._take_level_water(); silts = [minf(silts[0], wr.scat_k), maxf(silts[1], wr.scat_k)]
+	wr.silt_left = 1.0; _say("T30 a room's steps leave the water under a roof as clear as it was: silt least, most %s" % [silts], is_equal_approx(silts[0], 0.3) and is_equal_approx(silts[1], 0.3))
+	# T31: how far the meter may open
+	WorldRoot.set_light({"water": {"ev": -0.6}}, Transform3D.IDENTITY, level); WorldRoot.room_step(Vector3.ZERO); var opens := []; var day := wr._day_eye
+	for q: Array in [[1.0, 5.0, 1.0], [0.1, 5.0, 1.0], [0.1, 5.0, 0.0], [0.1, 60.0, 1.0]]: wr.sky_seen = q[0]; wr._day_eye = q[2]; opens.append(snappedf(wr.meter_opens(q[1], 0.0), 0.01))
+	WorldRoot.set_light({"water": {"ev": -0.6}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level); wr._day_eye = 1.0
+	for x: float in [0.0, 30.0]: WorldRoot.room_step(Vector3(x, LagoonWaterField.SURFACE_Y - 5.0, 0)); opens.append(snappedf(wr.meter_opens(5.0, WorldRoot.room_ev()), 0.01))
+	wr.sky_seen = 1.0; wr._day_eye = day; _say("T31 the meter opens: open sky, under a roof, there by night, there at 60 m, in a room that names its stops, outside it: %s" % [opens], opens == [0.0, WorldRoot.METER_UP, 0.0, 0.0, 1.5, 0.0])
+	# T27: a swim at 3 m a second from the open into the hall and back, her eye on its own pace; then a leap, then the switch off
+	var kept := WorldRoot.ROOM_EYE; var into := []; var hall := Vector3(0, LagoonWaterField.SURFACE_Y - 5.0, 0); var over := 0.0
+	for pace: float in [2.5, 0.0]:
+		WorldRoot.ROOM_EYE = pace; WorldRoot.set_light({"water": {"ev": -0.6}, "rooms": [{"what": "a hall", "at": [0, 0, -5], "r": 8, "edge": 5, "water": {"ev": 0.9}}]}, Transform3D.IDENTITY, level); WorldRoot.room_step(hall + Vector3(20, 0, 0)); wr.room_lag(0.1)
+		var least := 0.0; var most_ := 0.0; var half := []
+		for leg in 2:
+			var from := WorldRoot._eye_at.x; var t := 0.0; var got := -1.0
+			for i in 1800:
+				var x := clampf(from + (-0.05 if leg == 0 else 0.05) * i, 0.0, 20.0); WorldRoot.room_step(hall + Vector3(x, 0, 0)); var owes := WorldRoot.room_lag(1.0 / 60.0); var e: float = WorldRoot.of_level("ev", 0.0) + owes
+				least = minf(least, owes); most_ = maxf(most_, owes); over = maxf(over, maxf(e - 0.9, -0.6 - e))
+				if x == (0.0 if leg == 0 else 20.0) and got < 0.0 and absf(owes) < 0.1: got = t
+				t += 1.0 / 60.0
+			half.append(snappedf(got, 0.1))
+		into.append([snappedf(least, 0.01), snappedf(most_, 0.01), half])
+	WorldRoot.ROOM_EYE = 2.5; WorldRoot.room_step(hall + Vector3(20, 0, 0)); WorldRoot.room_lag(9.0); var glow := [WorldRoot.room_dazzle()]; WorldRoot.room_step(hall); var leap := WorldRoot.room_lag(1.0 / 60.0); glow.append(WorldRoot.room_dazzle())
+	for i in 134: WorldRoot.room_step(hall + Vector3(0.15 * i, 0, 0)); WorldRoot.room_lag(1.0 / 60.0)
+	glow.append(WorldRoot.room_dazzle()); for i in 1200: WorldRoot.room_lag(1.0 / 60.0)
+	glow.append(WorldRoot.room_dazzle()); WorldRoot.ROOM_EYE = 0.0; WorldRoot.room_lag(0.1); glow.append(WorldRoot.room_dazzle()); WorldRoot.ROOM_EYE = kept; var full := WorldRoot.ROOM_DAZZLE
+	_say("T28 the light dazzles an eye still too open: outside, in the hall, just out of it, a while later, switch off: %s" % [glow.map(func(q: float) -> float: return snappedf(q, 0.001))], glow[0] < 0.001 and glow[1] < 0.001 and glow[2] > 0.3 * full and glow[2] <= full and glow[3] < 0.001 and glow[4] == 0.0)
+	_say("T27 her eye takes time: into the hall at once (%.2f stops short), on the way out up to %.2f too open, settled after %s s; at once with the switch off %s; past neither end (%.3f); put there at once it is settled (%.2f)" % [into[0][0], into[0][1], into[0][2], into[1], over, leap],
+		into[0][0] == 0.0 and into[0][1] > 0.5 and into[0][2][1] > into[0][2][0] and into[0][2][1] < 14.0 and into[1][0] == 0.0 and into[1][1] == 0.0 and over < 0.001 and leap == 0.0)
 	WorldRoot.drop_level_water(level); wr.apply(-1.0)
 	var without := []; var n := 0
 	for f in DirAccess.get_files_at("res://look"):

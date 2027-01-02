@@ -23,6 +23,7 @@ var skin: ShaderMaterial
 var unit := 0.028                     # m: one unit of the maker's
 var size := 1.0
 var ground := Callable()
+var on_soft := false                   # it sits among the arms of a soft animal, whose own skin draws the shade under it (look/soft_life.gdshader)
 var eye_at := func() -> Vector3: return get_viewport().get_camera_3d().global_position if is_inside_tree() and get_viewport().get_camera_3d() else Vector3(0, 1e6, 0)
 var t := 0.0
 var id := {}                          # bone name -> number
@@ -139,6 +140,9 @@ func feet() -> PackedVector3Array: return PackedVector3Array(legs.map(func(l): r
 func claws() -> PackedVector3Array: return PackedVector3Array()
 func feel(why: String, k := 1.0, at := Vector3.ZERO) -> void: reason = why if mood.has(why) else "calm"; strength = clampf(k, 0.0, 1.0); toward = at
 
+## At its next pose all feet stand where they then belong, without a step: it has been put somewhere
+func again() -> void: _set = false
+
 func _floor(p: Vector3, up: Vector3) -> Vector3:
 	if ground.is_valid(): return ground.call(p, up)
 	if not is_inside_tree(): return p
@@ -184,7 +188,7 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 		if l.get("soft", 0.0) > 0.0 and l.has("was"):      # (a leg that has just become a hand, or a foot again, does not jump into its new bend)
 			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 13.0) if l.soft > 0.0 else 1.0))
 	_beat += 1
-	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
+	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M and not on_soft: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
 	if _beat % 4 == 0 or far < 1.2: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
 ## Is it anywhere near what the camera shows? Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test, a tool) = yes

@@ -104,7 +104,7 @@ func plug_tick(dt: float, services) -> void:
 	if sky < DARK:
 		for s in heap.sharks:
 			if not heap.in_bed(s) and s.body.pos.distance_to(_eye) < 30.0: for k in 5: stir.stir(s.body.back(s.length * 0.2 * k), s.body.vel * (1.0 + 0.18 * k), 0.24, dt)
-		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+		if a != null: stir.stir_her(a.pos, a.vel, dt)
 
 func _process(dt: float) -> void:
 	for k in skins: k.draw(dt, _eye)

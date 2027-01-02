@@ -4,13 +4,20 @@
 Layers that are only painted on a round rock look drawn with a pen (the big cliff, 28 Dec 2026). A bed is a step in the stone: a hard one stands out and throws a shadow, the soft one under it is washed back.
 Everything goes inward from today's skin, at most "deep" m, so what the rock does for the picture stays (Gary, 28 Dec: "It helped to frame the scene"). Beds are the PLACE's: they come from the world's height at the stone's row, all tilt one way.
 usage: bed_cut.py <piece.glb> <place.json> <row> <record.json> <out.npz> [--cell .1]      then stone_skin.py <out.npz>, rock_field.py
-record (metres in the world): "dip" [x, y] rise a metre, "beds" [thickness of a hard bed, of the soft one over it, ...] from "start" (world height) upwards, repeated, each a little different; "deep" .35; "least" m: nothing thinner stays; "form" 0..1: colour follows the form, warm and light on worn tops, quiet and dark in hollows and under shelves, in place of free patches (two judges: "like camouflage"); "even" 0..1: how far the hard beds may stand back from each other, "grow" m: how far they stand out over today's face (both for deep roofs with shadow under them), "wander" .3: how much the beds wave; "melt" .5: how much of the rock's own small lumps goes; "floor": world height under which nothing is kept (what is always buried costs paper); "strata" seed: beds and colours of world_bands.py instead of "beds"; "knobs" {...}: old crust in lumps, see knobs(); "flutes" m: for dripstone, runnels down its sides in place of beds; "mottle" 0..1: light crests, dark hollows and patches in the paint, for rock seen from afar; "plum" 0..1: how strongly the lilac beds show; "eyes" [[x, y, z], ...]: her way: sides she never sees get a fifth of the paper; "keep" [[x, y, z, r], ...]: places that stay as they are; "add" [[x, y, z, rx, ry, rz], ...]: a little more stone there
+record (metres in the world): "dip" [x, y] rise a metre, "beds" [thickness of a hard bed, of the soft one over it, ...] from "start" (world height) upwards, repeated, each a little different; "deep" .35; "least" m: nothing thinner stays; "foot" = the sand's height where she passes, for low growth and silt; "keep" [[x, y, z, radius], ...] = left whole; "form" 0..1: colour follows the form, warm and light on worn tops, quiet and dark in hollows and under shelves, in place of free patches (two judges: "like camouflage"); "even" 0..1: how far the hard beds may stand back from each other, "grow" m: how far they stand out over today's face (both for deep roofs with shadow under them), "wander" .3: how much the beds wave; "melt" .5: how much of the rock's own small lumps goes; "floor": world height under which nothing is kept (what is always buried costs paper); "strata" seed: beds and colours of world_bands.py instead of "beds"; "knobs" {...}: old crust in lumps, see knobs(); "flutes" m: for dripstone, runnels down its sides in place of beds; "mottle" 0..1: light crests, dark hollows and patches in the paint, for rock seen from afar; "plum" 0..1: how strongly the lilac beds show; "eyes" [[x, y, z], ...]: her way: sides she never sees get a fifth of the paper; "keep" [[x, y, z, r], ...]: places that stay as they are; "add" [[x, y, z, rx, ry, rz], ...]: a little more stone there
 """
 import argparse, json, os, sys
 import numpy as np
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'reef_rock')]
 from event_grow import signed
+
+
+def even(d, cell):
+    """the same skin with depths in metres on both sides. signed() alone asks each cell only in or out: a face nearly along the grid came out as stairs (rings like a map's height lines on the rock arch's foot, 2 Jan 2027); near the skin the field itself says where between two cells it runs"""
+    s = signed(d > 0, cell); g = np.sqrt(sum(np.square(np.gradient(d, cell, axis=b)) for b in range(3))); n = d / np.maximum(g, 0.2); w = np.clip(2.5 - np.abs(s) / cell, 0, 1)
+    return (w * np.clip(n, -2.5 * cell, 2.5 * cell) + (1 - w) * s).astype(np.float32)
+
 from finish_head import read_glb
 from room_grow import noise
 from stone_skin import domes
@@ -24,7 +31,7 @@ def knobs(d, W, w, E, o, cell, rng, roof=0.0):
     if 'low' in o: m = np.maximum(m, np.clip((o['low'] - W[2]) / 1.0, 0, 1) * np.clip(0.62 + 0.45 * noise(n, 1.3 / cell, 1.0, rng), 0, 1)).astype(np.float32)      # under this world height nearly all of it: where she swims past
     m = np.maximum(m, roof * np.clip(0.75 + 0.45 * noise(n, 1.6 / cell, 1.0, rng), 0, 1)).astype(np.float32)      # a roof has no beds to show, so it lives by its crust
     P = np.stack([x[on] for x in W], 1).astype(np.float64); P += 0.10 * np.sin(2.3 * P[:, [1, 2, 0]] + 1.0); a, b = o.get('size', [0.55, 0.22]); g = m[on]; g = g * g * (3 - 2 * g); h = o.get('high', 0.2); d = d.copy(); D1, D2 = domes(P, a, 3 + o.get('dice', 0)), domes(P, b, 7 + o.get('dice', 0)); d[on] += g * (h * (D1 - 0.45) + 0.45 * h * (D2 - 0.45)); rough = np.zeros(n, np.float32); rough[on] = np.clip(np.maximum(1.5 * g, o.get('worn', 0.0)), 0, 1); cleft = np.zeros(n, np.float32); cleft[on] = np.clip(1.5 * g, 0, 1) * np.maximum(np.clip((0.55 - D1) / 0.45, 0, 0.2), 0.7 * np.clip((0.5 - D2) / 0.4, 0, 1))
-    return nd.gaussian_filter(signed(d > 0, cell) * 0.4 + np.clip(d, -cell, cell) * 0.6, 0.6), rough, cleft
+    return nd.gaussian_filter(even(d, cell) * 0.4 + np.clip(d, -cell, cell) * 0.6, 0.6), rough, cleft
 
 
 def cut(glb, at, r, cell):
@@ -52,14 +59,14 @@ def cut(glb, at, r, cell):
     d = d + r.get('grow', 0.0) * np.clip((m - 0.2) / 0.3, 0, 1) * ~soft[i]
     bite = m * nd.gaussian_filter(own.astype(np.float32), 0.8) + 0.55 * r.get('deep', 0.35) * nd.gaussian_filter((gone * ~soft[i]).astype(np.float32), 0.9) * (m > 0.2)
     thin = nd.maximum_filter(d[::3, ::3, ::3], max(3, int(0.8 / cell / 3) * 2 + 1)); thin = nd.zoom(thin, [a / b for a, b in zip(n, thin.shape)], order=1); d = d - np.minimum(bite, 0.55 * np.maximum(thin, 0))      # where the rock is thin a bite stays shallow: a lip or a leg is never cut through
-    d = signed(d > 0, cell) * 0.6 + np.clip(d, -cell, cell) * 0.4; d = nd.gaussian_filter(d, 1.0)      # the beds lie across the grid: sharper than this their edges come out as a saw
+    d = even(d, cell) * 0.6 + np.clip(d, -cell, cell) * 0.4; d = nd.gaussian_filter(d, 1.0)      # the beds lie across the grid: sharper than this their edges come out as a saw
     if r.get('flutes', 0) > 0: d = d + r['flutes'] * (noise(n, np.array([0.30, 0.30, 3.0]) / cell, 1.0, rng) - 0.3); i = np.zeros(n, int); f = np.full(n, 0.5, np.float32)      # dripstone has no beds: water ran down it (the piece stands upright)
     rough = cleft = np.zeros(n, np.float32)
     if 'knobs' in r: d, rough, cleft = knobs(d, W, w, E, r['knobs'], cell, rng, roof)
-    if r.get('least', 0): a = r['least'] / 2; q = signed(signed(d > 0, cell) > a, cell) + a; d = np.minimum(d, q + 0.5 * a)      # twigs and flags thinner than this are broken off: a cut through a low crest left some
+    if r.get('least', 0): a = r['least'] / 2; q = even(even(d, cell) - a, cell) + a; d = np.minimum(d, q + 0.5 * a)      # twigs and flags thinner than this are broken off: a cut through a low crest left some
     if 'floor' in r: d = np.minimum(d, W[2] - r['floor'])
     l, c = nd.label(d > 0); s = np.bincount(l.ravel()) * cell ** 3 < 3.0; s[0] = False; d = np.where(s[l], -cell, d)      # crumbs go; two legs of one rock that only meet under the floor both stay
-    return dict(d=np.clip(d, -0.6, 0.6).astype(np.float32) / k, lo=lo, h=h, run=(i + f).astype(np.float32), fresh=np.clip(nd.gaussian_filter(gone * 0.6 * ~soft[i], 1), 0, 1).astype(np.float32), soft=soft, thick=T / k, young=np.zeros(n, np.uint8), owner=np.zeros(n, np.int8), warm=0.5, joints=r.get('joints', 0.4), tone=tone, kind=kind, seam=r.get('seam', 0.5), scale=k, mottle=r.get('mottle', 0.0), form=r.get('form', 0.0), **(dict(eyes=(np.array(r['eyes'], float) - M[:, 3]) @ np.linalg.inv(M[:, :3]).T, sight=r.get('sight', 14) / k) if 'eyes' in r else {}), **(dict(rough=rough, cleft=cleft, grit=r['knobs'].get('grit', 1.0)) if 'knobs' in r else {}))
+    return dict(d=np.clip(d, -0.6, 0.6).astype(np.float32) / k, lo=lo, h=h, run=(i + f).astype(np.float32), fresh=np.clip(nd.gaussian_filter(gone * 0.6 * ~soft[i], 1), 0, 1).astype(np.float32), soft=soft, thick=T / k, young=np.zeros(n, np.uint8), owner=np.zeros(n, np.int8), warm=0.5, joints=r.get('joints', 0.4), tone=tone, kind=kind, seam=r.get('seam', 0.5), scale=k, up=M[2, :3] / k, **(dict(foot=(r['foot'] - M[2, 3]) / k) if 'foot' in r else {}), mottle=r.get('mottle', 0.0), form=r.get('form', 0.0), **(dict(eyes=(np.array(r['eyes'], float) - M[:, 3]) @ np.linalg.inv(M[:, :3]).T, sight=r.get('sight', 14) / k) if 'eyes' in r else {}), **(dict(rough=rough, cleft=cleft, grit=r['knobs'].get('grit', 1.0)) if 'knobs' in r else {}))
 
 
 def main():

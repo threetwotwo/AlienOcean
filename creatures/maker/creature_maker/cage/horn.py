@@ -62,16 +62,18 @@ def _patch(mesh, V, on, kept, S, d, h, form, own):
     return [list(mesh.faces[k]) for k in out] if L else None
 
 
-def _ease(form, mesh, V, held, lid, horns):
+def _ease(form, mesh, V, held, lid, horns, spokes=()):
     """the cells round every horn's foot evened out over the form: its loop, the rings on its slope and the cells next to them, each vertex drawn toward the middle of its neighbours. (An eye's cells end
     in teeth, and a horn that stands right at them had its first ring lie back over their tips.) What `held` names stays; the skin ring round
-    an eye (`lid`) gives way with it, up to the eye's own rim."""
+    an eye (`lid`) gives way with it, up to the eye's own rim. spokes: that ring's vertices in rows from the head in to the rim: where an outer one gives way all between it and the rim do. (One that
+    stayed, a hair further from the loop than NEXT, then stood outside the row that had gone past it: a fold at the front corner of a longhorn cowfish's eye, a torn piece at a few metres, 1 Jan.)"""
     if not horns: return V
     on = {}
     for f in mesh.faces:
         for a, b in zip(f, f[1:] + f[:1]): on.setdefault(int(a), set()).add(int(b)); on.setdefault(int(b), set()).add(int(a))
     free = set(v for L, rows in horns for v in L) | set(v for _, rows in horns for r in rows[:FOOT_ROWS + 1] for v in r); own = [v for _, rows in horns for r in rows for v in r]; free |= set(w for L, _ in horns for v in L for w in on[v]) - set(own); more = free & lid
     while more: more = set(w for v in more for w in on[v] if w in lid and min(np.linalg.norm(V[L] - V[w], axis=1).min() for L, _ in horns) < NEXT) - free; free |= more
+    for q in spokes: free |= set(q[next((i for i, v in enumerate(q) if v in free), len(q)):])
     free = np.array(sorted(free - held)); near = [np.array(sorted(on[v])) for v in free]
     for _ in range(EASED): V[free] = _onto(form, V[free] + 0.5 * (np.array([V[n].mean(0) for n in near]) - V[free]), 4)
     return V
@@ -142,7 +144,7 @@ def grow(B):
             for j in range(M): mesh.add_face([a[j], a[(j + 1) % M], b[(j + 1) % M], b[j]], 'horn')
         for j in range(M): mesh.add_face([ids[-1][j], ids[-1][(j + 1) % M], tip], 'horn')
         V = np.array(V); ent.update(laid=True, foot=[int(v) for v in L], rows=[[int(v) for v in r_] for r_ in ids], tip=int(tip))
-    V = _ease(form, mesh, V, held - set(lid), set(lid), [(h['foot'], h['rows']) for h in B.horns if h['laid']]); B.V, B.VN = V, vnormals(V, mesh.faces)
+    V = _ease(form, mesh, V, held - set(lid), set(lid), [(h['foot'], h['rows']) for h in B.horns if h['laid']], [q for r in B.eye['rings'] for q in zip(r[2], r[3])] if lid else ()); B.V, B.VN = V, vnormals(V, mesh.faces)
 
 
 STRIP_GAP = 0.03     # NUM: between two horns' strips (share of the map): the close-up level's faces at a foot reach over their strip's end by up to a face (0.007), and at 0.012 a cowfish's hind horns wore a thread of the front ones' white round their feet

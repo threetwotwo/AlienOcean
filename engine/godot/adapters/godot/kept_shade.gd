@@ -105,7 +105,11 @@ var _known := {}; var _new := []      # what is kept already (instance ids); wha
 func _came(n: Node) -> void:
 	if ON and rd != null and (n is GeometryInstance3D or n is ReefCell) and strangers.is_empty(): _new.append(weakref(n))
 
-func _enter_tree() -> void: rd = RenderingServer.get_rendering_device()
+## The picture all this is kept in is there from the start, before anything that reads it: when it comes later Godot makes the lists of every thing that reads it anew, all in one picture of the loading (290 lists, 47 of the
+## 64 KB a Mac takes in the calm garden, 49.8 with two fish more; tools/perf_runner/handover_count picture 36, 1 Jan 2027).
+func _enter_tree() -> void:
+	rd = RenderingServer.get_rendering_device()
+	if ON and rd != null and not scenario.is_valid(): scenario = RenderingServer.scenario_create(); _make()
 func _exit_tree() -> void: _drop(); _off()
 
 func _off() -> void:
