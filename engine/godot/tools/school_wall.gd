@@ -98,7 +98,10 @@ func _process(d: float) -> bool:
 	_swim(at[shots]); return false
 
 func _swim(to: float) -> void:
-	if old: for k in roundi((to - t) * 30.0): s.advance(1.0 / 30.0, false)
+	var t0 := Time.get_ticks_usec(); var steps := roundi((to - t) * 30.0)
+	if old:
+		for k in steps: s.advance(1.0 / 30.0, false)
+		print("WALL today's school: %.2f ms of the processor a step" % ((Time.get_ticks_usec() - t0) / 1000.0 / maxi(steps, 1)))
 	else: s.settle(to - t)
 	t = to
 
