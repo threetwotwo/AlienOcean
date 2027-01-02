@@ -8,10 +8,10 @@
 ## Engine-free, seeded, fixed step. Axes of the engine: y is up. free(from, to, wide): a ball so wide gets through.
 ## shown(point), if given: would any of it be seen there, by the real camera (it comes and goes only where not).
 ## Use: setup(way, free, surface, seed, params); step(dt, her, her_v, gaze). Read: state, pos, fwd, bank, beat (how far its stroke has gone), seen_s.
-## sight: how far off the water still lets a grey back read as an animal, m (film of 2 Jan: a hint at 36, a manta at 31); beyond it time in her picture does not count as seen.
+## sight: how far off the water still lets a grey back read as an animal, m (film of 2 Jan: a hint at 36, a ghost at 30, a manta from 26 on); beyond it time in her picture does not count as seen.
 extends RefCounted
 
-const DEF := {"sight": 31.0, "half": 2.2, "long": 2.2, "speed": 1.9, "turn": 0.42, "near": [12.0, 22.0], "keep": 7.5, "shy": 4.4, "top": 2.3, "deep": 9.0, "picture": 0.72, "tall": 0.46, "tries": 120, "least_s": 4.5, "her_speed": 1.3, "ahead_s": [9.0, 17.0],
+const DEF := {"sight": 28.0, "half": 2.2, "long": 2.2, "speed": 1.9, "turn": 0.42, "near": [10.0, 20.0], "keep": 7.5, "shy": 4.4, "top": 2.3, "deep": 9.0, "picture": 0.72, "tall": 0.46, "tries": 220, "least_s": 3.5, "her_speed": 1.3, "ahead_s": [9.0, 17.0],
 	"rest_s": 120.0, "gone_m": 46.0, "still_v": 0.35, "still_s": 2.5, "ring": [5.5, 9.0], "strokes": 3, "stroke_s": 2.9, "glide_s": 4.0, "lean": 5.0}
 enum {AWAY, PLAN, PASS, LOOK}
 const DOING := ["away", "away", "on its round between the reefs", "coming round to look at her"]
@@ -42,6 +42,12 @@ func _her_at(i0: int, s: float) -> Vector3: return way[clampi(roundi(i0 + _sign 
 func _room(a: Vector3, b: Vector3) -> bool:   # its body and both wings get through
 	var x := (b - a).cross(Vector3.UP).normalized() * float(p.half) * 0.8
 	return free.call(a, b, 1.2) and free.call(a + x, b + x, 0.8) and free.call(a - x, b - x, 0.8)
+## The same for a body that leans into its bend: each wing where it really is.
+func _fits(a: Vector3, b: Vector3, lean: float) -> bool:
+	var x := (b - a).cross(Vector3.UP).normalized(); x = (x * cos(lean) + Vector3.UP * sin(lean)) * float(p.half) * 0.8
+	return free.call(a, b, 1.0) and free.call(a + x, b + x, 0.8) and free.call(a - x, b - x, 0.8)
+## Would it pass her too near if it went that way?
+func _at_her(her: Vector3, d: Vector3) -> bool: return Geometry3D.get_closest_point_to_segment(her, pos + d, pos + d * 9.0).distance_to(her) < float(p.shy)
 ## Can she see that point: in her picture (a wide one, and not very tall: what swims high over a swimmer who looks down is out of it), near enough for the water, and no rock between.
 func _sees(eye: Vector3, gaze: Vector3, q: Vector3) -> bool:
 	var d := q - eye; var l := d.length(); var flat := Vector2(d.x, d.z); var g := Vector2(gaze.x, gaze.z)
@@ -107,7 +113,7 @@ func _swim(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 	elif end:
 		if not _watched(her, gaze, pos):
 			state = AWAY; pos = Vector3(0, -900, 0); vel = Vector3.ZERO; _last = t; events.append([t, "gone", seen_s])
-			if seen_s < float(p.least_s) * 0.5: _on = false; _last = t - float(p.rest_s) + 6.0      # she did other things than it thought, and nobody saw it: then it was not here yet
+			if seen_s < float(p.least_s) * 0.9: _on = false; _last = t - float(p.rest_s) + 6.0      # she did other things than it thought, and nobody saw it: then it was not here yet
 			elif not _looked and _still > float(p.still_s) and _again < 2: _again += 1; _on = false; _last = t - float(p.rest_s) + 5.0      # she waits for it: once more
 			else: _again = 0
 			return
@@ -117,18 +123,20 @@ func _swim(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 	var want := (line[_i] - pos).normalized()
 	if her_v > 0.5 and off < float(p.keep) + 2.0: want = (want + (pos - her).normalized() * 1.5 * (1.0 - clampf((off - 3.0) / (float(p.keep) - 1.0), 0.0, 1.0))).normalized()      # she comes at it: it turns off
 	_look += dt                               # it feels what is before it, and bends off in time: whatever it meant to do, its body cannot turn on the spot
-	if _look > 0.12:
+	if state == LOOK and her_v < 0.5: _dodge = Vector3.ZERO      # that way it has swum in thought already, with its own bends: it keeps to it
+	elif _look > 0.12:
 		_look = 0.0; _dodge = Vector3.ZERO
-		if not _room(pos + fwd * 0.5, pos + fwd * 5.5):
+		if _at_her(her, fwd) or not _room(pos + fwd * 0.5, pos + fwd * 7.0):
 			var side := signf(want.cross(fwd).y); side = 1.0 if side == 0.0 else -side
 			for d: Vector3 in [Vector3(fwd.x, 0.45, fwd.z), fwd.rotated(Vector3.UP, 0.6 * side), fwd.rotated(Vector3.UP, -0.6 * side), fwd.rotated(Vector3.UP, 1.1 * side), fwd.rotated(Vector3.UP, -1.1 * side)]:
-				if pos.y + d.y * 4.0 < surface - float(p.top) + 0.3 and _room(pos + d * 0.5, pos + d.normalized() * 5.0): _dodge = d.normalized(); break
+				if pos.y + d.y * 4.0 < surface - float(p.top) + 0.3 and not _at_her(her, d.normalized()) and _room(pos + d * 0.5, pos + d.normalized() * 6.5): _dodge = d.normalized(); break
+		elif want.dot(fwd) < 0.98 and not _room(pos + want * 0.5, pos + fwd * 2.0 + want * 4.0): _dodge = fwd      # where it wants to turn there is rock beside it: straight on, until there is room
 	if _dodge != Vector3.ZERO: want = _dodge
 	_glide(dt, want, float(p.speed) * (1.0 if off > float(p.keep) or her_v < 0.5 else 1.35)); pos += vel * dt
 
 ## A heavy body: it turns slowly, and begins and ends a turn softly.
 func _glide(dt: float, want: Vector3, speed: float) -> void:
-	var a := atan2(-fwd.x, -fwd.z); var da := wrapf(atan2(-want.x, -want.z) - a, -PI, PI); _yaw = move_toward(_yaw, clampf(da * 0.8, -float(p.turn), float(p.turn)), 0.35 * dt); a += _yaw * dt
+	var a := atan2(-fwd.x, -fwd.z); var da := wrapf(atan2(-want.x, -want.z) - a, -PI, PI); _yaw = move_toward(_yaw, clampf(da * 0.8, -float(p.turn), float(p.turn)) * (1.3 if _dodge != Vector3.ZERO else 1.0), (0.6 if _dodge != Vector3.ZERO else 0.35) * dt); a += _yaw * dt
 	var up := move_toward(asin(clampf(fwd.y, -1, 1)), clampf(asin(clampf(want.y, -1, 1)), -0.5, 0.5), 0.14 * dt); fwd = Vector3(-sin(a) * cos(up), sin(up), -cos(a) * cos(up))
 	bank = lerpf(bank, clampf(_yaw * float(p.lean), -0.7, 0.7), 1.0 - exp(-1.1 * dt))
 	_full = fmod(_full + dt, float(p.strokes) * float(p.stroke_s) + float(p.glide_s)); push = lerpf(push, 1.0 if _full < float(p.strokes) * float(p.stroke_s) else 0.12, 1.0 - exp(-1.6 * dt)); beat += dt * push
@@ -161,10 +169,10 @@ func _take(l: PackedVector3Array, what: String, r: float, her: Vector3, gaze: Ve
 	line.append_array(l); _i = 0; var new := line
 	while ok and not _follow() and k < 400:
 		_glide(0.1, (line[_i] - pos).normalized(), float(p.speed)); pos += vel * 0.1; k += 1
-		if k % 8 != 0: continue
-		if not _room(was, pos): ok = false; why.turn += 1
+		if k % 5 != 0: continue
+		if not _fits(was, pos, bank): ok = false; why.turn += 1
 		elif pos.distance_to(her) < float(p.shy) or pos.distance_to(eye) < float(p.shy): ok = false; why.near += 1
-		was = pos; seen += 0.8 * float(pos.distance_to(her) < 14.0 and Vector2(pos.x - her.x, pos.z - her.z).normalized().dot(Vector2(gaze.x, gaze.z).normalized()) > 0.5 and free.call(her, pos, 0.05))      # (who sees it come follows it with her eyes: only what is behind her does not count)
+		was = pos; seen += 0.5 * float(pos.distance_to(her) < 14.0 and Vector2(pos.x - her.x, pos.z - her.z).normalized().dot(Vector2(gaze.x, gaze.z).normalized()) > 0.5 and free.call(her, pos, 0.05))      # (who sees it come follows it with her eyes: only what is behind her does not count)
 	why.unseen += int(ok and seen < 2.4); ok = ok and k < 400 and seen >= 2.4
 	pos = old[0]; fwd = old[1]; vel = old[2]; bank = old[3]; beat = old[4]; push = old[5]; line = old[6]; _i = old[7]; _yaw = old[8]; _full = old[9]
 	if ok: line = new; _i = 0; state = LOOK; events.append([t, "looks", what, r, seen])

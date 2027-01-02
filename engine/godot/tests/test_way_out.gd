@@ -49,10 +49,13 @@ func _count(dt: float) -> bool:
 			r.last = q; r.near = minf(r.near, q.distance_to(h))
 			if see: r.seen += dt * float(d < float(mi.p.sight)); var s: Vector3 = mi.fwd.cross(Vector3.UP).normalized() * mi.p.half; var w1: float = absf(cam.unproject_position(q + s).x - cam.unproject_position(q - s).x) / root.size.x; r.wide = maxf(r.wide, w1)
 			var s2: Vector3 = ray._now.basis.x * float(mi.p.half) * 0.8
-			for o in [Vector3.ZERO, s2, -s2]: r.in_rock += int(not ray._free(q + o, q + o + Vector3(0, 0.01, 0), 0.3))
+			for o in [Vector3.ZERO, s2, -s2]:
+				if ray._free(q + o, q + o + Vector3(0, 0.01, 0), 0.3): continue
+				r.in_rock += 1
+				if r.in_rock < 4: print('  in rock at ', q.snappedf(0.1), ' state ', mi.state, ' wing ', o.snappedf(0.1))
 			if int(t * 60) % 60 == 0: r.line.append(q)
 		r.vis = on
-	if t > 95.0 or (r.line.size() > 3 and r.seen >= 2.3 and (r.stop < 0.0 or still >= 40.0) and not on and t > 5.0): r.looked = mi.events.any(func(e): return e[1] == "looks"); print("  lot %d %s near %.1f seen %.1f s wide %.2f of the picture rock %d " % [r.seed, "back" if r.back else ("stop %d" % r.stop if r.stop > 0 else "on"), r.near, r.seen, r.wide, r.in_rock], mi.events.map(func(e): return [snappedf(e[0], 0.1)] + e.slice(1))); r = {}
+	if t > 95.0 or (r.line.size() > 3 and r.seen >= 3.0 and (r.stop < 0.0 or still >= 40.0) and not on and t > 5.0): r.looked = mi.events.any(func(e): return e[1] == "looks"); print("  lot %d %s near %.1f seen %.1f s wide %.2f of the picture rock %d " % [r.seed, "back" if r.back else ("stop %d" % r.stop if r.stop > 0 else "on"), r.near, r.seen, r.wide, r.in_rock], mi.events.map(func(e): return [snappedf(e[0], 0.1)] + e.slice(1))); r = {}
 	return false
 func _judge() -> void:
 	say("W1", rows.all(func(q): return q.line.size() > 3), "it came on %d of %d passings" % [rows.filter(func(q): return q.line.size() > 3).size(), rows.size()])
