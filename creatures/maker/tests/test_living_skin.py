@@ -455,6 +455,14 @@ def test_every_scale_of_a_silver_side_leans_its_own_way():
     k = g[:, 0].reshape(200, 600); like = lambda n: np.corrcoef(k[:, :-5 * n].ravel(), k[:, 5 * n:].ravel())[0, 1]; assert np.allclose(g.std(0), 3, atol=.01) and like(1) > .95 and like(12) < .4          # neighbours together, a dozen on their own way
 
 
+def test_scales_on_one_block_of_muscle_lean_alike():
+    """light breaks over a living trevally's side in short streaks along the muscle, top forward (giant trevally, Gary's photo, 2 Jan); a drift of round patches read as dandruff"""
+    b = 0.7 / 24; x, y = np.meshgrid(np.linspace(0.3, 1.0, 701), np.linspace(0.02, 0.15, 131)); P = np.stack([x.ravel(), y.ravel(), np.full(x.size, 0.05)], -1); g = np.degrees(skin.lean_together(P, 0.0067, 3.0, b)); assert np.allclose(g.std(0), 3, atol=.01)
+    k = g[:, 1].reshape(x.shape); like = lambda dx, dy: np.corrcoef(k[dy:, max(-dx, 0):k.shape[1] - max(dx, 0)].ravel(), k[:k.shape[0] - dy, max(dx, 0):k.shape[1] - max(-dx, 0)].ravel())[0, 1]
+    half = int(round(b / 2 * 1000)); assert like(0, half) > like(half, 0) + .2          # half a block up the side it still leans alike, half a block along the fish it does not
+    assert like(int(.28 * 40), 40) > like(-int(.28 * 40), 40) + .1                        # and the streak's top lies forward
+
+
 def test_only_silver_flashes_scale_by_scale():
     """a clownfish has no silver: leaning as far as a trevally's its scales glittered like sequins (26 Dec)"""
     s = skin.lean_share(np.array([0.0, 0.05, skin.LEAN_SILVER, 0.5, 1.0])); assert s[0] == skin.LEAN_SKIN < 0.3 and np.all(np.diff(s) >= 0) and np.allclose(s[2:], 1) and s[1] < 0.5
