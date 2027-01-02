@@ -1,5 +1,5 @@
 ## Motes lab 0.1.0 (2 Jan 2027, thread "Make the water's motes 10/10"): what drifts in the water, in any sky mood, over the sky lab's open water. Loading takes minutes, so it stays open and takes lists:
-## OUT/next.json = {"shots": [[name, view of sky_lab.CAMS, mood, {the mood's "motes" numbers to try}, {"wait": frames before (12), "film": pictures, "move": [right, up, ahead m/s], "turn": degrees right of the view, "water": {the place's own numbers}, "haze": {the mood's "haze" numbers}, "motes": false, "up": degrees}]], "fresh": true = read the shaders again from disk}
+## OUT/next.json = {"shots": [[name, view of sky_lab.CAMS, mood, {the mood's "motes" numbers to try}, {"wait": frames before (12), "film": pictures, "move": [right, up, ahead m/s], "turn": degrees right of the view, "water": {the place's own numbers}, "haze": {the mood's "haze" numbers}, "under": {some of its "under" numbers}, "motes": false, "up": degrees}]], "fresh": true = read the shaders again from disk}
 ## It writes OUT/name.png (films: name_000.png ...), then OUT/done. {"quit": true} ends it.
 ## Run: OUT=dir xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/motes_lab.gd
 extends "res://tools/sky_lab.gd"
@@ -32,6 +32,7 @@ func _process(d: float) -> bool:
 	var s: Array = list[n_]; shot = s[4] if s.size() > 4 else {}; left = int(shot.get("wait", 12)); var same := _now == str(s[2])
 	_mood(s[2]); wr.sky_mood = SkyMap.named(s[2]).duplicate(true); if s.size() > 3: (wr.sky_mood.get_or_add("motes", {}) as Dictionary).merge(s[3], true)
 	if s.size() > 4 and s[4].has("haze"): wr.sky_mood["haze"] = s[4].haze
+	if s.size() > 4 and s[4].has("under"): (wr.sky_mood.get_or_add("under", {}) as Dictionary).merge(s[4].under, true)
 	WorldRoot.level_water = shot.get("water", {}).duplicate(); WorldRoot.level_water["id"] = n_ + 1 + Time.get_ticks_msec() if shot.has("water") else 0
 	wr.apply(1.8); wr._set_motes(); for k in ["Motes", "SnowFar"]: var o := wr.get_node_or_null(k); if o: o.visible = shot.get("motes", true) and o.visible or k == "Motes" and shot.get("motes", true)
 	var sun: Vector3 = WorldRoot.to_godot(wr.state.sun.dir); if wr.state.sun.elev < -14.0: sun = WorldRoot.to_godot(wr.state.B.dir if wr.state.B.elev > wr.state.A.elev else wr.state.A.dir)

@@ -194,6 +194,15 @@ vec3 w_eye_sky(float z0) { return w_dials() * water_ek0 * water_sky_hue * w_Tu(z
 global uniform vec3 water_sky_to;
 global uniform vec3 water_sky_side;
 vec3 w_sky_side(vec3 d) { float s = 0.5 + 0.5 * dot(d, water_sky_to); s *= s; return (1.0 + water_sky_side * s * s) / (1.0 + 0.2 * water_sky_side); }
+// The gold of a low sun in the water itself. A few metres down the water has taken every bit of red out of its own light, so no multiplier (water_sky_side) makes its haze gold, only green.
+// A painter's licence, as the film's: close around the sun as it stands in the water, this share (.a) of the haze, and of the surface seen through it, keeps the colour the sun had above (.rgb, unit luminance). 
+global uniform vec4 water_side_gold;
+const vec3 W_ROSE = vec3(1.0, -0.346, 0.483);      // between gold and blue lies rose, as in the sky of such an evening, not the grey that paints mix to (adds no light: luminance nought)
+global uniform float water_side_near;      // how closely the gold keeps to the sun: the deeper, the closer, but there it is always whole (fainter with depth it mixed half and half with blue, and gold and blue make grey)
+vec3 w_side_gold(vec3 glow, vec3 d) {
+	float k = min(water_side_gold.a * pow(0.5 + 0.5 * dot(d, water_sun_w), water_side_near), 1.0), l = dot(glow, vec3(0.2126, 0.7152, 0.0722));
+	return mix(glow, water_side_gold.rgb * l, k) + (k - k * k) * l * W_ROSE;
+}
 vec3 w_eye_deep(float z0, float ocean) {      // (w_deep_o says what it is)
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;      // the open sea's art levers, as the sea seen from above (sea_top): the same deep water from both sides
