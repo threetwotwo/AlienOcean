@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The shade in the First Cave no longer jumps (2 Jan, film light thread; found in the whole-way film)
+- What you will see: swimming through the cave, the soft light on shaded rock and sand changes smoothly. Before, it jumped from one picture to the next where a room of the cave begins or ends.
+- CAUSE: Godot's even light is kept as exposed already (`env.ambient_light_energy`), and only `WorldRoot.apply` wrote it. While her eye opened (up to 1.4 stops since PR 1050) all shade stood still, then caught up in one picture at the next apply. `view_adapt` carries it along now, and tells the corals' own light (`look/own_light.gd`). `tests/test_level_light.gd` T33.
+- Measured at the passage into the hall, mean brightness of 255: 40.0 to 47.3 in one picture before, 49.9 to 47.2 now; settled pictures are the same to a tenth. Toward the sun in the garden's water (grey stand-ins): no difference to the eye.
+- Rough: the other three places of the film are not drawn again one by one; the real cave without the corals outside.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
 - `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
 - `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.
