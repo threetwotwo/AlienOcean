@@ -15,6 +15,7 @@ from .coat import grown as grown_coat, pigment, plates, skin, stack
 from .form import TAIL_TIP
 from .fins import ATLAS
 from . import ao_style, horns
+from .cage.small import pits
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
 
@@ -187,6 +188,19 @@ def face_height(hs, x, gill, face, snout=1.0, snout_x=SNOUT_X):
     major's dusky brow ends at its eyes, over a white snout and lips; run on to the front, where the head's top comes to a point, it left a black wedge in the middle of the lip."""
     w = np.clip((gill - x) / SCALE_FADE_SL + 0.5, 0, 1); u = 1 - np.clip((x - snout_x[0]) / (snout_x[1] - snout_x[0]), 0, 1)
     return np.where(hs > 0, hs * (1 - (1 - face) * w * w * (3 - 2 * w)) * (1 - (1 - snout) * u * u * (3 - 2 * u)), hs)
+
+
+NARE = (0.8, 1.3, 0.45)      # DEFAULT: a nostril's dusky inside: whole to this many of its radii, gone by this many, and how much of the skin's light is left there
+LIP_TOP, LIP_IN, LIP_PAST = 0.2, 0.016, (0.5, 0.06)      # DEFAULT: the height the skin over the mouth counts as, how far over the lips' line it does so whole (body lengths), and where that runs out toward the cheek: from this share of the mouth's length to so far past its corner
+
+
+def over_mouth(hd, P, line, much):
+    """a head coloured from the top goes down in front as far as the mouth, not to one height (record paint.ground.to_mouth 0..1). A trevally's silver began at one height on the whole fish; toward the
+    snout the body is thin and low, so the upper jaw lay under that height and wore the belly's mirror: a white smear over the lip in the sun (two blind judges, 31 Dec and 1 Jan). Living ones are the brow's
+    grey green to the lip, silver from the lower jaw back. line: the closed mouth's line, tip to corner"""
+    q = np.asarray(line, float); q = q[np.argsort(q[:, 0])]; x, y = P[:, 0], P[:, 1]; s = (q[-1, 1] - q[0, 1]) / max(q[-1, 0] - q[0, 0], 1e-9)
+    at = np.where(x > q[-1, 0], q[-1, 1] + s * (x - q[-1, 0]), np.interp(x, q[:, 0], q[:, 1])); up = np.clip((y - at) / LIP_IN, 0, 1); a, b = q[0, 0] + LIP_PAST[0] * (q[-1, 0] - q[0, 0]), q[-1, 0] + LIP_PAST[1]; back = np.clip((b - x) / (b - a), 0, 1)
+    w = much * up * up * (3 - 2 * up) * back * back * (3 - 2 * back); return hd + w * (np.maximum(hd, LIP_TOP) - hd)
 
 
 def skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=None, col_ground=None, off_bone=None):
@@ -650,6 +664,7 @@ def bake_body(B, uvr, res, out, fins=None):
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
     # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)
     hd = face_height(hs, x, rec['gill_u'], PA.get('face', 1.0), PA.get('snout', 1.0), PA.get('snout_x') or SNOUT_X)      # the height the shading reads: a face need not wear the back's tone
+    if PA.get('to_mouth') and (rec.get('mouth') or {}).get('line') is not None: hd = over_mouth(hd, P, rec['mouth']['line'], PA['to_mouth'])
     so_ = np.maximum(PA['soft'], SOFT_LEAST / np.maximum(np.asarray(form.sec(x)[1], float), 0.01)) if LK else PA['soft']      # (a share of the section's height is next to nothing on the snout: there the back ended in one hard line, a helmet over a pale jaw, trevally, both blind judges, 25 Dec)
     # no two scales hold the same number of cells: read alike, a mark's open net came out as rows of one white dot, perforated paper (blind judge on the sergeant major, 25 Dec)
     mid_u = mid + SCALE_UNEVEN * inked * (np.mod(np.sin(SID * 57.31 + 11.7) * 24634.63, 1.0) - 0.5)
@@ -698,7 +713,7 @@ def bake_body(B, uvr, res, out, fins=None):
         rg_ = np.array(R_['rgb'])[None, :] * (1 + (PA.get('mirror_gain', 1.0) - 1) * (1 - wb))[:, None]
         rg_ = np.clip(rg_, 0, 1)
         w_ = w_ * w_ * (3 - 2 * w_)
-        if R_.get('silver_below'): h0_, sh_ = R_['silver_below']; q = np.clip((hs - h0_) / max(sh_, 1e-6) + 0.5, 0, 1); w_ = w_ * q * q * (3 - 2 * q)
+        if R_.get('silver_below'): h0_, sh_ = R_['silver_below']; q = np.clip((hd - h0_) / max(sh_, 1e-6) + 0.5, 0, 1); w_ = w_ * q * q * (3 - 2 * q)
         col = col * (1 - w_[:, None]) + rg_ * w_[:, None]
     if PALE: col = skin.scale_tone(col, pale, sw, nyq, PALE, hb_)      # (part of the ground: a mark is laid over it)
     COAT_STATS = dict(layers=[], texels=texel_stats(P, TA, TOK, rec, form), **COAT_STATS_HEAD); col_g0 = None
@@ -876,6 +891,8 @@ def bake_body(B, uvr, res, out, fins=None):
         at_ = os.path.join(out, 'near_skin.npy'); NS = np.load(at_); q_ = NS[M]; q_[:, 2:] *= skin.lean_share(metal, float((rec.get('style') or {}).get('lean', 1.0)))[:, None]
         for i_, (w_, on_, ids_, size_, bare_) in enumerate(OWN): q_[on_, 1] += w_ * skin.own_tone(P[on_], skin.cell_ids(ids_, P[on_]), size_, metal[on_], seed=i_, silvery=bool(PA.get('silvery')), bare=bare_, light=(own_c[on_] @ np.array([0.2126, 0.7152, 0.0722])))
         NS[M] = lay(q_) if lay else q_; np.save(at_, NS.astype(np.float32))
+    for n_ in pits(getattr(B, 'nostrils', []), V):      # (a nostril's inside is bare dusky skin with no silver on it: the lower wall of each pit, turned to the sun, was a white crumb on a dark brow)
+        in_ = 1 - skin.smooth(NARE[0] * n_['r'], NARE[1] * n_['r'], np.where(P[:, 2] * n_['side'] > 0, np.hypot(P[:, 0] - n_['x'], P[:, 1] - n_['y']), 1.0)); col, own_c, metal = [q * (1 - (1 - k_) * (in_[:, None] if q.ndim > 1 else in_)) for q, k_ in ((col, NARE[2]), (own_c, NARE[2]), (metal, 0.2))]
     own = (own_c if LK and LK.get('near_skin') else col, metal, rough)      # (the coat before the tail's colour runs forward into the stalk: up close the tail stands in a foot of the stalk's own skin, cage/fin_foot.py, and that tint stood on it as a blue corner, 24 Dec)
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)
     if LK: ys_, xs_ = np.nonzero(M); COAT_STATS['own'] = skin.own_range(col, P, np.c_[xs_ + 0.5, res - ys_ - 0.5] / res, G if PA.get('grown') else None, len(P), XEND)
