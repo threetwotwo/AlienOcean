@@ -54,6 +54,22 @@ func _compile(n: String) -> RID:
 
 func _set_tex(r: RID, b: RID, w: RID) -> void: tex.texture_rd_rid = r; blur.texture_rd_rid = b; way.texture_rd_rid = w
 
+func _make(sz: Vector2i) -> void:
+	var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
+	fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
+	for r: RID in _retired: rd.free_rid(r)
+	_retired = _blurs + _ways + ([out_rid, _blur, _way] if out_rid.is_valid() else []); out_rid = rd.texture_create(fmt, RDTextureView.new()); out_size = sz; _blurs = []; _ways = []
+	fmt.width = maxi(sz.x >> 1, 1); fmt.height = maxi(sz.y >> 1, 1); fmt.mipmaps = clampi(int(log(float(mini(sz.x, sz.y))) / log(2.0)) - 1, 1, COPIES)
+	_blur = rd.texture_create(fmt, RDTextureView.new()); _way = rd.texture_create(fmt, RDTextureView.new())
+	for m in fmt.mipmaps:
+		_blurs.append(rd.texture_create_shared_from_slice(RDTextureView.new(), _blur, 0, m, 1, RenderingDevice.TEXTURE_SLICE_2D))
+		_ways.append(rd.texture_create_shared_from_slice(RDTextureView.new(), _way, 0, m, 1, RenderingDevice.TEXTURE_SLICE_2D))
+
+## As CortaoEffect.prepare: before there is a place. Until then it came when she first saw the surface from below, in mid-swim, and every material under water went to the graphics card again
+func prepare(sz: Vector2i) -> void: RenderingServer.call_on_render_thread(_prepare.bind(sz))
+func _prepare(sz: Vector2i) -> void:
+	if rd != null and pipeline.is_valid() and sz != out_size: _make(sz); _set_tex(out_rid, _blur, _way)
+
 func _render_callback(_type: int, render_data: RenderData) -> void:
 	if rd == null or not pipeline.is_valid(): return
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD
@@ -62,15 +78,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var sz := rsb.get_internal_size()
 	if sz.x == 0 or sz.y == 0: return
 	if sz != out_size or not out_rid.is_valid():
-		var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
-		for r: RID in _retired: rd.free_rid(r)
-		_retired = _blurs + _ways + ([out_rid, _blur, _way] if out_rid.is_valid() else []); out_rid = rd.texture_create(fmt, RDTextureView.new()); out_size = sz; _blurs = []; _ways = []
-		fmt.width = maxi(sz.x >> 1, 1); fmt.height = maxi(sz.y >> 1, 1); fmt.mipmaps = clampi(int(log(float(mini(sz.x, sz.y))) / log(2.0)) - 1, 1, COPIES)
-		_blur = rd.texture_create(fmt, RDTextureView.new()); _way = rd.texture_create(fmt, RDTextureView.new())
-		for m in fmt.mipmaps:
-			_blurs.append(rd.texture_create_shared_from_slice(RDTextureView.new(), _blur, 0, m, 1, RenderingDevice.TEXTURE_SLICE_2D))
-			_ways.append(rd.texture_create_shared_from_slice(RDTextureView.new(), _way, 0, m, 1, RenderingDevice.TEXTURE_SLICE_2D))
+		_make(sz)
 		_set_tex.call_deferred(out_rid, _blur, _way)
 	var f := PackedFloat32Array()
 	for m: Projection in [rsd.get_view_projection(0).inverse(), Projection(rsd.get_cam_transform())]:

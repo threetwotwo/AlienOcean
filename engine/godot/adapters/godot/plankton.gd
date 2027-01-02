@@ -51,7 +51,7 @@ func tell(p: Vector3, v: Vector3, r: float) -> void:
 	_told.append([p, v, r])
 func _ready() -> void:
 	if not ON or RenderingServer.get_rendering_device() == null: set_process(false); return
-	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); _give.call_deferred())
+	RenderingServer.call_on_render_thread(func(): build(RenderingServer.get_rendering_device()); FirstPicture.hand_out(_give))
 	fx = Haze.new(self)
 	# after the stars seen from below (adapters/godot/star_field.gd, 4): they multiply what is behind them, and the glow is before them, not behind
 	_mq = ShaderMaterial.new(); _mq.shader = load("res://look/plankton_haze.gdshader"); _mq.render_priority = 5; _mq.set_shader_parameter("haze", fx.tex)

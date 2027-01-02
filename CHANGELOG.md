@@ -14,6 +14,15 @@ day the milestone was reached.
 - HOW: a seventh record in `fish/shell_ways.json`; the swing is `_do_tailwave` in `fish/shell_ways.gd`. Named by movement alone with the other six: 84 of 84 clips. No part cuts into another (0 of 182 looks).
 - All crabs and shrimps: two or more close to her take turns with the whole of their work, in the ticks between only what goes fast moves on. Three anemone shrimps near her: .38 ms a tick, limit .40; without turns 1.25.
 - Rough: how fast the tail swings (0.95 a second) is an estimate, no measured number was found. Filmed on the lagoon's rock, not beside the anemone. Not timed on the Mac, not looked at by night.
+## A red cleaner shrimp that carries her eggs (2 Jan 2027, crustacean thread)
+- What you will see: at the two leaning trees a second red cleaner shrimp beside the first, with a deep yellow green belly of eggs under the red (Gary's card, 2 Jan: "Yes, put her in"; "Can the eggs be more prominent").
+- The shrimp maker knows mothers now: record word `eggs`, built with `--eggs`; her tail plates hang lower and wider round the eggs and one sees them through her clear flanks. Replaces the beads hung under the tail, which Gary had sent back.
+- Rough: no fanning of her own yet; about twice life size; not seen at night, not timed on the Mac. Details: `engine/godot/CHANGELOG.md`.
+
+## Clean edges on her suit, and a shoulder strap that stays whole (2 Jan 2027, girl model thread)
+- The blue edge of both white shoulder patches is an even line all the way round: it was measured flat from the front, now along the cloth (`suit_fine/top.py` Edge, patch()). The round badge is a true circle with a clean picture, the blue cord on both cuffs has one width (`suit_fine/trims.py`).
+- ROOT CAUSE mended: her blue shoulder straps looked cut in two whenever she reached forward. Since 28 Dec the cloth beside a strap went with the arm while strap and cloth under it stayed with the trunk, so it folded over the strap. Both go over in one even slope now.
+- girl.glb and the suit's two big sheets come from light_r28.tar (before: light_r25.tar). Face, skin, hair and hands unchanged.
 
 ## The Canyons' floor is whole again before the cave, and one strange rock belongs (2 Jan 2027, caves thread)
 - What you will see: on the last 35 metres to the First Cave she swims over one bed of sand. Before, sharp scraps of grey rock and sand cut through each other. The big smooth grey rock on her left wears the same colour as the walls round it.
