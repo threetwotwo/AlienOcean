@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The Grandmother stands on thick main roots, with a finer web between (2 Jan 2027, giant coral thread; Gary's cards: "Mix the two", 02:55Z, and "Put the mix of thick and fine roots in the game?", 03:58Z: "Yes, put it in")
+- What you will see: a few thick braided roots come down out of her trunk, get thinner, fork and go into cracks of the rock; finer ones grow out of them and feel their way along the joints. The rock has risen beside each root, so it lies in it instead of on it, and the torn flat edges are gone. Trunk, crown, colour and the Sisters are as before.
+- `tools/reef/kit/giants/grow.py` (`main_root`, `bed_of`, `lay`, `strand_on`, `creep`), `grandmother.py` (`MAINS`, `reroot`, `fine`); `tools/rock_cast/root_cracks.py` is new: the rock rises in shoulders beside roots (`shoulder`), closes over their ends and cracks on past them (README "And it RISES beside every root").
+- Level: `giants_r9` (Grandmother), `coral_trees_bed_r5` (stone, moss, light), `coral_trees_crust_r3`; they supersede `giants_r8`'s Grandmother, `coral_trees_bed_r4`'s stone and light, `coral_trees_crust_r2`. Way back: `sandboxes/coral_trees/README.md` "Her main roots". Measured and judged: `PASS.md` there.
+- Rough: close up, root and rock change colour in one line. Not checked: speed on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
 - What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
 - `creatures/shell/shrimp.py RECORD OUT --eggs`, record word `eggs` (README 1.9): her tail plates hang lower and wider round one soft body of eggs, seen through clear flanks. Without the word every shrimp keeps the shape it had. Replaces the beads under the hems.
