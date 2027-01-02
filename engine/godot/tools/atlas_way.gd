@@ -16,5 +16,5 @@ func _physics_process(dt: float) -> bool:
 		if u > 2500: worst_.append([snappedf(g.clock.t, 0.1), u])
 		if (r < 0.16 or d > 4.0 or cov < 0.30) and g.clock.t - said_ > 1.0: said_ = g.clock.t; print("WAY %6.1f her %.1f %.1f %.1f  rock %.2f her %.2f line %.2f%s side %s %s" % [g.clock.t, h.x, -h.z, h.y - Y0, r, d, cov, " unseen" if un else "", _pl.atlas.flight.side, _pl.atlas.mind.state])
 	var over = super._physics_process(dt)
-	if over and _pl != null: print("WAYS ", n_, " ticks ", st_, " cost %.3f ms a tick, slowest %.1f; over 2.5 ms: %d %s" % [_pl.used_us / 1000.0 / n_, _pl.slowest_us / 1000.0, worst_.size(), str(worst_.slice(0, 12))])
+	if over and _pl != null: print("SCANS ", _pl.atlas.meets.events); print("WAYS ", n_, " ticks ", st_, " cost %.3f ms a tick, slowest %.1f; over 2.5 ms: %d %s" % [_pl.used_us / 1000.0 / n_, _pl.slowest_us / 1000.0, worst_.size(), str(worst_.slice(0, 12))])
 	return over
