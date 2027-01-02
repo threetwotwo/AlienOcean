@@ -87,6 +87,9 @@ func _process(_d: float) -> bool:
 		for q: Array in S.looks[j][1].get("lamps", {}).get(P[0], []):
 			var o := OmniLight3D.new(); o.name = "StandInLamp"; o.light_color = Color(str(q[3])); o.light_intensity_lumens = float(q[4]); o.omni_range = float(q[5]); root.add_child(o)
 			o.global_position = root.get_camera_3d().project_position(Vector2(q[0], q[1]) * Vector2(root.size), float(q[2]))
+	if n == 0 and S.looks[j][1].has("sand_tiles"): SandTiles.on = bool(S.looks[j][1].sand_tiles)      # false = each sheet of sand in one piece: is a line on it the cutting's?
+	if n == 0:                                             # "godot_light": ["*"] = the sand and rock of these places (globs over ScenePlace names) keep Godot's light, the others are lit by our own lines (own_light_place.gd): a step where two places meet is the two lights'
+		for q in root.find_children("OwnLight", "", true, false): var by_godot: bool = (S.looks[j][1].get("godot_light", []) as Array).any(func(k): return String(q.get_parent().name).match(k)); q.set_process(not by_godot); if by_godot: q.wear(false)
 	if n == 0:                                             # nodes left out of this look, by name (globs): "hide": ["Reef", "Sand*"]; what the count of triangles then loses is theirs
 		for q: Node in _hidden: q.visible = true
 		_hidden.clear()
