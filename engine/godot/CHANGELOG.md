@@ -1,5 +1,20 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev: the silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
+- What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
+- ROOTS: the gill slit follows the measured edge of the cover round its lower corner (`cage/gill.py`); the line along the side grows out of the gill (`maps.py`); in a bite the upper lip swings only as far as its skin has room for (`mouth_system.py` `lip_room`; before, a batfish's folded through itself); the gill's lining is no longer pushed out where the cover's edge rolls in (`cage/near.py` `_beneath`: a black speck on the batfish's cheek).
+- Marks on a silver fish may hold mirror and their own hue (`shine`, `own_hue` in the living file, `species_tracer/read_coat.py`).
+- All ten are built and packed by one frozen maker (d2a00600).
+- With the new mouths some fish breathed alike: squirrelfish, Moorish idol and hawkfish have their own rest between breaths (`core/m31_school/gaits.json` `work`; `tests/test_eats.gd` B1).
+- Rough: a tiny dark speck under the sweeper's gill from very near; the triggerfish's open mouth is too wide and flat; the flashlight fish's thin skin between eye and lip runs into itself (black there).
+- NOT checked: motion and time on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, ecosystem thread): seven batfish live by the two leaning trees (Gary's card "Put the seven batfish in the coral trees?", 2 Jan 04:08Z: "Yes, put them in")
+- What you will see: seven longfin batfish go their round together in the coral trees. If she hangs still in open water near them they come and circle before her, three come to her face one after another and look at her, then they lead off through the gate of the two trees, and if she follows they keep a little ahead. A rush sends them off. Film: look/batfish_jan2/batfish_round.mp4 in the project files.
+- `core/m35_lives/round.gd` 0.4.0: states RING and guests; free water for the whole ring is felt out first; they give her and the camera's line room; no push carries one out of the free water round their way; they lead where it is narrow. `blockout/blockout_round.gd`: sizes .82 to 1.16 of `long`.
+- Record word `round` in `sandboxes/coral_trees/profile.json` (written by `coral_trees_level.py`). Checks: `tests/test_tree_homes.gd -- --batfish --who calm|rushed` (T1 to T4, R1 to R6), `tests/run_grey_giants.sh` (G1 to G6).
+- Rough: today's body (the belly spot reads as a second eye, stiff fins; being rebuilt). Not seen or timed on the Mac. Atlas's scan with them not tried.
+
 ## 0.6.0-dev (2 Jan 2027, grass thread): made against drawn knows the grass's new leaves (the game draws the same)
 - Red in the night of 2 Jan for the seagrass tiles (form .022 to .048, stroke 1.67). Root, in `tools/made_vs_drawn/booth.gd`: its own copy of a leaf had one width and the old twist, and "at rest" stopped the swell but not the meadow's slow waves (`life_u`, since 29 Dec). It now asks the grass's material for `twist` and `vary`, and stills those waves. 19 tiles green; planted faults still caught.
 - The far meadows' 342,183 leaves are not what the nightly runs out of memory on: 5.57 GB with them, 5.74 without (cloud, peak of the process).
