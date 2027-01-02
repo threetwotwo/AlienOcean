@@ -1,7 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## Coral trees: the small corals keep their colour and form close to her (2 Jan 2027, giant coral trees thread)
+- What you will see: beside a tree the teal table and staghorn corals and the ochre brain and plate corals have colour, folds and shade. Until now they were flat white from a few metres off. From afar the place looks as before.
+- Root: what a coral's pigment gives back is there to carry its pink through the water. It drinks all the light of its spot, in the sun's reach many times the open water's, and close up no water lies between. The trees' own share had been set down on 24 Dec when the forest got its light grid, the small corals' was forgotten. Found by the fish life thread at one tree; it was so at all of them.
+- Now `look/reef_light.gdshaderinc` `pigment_gives`: close up a share of it, never more than half the open water's light; from 20 m on all of it. A level asks for it with "glow_close" in its "forest" (`sandboxes/coral_trees/README.md`); the Canyons and the garden do not and are drawn as they were.
+- Numbers in `sandboxes/coral_trees/PASS.md`. Not seen on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, light thread): the sun rays' test no longer counts drifting specks as jumps
 - `tests/test_god_rays.gd` G8 went red when the specks in the water took the beams' own light: a bright speck that drifts on was read as a jump of the shade's edge (54 of 255). The specks are hidden for that glide only: 4.5 with the rays, 4.5 without, and the mean fell from .34 to .03, so the test now sees smaller jumps than before. The game is unchanged.
+
 ## 0.6.0-dev (2 Jan 2027, calm garden thread): the garden's row G3 measures what it says
 - The row asks for 10 s without coral or fish within 8 m on her way out. Since 27 Dec the test counted the big rocks as well, and a limit of 64 things in its query hid that until the rock thread mended it: then it was red (9 s). Those rocks are there to lead her, Gary approved them, and the row never named them. Now: 48 s without coral of the garden's own reef or fish, 7 s of them without rock too (told, not judged). No rock, no way and no limit changed.
 

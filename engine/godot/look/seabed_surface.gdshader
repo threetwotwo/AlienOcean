@@ -61,6 +61,9 @@ uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools
 uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 // Corals of deep blue water drink the blue light and give it back in their own paint: the same law and the same caveat as look/coral_tree.gdshader fluor_k (0 = none: the shallow lagoon and garden)
 uniform float fluor_k : hint_range(0.0, 16.0) = 0.0;
+uniform float fluor_near : hint_range(0.0, 1.0) = 1.0;     // the share of it close to the eye, all of it from fluor_far on: it is there to carry their pink through the water, and where no water lies between it only takes their form
+uniform float fluor_full = 0.0;       // look/reef_light.gdshaderinc pigment_gives
+uniform float fluor_far = 20.0;       // m
 uniform float fluor_night = 0.0;      // the same pigments under the glow of the crowns by night: 1 in the full dark (adapters/godot/coral_forest.gd)
 
 // Reef colonies (world_dress/reef_cell.gd, reef life thread 5 Dec): MultiMesh instances with INSTANCE_CUSTOM = (r = colony radius m,
@@ -276,7 +279,7 @@ void fragment() {
 		AO = 0.0;                  // no Godot ambient on top
 	}
 	if (glow_k > 0.0) EMISSION += glow_k * COLOR.rgb * (water_es0 + water_ek0) / PI;   // nits (the surface's white daylight, sun + sky)
-	if (fluor_k > 0.0) EMISSION += fluor_k * smoothstep(5.0, 20.0, z) * dot(water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, 0.0) : w_fill_at(z, up), vec3(0.0, 0.3, 0.7)) * ALBEDO / (water_fill_ao > 0.5 ? v_fr : vec3(1.0)) * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, s_ao);
+	if (fluor_k > 0.0) EMISSION += fluor_k * smoothstep(5.0, 20.0, z) * pigment_gives(water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, 0.0) : w_fill_at(z, up), z, up, length(wpos - CAMERA_POSITION_WORLD), fluor_near, fluor_full, fluor_far) * ALBEDO / (water_fill_ao > 0.5 ? v_fr : vec3(1.0)) * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, s_ao);
 	EMISSION += nemo_b * s_ao;
 	if (skin_is(3.0) && reef_fill_form > 0.0) EMISSION += 0.2 * skin_c * skin_c / max(max(skin_c.r, max(skin_c.g, skin_c.b)), 1e-3) * w_fill_at(z, max(up, 1.0 - up));      // a fan's twigs are a few mm of horn: soft light comes through them from the other side in their own deep colour. Without it a level whose soft light has a side ("fill_form") turned rose fans to wine
 	vec3 fill_side = w_fill_at(z, 0.5);

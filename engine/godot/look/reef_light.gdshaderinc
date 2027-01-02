@@ -85,6 +85,13 @@ vec3 place_light_of(vec3 n, vec3 xp, vec3 xm, vec3 yp, vec3 ym, vec3 zp, vec3 zm
 vec3 w_fill_pigment(vec3 fr, float z, float up, float k) {
 	return w_fill_at(z, up) * mix(vec3(1.0), fr / max(w_ratio_at(z, up), vec3(1e-6)), reef_light_k.w >= 0.0 ? 1.0 : k);
 }
+// How much of that light the pigment gives back, as its blue share counts. From `far` metres on all of it: it is there to carry their pink through the water. Close to her (a fifth of `far`) hardly any water lies between: there only the share `near` of
+// it, and never more than `full` x what the open water holds at this depth. A light spot's fill (sand in the sun beside it, the eye's own lift, "deep") is many times that, and in the coral trees teal and ochre corals
+// burned to flat white close up (2 Jan 2027, found by the fish life thread). full 0 = no ceiling
+float pigment_gives(vec3 blue, float z, float up, float d, float near, float full, float far) {
+	const vec3 B = vec3(0.0, 0.3, 0.7); float b = dot(blue, B), q = full > 0.0 ? b / max(dot(w_fill_at(z, up), B) * full, 1e-9) : 0.0;
+	return mix(near * b / sqrt(1.0 + q * q), b, smoothstep(0.2 * far, far, d));
+}
 // The screen AO beside the grid (22 Dec). The grid knows every hollow taller than its layers (0.35 m, look/reef_shape.glsl); what is smaller only
 // the screen AO sees. Both count the same rock, so they are not multiplied: the darker of the two stands (share k; the rest keeps the contact
 // shade inside what the grid has already darkened). fr: what w_fill_here gave

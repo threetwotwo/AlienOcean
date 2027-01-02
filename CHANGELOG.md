@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Coral trees: the small corals keep their colour and form close to her (2 Jan 2027, giant coral trees thread)
+- What you will see: beside a tree the teal table and staghorn corals and the ochre brain and plate corals have colour, folds and shade. Until now they were flat white from a few metres off. From afar the place looks as before.
+- Root: what a coral's pigment gives back is there to carry its pink through the water. It drinks all the light of its spot, in the sun's reach many times the open water's, and close up no water lies between. The trees' own share had been set down on 24 Dec when the forest got its light grid, the small corals' was forgotten. Found by the fish life thread at one tree; it was so at all of them.
+- Now `look/reef_light.gdshaderinc` `pigment_gives`: close up a share of it, never more than half the open water's light; from 20 m on all of it. A level asks for it with "glow_close" in its "forest" (`sandboxes/coral_trees/README.md`); the Canyons and the garden do not and are drawn as they were.
+- Numbers in `sandboxes/coral_trees/PASS.md`. Not seen on the Mac.
+
 ## The canyon wall on her way out is grown new, and no loose stone hangs in the water (2 Jan 2027, rock thread; Gary's card 14:24Z: "Yes, put it in")
 - What you will see: one wall with its end broken off. The layers run on across the gap, which is 3 m wide for her, and four fallen blocks lie at the broken end.
 - `v8_head_wall_c` replaces `v8_head_wall_a` (row 6 of sandboxes/calm_garden/way_out.json), sand `way_gap`, moss `gap_v306`, store rocks_wall_r2. Record: tools/rock_cast/cuts/wall_event.json (--cell .09) and wall_worn.json.

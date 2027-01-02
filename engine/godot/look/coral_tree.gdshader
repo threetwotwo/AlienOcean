@@ -21,6 +21,7 @@ uniform float tone_k : hint_range(0.0, 0.5) = 0.07;       // the broad light and
 // stay warm at 20 m, where the sun's own red is long gone). fluor_k = how much of the blue light a face gets comes back in the tree's own paint. Above 1 it is art
 // direction, not physics (and a little less right beside her, where no water dims it): Gary's pink must hold in the shade 20 m down (11 until the forest got its own light, 24 Dec: so much of it made the wood look lit from inside).
 uniform float fluor_k : hint_range(0.0, 16.0) = 1.8;
+uniform float fluor_full = 0.0;      // look/reef_light.gdshaderinc pigment_gives
 uniform float shade_k : hint_range(0.0, 1.0) = 0.2;      // how much of the crown's shade the pigments feel
 uniform vec3 glow_c : source_color = vec3(0.0, 0.95, 0.60);
 uniform float glow_nits = 0.0;                            // the tips' own light by night (0 = none; the level fades it in with the dark). Near the eye it is held to .22: a tip is a colour there, and only far off a spark
@@ -79,7 +80,7 @@ void fragment() {
 	else { EMISSION = ALBEDO * w_fill_at(z, up); AO = 0.0; }
 	EMISSION += bounce * screen_ao(SCREEN_UV);
 	vec3 blue = water_fill_ao > 0.5 ? w_fill_pigment(v_fr, z, up, shade_k) : w_fill_at(z, up);      // the water's light here, under this crown
-	EMISSION += fluor_k * mix(0.8, 1.0, smoothstep(2.0, 12.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV));
+	EMISSION += fluor_k * mix(0.8, 1.0, smoothstep(2.0, 12.0, d)) * smoothstep(5.0, 20.0, z) * pigment_gives(blue, z, up, d, 1.0, fluor_full, 20.0) * alb * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV));
 	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark
 	if (glow_nits > 0.0) EMISSION += glow_c * glow_nits * mix(0.22, 1.0, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * (smoothstep(0.55 - 0.45 * glow_mood, 1.1, COLOR.a) * mix(0.25, 1.15, smoothstep(0.3, 0.7, ct_noise(cm_p * 1.6 + 3.0).x)) + speck_k * old * ct_specks(cm_p, px, 0.30, 0.17, 0.06));
 	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb, 1.0); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
