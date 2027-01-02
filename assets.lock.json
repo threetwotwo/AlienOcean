@@ -2,6 +2,286 @@
  "version": 1,
  "files": [
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287.glb",
+   "md5": "8b662422c70c9190a762df6598665222",
+   "bytes": 2669540,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l1.glb",
+   "md5": "e6f65cb3539e4f3d9ef43796eb959fa3",
+   "bytes": 793564,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l2.glb",
+   "md5": "5255d0c52879c66c25ea6ded55e8f01a",
+   "bytes": 181600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l3.glb",
+   "md5": "46abe478a3efe95e5a18c289277c21ee",
+   "bytes": 44740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_pink_v287_l4.glb",
+   "md5": "c1b0e686c8a610c62567df25f3625ac8",
+   "bytes": 12332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287.glb",
+   "md5": "50f82d86a6cdb3f3b347f64df61acbcb",
+   "bytes": 2669592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l1.glb",
+   "md5": "aad6d57a4b935159f0f051579878c57f",
+   "bytes": 793568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l2.glb",
+   "md5": "f965a42a5a7321eb8a6ea4daf9b6904a",
+   "bytes": 181604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l3.glb",
+   "md5": "c8e1bed9153e99cb4234469f6a084439",
+   "bytes": 44744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w1_violet_v287_l4.glb",
+   "md5": "4a36e39f5b4255752df00e340392c488",
+   "bytes": 12336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287.glb",
+   "md5": "08140711a1f497694aedda754cc462a3",
+   "bytes": 2523292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l1.glb",
+   "md5": "96cbdb3691bb71967821e157228bb013",
+   "bytes": 793132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l2.glb",
+   "md5": "782b26080a300a7f183a4eaf9191a3ba",
+   "bytes": 181120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l3.glb",
+   "md5": "b5d94b01b7215cab7309fd4886f5fbeb",
+   "bytes": 44308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_pink_v287_l4.glb",
+   "md5": "5751a317342cbd9d5c1106ce85424bbc",
+   "bytes": 12044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287.glb",
+   "md5": "6f91242abaa3d83706a4c701d652f5e3",
+   "bytes": 2523344,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l1.glb",
+   "md5": "9109664b93768bd59f3d6786c751d946",
+   "bytes": 793136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l2.glb",
+   "md5": "f9af933747e3df2299f743afa6277835",
+   "bytes": 181124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l3.glb",
+   "md5": "357cca5a99211aca17d6ca7c4598302b",
+   "bytes": 44312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w2_violet_v287_l4.glb",
+   "md5": "fc56eb5bcde5a1e4ff6d7975f0189641",
+   "bytes": 12048,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287.glb",
+   "md5": "bd5f694a3231a1cc57c3a6d9b296991a",
+   "bytes": 2541964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l1.glb",
+   "md5": "1959d715253ac611d96137a058277b15",
+   "bytes": 793224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l2.glb",
+   "md5": "2e5280fa2d8c39560da749e0d07516d6",
+   "bytes": 181212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l3.glb",
+   "md5": "e5819cc39498236b30e8817926964532",
+   "bytes": 44452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_pink_v287_l4.glb",
+   "md5": "820981ae9f300f91f8bc30668ac185d6",
+   "bytes": 11996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287.glb",
+   "md5": "d499d699828ffe22d83d82f5e11f2b85",
+   "bytes": 2542016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l1.glb",
+   "md5": "b1f34febf51a4913e47ed777225025a6",
+   "bytes": 793228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l2.glb",
+   "md5": "4feb3d6f0cbf32b333786d0623605af4",
+   "bytes": 181216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l3.glb",
+   "md5": "0b064c484e063b9b05a696e45ce5af43",
+   "bytes": 44456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w3_violet_v287_l4.glb",
+   "md5": "e348e86166216aa9b0f960c38dd9e201",
+   "bytes": 12000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/leaf_corals_v287.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_leaf.py 0.3.0"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282.glb",
+   "md5": "61fa3ea40e42c5f5881b761f592dcb9f",
+   "bytes": 3229080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l1.glb",
+   "md5": "cc4e3c2983300bfbaa452ae46857920c",
+   "bytes": 1476596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l2.glb",
+   "md5": "8e67155a48d63fa0b62d8bfb1e214827",
+   "bytes": 196824,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l3.glb",
+   "md5": "71dc248bdee07afd915d57dd008dae95",
+   "bytes": 57072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l1_golden_v282_l4.glb",
+   "md5": "7975b6ac4190f3903a944adbcac33fd8",
+   "bytes": 10184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282.glb",
+   "md5": "06003fab717a4decd7875be34cb34ab5",
+   "bytes": 3564588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l1.glb",
+   "md5": "7769eea22f6dcd34f3f51b277f3c8bd8",
+   "bytes": 1618448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l2.glb",
+   "md5": "a16f3437ba1a142961ae9cf977205d78",
+   "bytes": 196820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l3.glb",
+   "md5": "5e29369aab1949abd0b193a42249c6eb",
+   "bytes": 56976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_star_l2_golden_v282_l4.glb",
+   "md5": "ab1a03c9c8aa1c11956f4f57ef478ee9",
+   "bytes": 10152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/golden_stars_v282.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_star.py 0.3.2 (c3_golden, c4_golden, .056, star_seats.json)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_0.glb",
    "md5": "aae5adb953dd4be91ff22897c6074d92",
    "bytes": 1381508,
@@ -38593,6 +38873,146 @@
    "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313.glb",
+   "md5": "eafbeca0499164fd5c8db5607784d5fc",
+   "bytes": 2183864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l1.glb",
+   "md5": "10c7f74f087c0a906fc05b424df9cccc",
+   "bytes": 647536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l2.glb",
+   "md5": "e97cd312ac84f70743080909c750cdeb",
+   "bytes": 157028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l3.glb",
+   "md5": "07018e792fc1fd4ebcd5be575b598e16",
+   "bytes": 45400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l4.glb",
+   "md5": "85a661c8e7b8f5f1ab065600013bc54f",
+   "bytes": 28184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319.glb",
+   "md5": "5d74c0b47d63b9d85a49ecd80cae198d",
+   "bytes": 2591920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l1.glb",
+   "md5": "cda5a4a583d8330c2342b37db00780d4",
+   "bytes": 793516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l2.glb",
+   "md5": "408656ab2c41687ffd3b2c2e5e0c0a65",
+   "bytes": 181508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l3.glb",
+   "md5": "44697f7e1c1aec0e882081133177ea2b",
+   "bytes": 44736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l4.glb",
+   "md5": "54c91bd16d8ecbdb48bc40fc1fd86314",
+   "bytes": 12332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319.glb",
+   "md5": "f9d969a3d46afedf4d70e5f32442299c",
+   "bytes": 2578788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l1.glb",
+   "md5": "9a3938e36fc1d22fa5690adba279d607",
+   "bytes": 792888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l2.glb",
+   "md5": "414856beaba05416a35d63138a3da93c",
+   "bytes": 181024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l3.glb",
+   "md5": "7ac0d1525554bf2a70ede20ca128de39",
+   "bytes": 44164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l4.glb",
+   "md5": "d34e8c7245d77d89ed09e0565ac3a385",
+   "bytes": 11896,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319.glb",
+   "md5": "ca274670b4bd3470027d715b9dfe86a3",
+   "bytes": 2549104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l1.glb",
+   "md5": "1372cf8f6208aa5ca0f71e75f32656e1",
+   "bytes": 793324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l2.glb",
+   "md5": "fb584894dd2580d32c9b7a4ae52ea25e",
+   "bytes": 181316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l3.glb",
+   "md5": "24d6bae24d62ccb374a2af4bb800f243",
+   "bytes": 44496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l4.glb",
+   "md5": "ab030e068d79df5d9596bd41147d3999",
+   "bytes": 12188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273.glb",
    "md5": "eb176ebae11bd2377f8a3647430b97b6",
    "bytes": 2474568,
@@ -40386,51 +40806,100 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "4c747b697bcd6d91b15815956e34ac03",
-   "bytes": 28336344,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
+   "md5": "048b6133b892473d40c6f57c3ee68112",
+   "bytes": 28560016,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r27_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "aa356819ef162977970736560022b691",
-   "bytes": 2504456,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
+   "md5": "2a3b3ec607f76be6f48e8d9b622721cc",
+   "bytes": 3266344,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r27_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "bf65dcefb96680291e52193ee3dda60a",
-   "bytes": 518472,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
+   "md5": "120d1c2d98d06693e0976b013fb4043b",
+   "bytes": 518484,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r27_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "51a6d4ebd3d9537824ae6207950b9764",
-   "bytes": 410012,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
+   "md5": "e49cd5b5782505c9156ef984c7784abe",
+   "bytes": 410024,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r27_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "2fb0e7942ab1c45c85a1ccc1c72e6222",
-   "bytes": 251544,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
+   "md5": "f868d0a54080e378aa47b07b48ab1c49",
+   "bytes": 263303,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r27_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
-   "md5": "6ee2ed221c62ed10f86bd56f9fcea2e6",
-   "bytes": 106246,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
+   "md5": "bde5c9ef054db41190dd30235ead7dbd",
+   "bytes": 129094,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r27_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "ac2701117e5ed405f580adb6c837104a",
-   "bytes": 43896,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
+   "md5": "14698bf1f7332605e663fd5fd2c6e816",
+   "bytes": 48655,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r27_silver_jan2.tar",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_sexfasciatus_nemo/fish_near.glb",
+   "md5": "e91a4318a8eb7c9e74a2d5ce74b5d130",
+   "bytes": 28259140,
+   "store": "project files assets/creatures/caranx_sexfasciatus_nemo/r2_mouth_jan2.tar",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_sexfasciatus_nemo/fish.glb",
+   "md5": "23673acec69fdfc2c447eb422de625d9",
+   "bytes": 3364888,
+   "store": "project files assets/creatures/caranx_sexfasciatus_nemo/r2_mouth_jan2.tar",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_sexfasciatus_nemo/fish_LOD1.glb",
+   "md5": "64a85ee3b3f751c0b6e36af0ba1467a3",
+   "bytes": 522408,
+   "store": "project files assets/creatures/caranx_sexfasciatus_nemo/r2_mouth_jan2.tar",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_sexfasciatus_nemo/fish_LOD2.glb",
+   "md5": "46b49a2690febbe6486ba38a1762fecc",
+   "bytes": 412760,
+   "store": "project files assets/creatures/caranx_sexfasciatus_nemo/r2_mouth_jan2.tar",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_sexfasciatus_nemo/fish_far_base.png",
+   "md5": "99caed94feeecaf761231ebbd3527dc4",
+   "bytes": 228058,
+   "store": "project files assets/creatures/caranx_sexfasciatus_nemo/r2_mouth_jan2.tar",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_sexfasciatus_nemo/fish_far_normal.png",
+   "md5": "463c9f9026ab239ef2bf209130754604",
+   "bytes": 117757,
+   "store": "project files assets/creatures/caranx_sexfasciatus_nemo/r2_mouth_jan2.tar",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_sexfasciatus_nemo/fish_far_orm.png",
+   "md5": "0971c9061861e2f69e6509ba49cb8a32",
+   "bytes": 43299,
+   "store": "project files assets/creatures/caranx_sexfasciatus_nemo/r2_mouth_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -40582,51 +41051,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
-   "md5": "8c52c37cd957a4dbdaeab97531f34d74",
-   "bytes": 19530788,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
+   "md5": "7c83d0b415ecaef5a64117670e041af8",
+   "bytes": 19623780,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r16_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
-   "md5": "5002b495e1a2976b3afd51b503edf267",
-   "bytes": 3157300,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
+   "md5": "bbe07c48f6319dc64721a613be6dd92d",
+   "bytes": 3765532,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r16_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
-   "md5": "20a1221ad165a1db8013ac5aae1bbc39",
-   "bytes": 445804,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
+   "md5": "30d0d97a77db6bdbdbdd417270ee1482",
+   "bytes": 445816,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r16_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
-   "md5": "f0a13ab8337643cba7a238b1ed466064",
-   "bytes": 346916,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
+   "md5": "18e34ffb891841f835605c72e29a506b",
+   "bytes": 346928,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r16_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
-   "md5": "fc558df54e72ae74741e5d6ac628a5e7",
-   "bytes": 118856,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
+   "md5": "fe69824b0f863fa0e0bfa54f042abdde",
+   "bytes": 117435,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r16_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
-   "md5": "b77c22740ae3b5aab38fce3262e4dcd2",
-   "bytes": 43554,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
+   "md5": "f6dd447ebbf8c828d4a56cedd057e6c4",
+   "bytes": 53477,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r16_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
-   "md5": "f0869c8732a7da2c6c400c0af98f79a0",
-   "bytes": 48407,
-   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r15_lines_dec30.tar",
+   "md5": "9c84b7062eab55d47d45f03476a49b17",
+   "bytes": 47981,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r16_silver_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -50396,9 +50865,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
-   "md5": "f0ba998b7290914fe765beca90c86022",
-   "bytes": 2707724,
-   "store": "project files assets/world/new_first_cave_r4/new_first_cave_r4.tar",
+   "md5": "fc9d8084878a059b5c4445c290a87142",
+   "bytes": 2741168,
+   "store": "project files assets/world/new_first_cave_r6/new_first_cave_r6.tar",
    "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   },
   {
@@ -51452,55 +51921,6 @@
    "built_by": "engine/godot/tools/rock_cast/crust_map.py"
   },
   {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_near.glb",
-   "md5": "d638d3083d1aac81626ba0b139e08ba7",
-   "bytes": 20800048,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish.glb",
-   "md5": "8488783c84e86d6d3a0f084f9d51cbec",
-   "bytes": 3376044,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD1.glb",
-   "md5": "348d3e0275a713f6bf8661f58df7ca0b",
-   "bytes": 496248,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD2.glb",
-   "md5": "012f47514e33de315771aae0377df75c",
-   "bytes": 393060,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_base.png",
-   "md5": "95bcf9553b4a79aabc2ab5f92980b5e7",
-   "bytes": 73209,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_normal.png",
-   "md5": "8284cae685d8cc86394405e7d5585866",
-   "bytes": 35013,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_orm.png",
-   "md5": "b4ac576499edd98d878981f922e81a12",
-   "bytes": 13617,
-   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/sargocentron_spiniferum_nemo/fish_near.glb",
    "md5": "031862995946c47e0bf18ac406acb111",
    "bytes": 25869292,
@@ -51599,104 +52019,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_near.glb",
-   "md5": "13535fb23bf37985c2ffa7fee8ae41d7",
-   "bytes": 26263792,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish.glb",
-   "md5": "ff0625d1cf9266f3c4c3873963b08660",
-   "bytes": 4352468,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD1.glb",
-   "md5": "cbcad93bc871bc86943f1b1187b8240e",
-   "bytes": 527216,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD2.glb",
-   "md5": "78f260f0a2d59ad11232c568691d2566",
-   "bytes": 417116,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_base.png",
-   "md5": "240cbacc31bccbac8bea40df57c30e0d",
-   "bytes": 317999,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_normal.png",
-   "md5": "adcd92f853951a867bd0c51efe28fe1a",
-   "bytes": 122877,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_orm.png",
-   "md5": "03e92332c5e81dfec501de67f0625fb0",
-   "bytes": 42322,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_near.glb",
-   "md5": "e68acf83110ccd6e4acbc5032777663d",
-   "bytes": 18016260,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish.glb",
-   "md5": "fbe7a2782a91632f6dfd4413ea9644d8",
-   "bytes": 2952728,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD1.glb",
-   "md5": "4c6f0a0da8d595610a654206cc43dceb",
-   "bytes": 482084,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD2.glb",
-   "md5": "3e2eea9cca89ae25cfa93b143a64c943",
-   "bytes": 385208,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_base.png",
-   "md5": "9ae4945074c6ccc1d3da5733c6e5a644",
-   "bytes": 64127,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_normal.png",
-   "md5": "bc8b87e3dfdf69bcbb0fff16d1cfc56b",
-   "bytes": 25920,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_orm.png",
-   "md5": "9fc505f16fdb8d8db49dea398bba0a08",
-   "bytes": 13720,
-   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r4_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/acanthurus_triostegus_nemo/fish_near.glb",
    "md5": "8ccb7b3cf76a29948dfbea93b756e65e",
    "bytes": 19133216,
@@ -51743,55 +52065,6 @@
    "md5": "a638e7319e62a2a6aa3bdd04b3610fbd",
    "bytes": 11515,
    "store": "project files assets/creatures/acanthurus_triostegus_nemo/r5_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_near.glb",
-   "md5": "a58139c1b70c54905411bd084f5b077b",
-   "bytes": 21961208,
-   "store": "project files assets/creatures/chaetodon_auriga_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish.glb",
-   "md5": "ed3a0ffabfe530013cbaae8b7b6639d1",
-   "bytes": 3838096,
-   "store": "project files assets/creatures/chaetodon_auriga_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_LOD1.glb",
-   "md5": "90bae991d75dd033c8a2b034c06430d2",
-   "bytes": 513504,
-   "store": "project files assets/creatures/chaetodon_auriga_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_LOD2.glb",
-   "md5": "b4d03dceac4e92f78bcc0e15460e23fd",
-   "bytes": 396028,
-   "store": "project files assets/creatures/chaetodon_auriga_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_far_base.png",
-   "md5": "cf00aeb633bd5465f75f799ee47cb9c5",
-   "bytes": 120398,
-   "store": "project files assets/creatures/chaetodon_auriga_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_far_normal.png",
-   "md5": "bbd80a77465d6c9f4d310dda8d8a4cd6",
-   "bytes": 44223,
-   "store": "project files assets/creatures/chaetodon_auriga_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_far_orm.png",
-   "md5": "83d9269e45235025be493bee78fa29dd",
-   "bytes": 13948,
-   "store": "project files assets/creatures/chaetodon_auriga_nemo/r3_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -51894,51 +52167,450 @@
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
-   "md5": "0807a476b5ad740df222e291dab80873",
-   "bytes": 18627380,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "d2753db457619d9ad48bcabfdbe4a2ad",
+   "bytes": 18681224,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
-   "md5": "52bdf4fc580ffa953d0be3a643381e1e",
-   "bytes": 3204868,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "47b78c3a0ff44b69ddf75ecce6ff274b",
+   "bytes": 3204592,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
-   "md5": "f4e0b3541be9412b2879c746a76752b7",
-   "bytes": 394288,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "0b7792b47a2f2fc9e0ae0fa8d22e272d",
+   "bytes": 378652,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
-   "md5": "53603e2df3a61fb30e3a976e531d68f3",
-   "bytes": 315320,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "37d10d66258cc9437998b1aab3fa7873",
+   "bytes": 299440,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
    "md5": "2ff74b8c42f5e53c80143b466d1a72c2",
    "bytes": 107406,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
    "md5": "fad3154616be1fd1325dfb69b45e53a7",
    "bytes": 38026,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
    "md5": "b59242ac1f0ff7c06fb0e319641e3dd8",
    "bytes": 17646,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_near.glb",
+   "md5": "70322d88342c2d515482fe6ab7ff109a",
+   "bytes": 26350224,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish.glb",
+   "md5": "cec93fe31667280ff5873c514eed7860",
+   "bytes": 4356992,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD1.glb",
+   "md5": "c929de2b611e00bc456ad69e34eb899b",
+   "bytes": 527636,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD2.glb",
+   "md5": "645835a2cebb55179c4042147ccbd89b",
+   "bytes": 416564,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_base.png",
+   "md5": "74673bfdc160773dba71fa9ca8e8196d",
+   "bytes": 320574,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_normal.png",
+   "md5": "7a0a2d653de925d34160134872f260ba",
+   "bytes": 122889,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_orm.png",
+   "md5": "28b87bfc32763f8213480a72f94c1647",
+   "bytes": 41420,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e8.glb",
+   "md5": "9175b8ca7edf1c9b6362a4158717c45e",
+   "bytes": 6498296,
+   "store": "project files assets/world/rocks_cliff_r3/rocks_cliff_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e8.sdf",
+   "md5": "aa55e35077fe72d38bf34110c5bd1472",
+   "bytes": 614822,
+   "store": "project files assets/world/rocks_cliff_r3/rocks_cliff_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cliff_e8.glb",
+   "md5": "9175b8ca7edf1c9b6362a4158717c45e",
+   "bytes": 6498296,
+   "store": "project files assets/world/rocks_cliff_r3/rocks_cliff_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_cliff_e8.sdf",
+   "md5": "aa55e35077fe72d38bf34110c5bd1472",
+   "bytes": 614822,
+   "store": "project files assets/world/rocks_cliff_r3/rocks_cliff_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e8_RC5.png",
+   "md5": "92230f9441229263f375c2f983e613da",
+   "bytes": 12760136,
+   "store": "project files assets/world/rocks_cliff_r3/rocks_cliff_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e8_N5.png",
+   "md5": "4f3555922e65e4e8391c0c78b6b451ff",
+   "bytes": 22569324,
+   "store": "project files assets/world/rocks_cliff_r3/rocks_cliff_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_cliff_e8_ORM5.png",
+   "md5": "ea521af62bacd539d84723a237efe158",
+   "bytes": 6698999,
+   "store": "project files assets/world/rocks_cliff_r3/rocks_cliff_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_tall/way_tall_sand.glb",
+   "md5": "883b204a3a0761ff4b00a1dd18a57c46",
+   "bytes": 3892952,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_tall/way_tall_sand.sand",
+   "md5": "64b318b5afb8334a94b714dd10f5f9cf",
+   "bytes": 766100,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_door_a.glb",
+   "md5": "8c34e1102b8f6a6353e947c3b88a4167",
+   "bytes": 6605648,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_door_a.sdf",
+   "md5": "97ac9ea8a432bf9794329635ce63a6f9",
+   "bytes": 548992,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_door_a.glb",
+   "md5": "8c34e1102b8f6a6353e947c3b88a4167",
+   "bytes": 6605648,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_door_a.sdf",
+   "md5": "97ac9ea8a432bf9794329635ce63a6f9",
+   "bytes": 548992,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_door_a_RC5.png",
+   "md5": "05efb914ea021bbb103d2e1457a23236",
+   "bytes": 12530732,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_door_a_N5.png",
+   "md5": "a9ed7be9cf3025689f5a229e168bdb4f",
+   "bytes": 25545599,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_door_a_ORM5.png",
+   "md5": "4d8c59bfa04932f833415327bf2a7495",
+   "bytes": 6462204,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_tall_e.glb",
+   "md5": "dae18169574a105dfe03ce97d68a2b22",
+   "bytes": 6546180,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_tall_e.sdf",
+   "md5": "0423cfcf69f584b2e8d203124824c0e7",
+   "bytes": 423968,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_tall_e.glb",
+   "md5": "dae18169574a105dfe03ce97d68a2b22",
+   "bytes": 6546180,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_tall_e.sdf",
+   "md5": "0423cfcf69f584b2e8d203124824c0e7",
+   "bytes": 423968,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_e_RC5.png",
+   "md5": "3274532838f17644cf6f80501b24a6dc",
+   "bytes": 11781982,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_e_N5.png",
+   "md5": "9a70998c3a2815e1ac88eb1341742743",
+   "bytes": 24397123,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_tall_e_ORM5.png",
+   "md5": "937dac5a0923774b581802a485f13cfd",
+   "bytes": 5894993,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_0_v304.png",
+   "md5": "47db4aa3a031dcedf8a8e1c43250e51d",
+   "bytes": 45220,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v304.glb",
+   "md5": "260a5f4a6ce2de5b3716798c2add36ed",
+   "bytes": 940740,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v304_l1.glb",
+   "md5": "754269445f443d4a91c25c6f229d86c1",
+   "bytes": 325476,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v304_l2.glb",
+   "md5": "db7e3921e746fdf5a23ec450d23f7eb3",
+   "bytes": 116716,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v304_l3.glb",
+   "md5": "16b81329949e53a251ef257087417420",
+   "bytes": 40332,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_tower_v304_l4.glb",
+   "md5": "ce802bb2e6571c0f07ff4d4f169b5aa9",
+   "bytes": 40332,
+   "store": "project files assets/world/rocks_pair_r1/rocks_pair_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_near.glb",
+   "md5": "697f51d60eada3476939dc82783c3bbf",
+   "bytes": 22037640,
+   "store": "project files assets/creatures/chaetodon_auriga_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish.glb",
+   "md5": "33a1875160e2ef194c692903e282623b",
+   "bytes": 3878652,
+   "store": "project files assets/creatures/chaetodon_auriga_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_LOD1.glb",
+   "md5": "c7a7ee58a3ac0dc427ae84a4f2a9c9a3",
+   "bytes": 513508,
+   "store": "project files assets/creatures/chaetodon_auriga_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_LOD2.glb",
+   "md5": "732a82219fea820d0bbc7d56c018d10b",
+   "bytes": 396028,
+   "store": "project files assets/creatures/chaetodon_auriga_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_far_base.png",
+   "md5": "1d2f2037b5a35a4cf263c8dd7084dff8",
+   "bytes": 124904,
+   "store": "project files assets/creatures/chaetodon_auriga_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_far_normal.png",
+   "md5": "f9bb4e798ff39869ded3e9f7fbab5700",
+   "bytes": 46581,
+   "store": "project files assets/creatures/chaetodon_auriga_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/chaetodon_auriga_nemo/fish_far_orm.png",
+   "md5": "cb069645736a34b3d9d2fef06ccffbd6",
+   "bytes": 14017,
+   "store": "project files assets/creatures/chaetodon_auriga_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_near.glb",
+   "md5": "24d1630fa685cc170f1f48fabd43f597",
+   "bytes": 20770316,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish.glb",
+   "md5": "4b6ac3658f8658979f88cd7ed3b46fb4",
+   "bytes": 3387176,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD1.glb",
+   "md5": "9bf72048314e613402d0186ff7e8c68d",
+   "bytes": 496248,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_LOD2.glb",
+   "md5": "a4edc8c45f8546dca1a34ae8efd0cb88",
+   "bytes": 393064,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_base.png",
+   "md5": "598ab7533c759ad1b473addcf48d1d24",
+   "bytes": 73938,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_normal.png",
+   "md5": "dacaff92327692fbbba4b4475224096f",
+   "bytes": 36056,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/paracirrhites_forsteri_nemo/fish_far_orm.png",
+   "md5": "ce934759c69d10fa4ffb5a6e365fcee4",
+   "bytes": 13616,
+   "store": "project files assets/creatures/paracirrhites_forsteri_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_near.glb",
+   "md5": "0061f352c5bea5fb40a9ff61881f98c8",
+   "bytes": 18053688,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish.glb",
+   "md5": "c1dd26f7a51ce75d5b545c5d0578656b",
+   "bytes": 2985232,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD1.glb",
+   "md5": "563499380236fcd07c75521bacf23923",
+   "bytes": 482084,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD2.glb",
+   "md5": "7e1b7333f0dc91512fed4378ad60864c",
+   "bytes": 385208,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_base.png",
+   "md5": "72e41cddac0fe59f5929574f22d172fd",
+   "bytes": 64262,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_normal.png",
+   "md5": "45fcb2370fb0154a0c5f8cbc7ff2ada2",
+   "bytes": 31063,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r5_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_orm.png",
+   "md5": "9fc505f16fdb8d8db49dea398bba0a08",
+   "bytes": 13720,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r5_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]

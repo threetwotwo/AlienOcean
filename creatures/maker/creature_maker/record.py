@@ -322,7 +322,7 @@ def adapt(path, style=None):
     else: DEFAULTS.append(dict(input='skeleton.eye.skin_up', source='DEFAULT', value='scan line from eye height (checks.EA1_LINE)'))
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
-                        grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), lower_lip=get(R, 'mouth.lower_lip', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
+                        grown=float(get(R, 'mouth.grown', 0.0, need=False)), plate_edge=float(get(R, 'mouth.plate_edge', 1.0, need=False)), maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)), plate_end=get(R, 'mouth.plate_end', None, need=False), lower_lip=get(R, 'mouth.lower_lip', None, need=False), soft=float(get(R, 'mouth.soft', 0.0, need=False)), dark=float(get(R, 'mouth.dark', 0.0, need=False)), pout=float(get(R, 'mouth.pout', 0.0, need=False)), lead=float(get(R, 'mouth.lead', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
     # mouth.loops: how many loops of skin the cage lays between the lips and the head's first whole ring, at least (without it as many as the head has rings in front of that one). A mouth at the end of a
     # pout has few rings before it and a whole tube to cover
@@ -543,6 +543,7 @@ def adapt(path, style=None):
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
                          type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
                          touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
+    if get(S, 'grow.lateral_line.path_SL', None, need=False): out['scales']['ll_path'] = [[float(v) for v in q] for q in S['grow']['lateral_line']['path_SL']]      # the line's own course (maps.line_off)
     # where the head is scaled: 1, only its upper half 0.5, or bare 0 (record scales.grow.regions; a wrasse's whole head is bare skin, and until 25 Dec every head was drawn scaled)
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
     if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)

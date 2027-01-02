@@ -449,7 +449,7 @@ def near_of(out, rec_path):
     C = json.load(open(os.path.join(out, 'cage.json'))); V = np.load(os.path.join(out, 'cage.npz'))['V']; rec = adapt(rec_path, C.get('style')); F = Form(rec)
     NR = NEARL.build(C, V, F, Face(F)); NR['V'] = SCULPT.press(NR['V'], C.get('sculpt'), sorted({v for f, t in zip(NR['faces'], NR['tags']) if t not in NEARL.INNER_TAGS for v in f}))
     from .eye_look import outline as EYE_FORM      # (the export's last touch: the eyes' own opening, a soft field over the whole face)
-    raw = json.load(open(rec_path)); raw = raw.get('record', raw); NR['V'] = EYE_FORM.opened(NR['V'], C['eyes'], EYE_FORM.form(((raw.get('skeleton') or {}).get('eye') or {}).get('outline'), EYE_FORM.OPENING)); return C, V, rec, NR
+    raw = json.load(open(rec_path)); raw = raw.get('record', raw); NR['V'] = EYE_FORM.opened(NR['V'], C['eyes'], EYE_FORM.form(((raw.get('skeleton') or {}).get('eye') or {}).get('outline'), EYE_FORM.OPENING)) + NR['S'] @ po.jaw_lead(C, V, rec); return C, V, rec, NR
 
 
 if __name__ == '__main__':      # python -m creature_maker.mouth_system BUILD_FOLDER RECORD.json: the shapes onto a fish that is built already

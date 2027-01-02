@@ -15,7 +15,7 @@ import coral_kit as K, coral_wear as CW, hero_staghorn as H
 # R half width of the leading plate, H its height, off = how far the stem stands from its middle (share of R), lean = the way it tips to the light, shelves = (share of R, share of H, direction in degrees), t half thickness
 SHAPES = {"a": dict(R=.45, H=.33, off=(.22, -.10), lean=(.10, .05), lobes=5, ruffle=.060, shelves=((.56, .56, 200), (.44, .34, 75)), t=.0125, seed=5),
           "b": dict(R=.44, H=.31, off=(-.20, .14), lean=(-.06, .10), lobes=4, ruffle=.070, shelves=((.60, .60, 330), (.46, .38, 120), (.36, .22, 230)), t=.0125, seed=14)}
-WAYS = {"pink": ("#b2566f", "#ec8fa4", "#f8b2ae"), "mint": ("#4f8f78", "#8fcaa6", "#cdf0d4"), "violet": ("#6a5cae", "#a698e2", "#d6ccfb"), "gold": ("#a8742f", "#e8b765", "#fbe3ac")}
+WAYS = {"pink": ("#b2566f", "#ec8fa4", "#f8b2ae"), "mint": ("#4f8f78", "#8fcaa6", "#cdf0d4"), "sea": ("#4c8b93", "#74cfc6", "#bdeadf"), "violet": ("#6a5cae", "#a698e2", "#d6ccfb"), "gold": ("#a8742f", "#e8b765", "#fbe3ac")}
 
 RIB = .050      # m from rib to rib at most: they fork before it gets wider
 
@@ -39,6 +39,8 @@ def leaf(S, c, R, g, k, t, dish, lobes, ruffle, tilt, stem, drop, deep=.0085, te
 
 def build(shape, way="pink", seat="t0"):
     if seat != "t0": sys.exit("hero_plate: only for level seats so far")
+    if shape[0] == "w":      # the rosettes of 28 Dec: thick round lips, no post (hero_leaf.py)
+        import hero_leaf as LE; z = LE.build(shape, way); build.seat, build.info = LE.build.seat, LE.build.info; return z
     shape, life = CW.life(shape); o = SHAPES[shape]; lg = CW.rng(o, life)
     if life: o = {**o, "seed": o["seed"] + 100 * life, "R": o["R"] * lg.uniform(.90, 1.10), "H": o["H"] * lg.uniform(.82, 1.18), "lobes": int(lg.integers(3, 6)), "ruffle": o["ruffle"] * lg.uniform(.70, 1.0), "lean": tuple(lg.uniform(-.16, .16, 2)), "shelves": tuple((a * lg.uniform(.8, 1.2), b * lg.uniform(.88, 1.1), c + lg.uniform(-70, 70)) for a, b, c in o["shelves"])}
     g = np.random.default_rng(o["seed"]); R, T, t = o["R"], o["H"], o["t"]; n = np.array([0, 1.0, 0]); S = K.Skin([-1.5 * R, -.13, -1.5 * R], [1.5 * R, T + .5 * R, 1.5 * R], .0050)

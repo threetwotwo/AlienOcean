@@ -5,6 +5,7 @@
 ##   W3 the same two in deep water      W4 the sun that comes down to a depth
 ##   W6 what the albedo of a lit surface carries (w_fill_ratio)   W7 the light on it in nits (w_fill)   W8 the sun at a depth beside the sun lamp's own   W9 style A's sand bounce
 ##   W10 the table is ready in the frame in which the light changes: pictures that are taken once (the floor map) read it then
+##   W11 where the ground falls away on one side, and over the drop-off: the open sea's water comes in   W12 with a level's even haze
 ##   W5 in the First Cave: the light from the six sides of a creature's corners (place_sides), mixed, is what a rock's face there gets (w_fill_here), at every spot with water all round
 ## Told in steps of lightness (L*, as the camera sees it, the worst of the three colours): one case in a hundred may be 1.5 off, the mean 0.2 (the most is 2.4, on the shaded underside of a thing 10 m below the floor its light comes from).
 ## W5 may be 8 off in one case in a hundred, the mean 0.5: close to a rock the two look 0.5 m past the spot in other directions, into the grid's 1.25 m steps, and neither is the truer.
@@ -36,6 +37,8 @@ const CASES := [["W1 light from a direction, noon", 0, 12.0, 12.0], ["W1 light f
 	["W2 light on a surface, noon", 1, 12.0, 12.0], ["W2 light on a surface, low sun", 1, 12.0, 17.2], ["W3 deep: from a direction", 0, 80.0, 12.0], ["W3 deep: on a surface", 1, 80.0, 12.0], ["W4 the sun that comes down", 2, 12.0, 12.0],
 	["W6 what the albedo carries, noon", 4, 12.0, 12.0], ["W6 what the albedo carries, low sun", 4, 12.0, 17.2], ["W6 deep: what the albedo carries", 4, 80.0, 12.0], ["W7 light on a lit surface, noon", 5, 12.0, 12.0], ["W7 light on a lit surface, night", 5, 12.0, 23.0],
 	["W8 the sun beside the lamp's own", 6, 12.0, 12.0], ["W9 the sand's bounce", 7, 3.5, 12.0], ["W10 in the very frame the light changes", 5, 12.0, 17.2, 2],
+	["W11 where the ground falls away to one side, over 9 m", 0, 9.0, 12.0, 6, {"water_eye_floor": 9.0, "water_open": Vector3(0.35, 0.3, -0.2)}], ["W11 over the drop-off, a low sun's bright side", 0, 30.0, 17.2, 6, {"water_eye_floor": 40.0, "water_open": Vector3(0.5, -0.5, 0.0), "water_sky_side": Vector3(3.0, 2.0, 1.0)}],
+	["W12 a level's even haze", 0, 12.0, 12.0, 6, {"water_eye_floor": 9.0, "god_haze": 0.3}],
 	["W5 a cave's own light from all sides", 3, 12.0, 12.0]]
 var wr: WorldRoot; var vps := []; var n := 0; var i := 0; var bad := 0
 
@@ -55,6 +58,8 @@ func _process(_d: float) -> bool:
 		wr.hours = CASES[i][3]; if CASES[i][1] == 3: wr.place_light = PlaceLight.from("res://assets/world/canyons/light.res"); wr.place_light.step(wr.place_light.ref); wr.env.sdfgi_enabled = false
 		wr.apply(1.0)
 		for vp in vps: vp.get_child(0).material.set_shader_parameter("what", float(CASES[i][1])); vp.get_child(0).material.set_shader_parameter("deep", CASES[i][2])
+	if CASES[i].size() > 5: for k: String in CASES[i][5]: RenderingServer.global_shader_parameter_set(k, CASES[i][5][k])      # (after the world has set its own)
+	elif i > 0 and CASES[i - 1].size() > 5: for k: String in CASES[i - 1][5]: RenderingServer.global_shader_parameter_set(k, {"water_eye_floor": 0.0, "water_open": Vector3.ZERO, "water_sky_side": Vector3.ZERO, "god_haze": 0.0}[k])
 	n += 1
 	if n < (CASES[i][4] if CASES[i].size() > 4 else 6): return false
 	n = 0; var a: Image = vps[0].get_texture().get_image(); var b: Image = vps[1].get_texture().get_image(); var top := 0.0; var err := PackedFloat32Array(); var worst := ""

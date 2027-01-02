@@ -1239,11 +1239,14 @@ def _poly_sd(P, q):
     out = np.empty(len(q)); out[o] = np.where(inside, -d[o], d[o]); return out
 
 
+SMALL = 0.03      # DEFAULT: ... the share of its own way round a small mark's outline is evened over; marks longer than .4 SL round keep the full reach
+
+
 def _smooth_ring(P, reach=0.012, step=0.002):
-    """a closed outline given by a few points, without its corners: a point's own place, evened over `reach` (SL) along the outline (the clownfish's black line at the tail's root ran in six straight pieces)."""
+    """a closed outline given by a few points, without its corners: a point's own place, evened over `reach` (SL) along the outline (the clownfish's black line at the tail's root ran in six straight pieces). A small mark is evened over less, SMALL of its own way round: evened over the same length as a broad bar a fin's narrow black tooth lost nine tenths of itself (titan triggerfish, 2 Jan)."""
     from scipy.ndimage import gaussian_filter1d
     Q = np.vstack([P, P[:1]]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; u = np.linspace(0, s[-1], max(int(s[-1] / step), 8), endpoint=False)
-    return np.stack([gaussian_filter1d(np.interp(u, s, Q[:, k]), reach / step, mode='wrap') for k in (0, 1)], -1)
+    return np.stack([gaussian_filter1d(np.interp(u, s, Q[:, k]), min(reach, SMALL * s[-1]) / step, mode='wrap') for k in (0, 1)], -1)
 
 
 # The two lobes of a tail are never one another's mirror image (27 Dec, Gary: "tails are rarely perfectly mirrored"). Ours were: an outline read off many photos is their average, and what each
