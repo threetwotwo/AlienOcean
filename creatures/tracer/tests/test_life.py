@@ -46,5 +46,12 @@ def test_an_old_fishs_nicks_never_cross(n):
             hit = (side(a, b, c) * side(a, b, d) < 0) & (side(c, d, a) * side(c, d, b) < 0); assert not hit.any(), (seed, k)
 
 
+@pytest.mark.parametrize('coat', life.COATS)
+@pytest.mark.parametrize('n', COATED)
+def test_a_rare_fishs_marks_are_still_read(n, coat):
+    A = get(n); P0, P = A['record']['paint'], life.rare(A, coat)['record']['paint']; off = lambda m, q: np.linalg.norm(np.subtract(m['lab'], q['ground']['back']['lab']))
+    for m0, m in zip(P0['marks'], P['marks']): assert not m.get('lab') or off(m0, P0) < life.MARK_SEEN or off(m, P) >= life.MARK_LEAST, m.get('name')
+
+
 def test_a_fish_whose_colours_were_never_read_is_refused():
     with pytest.raises(ValueError, match='not read yet'): life.rare(get('beryx_splendens'), 'gold')

@@ -143,7 +143,16 @@ COATS = {          # Lab to Lab. A mark keeps a share of its own lightness again
     'dark': lambda c: np.r_[6 + .26 * c[0], .3 * c[1], .3 * c[2] - 2]}
 
 
-def rare(A, coat): return stamp(tones(copy.deepcopy(A), COATS[coat]), 'rare', A['species'], coat=coat)
+MARK_SEEN, MARK_LEAST = 15.0, 8.0      # a mark that stood this far (Lab) off the back's colour on the grown fish stands at least so far off it on a rare one
+
+
+def rare(A, coat):
+    D = tones(copy.deepcopy(A), COATS[coat]); P0, P = A['record']['paint'], D['record']['paint']; g0, g = (np.array(q['ground']['back']['lab'], float) for q in (P0, P))
+    for m0, m in zip(P0['marks'], P['marks']):
+        if not m.get('lab') or np.linalg.norm(np.subtract(m0['lab'], g0)) < MARK_SEEN: continue
+        d = np.subtract(m['lab'], g); far = float(np.linalg.norm(d))
+        if far < MARK_LEAST: m['lab'] = [round(float(v), 2) for v in g + (d / far if far > .5 else np.array([np.sign(m0['lab'][0] - g0[0]) or 1.0, 0, 0])) * (MARK_LEAST + .1)]
+    return stamp(D, 'rare', A['species'], coat=coat)
 
 
 def main(a):
