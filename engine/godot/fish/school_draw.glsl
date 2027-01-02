@@ -30,14 +30,14 @@ layout(set = 0, binding = 0, std140) uniform Now {
 	vec4 h3;          // u_min, near px, far px 1, far px 2
 	vec4 v;           // level px 0, 1; their distances
 	uvec4 cap;        // near, 0, 1, far 1
-	uvec4 cap2;       // far 2, rows of the heads' picture, stamp, -
+	uvec4 cap2;       // far 2, far 3, stamp, -
 } u;
 layout(set = 0, binding = 1, std430) restrict readonly buffer A { Fish old_[]; };
 layout(set = 0, binding = 2, std430) restrict readonly buffer B { Fish fish[]; };
 layout(set = 0, binding = 3, std430) restrict readonly buffer K { Kind kind[]; };
 layout(set = 0, binding = 4, std430) restrict buffer P { Pose pose[]; };
 layout(set = 0, binding = 5, std430) restrict buffer R { Row row[]; };
-layout(set = 0, binding = 6, std430) restrict buffer L { uint lev[]; };      // [0..4] asked for, [8..12] cut (px, bits) of the capped ones, [16..20] today's half, [32..287] how many fish of each size
+layout(set = 0, binding = 6, std430) restrict buffer L { uint lev[]; };      // [0..5] asked for, [8..12] cut (px, bits) of the capped ones, [16..21] today's half, [32..287] how many fish of each size
 layout(set = 0, binding = 7, std430) restrict buffer M { vec4 mm[]; };
 layout(set = 0, binding = 8, std430) restrict buffer C { uint cmd[]; };
 layout(set = 0, binding = 9, rgba32f) uniform restrict writeonly image2D heads;
@@ -46,7 +46,8 @@ const float TAU = 6.28318530718, DRAG = 0.45, EASY = 0.65;
 
 uint bin(float px) { return uint(clamp(log2(max(px, 1.0)) * 20.0, 0.0, 255.0)); }      // 3.5 % a step
 float from_bin(uint b) { return exp2(float(b) / 20.0); }
-uint cap_of(uint l) { return l < 4u ? u.cap[l] : u.cap2.x; }
+uint cap_of(uint l) { return l < 4u ? u.cap[l] : u.cap2[l - 4u]; }
+const int LAST = 5; const float LEAST_PX = 14.0;
 
 #ifdef STEP_POSE
 vec3 turn_about(vec3 v, vec3 a, float r) { float c = cos(r), s = sin(r); return v * c + cross(a, v) * s + a * dot(a, v) * (1.0 - c); }
@@ -74,12 +75,12 @@ void main() {
 
 	bool seen = true; for (int c = 0; c < 6; c++) if (dot(u.pl[c].xyz, x) - u.pl[c].w > r + u.eye.w) seen = false;
 	float d = distance(x, u.eye.xyz), px = r * u.o.w / max(d, 1e-3); int was = int(p.l.x), l = -1;
-	if (seen) {      // levels here: 0 near, 1 whole, 2 its second, 3 and 4 the simple fish. One that has a level gives it up only 10 % under what won it
+	if (seen) {      // levels here: 0 near, 1 whole, 2 its second, 3 to 5 the simple fish. One that has a level gives it up only 10 % under what won it
 		atomicAdd(lev[32u + bin(px)], 1u); float hy = 1.1; int by = d < u.v.z ? 1 : d < u.v.w ? 2 : 3;
-		l = px * (was == 0 ? hy : 1.0) > max(u.h3.y, uintBitsToFloat(lev[8])) ? 0 : max(by, px * (was == 0 || was == 1 ? hy : 1.0) > max(u.v.x, uintBitsToFloat(lev[9])) ? 1 : px * (was >= 0 && was <= 2 ? hy : 1.0) > max(u.v.y, uintBitsToFloat(lev[10])) ? 2 : px * (was >= 0 && was <= 3 ? hy : 1.0) > u.h3.w ? 3 : 4);
+		l = px * (was == 0 ? hy : 1.0) > max(u.h3.y, uintBitsToFloat(lev[8])) ? 0 : max(by, px * (was == 0 || was == 1 ? hy : 1.0) > max(u.v.x, uintBitsToFloat(lev[9])) ? 1 : px * (was >= 0 && was <= 2 ? hy : 1.0) > max(u.v.y, uintBitsToFloat(lev[10])) ? 2 : px * (was >= 0 && was <= 3 ? hy : 1.0) > u.h3.w ? 3 : px * (was >= 0 && was <= 4 ? hy : 1.0) > LEAST_PX ? 4 : LAST);
 	}
-	uint at = 0u; while (l >= 0 && l < 5) { at = atomicAdd(lev[l], 1u); if (at < cap_of(uint(l))) break; l++; }      // (a full list hands on to the next)
-	if (l > 4) l = -1;
+	uint at = 0u; while (l >= 0 && l <= LAST) { at = atomicAdd(lev[l], 1u); if (at < cap_of(uint(l))) break; l++; }      // (a full list hands on to the next)
+	if (l > LAST) l = -1;
 	p.l.x = float(l); pose[i] = p; row[i].x = vec4(float(l), float(at), px, st);
 }
 #endif
@@ -100,10 +101,11 @@ void main() {
 	if (i >= u.n.x || row[i].x.x != float(l)) return;
 	uint at = uint(row[i].x.y), here = lev[16u + l], there = pc.places - here;
 	for (uint c = 0u; c < 4u; c++) { mm[4u * (here + at) + c] = row[i].now[c]; if (two) mm[4u * (there + at) + c] = row[i].old[c]; }
-	if (u.cap2.y == 0u || int(at) >= imageSize(heads).x) return;      // what its head, fins and tail do (fish/head_motion.gd's picture): which fish it is, how its fins lie, how its tail leans, how its rear follows a turn
-	Pose p = pose[i]; Kind kd = kind[i % u.n.y]; int y = int(l); float v = p.m.y, w = clamp((v - 0.4) / 1.0, 0.0, 1.0), turn = smoothstep(0.1, 0.6, abs(p.m.z)); w = w * w * (3.0 - 2.0 * w);
+	if (int(at) >= imageSize(heads).x) return;      // what its head, fins and tail do (fish/head_motion.gd's picture): which fish it is, how its fins lie, how its tail leans, how its rear follows a turn
+	Pose p = pose[i]; Kind kd = kind[i % u.n.y]; int y = l < 5u ? int(l) : 40; float v = p.m.y, w = clamp((v - 0.4) / 1.0, 0.0, 1.0), turn = smoothstep(0.1, 0.6, abs(p.m.z)); w = w * w * (3.0 - 2.0 * w);
 	vec4 fold = mix(vec4(0.12, 0.0, 0.0, 0.4), vec4(0.6, 0.22, 0.3, 0.5), w); fold = mix(fold, vec4(0.95, 0.6, 0.65, 0.35), smoothstep(3.0, 6.0, v)); fold.x += 0.3 * (0.5 - kd.a.w); fold *= 1.0 - turn; fold = mix(fold, vec4(1.0, 1.0, 1.0, 0.8), row[i].x.w);
 	float s = u.a.z * mix(0.82, 1.18, fract(kd.a.y * 91.7)), fan = 0.13 * (0.65 * sin(TAU * (s / 7.3 + fract(float(i) * 0.618034))) + 0.35 * sin(TAU * (s / 2.9 + fract(float(i) * 0.381966 + 0.2))));
-	imageStore(heads, ivec2(at, y + 10), vec4(1.0, float(i % u.n.y), 0.0, 0.0)); imageStore(heads, ivec2(at, y + 20), fold); imageStore(heads, ivec2(at, y + 25), vec4(l <= 2u ? p.m.w * u.b2.y - p.m.z * u.b2.x : 0.0, fan, 0.0, 0.0));
+	float belly = max(1.0 - smoothstep(0.4, 1.4, v), 0.55 * smoothstep(0.15, 0.6, abs(p.m.z))) * (1.0 - row[i].x.w);      // (head_motion.gd belly: laid back at a cruise, out in a turn)
+	imageStore(heads, ivec2(at, y + 15), vec4(0.0, 0.0, belly, 0.0)); imageStore(heads, ivec2(at, y + 10), vec4(1.0, float(i % u.n.y), 0.0, 0.0)); imageStore(heads, ivec2(at, y + 20), fold); imageStore(heads, ivec2(at, y + 25), vec4(l <= 2u ? p.m.w * u.b2.y - p.m.z * u.b2.x : 0.0, fan, 0.0, 0.0));
 }
 #endif

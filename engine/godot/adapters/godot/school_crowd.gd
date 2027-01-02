@@ -6,14 +6,14 @@ class_name SchoolCrowd
 extends Node3D
 
 const Gpu := preload("res://adapters/godot/school_gpu.gd"); const Species := preload("res://core/m31_school/school_species.gd"); const Body := preload("res://fish/creature_school_mesh.gd"); const Gait := preload("res://fish/gait.gd"); const FarFish := preload("res://fish/far_mesh.gd"); const Journey := preload("res://core/m31_school/journey.gd")
-const FILE := "res://fish/school_draw.glsl"; const NOW := 400; const LEVELS := 5; const BUILDS := 2048      # DEFAULT: so many different fish, then the same builds again with other movements
-const HEAD_ROWS := 40
+const FILE := "res://fish/school_draw.glsl"; const NOW := 400; const LEVELS := 6; const BUILDS := 2048      # DEFAULT: so many different fish, then the same builds again with other movements
+const HEAD_ROWS := 80      # (a shader reads eight blocks of five rows from its head_row on: the sixth level has the next forty)
 const NEEDS := {"POSE": [0, 1, 2, 3, 4, 5, 6], "CUT": [0, 6], "LAY": [0, 3, 4, 5, 6, 7, 8, 9]}
 @export var species_id := "trevally"; @export var count := 3000; @export var seed_ := 1; @export var body_m := -1.0; @export var overrides := {}; @export var look := {}
 @export var home_radius_m := -1.0
-## At most so many fish at the near level (67,000 triangles), whole (14,000), at the second level (2,000) and as the simple fish of 250: the biggest on screen first. The rest is the simplest.
-@export var most := PackedInt32Array([3, 24, 220, 1200])
-@export var lod_px := Vector2(120, 40); @export var near_px := 450.0; @export var far_px := Vector2(45, 24); @export var lod_dist := Vector2(12, 25)
+## At most so many fish at the near level (67,000 triangles), whole (14,000), at the second level (2,000) and as the simple fish of 250 and of 110: the biggest on screen first. The rest is the simplest (33).
+@export var most := PackedInt32Array([3, 24, 220, 1200, 4000])
+@export var lod_px := Vector2(120, 40); @export var near_px := 450.0; @export var far_px := Vector2(70, 24); @export var lod_dist := Vector2(12, 25)
 @export var path := PackedVector3Array(); @export var path_speed_m := 0.0; @export var lead_frac := 0.08
 var actors: Array = []; var light := 1.0; var water_c := 0.2; var floor_y := -INF; var surf_y := INF; var paused := false
 var sim: Gpu; var asset := {}; var gait: Gait; var numbers := {}; var levels := PackedInt32Array(); var ms := 0.0
@@ -30,17 +30,17 @@ func _ready() -> void:
 	sim = Gpu.new(); sim.setup(p, count, seed_, body_m, global_position)
 	if path.size() >= 3: sim.set_path(Array(path).map(func(q): return (q - global_position) / body_m), (path_speed_m if path_speed_m > 0.0 else 0.9 * p.v0 * body_m) / body_m); sim.p.lead_n = maxi(1, roundi(lead_frac * count))
 	gait = Gait.new(Journey.record(String(rec.asset)).body, asset.swim, 1, 1); _dress(p); _individuals(); var scen := get_world_3d().scenario; var rs := RenderingServer
-	_meshes = [asset.meshes[3] if asset.meshes.size() > 3 else asset.meshes[0], asset.meshes[0], asset.meshes[1], _far(FishSchool.FAR_BOX), _far(FarFish.BOX)]
+	_meshes = [asset.meshes[3] if asset.meshes.size() > 3 else asset.meshes[0], asset.meshes[0], asset.meshes[1], _far(FarFish.SOME), _far(FarFish.FEW), _far(FarFish.LEAST)]
 	for l in LEVELS:
-		var cap := mini(most[l], count) if l < 4 else count; if l == 0 and asset.meshes.size() < 4: cap = 0
+		var cap := mini(most[l], count) if l < most.size() else count; if l == 0 and asset.meshes.size() < 4: cap = 0
 		_cap.append(cap); var q := rs.multimesh_create(); rs.multimesh_allocate_data(q, maxi(cap, 1), RenderingServer.MULTIMESH_TRANSFORM_3D, false, true, true); rs.multimesh_set_mesh(q, _meshes[l].get_rid()); rs.multimesh_set_visible_instances(q, 1); rs.multimesh_set_custom_aabb(q, AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4))
-		var n := rs.instance_create2(q, scen); rs.instance_set_layer_mask(n, 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)); rs.instance_geometry_set_cast_shadows_setting(n, RenderingServer.SHADOW_CASTING_SETTING_OFF); rs.instance_geometry_set_shader_parameter(n, "head_row", l); rs.instance_set_visible(n, false)
+		var n := rs.instance_create2(q, scen); rs.instance_set_layer_mask(n, 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)); rs.instance_geometry_set_cast_shadows_setting(n, RenderingServer.SHADOW_CASTING_SETTING_OFF); rs.instance_geometry_set_shader_parameter(n, "head_row", l if l < 5 else 40); rs.instance_set_visible(n, false)
 		_mm.append(q); _inst.append(n); _surf.append(_meshes[l].get_surface_count())
-	_flush = rs.multimesh_create(); rs.multimesh_allocate_data(_flush, 1, RenderingServer.MULTIMESH_TRANSFORM_3D); rs.multimesh_set_mesh(_flush, _meshes[4].get_rid())
+	_flush = rs.multimesh_create(); rs.multimesh_allocate_data(_flush, 1, RenderingServer.MULTIMESH_TRANSFORM_3D); rs.multimesh_set_mesh(_flush, _meshes[-1].get_rid())
 	rs.call_on_render_thread(_build)
 
-func _far(box: Vector2) -> Mesh:
-	var f := FarFish.of(asset.meshes[2], box)
+func _far(few: Vector2i) -> Mesh:
+	var f := FarFish.of(asset.meshes[2], few)
 	for k in f.get_surface_count(): f.surface_set_material(k, f.surface_get_material(k).duplicate())
 	_keep.append(f); return f
 
@@ -103,7 +103,7 @@ func _run(now: PackedByteArray, steps: int) -> void:
 	_do(l, "CUT", 0, 1, 1); _do(l, "POSE", 0, each); _do(l, "CUT", 0, 1, 0)
 	for q in LEVELS: if _cap[q] > 0: _do(l, "LAY", q, 1, 0); _do(l, "LAY", q, each, 1); _do(l, "LAY", q, 1, 2)
 	rd.compute_list_end()
-	if not _asked: _asked = true; rd.buffer_get_data_async(sim.buf[7], func(b: PackedByteArray) -> void: _heard.call_deferred(b)); rd.buffer_get_data_async(_buf[6], func(b: PackedByteArray) -> void: levels = b.slice(0, 20).to_int32_array())
+	if not _asked: _asked = true; rd.buffer_get_data_async(sim.buf[7], func(b: PackedByteArray) -> void: _heard.call_deferred(b)); rd.buffer_get_data_async(_buf[6], func(b: PackedByteArray) -> void: levels = b.slice(0, 24).to_int32_array())
 
 func _do(l: int, s: String, level: int, groups: int, turn := 0) -> void:
 	rd.compute_list_bind_compute_pipeline(l, _pipe[s]); rd.compute_list_bind_uniform_set(l, _bound(s, level), 0); var c := PackedInt32Array([turn, level, _surf[level] | (256 if RenderingServer.multimesh_get_buffer_rd_rid(_mm[level]) != _lone[level] else 0), maxi(_cap[level], 1)]).to_byte_array(); rd.compute_list_set_push_constant(l, c, 16); rd.compute_list_dispatch(l, groups, 1, 1); rd.compute_list_add_barrier(l)
@@ -121,7 +121,7 @@ func _now(cam: Camera3D, dt: float) -> PackedByteArray:
 	for pl in cam.get_frustum(): f.append_array([pl.normal.x, pl.normal.y, pl.normal.z, pl.d])
 	f.append_array([e.call(g.head), e.call(maxf(6.5, 1.2 * g.head)), e.call(g.speed), e.call(5.5), e.call(14.0), e.call(Gait.EASE[0]), e.call(Gait.EASE[2]), 0.0, g.turn_max, g.turn_max + 3.0, g.sway, g.bank, g.bank_cap, FishSchool.SLOW_BEND, g.bend, minf(g.bend_most, sim.p.get("bend_cap", 2.5)), g.front, 2.0 - g.front, 0.0, 0.0,
 		g._share.x, g._share.y, g._at.x, g._at.y, g._hz, g._amp, g._most, g._rest, g._rest_hz, g._f_rec, g._c, g._u_rec, g._u_min, near_px, far_px.x, far_px.y, lod_px.x, lod_px.y, lod_dist.x, lod_dist.y])
-	var b := PackedInt32Array([count, mini(count, BUILDS), 0, 0]).to_byte_array(); b.append_array(f.to_byte_array()); b.append_array(PackedInt32Array([_cap[0], _cap[1], _cap[2], _cap[3], _cap[4], 1, 1000000 + _frame % 1000000, 0]).to_byte_array()); b.resize(NOW); return b
+	var b := PackedInt32Array([count, mini(count, BUILDS), 0, 0]).to_byte_array(); b.append_array(f.to_byte_array()); b.append_array(PackedInt32Array([_cap[0], _cap[1], _cap[2], _cap[3], _cap[4], _cap[5], 1000000 + _frame % 1000000, 0]).to_byte_array()); b.resize(NOW); return b
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree(): for k in _inst.size(): RenderingServer.instance_set_visible(_inst[k], is_visible_in_tree() and _cap[k] > 0 and _on)
