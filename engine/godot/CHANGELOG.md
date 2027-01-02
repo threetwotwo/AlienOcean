@@ -4,6 +4,14 @@
 - What you will see: the Canyons' corals no longer begin at a line. On the garden's last shelf before the door stand seven small ones, two of them tiny, led by an orange fan like those on the Canyons' own first walls. The new arch and all other rock on the way out stay bare: three corals were tried on the arch's far leg, and two blind judges found them stuck on.
 - `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
 
+## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; in the main game on Gary's card of 20:09 Bangkok, "Yes, put it in")
+- What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
+- WHY: both judges of the catalogue, 2 Jan, glass ball 66: "Towards the bottom the glass fades into a blurry dark edge"; "A crisp, thick rim".
+- ROOT CAUSE: a ball of air under water mirrors what lies round it, and low down that is pale sand. The mirror came in softly over a tenth of the ball's radius; over white it passed for glass, over the black desk for a blur.
+- HOW (`look/ship_ball.gdshader`): `from_low` .86 to .935 (the ring begins at .96), `mirror_low` .60 to .35, `line` .30 to .45, and what counts as low begins higher, at her elbows. No new work for the graphics chip.
+- TESTS: test_sub_model 34, test_ship_body 13, test_shader_slots 2, test_rain_wet 7 (it reads this glass; 3 minutes).
+- Seen: near, front, three-quarter, side, by day; three-quarter by moonlight, near in the blue hour. NOT checked: time on the Mac (nothing was added).
+
 ## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals in the calm garden
 - What you will see: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.
 - `tools/reef/kit/hero_leaf.py` 0.4.0: three new shapes (w4, w5, w6); paint "sea" in `hero_plate.py` is a cooler teal. Pack mint_leaves_v319. Supersedes kf_plate_b1, b2, b3 mint v264, v265 and v273. Gary's card, 2 Jan, 7:06 PM Bangkok: "Yes, put them in". All 2,212 corals stand on rock; one lavender fan that stood through the new leaves moved 17 cm. `fetch_fast.py` with ONLY=<pack> fetches one pack in seconds.

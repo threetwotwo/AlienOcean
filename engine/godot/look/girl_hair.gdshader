@@ -151,7 +151,12 @@ void fragment() {
 void light() { vec3 seen = wpos + normalize(INV_VIEW_MATRIX[3].xyz - wpos) * v_up; float sun_att = SUN_ATT(seen);      // where the picture's depth has it: the sun's pass knows a point by its distance (asked at wpos its answer came and went in rings)
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = mix(1.0, caustic_sun_seen(SUN_SCREEN(seen), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength), 0.5);
+#ifdef WET
+	float deep_ = water_y - wet_lit(wpos).y;      // (none of it on what stands out of the sea)
+#else
+	float deep_ = water_y - wpos.y;
+#endif
+	float caus = mix(1.0, caustic_sun_seen(SUN_SCREEN(seen), wpos, deep_, water_sun_w, px, TIME, caustic_strength), 0.5);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0); float nl = dot(NORMAL, LIGHT); float at = sun_att;
 	if (LIGHT_IS_DIRECTIONAL) { corr *= water_lit_tint; at = mix(shade_floor, 1.0, mix(sun_att, 0.30, 0.85 * (1.0 - smoothstep(0.10, 0.65, nl)))); at = mix(sun_att, at, v_sea); }      // hair is no wall: its shadows stay brown, and a lock that turns away is not darkened twice

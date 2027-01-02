@@ -43,6 +43,7 @@ global uniform vec4 sea_foam_org;
 global uniform vec2 sea_foam_run;    // how far the wind has carried the foam, island m (FftSea): the spawn points ride with it, as the break clocks they read do
 global uniform vec4 sea_patch;
 global uniform vec4 sea_wind;
+global uniform vec4 wash_at;     // the pool round a stone or a ship (adapters/godot/rock_wash.gd): its middle x, y, its size m, 1 = there is one
 global uniform float sea_on;
 global uniform float water_y;
 global uniform vec3 water_sun_air;
@@ -230,6 +231,7 @@ void vertex() {
 				float a = burst > 0.5 ? mix(0.70, 0.62, gale) * clamp(age / 0.12, 0.0, 1.0) * clamp((life - age) / (0.6 * life), 0.0, 1.0) : (plume > 0.5 ? mix(0.4, 0.55, sf) : mist > 0.5 ? mix(0.2, 0.4, sf) : 0.9)
 					* clamp(age / (plume > 0.5 ? 0.25 : 0.08), 0.0, 1.0) * clamp((life - age) / ((plume > 0.5 ? 0.5 : 0.35) * life), 0.0, 1.0);
 				if (veil > 0.5) a = gust * sunk * clamp(age / 0.10, 0.0, 1.0) * clamp((life - age) / (0.7 * life), 0.0, 1.0) * mix(0.85, 0.26, smoothstep(0.0, 0.45, age / life));
+				if (wash_at.w > 0.5) { vec2 dp = abs(p.xy - wash_at.xy) / wash_at.z; a *= smoothstep(0.50, 0.62, max(dp.x, dp.y)); }      // (2 Jan 2027: these sprites know no stone: a wisp off a far crest went through a rock and across it as a fan of strokes. Round what the sea strikes, its own pool throws the spray)
 				// v9: drops fade as they sink over their own size
 				a *= burst > 0.5 || veil > 0.5 ? 1.0 : mist > 0.5 ? clamp(hz / 0.3, 0.0, 1.0) : clamp(hz / max(R, 0.03), 0.0, 1.0);
 				a *= 1.0 - smoothstep(0.7, 0.95, length(c3.xy - cam.xy) / (32.0 * KC));
