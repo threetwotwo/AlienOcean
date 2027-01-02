@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The Grandmother stands on thick main roots, with a finer web between (2 Jan 2027, giant coral thread; Gary's cards: "Mix the two", 02:55Z, and "Put the mix of thick and fine roots in the game?", 03:58Z: "Yes, put it in")
+- What you will see: a few thick braided roots come down out of her trunk, get thinner, fork and go into cracks of the rock; finer ones grow out of them and feel their way along the joints. The rock has risen beside each root, so it lies in it instead of on it, and the torn flat edges are gone. Trunk, crown, colour and the Sisters are as before.
+- `tools/reef/kit/giants/grow.py` (`main_root`, `bed_of`, `lay`, `strand_on`, `creep`), `grandmother.py` (`MAINS`, `reroot`, `fine`); `tools/rock_cast/root_cracks.py` is new: the rock rises in shoulders beside roots (`shoulder`), closes over their ends and cracks on past them (README "And it RISES beside every root").
+- Level: `giants_r9` (Grandmother), `coral_trees_bed_r5` (stone, moss, light), `coral_trees_crust_r3`; they supersede `giants_r8`'s Grandmother, `coral_trees_bed_r4`'s stone and light, `coral_trees_crust_r2`. Way back: `sandboxes/coral_trees/README.md` "Her main roots". Measured and judged: `PASS.md` there.
+- Rough: close up, root and rock change colour in one line. Not checked: speed on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, companions thread): Atlas finds the way through rock, and leaves her the view
 - Asked for by the caves thread (Atlas into the Canyons) and by the thread that films the whole way.
 - `core/m39_companion/companion_flight.gd`: rock between them: takes the way she came (`_her_way`; stood behind a wall until she was 17 m off, now 3.7 m at most). Keeps up in a stream (`LATE`; 7.6 m behind before). While she swims on it keeps out at the edge of her picture (`WIDE`: 1.75 m aside instead of 1.0), all of it still in the picture (`_whole`; measured on the whole garden way: never cut, near the middle only at the start and beside the big fan), where there is water for that, and comes back to her shoulder when she stops: it hung right before what she swims to. Tests P9, P10.
@@ -7,7 +13,6 @@
 - A group (a colony over a coral, a hanging cloud, flashlight fish) told Atlas only its middle, which is empty water, and a colony gave the scan's light no body: `atlas_one()`, `atlas_body()` in `blockout/blockout_colony.gd`, `blockout_hang.gd`, `blockout_lamps.gd`; `atlas_light.gd` `begin_body()`. Eels and sleeping sharks keep the line of text. Tests AL8, AL9, T8.
 - Cost in the cloud .22 to .25 ms a tick (.26 to .28 before). `tools/atlas_way.gd` follows Atlas on the Canyons' own visits.
 - Rough: animals in a shell are still scanned without the light. Not looked at in pictures, not timed on the Mac.
-
 
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
 - What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
