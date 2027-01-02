@@ -32,7 +32,7 @@
   "sand_far": 0.07,
   "ev": 0.2,
   "ev_dim": 2.0,
-  "ev_storm": 3.4,
+  "ev_storm": 1.6,
   "warmth": 0.0,
   "bounce": 0.5,
   "whole_sky": 1.0,
