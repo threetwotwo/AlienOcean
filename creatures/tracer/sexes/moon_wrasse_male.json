@@ -45,36 +45,36 @@
  },
  "ground": {
   "back": [
-   50,
-   -14,
-   -28
+   55,
+   -19,
+   -34
   ],
   "belly": [
-   50,
-   -14,
-   -31
+   57,
+   -20,
+   -34
   ]
  },
  "marks": {
   "shoulder": {
    "lab": [
-    59,
-    -8,
-    -45
+    62,
+    -13,
+    -46
    ]
   },
   "head green": {
    "lab": [
-    65,
-    -20,
+    69,
+    -26,
     -32
    ]
   },
   "face blue": {
    "lab": [
-    58,
-    -4,
-    -48
+    60,
+    -9,
+    -49
    ]
   },
   "lower lip": {
@@ -100,22 +100,22 @@
   },
   "violet crown patch": {
    "lab": [
-    50,
-    18,
-    -50
+    55,
+    6,
+    -51
    ]
   },
   "face bands": {
    "lab": [
-    60,
-    18,
-    -46
+    64,
+    13,
+    -44
    ],
    "heart": {
     "lab": [
-     54,
-     24,
-     -50
+     58,
+     16,
+     -48
     ],
     "rim_SL": 0.0016,
     "run": [
@@ -126,9 +126,9 @@
   },
   "scale lines": {
    "lab": [
-    36,
-    24,
-    -20
+    40,
+    20,
+    -26
    ]
   }
  },
@@ -137,9 +137,9 @@
    "like": "shoulder",
    "name": "green of the tail's stalk",
    "lab": [
-    40,
-    -22,
-    -4
+    46,
+    -28,
+    -8
    ],
    "fade_SL": 0.2,
    "prepattern": {
@@ -342,5 +342,5 @@
    ]
   }
  },
- "from": "MEASURED, middle of 9 x 9 points: head [62,-5,-50] and [35,26,-62], nape [59,-8,-45] and [54,-7,-42], flank [47,-14,-27] and [54,-17,-29], stalk [37,-24,-2] and [39,-19,-15], belly [46,-16,-23] and [54,-11,-37], cheek [74,-19,-38] and [64,-24,-28], face band [58,0,-53] and [41,15,-56], side fin's heart [69,34,-48] and [46,41,-26], back fin's band [43,36,-40]. iNaturalist 53925317, 154942364, 282899249, marked male by those who saw them (measured only), and 21 more males and 11 females looked at"
+ "from": "MEASURED, middle of 9 x 9 points: head [62,-5,-50] and [35,26,-62], nape [59,-8,-45] and [54,-7,-42], flank [47,-14,-27] and [54,-17,-29], stalk [37,-24,-2] and [39,-19,-15], belly [46,-16,-23] and [54,-11,-37], cheek [74,-19,-38] and [64,-24,-28], face band [58,0,-53] and [41,15,-56], side fin's heart [69,34,-48] and [46,41,-26], back fin's band [43,36,-40]. iNaturalist 53925317, 154942364, 282899249, marked male by those who saw them (measured only), and 21 more males and 11 females looked at Lifted by 4 to 6 in lightness after the first picture in the garden: he stood slaty beside them."
 }
