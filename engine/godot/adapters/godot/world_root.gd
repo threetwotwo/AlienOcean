@@ -1357,7 +1357,7 @@ func apply(cam_y: float) -> Dictionary:
 	RenderingServer.global_shader_parameter_set("water_sky_hue", hue)
 	var side: Array = sky_mood.get("under", {}).get("side", [0.0, 0.0, 0.0]); var to := to_godot(st.sun.dir); to.y = 0.0      # a low sun's side of the sky (look/water_physics w_sky_side)
 	RenderingServer.global_shader_parameter_set("water_sky_side", Vector3(side[0], side[1], side[2])); RenderingServer.global_shader_parameter_set("water_sky_to", to.normalized())
-	var gold: Array = sky_mood.get("under", {}).get("gold", [1.0, 1.0, 1.0, 0.0]); var gl := maxf(0.2126 * gold[0] + 0.7152 * gold[1] + 0.0722 * gold[2], 1e-6)      # "gold": the colour the haze keeps on a low sun's side, and how much of it; the deeper, the closer to the sun (look/water_physics w_side_gold)
+	var gold: Array = sky_mood.get("under", {}).get("gold", [1.0, 1.0, 1.0, 0.0]); var gl := maxf(0.2126 * gold[0] + 0.7152 * gold[1] + 0.0722 * gold[2], 1e-6) / 1.2      # "gold": the colour the haze keeps on a low sun's side, and how much of it, a fifth brighter than the blue it replaces (as dark as that it is mustard); the deeper, the closer to the sun (look/water_physics w_side_gold)
 	RenderingServer.global_shader_parameter_set("water_side_gold", Vector4(gold[0] / gl, gold[1] / gl, gold[2] / gl, gold[3])); RenderingServer.global_shader_parameter_set("water_side_near", 3.7 * (1.0 + maxf(water_y - cam_y, 0.0) / GOLD_M))
 	# the sun's own colour at this hour, as it lands on things (light_color before the water's loss), unit luminance: the shafts carry it (look/god_rays)
 	var sun_c := _light_col(tint).srgb_to_linear()
