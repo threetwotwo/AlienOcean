@@ -123,7 +123,8 @@ func _breaths() -> void:
 		if not Journey._all[n].has("breath"): continue
 		var id := ""; var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m31_school/school_species.json")); all = all.get("species", all)
 		for k in all: if all[k] is Dictionary and String(all[k].get("asset", "")).begins_with(n): id = k
-		var f = School.new(); f.species_id = id; f.count = 1; f.threaded = false; f.process_mode = Node.PROCESS_MODE_DISABLED; root.add_child(f); var h = f.head; h.hold_acts(); h._go[0] = 0.0; h._rate[0] = 1.0
+		var f = School.new(); f.species_id = id if id != "" else "snapper"; f.count = 1; f.threaded = false; f.process_mode = Node.PROCESS_MODE_DISABLED; root.add_child(f); var h = f.head; h.hold_acts(); h._go[0] = 0.0; h._rate[0] = 1.0
+		if id == "": h.breathes(Journey._all[n].breath)      # (its movement is written down before its school is: another fish breathes for it)
 		if fault == "same": h.breathes(Journey._all.lutjanus_kasmira.breath)
 		if fault == "pump" and h.air.ram[0] < INF: h.air.ram = [8.0, 9.0]
 		var top := Color(0, 0, 0, 0); var still := 0; var ups := 0; var was := 0.0

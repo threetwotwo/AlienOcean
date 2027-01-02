@@ -443,6 +443,7 @@ def transition_band(mesh, a, b, colu, tag):
             else: mesh.add_face([A[i], Bv, A[i + 1]], tag); i += 1
     for i0, i1 in zip(whole, whole[1:] + [whole[0] + n]):
         J = int(round(colu[i0])) % L; B0, B1 = b[J], b[(J + 1) % L]; A = [a[i % n] for i in range(i0, i1 + 1)]; k = i1 - i0; h = (k - 1) // 2
+        if mesh.verts[B0][2] + mesh.verts[B1][2] < 0: h = k - 1 - h      # (an even number of columns has its triangle on one side: the same side all round, and the chin's net ran lopsided across the midline, a kink under the clownfish's chin, 2 Jan 2027)
         fan(A, B0, 0, h); mesh.add_face([A[h], B0, B1, A[h + 1]], tag); fan(A, B1, h + 1, k)
 
 

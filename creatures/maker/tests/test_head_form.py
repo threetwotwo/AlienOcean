@@ -266,6 +266,8 @@ def test_a_lips_own_colour_ends_where_the_lip_ends(tmp_path):
     up = F.Cu + [0, 1, 0] * F.ru[:, None]; lo = F.Cl - [0, 1, 0] * F.rl[:, None]; n = int(0.6 * len(up))
     assert F.on_lips(up).min() > 0.9 and F.on_lips(lo).min() > 0.9 and F.on_lips([[0.5, 0, 0.1]])[0] == 0
     far = np.r_[(up + [0, 2 * F.rm, 0])[:n], (lo - [0, 2 * F.rm, 0])[:n]]; assert F.on_lips(far).max() < 0.05
+    U, L, O = (lambda w: F.on_lips(up, w)), (lambda w: F.on_lips(lo, w)), (lambda q, w='over_lips': F.on_lips(q, w))      # (2 Jan: the upper lip alone, and the fold of the cheek over it: a bluefin trevally's olive lip and its blue line)
+    assert U('upper_lip')[:n].min() > 0.9 and L('upper_lip')[:n].max() < 0.1; line = up[:n] + [0, 0.5 * F.rm, 0]; assert O(up[:n]).max() < 0.2 and O(line).max() > 0.6 and O(lo).max() < 0.05 and O(up + [0, 0.03, 0]).max() < 0.05 and O([[0.5, 0, 0.1]])[0] == 0
     from creature_maker.coat import skin      # (and no speck lies on them, though the layer would put one in every cell of the skin there)
     c = np.stack([np.interp(np.linspace(0, len(up) - 1, 400), np.arange(len(up)), up[:, i]) for i in range(3)], -1); roll = np.concatenate([c + 0.7 * F.rm * np.array([0, np.sin(w), np.cos(w)]) for w in np.linspace(-1, 1, 24)]); laid = lambda zone: skin.flecks(roll, roll[:, 0], roll[:, 1], zone, dict(size=0.006, group=[0.05, 0.99], fill=1.0, stray=1.0, bare=True), 0.0004)
     lip = F.on_lips(roll) > 0.9; assert lip.mean() > 0.3 and laid(np.ones(len(roll)))[lip].mean() > 0.1 and laid(F.off_lips(roll))[lip].max() < 0.01
@@ -286,6 +288,8 @@ def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
     at = lambda along, across: (lambda q: np.stack([q[:, 0], q[:, 1], F1.z_on(q[:, 0], q[:, 1])], -1))(c[:2] + along * r * e[:2] + np.asarray(across)[:, None] * r * n); far = lambda P: -(f.bar(P))
     assert far(at(-0.5, [-0.6, 0.0, 0.6])).min() > 0 and far(at(0.35, [-0.6, 0.0, 0.6])).max() < 0, (far(at(-0.5, [-0.6, 0.0, 0.6])), far(at(0.35, [-0.6, 0.0, 0.6])))
     assert -knob.bar(np.r_[[knob.blade[-1] + 0.5 * knob.bladeR[-1] * e]])[0] > 0      # (a round end reaches on)
+    on = at(-0.5, [0.0]); behind = on + [float(-f.bar(on)[0]) + 0.0045, 0, 0]; assert f.on_lips(on)[0] > 0.9 * f.stands(1.0) and f.on_lips(behind)[0] < 0.05 < 0.5 * f.stands(1.0) < f.on_lips(behind, 'fold')[0] and f.on_lips(behind + [0.02, 0, 0], 'fold')[0] == 0      # (2 Jan: the fold of skin right behind the plate's end goes with it)
+    assert f.on_lips(on, 'rolls')[0] < 0.05 and f.on_lips(f.Cl[:9], 'rolls').min() > 0.9      # (the two lips without the plate)
 
 
 def test_an_iris_may_be_built_in_rings():
@@ -413,3 +417,21 @@ def test_a_bony_faces_jaw_plate_slides_under_a_deeper_fold(tmp_path):
     def rise(f, y):      # how far the skin lies over the unmarked head there
         z = np.linspace(0, 0.12, 2400); P = np.c_[np.full(len(z), c[0]), np.full(len(z), y), z]; return z[np.argmax(f.sd(P) > 0)]
     fold = rise(b, c[1] + r) - rise(a, c[1] + r); assert -0.002 < fold < -0.0003, fold; assert abs(rise(b, c[1]) - rise(a, c[1])) < 1e-4
+
+
+def test_the_lips_fine_net_joins_the_chin_alike_on_both_sides():
+    """Two columns of the lips to one of the chin's ring: one quad and one triangle each, and the triangle lay on the same side all round, so the net under the chin ran
+    lopsided over the midline (a kink under the clownfish's chin, 2 Jan 2027)."""
+    from creature_maker.cage.mouth import transition_band
+    from creature_maker.mesh import CageMesh
+    L = 16; colu = sorted([float(j) for j in range(L)] + [j + .5 for j in range(4)] + [j + .5 for j in range(12, 16)]); m = CageMesh()
+    def ring(r, at): t = 2 * np.pi * np.array(at) / L; return [m.add_v((0 if r > 1 else -.3, -r * np.cos(a), r * np.sin(a)), 0, a) for a in t]
+    b, a = ring(1.3, range(L)), ring(1.0, colu); transition_band(m, a, b, colu, 'mouth'); V = np.array(m.verts)
+    mirror = [int(np.argmin(np.linalg.norm(V - v * [1, 1, -1], axis=1))) for v in V]; faces = {tuple(sorted(f)) for f in m.faces}
+    assert any(len(f) == 3 for f in m.faces) and all(tuple(sorted(mirror[v] for v in f)) in faces for f in m.faces)
+
+
+def test_a_record_says_how_much_of_the_chins_bone_shows(tmp_path):
+    import json
+    R = json.load(open(TREV)); R['record']['mouth']['chin'] = .2; p = tmp_path / 'r.json'; p.write_text(json.dumps(R))
+    assert record.adapt(TREV)['mouth']['chin'] == 1.0 and record.adapt(str(p))['mouth']['chin'] == .2

@@ -7,6 +7,7 @@ from creature_maker import ao_style, mouth_system as M, pose as po, shape as SH
 from creature_maker.cage import build_cage, openings_of
 from creature_maker.chart import Chart
 from creature_maker.form import Form
+from creature_maker.mesh import SKIN_TAGS as M_SKIN
 from creature_maker.record import adapt
 
 HERE = os.path.join(os.path.dirname(__file__), '..', 'records')
@@ -62,12 +63,13 @@ class Heads(unittest.TestCase):
 class Lead(unittest.TestCase):
     """a lower jaw longer than the upper one (record mouth.lead; 2 Jan 2027, the bigeye trevally): drawn out from its joint, and only it"""
     def test_the_lower_jaw_alone_stands_ahead(self):
-        m = mouth('caranx_melampygus'); O = m.C['openings']; r, jr = np.array(O['mouth_rows'][0]), O['jr']; self.assertEqual(float(np.abs(po.jaw_lead(m.C, m.V, m.rec)).max()), 0.0)      # (nobody asked: nothing moves)
+        m = mouth('caranx_melampygus'); m.rec['mouth'].pop('lead', None); O = m.C['openings']; r, jr = np.array(O['mouth_rows'][0]), O['jr']; self.assertEqual(float(np.abs(po.jaw_lead(m.C, m.V, m.rec)).max()), 0.0)      # (nobody asked: nothing moves)
         m.rec['mouth']['lead'] = .007; D = po.jaw_lead(m.C, m.V, m.rec); d = D[:, 0]; self.assertGreaterEqual(d.min(), -.0071); self.assertLess(d.min(), -.005); self.assertLessEqual(d.max(), 0); self.assertGreaterEqual(D[:, 1].min(), 0); self.assertEqual(float(np.abs(D[:, 2]).max()), 0.0)
         rim = d[r[m.n // 2]] if m.V[r[m.n // 2], 1] < m.V[r[0], 1] else d[r[0]]; self.assertLess(rim, -.001); self.assertGreater(rim, -.004)      # (the lip's own edge stays behind what lies under it: all of the lead there stood out as a sharp shelf)
         up = (m.V[:, 1] > m.V[r, 1].max() + .002) & (m.V[:, 0] < m.V[r[jr], 0]); self.assertEqual(float(np.abs(d[up]).max()), 0.0)
         self.assertEqual(float(np.abs(d[m.V[:, 0] > m.J[0]]).max()), 0.0)
-        E = np.array(sorted({tuple(sorted(p)) for f, t in zip(m.C['faces'], m.C['ftag']) if t in ('body', 'cap') for p in zip(f, (*f[1:], f[0])) if min(m.V[list(p), 0]) < .1})); e = m.V[E[:, 0], 0] - m.V[E[:, 1], 0]; n = e + d[E[:, 0]] - d[E[:, 1]]; self.assertEqual(int((np.sign(e) * n < -.0005).sum()), 0)      # no skin turns over
+        F = [f for f, t in zip(m.C['faces'], m.C['ftag']) if t in M_SKIN and np.abs(D[f]).max() > 1e-5]; way = lambda V: np.array([np.cross(V[f[2]] - V[f[0]], V[f[-1]] - V[f[1]]) if len(f) > 3 else np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) for f in F])
+        turn = lambda Q: ((way(m.V) * way(m.V + Q)).sum(1) / np.linalg.norm(way(m.V), axis=1) / np.linalg.norm(way(m.V + Q), axis=1)).min(); self.assertGreater(len(F), 150); self.assertGreater(turn(D), .8); self.assertLess(turn(3 * D), .5, 'planted: three times as far')      # no skin turns over, the lips' own among it (asked of each face: the skin in front of x .1 was looked for, and on a fish whose lips reach further back there was none of it, 2 Jan)
         ml = np.array(sorted(m.rec['mouth']['line'])); lo = r[(d[r] < -.0003) & (m.V[r, 0] > ml[0, 0] + .1 * (ml[-1, 0] - ml[0, 0]))]; off = lambda P: P[:, 1] - np.interp(P[:, 0], ml[:, 0], ml[:, 1]); a, b = (np.abs(off((m.V + q)[lo]) - off(m.V[lo])).max() for q in (D, D * [1, 0, 0])); self.assertLess(a, .0003); self.assertGreater(b, 2 * a, 'planted: pushed level it opens')      # the lower lip slides along the upper one's edge, no slit opens
 
 

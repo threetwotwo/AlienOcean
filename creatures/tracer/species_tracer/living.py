@@ -35,7 +35,8 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     loops: at least this many loops of the cage's skin between the lips and the head's first ring (a pout's tube needs about 8)
                                     roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
                                     joint: [x, y] of the jaw's joint, where the mouth is longer than the specimen's: the whole jaw, its muscles and the mouth's floor grow to it (move_joint)
-                                    fall: the power by which the line falls to its corner (FALL); maxilla_show, plate: how much of the upper jaw bone's edge shows, and whether it ends in a blade over the corner
+                                    fall: the power by which the line falls to its corner (FALL); maxilla_show, plate: how much of the upper jaw bone's edge shows, and whether it ends in a blade over the corner; soft, plate_edge, chin: how far the lips swell in the middle and sink to the corner, how deep the
+                                    fold round that bone is, how much of the lower jaw's bone shows (each as the maker's record has it)
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
   cover          {rear, apex, step} the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
                                     stands over the skin behind it (share of the length; a smooth cheeked fish's hardly at all); apex = x where the two gill openings end under the throat: far
@@ -220,7 +221,7 @@ def apply(D, LV):
     if LV.get('organ') and R.get('light_organ'): R['light_organ'].update(outline=[[r2(a), r2(b)] for a, b in up(LV['organ'])], _origin_living=LV.get('organ_from', src))     # a glowing pocket goes with the eye it lies under
     if (LV.get('mouth') or {}).get('joint'): R0 = copy.deepcopy(R0); move_joint((R, R0), LV['mouth']['joint'], up); R['skeleton']['_origin_jawJoint_living'] = LV.get('mouth_from', src)
     if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up'), LV['mouth'].get('fall', FALL), LV['mouth'].get('front', 0.0)); R['mouth'].update(_origin_living=LV.get('mouth_from', src), _off_axis=round(float(LV['mouth'].get('front', 0.0)) * SL, 3))
-    for k in ('maxilla_show', 'plate', 'lead'):
+    for k in ('maxilla_show', 'plate', 'lead', 'soft', 'plate_edge', 'chin'):
         if (LV.get('mouth') or {}).get(k) is not None: R['mouth'][k] = float(LV['mouth'][k])
     if (LV.get('mouth') or {}).get('roll'):
         for k, v in zip(('upRoll', 'lowRoll'), LV['mouth']['roll']): R['lips'][k] = dict(R['lips'].get(k) or {}, out=round(v * SL, 3))
