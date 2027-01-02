@@ -323,9 +323,9 @@ def main():
     w=Out(); keep=[]
     for m in js['meshes']:
         if m['name'].startswith('girl_hands'): continue
-        pr=m['primitives'][0]; at_={k:get(i) for k,i in pr['attributes'].items()}; tr=get(pr['indices']).reshape(-1,3).astype(np.int64); tg_=[get(q['POSITION']) for q in pr.get('targets',[])]
+        pr=m['primitives'][0]; at_={k:get(i) for k,i in pr['attributes'].items()}; tr=get(pr['indices']).reshape(-1,3).astype(np.int64); tg_=[[get(q[k]) for k in ('POSITION','NORMAL') if k in q] for q in pr.get('targets',[])]      # her face's shapes bring their own normals (rig.py): until 2 Jan 2027 they were lost here
         if m['name'].startswith('girl_skin'):
-            n0=len(tr); tr=tr[(np.abs(at_['POSITION'][:,0])<.2)[tr].all(1)]; us=np.unique(tr); rr=np.full(len(at_['POSITION']),-1); rr[us]=np.arange(len(us)); tr=rr[tr]; at_={k:v[us] for k,v in at_.items()}; tg_=[q[us] for q in tg_]; print(m['name'],n0,'->',len(tr),'triangles')
+            n0=len(tr); tr=tr[(np.abs(at_['POSITION'][:,0])<.2)[tr].all(1)]; us=np.unique(tr); rr=np.full(len(at_['POSITION']),-1); rr[us]=np.arange(len(us)); tr=rr[tr]; at_={k:v[us] for k,v in at_.items()}; tg_=[[x[us] for x in q] for q in tg_]; print(m['name'],n0,'->',len(tr),'triangles')
         keep.append((m,at_,tr,tg_))
     lines=np.clip((W[:,[k for k,b in enumerate(BN) if b in('hand','thumb_01')]].sum(1)-.5)/.4,0,1)*ss(.1,-.35,NQ[:,2]); dP=ball(P,T,J,W)@M_; dN=normals(Q+dP,T); dN=dN*np.sign((dN*NQ).sum(1))[:,None]-NQ; dN[np.linalg.norm(dN,axis=1)<.004]=0; print('ball of the thumb: %.1f mm at most, %d points'%(np.linalg.norm(dP,axis=1).max(),(np.abs(dP).max(1)>0).sum()))
     side={'l':(o,R)}; h=B['hand_r']; side['r']=(np.array(h['o']),np.stack([np.array(h[k]) for k in 'xyz']))
@@ -347,7 +347,7 @@ def main():
         for sd in 'lr': m=np.array([1. if sd=='l' else -1.,1,1]); q=((p/1000)@R+o)*m; X=(A@R)*m; X[0]*=m[0]; B[b+'_'+sd]=dict(o=q.round(6).tolist(),x=X[0].round(6).tolist(),y=X[1].round(6).tolist(),z=X[2].round(6).tolist()); Z=np.eye(4); Z[:3,:3]=X; Z[3,:3]=q; at_n[b+'_'+sd]['matrix']=Z.ravel().tolist(); ibm[IX.index(b+'_'+sd)]=np.linalg.inv(Z).ravel()
     for m,a,tr,tg_ in keep:
         d={k:w.put(v.astype('<f4') if v.dtype.kind=='f' else v,34962,norm=k in('COLOR_0','WEIGHTS_0') and v.dtype.kind!='f',mm=k=='POSITION') for k,v in a.items()}; pr=dict(attributes=d,indices=w.put(tr.astype('<u4').reshape(-1),34963)); q=dict(name=m['name'],primitives=[pr])
-        if tg_: pr['targets']=[dict(POSITION=w.put(x[0].astype('<f4'),34962,mm=True),NORMAL=w.put(x[1].astype('<f4'),34962)) if isinstance(x,list) else dict(POSITION=w.put(x.astype('<f4'),34962,mm=True)) for x in tg_]; q['weights']=m['weights']; q['extras']=m['extras']
+        if tg_: pr['targets']=[dict(POSITION=w.put(x[0].astype('<f4'),34962,mm=True),**({'NORMAL':w.put(x[1].astype('<f4'),34962)} if len(x)>1 else {})) for x in tg_]; q['weights']=m['weights']; q['extras']=m['extras']
         gm.append(q); nd=dict(name=m['name'],mesh=len(gm)-1)
         if 'JOINTS_0' in a: nd['skin']=0
         new.append(nd)
