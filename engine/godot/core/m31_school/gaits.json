@@ -13,6 +13,18 @@
    "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.5, "bend": 0.3, "sway": 1.2, "front": 0.6, "stiff": 0.3, "bend_most": 0.4,
     "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.16, "rest_hz": 1.2},
     "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 1, "steer": 8, "brake": 10}}},
+  "caranx_sexfasciatus": {
+   "breath": {"is": "pumps slowly when it stands; on the move it stops pumping and holds its lips a crack apart, the water runs through (Gary's photo of their school, 28 Dec 2026: every mouth all but shut)", "hz": 1.0, "jaw": 0.14, "throat": 0.4, "cover": 0.46, "lag": 0.3, "work": 0.55, "ram": [0.7, 1.05], "ajar": 0.06},
+   "is": "never stops: stiff body, only the tail end beats, a run of small quick beats, a short fast coast, long banked arcs like a plane, now and then a rush",
+   "goes": {"rate": 75, "up": 0.7, "down": 1.6, "noise": 0.25, "together": 1.0, "acts": {
+    "run": {"w": 6, "s": [1.8, 3.2], "v": [1.6, 1.9], "turn": [5, 35], "then": "coast"},
+    "coast": {"w": 0, "s": [0.9, 1.5], "v": [1.15, 1.3], "turn": [5, 20]},
+    "arc": {"w": 3, "s": [3.0, 4.2], "v": [1.5, 1.8], "turn": [100, 160]},
+    "rush": {"w": 1.4, "s": [0.7, 1.0], "v": [3.2, 4.0], "turn": [0, 15], "up": 0.18, "then": "ease"},
+    "ease": {"w": 0, "s": [1.6, 2.4], "v": [1.4, 1.6], "turn": [20, 60]}}},
+   "body": {"head": 4.5, "turn_max": 1.9, "speed": 4, "bank": 0.38, "bank_cap": 0.5, "bend": 0.3, "sway": 1.2, "front": 0.6, "stiff": 0.3, "bend_most": 0.4,
+    "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.35, "amp": 0.66, "most": 0.95, "rest": 0.16, "rest_hz": 1.2},
+    "side": {"way": "held", "hz": [0, 0, 0], "deg": 0, "rest": 1, "steer": 8, "brake": 10}}},
   "thalassoma_lunare": {
    "breath": {"is": "small quick pulls: the mouth hardly parts, the covers flick", "hz": 1.9, "jaw": 0.32, "throat": 0.54, "cover": 0.48, "lag": 0.4, "work": 0.6},
    "is": "flies on its side fins and bobs with every stroke, tail trailing; restless, swerves, tips its nose down to pick",

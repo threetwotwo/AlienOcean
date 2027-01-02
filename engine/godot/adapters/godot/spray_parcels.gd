@@ -23,6 +23,7 @@ static func quads() -> ArrayMesh:
 
 var _was := Vector3.INF      # where the eye was a picture ago
 func _process(d_: float) -> void:
+	visible = not SeaFreshEffect.under      # what flies over the sea is not seen by an eye under it, as for SeaSpray: it was drawn through the whole water, white streaks beside her in a storm (2 Jan 2027)
 	var c := get_viewport().get_camera_3d(); if c: eye = Vector2(c.global_position.x, -c.global_position.z); global_position = c.global_position
 	if c and d_ > 0.0:      # (a drop's streak lies along the way the EYE sees it go: beside a ship under way, with the camera going along, streaks of the drops' own speed lay level while the drops fell)
 		var v_ := (c.global_position - _was) / d_; mat.set_shader_parameter("eye_v", v_ if _was != Vector3.INF and v_.length() < 60.0 else Vector3.ZERO); _was = c.global_position

@@ -13,7 +13,7 @@ HERE = os.path.join(os.path.dirname(__file__), '..', 'records')
 LIPS_CROSS = 19      # MEASURED 29 Dec 2026, the clownfish's folds over its corner; five of six fish have 0 to 4. Before the lips rested on each other: up to 246
 AT_CORNER = dict(platax_teira=28)      # MEASURED 2 Jan 2027: a batfish's short deep mouth folds over its corner in a few more places (26, all behind the corner); its lip through the skin above it was 110
 DEEP_CROSS = 16      # ... folds at the gullet, out of sight
-FISH = tuple(os.environ['MOUTH_FISH'].split(',')) if os.environ.get('MOUTH_FISH') else ('lutjanus_kasmira', 'caranx_melampygus', 'abudefduf_vaigiensis', 'thalassoma_lunare', 'amphiprion_ocellaris', 'acanthurus_triostegus', 'platax_teira')
+FISH = tuple(os.environ['MOUTH_FISH'].split(',')) if os.environ.get('MOUTH_FISH') else ('lutjanus_kasmira', 'caranx_melampygus', 'abudefduf_vaigiensis', 'thalassoma_lunare', 'amphiprion_ocellaris', 'acanthurus_triostegus', 'platax_teira', 'rhinecanthus_aculeatus')
 
 
 def mouth(name):
@@ -57,6 +57,18 @@ class Heads(unittest.TestCase):
                     S = set(a.tolist()); E = np.array(sorted({tuple(sorted(p)) for f_ in m.C['faces'] for p in zip(f_, (*f_[1:], f_[0])) if p[0] in S and p[1] in S})); was, now = (np.linalg.norm(Q[E[:, 0], :2] - Q[E[:, 1], :2], axis=1) for Q in (m.V, wide[1.0])); ok = was > .002
                     self.assertLess(np.percentile(now[ok] / was[ok], 95), 1.16, f'{f}: the skin over the bone under the eye hardly stretches')      # (left free: snapper 1.24, trevally 1.33, moon wrasse 1.38, and the snapper's stripe grew twice as wide; held: 1.08, 1.11, 1.13. How far it goes says nothing: that grows with the jaw's own way)
                 self.assertEqual(float(np.abs(M.terms(np.zeros(6)) @ s['table']).max()), 0.0)      # shut = as built
+
+
+class Lead(unittest.TestCase):
+    """a lower jaw longer than the upper one (record mouth.lead; 2 Jan 2027, the bigeye trevally): drawn out from its joint, and only it"""
+    def test_the_lower_jaw_alone_stands_ahead(self):
+        m = mouth('caranx_melampygus'); O = m.C['openings']; r, jr = np.array(O['mouth_rows'][0]), O['jr']; self.assertEqual(float(np.abs(po.jaw_lead(m.C, m.V, m.rec)).max()), 0.0)      # (nobody asked: nothing moves)
+        m.rec['mouth']['lead'] = .007; D = po.jaw_lead(m.C, m.V, m.rec); d = D[:, 0]; self.assertGreaterEqual(d.min(), -.0071); self.assertLess(d.min(), -.005); self.assertLessEqual(d.max(), 0); self.assertGreaterEqual(D[:, 1].min(), 0); self.assertEqual(float(np.abs(D[:, 2]).max()), 0.0)
+        rim = d[r[m.n // 2]] if m.V[r[m.n // 2], 1] < m.V[r[0], 1] else d[r[0]]; self.assertLess(rim, -.001); self.assertGreater(rim, -.004)      # (the lip's own edge stays behind what lies under it: all of the lead there stood out as a sharp shelf)
+        up = (m.V[:, 1] > m.V[r, 1].max() + .002) & (m.V[:, 0] < m.V[r[jr], 0]); self.assertEqual(float(np.abs(d[up]).max()), 0.0)
+        self.assertEqual(float(np.abs(d[m.V[:, 0] > m.J[0]]).max()), 0.0)
+        E = np.array(sorted({tuple(sorted(p)) for f, t in zip(m.C['faces'], m.C['ftag']) if t in ('body', 'cap') for p in zip(f, (*f[1:], f[0])) if min(m.V[list(p), 0]) < .1})); e = m.V[E[:, 0], 0] - m.V[E[:, 1], 0]; n = e + d[E[:, 0]] - d[E[:, 1]]; self.assertEqual(int((np.sign(e) * n < -.0005).sum()), 0)      # no skin turns over
+        ml = np.array(sorted(m.rec['mouth']['line'])); lo = r[(d[r] < -.0003) & (m.V[r, 0] > ml[0, 0] + .1 * (ml[-1, 0] - ml[0, 0]))]; off = lambda P: P[:, 1] - np.interp(P[:, 0], ml[:, 0], ml[:, 1]); a, b = (np.abs(off((m.V + q)[lo]) - off(m.V[lo])).max() for q in (D, D * [1, 0, 0])); self.assertLess(a, .0003); self.assertGreater(b, 2 * a, 'planted: pushed level it opens')      # the lower lip slides along the upper one's edge, no slit opens
 
 
 class Twins(unittest.TestCase):

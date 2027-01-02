@@ -9,8 +9,12 @@
                "src": "research/schooling/school.py PRESETS mill (bigeye trevally daytime mill, Holland et al. 1996); M 0.88"}
   },
   "species": {
-    "trevally": {"base": "open", "bl_m_standin": 0.45, "school_size": 160, "d0": 1.45, "v0": 1.4, "fid_m": 2.5, "rush_speed_m": 1.2, "curious": 1.0, "asset": "caranx_melampygus",
-                 "src": "jack mackerel / mackerel NND 1.43-1.51 BL (Pitcher & Partridge 1979, paper Table 1); cruise ~1.1-1.5 BL/s (anthias / jacks, No. 22); FID stand-in 2.5 m (reef fish FID 1-4 m to divers, Gotanda et al. 2009)"},
+    "trevally": {"base": "open", "bl_m_standin": 0.45, "school_size": 160, "d0": 1.45, "v0": 1.4, "fid_m": 2.5, "rush_speed_m": 1.2, "curious": 1.0, "pitch_max_deg": 25,
+                 "huge": {"from": 600, "to": 4000, "d0": 2.0, "curious": 0.15}, "asset": "caranx_melampygus",
+                 "src": "jack mackerel / mackerel NND 1.43-1.51 BL (Pitcher & Partridge 1979, paper Table 1); cruise ~1.1-1.5 BL/s (anthias / jacks, No. 22); FID stand-in 2.5 m (reef fish FID 1-4 m to divers, Gotanda et al. 2009). pitch_max_deg: every other record had its own, the trevally swam with the default 50 and a school stood on its noses and tails (2 Jan 2027). huge: what a school of thousands changes, by eye on the wall of 6,000 (GbYx, 2 Jan): looser, and its thousands do not all come and circle her"},
+    "bigeye_trevally": {"base": "open", "bl_m_standin": 0.52, "school_size": 300, "d0": 1.45, "v0": 1.2, "fid_m": 2.5, "rush_speed_m": 1.2, "curious": 0.6, "pitch_max_deg": 25,
+                 "huge": {"from": 600, "to": 4000, "d0": 2.0, "curious": 0.15}, "asset": "caranx_sexfasciatus",
+                 "src": "the trevally's numbers (this file); slower and less curious: by day bigeye trevallies hang together in large slow schools and hunt alone at night (Gary's school photo of 28 Dec 2026 is this species). ESTIMATE"},
     "lagoon_baitfish": {"base": "lagoon", "bl_m_standin": 0.12, "school_size": 120, "fid_m": 1.6, "rush_speed_m": 0.9, "R_home": 6.0,
                  "src": "key frame v4 (120 fish at 12 cm over the rock); lagoon wall preset. STAND-IN species id until the maker names one"},
     "wrasse": {"base": "lagoon", "bl_m_standin": 0.18, "school_size": 1, "v0": 1.1, "noise": 0.6, "R_home_m": 0.6, "fid_m": 1.2, "rush_speed_m": 0.8, "depth_lo": 1.5, "pitch_max_deg": 28, "curious": 0.0, "asset": "thalassoma_lunare",

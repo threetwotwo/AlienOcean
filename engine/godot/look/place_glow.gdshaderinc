@@ -1,5 +1,6 @@
 #ifndef PLACE_GLOW
 #define PLACE_GLOW
+#include "res://look/school_shade.gdshaderinc"
 // The water's own light in a place with rock over it, 0.2.0 (water and light thread, 24 Dec 2026). The water a ray goes through shines by the light that reaches it: bright under a hole in the
 // roof, dim in a side room, blue outside the door. The place's grid (adapters/godot/place_light.gd) holds it as a share of open water's at the same depth; here it is read at a spot, or summed
 // along a ray. look/reef_light.gdshaderinc (what falls on a surface) includes this file.
@@ -17,21 +18,22 @@ vec3 place_here(vec3 p) {      // the share of open water's light at p; 1 outsid
 float place_lift(vec3 share, float k) { return pow(clamp(dot(share, vec3(0.2126, 0.7152, 0.0722)), 1e-4, 1.0), -reef_light_k.w * k); }
 const float PLACE_WATER = 0.5;
 vec3 place_speck(vec3 p) {      // a speck that drifts at p
-	if (reef_light_k.w < 0.0) return vec3(1.0);
-	vec3 s = place_here(p); return s * place_lift(s, PLACE_WATER);
+	float sc = school_at.w > 0.5 ? school_water(p) : 1.0; if (reef_light_k.w < 0.0) return vec3(sc);
+	vec3 s = place_here(p); return s * place_lift(s, PLACE_WATER) * sc;
 }
 vec3 place_body(vec3 p) {      // a thing that drifts at p and sends back the light that falls on it (froth, a bubble): the eye opens for it as for the walls, or it hangs there as a black speck
-	if (reef_light_k.w < 0.0) return vec3(1.0);
-	vec3 s = place_here(p); return s * place_lift(s, 1.0);
+	float sc = school_at.w > 0.5 ? school_water(p) : 1.0; if (reef_light_k.w < 0.0) return vec3(sc);
+	vec3 s = place_here(p); return s * place_lift(s, 1.0) * sc;
 }
 vec3 place_glow(vec3 eye, vec3 d, float L, float c, float j) {      // the water along L m of a ray; c: what a metre takes, j: 0 to 1, another for each pixel
+	float sc = school_haze(eye, d, L, c, j);      // a school of thousands shades the water too
 #ifdef PLACE_OPEN
-	return vec3(1.0);      // (a program for places without a grid of their own: PlaceLight.on, HazeProgram)
+	return vec3(sc);      // (a program for places without a grid of their own: PlaceLight.on, HazeProgram)
 #else
-	if (reef_light_k.w < 0.0) return vec3(1.0);      // no place's grid here
+	if (reef_light_k.w < 0.0) return vec3(sc);      // no place's grid here
 	vec3 sum = vec3(0.0); float T = 1.0 - exp(-c * min(L, 80.0));
 	for (int i = 0; i < 8; i++) sum += place_here(eye - d * log(1.0 - (float(i) + j) / 8.0 * T) / c);      // as many looks where the light that arrives comes from
-	sum /= 8.0; return sum * place_lift(sum, PLACE_WATER);
+	sum /= 8.0; return sum * place_lift(sum, PLACE_WATER) * sc;
 #endif
 }
 #endif
