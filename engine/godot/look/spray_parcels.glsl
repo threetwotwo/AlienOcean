@@ -30,6 +30,7 @@ layout(rgba32f, set = 0, binding = 5) uniform restrict readonly image2D sheet_at
 layout(rgba32f, set = 0, binding = 6) uniform restrict readonly image2D sheet_v;       // speed, age (under 0: it has just struck the sea)
 layout(rgba16f, set = 0, binding = 7) uniform restrict writeonly image2D C;      // how high the sea lies under it m, how it slopes there x, y (the drawing lets a puff thin out where it meets the water)
 layout(rgba16f, set = 0, binding = 8) uniform restrict readonly image2D wash_flow;      // the water there: how high it reaches over the still sea m, how it runs x, y, how fast it shoots up m/s
+layout(set = 0, binding = 9, std430) restrict coherent buffer Land { uint land[]; };      // what falls back into the pool round a rock: thousandths of a square metre of foam a spot (256 x 256; look/foam_grains.glsl takes it and wipes it)
 const float G = 9.81, N = 1024.0;
 
 uint pcg(uint h) { h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; return (h >> 22u) ^ h; }
@@ -64,6 +65,7 @@ void main() {
 		w += (vec3(rnd(own), rnd(own), rnd(own)) + vec3(rnd(own), rnd(own), rnd(own)) - 1.0) * vec3(1.0, 1.0, 0.6) * 0.13 * (0.3 * P.Wind.z + 0.7 * U);      // (the eddies smaller than a puff pull its drops apart, some twentieth of the wind each its own way: without them one gust's spray stayed together as a ball)
 		float r = G / vt * max(1.0, vt > 1.0 ? length(w - v) / vt : 1.0);
 		v = (v + (w * r - vec3(0.0, 0.0, G)) * dt) / (1.0 + r * dt); p += v * dt; a.w += dt;
+		if (P.Wash.w > 0.0 && p.z < sea_height(p.xy) - 0.10 * sz && v.z < -0.8) { ivec2 q_ = ivec2(((p.xy - P.Wash.xy) / P.Wash.z + 0.5) * 256.0); if (all(greaterThanEqual(q_, ivec2(0))) && all(lessThan(q_, ivec2(256)))) atomicAdd(land[q_.y * 256 + q_.x], uint(1000.0 * sz * sz * (b.w < 0.0 ? 0.02 : 0.20) * smoothstep(0.8, 3.0, -v.z))); }      // (2 Jan 2027: what comes down is foam where it falls. One system: the sea throws it up, it flies, it lies on the sea again)
 		if (p.z < sea_height(p.xy) - 0.10 * sz && !(lump && v.z > 0.0) || a.w > 7.0 || length(p.xy - P.Eye.xy) > P.Eye.z * 1.4) a.w = -1.0;
 		imageStore(A, at, vec4(p, a.w)); imageStore(B, at, vec4(v, b.w + (b.w < 0.0 ? -far50 : far50))); return;
 	}
@@ -91,12 +93,13 @@ void main() {
 	// Is there a rock in the surf? Where the sea is stopped by the stone its water shoots up: that is where spray is born, as fast as the water itself comes up and somewhat faster (a jet up a wall outruns the wave that made it), leaning back to sea
 	if (P.Wash.w > 0.0 && rnd(s) * P.Thrown.z < P.Wash.w) {
 		ivec2 q = ivec2(0); vec4 c = vec4(0.0); float hard = 0.0; bool up_ = false;      // (eight looks: only one spot in fifty shoots up)
-		for (int k = 0; k < 8; k++) { ivec2 q_ = ivec2(rnd(s) * 256.0, rnd(s) * 256.0); vec4 c_ = imageLoad(wash_flow, q_); float h_ = smoothstep(1.0, 3.2, c_.w), luck = rnd(s); if (!up_ && luck < h_) { up_ = true; q = q_; c = c_; hard = h_; } }
+		for (int k = 0; k < 8; k++) { ivec2 q_ = ivec2(rnd(s) * 256.0, rnd(s) * 256.0); vec4 c_ = imageLoad(wash_flow, q_); float h_ = smoothstep(0.8, 2.8, c_.w), luck = rnd(s); if (!up_ && luck < h_) { up_ = true; q = q_; c = c_; hard = h_; } }
 		if (!up_) return;
 		vec2 x = P.Wash.xy + ((vec2(q) + vec2(rnd(s), rnd(s))) / 256.0 - 0.5) * P.Wash.z; float u = min(c.w, 9.0), f = rnd(s); vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0;
 		uint w_ = pcg(uint(floor(P.Wind.w * 2.5)) * 31u + uint(int(floor(x.x / 0.7)) + 4096) * 977u + uint(int(floor(x.y / 0.7)) + 4096) * 7919u); float tongue = float(w_ & 255u) / 255.0;      // (a few tongues lead)
-		vec3 v = vec3(-0.25 * c.yz + e.xy * 0.22 * u, u * mix(0.45, 1.0 + 0.9 * tongue * tongue, f) ); float kd = rnd(s) < 0.65 * smoothstep(3.0, 6.0, u) ? 0.0 : 50.0, k = rnd(s);      // (the storm's metre-wide clouds only where the sea is thrown up as in a storm: off a rock in a fair sea they crossed the picture as a fan of strokes)
-		imageStore(A, at, vec4(x, c.x + 0.05 + v.z * rnd(s) * dt, 0.0)); imageStore(B, at, vec4(v, k < 0.10 * smoothstep(0.5, 1.0, hard) ? 12.0 + kd : k < 0.72 ? -mix(0.35, 2.2, rnd(s)) - kd : 1.0 + 7.0 * pow(rnd(s), 2.0) + kd)); return;
+		vec3 v = vec3(-0.25 * c.yz + e.xy * 0.22 * u, u * mix(0.45, 1.0 + 1.3 * tongue * tongue, f) ); float kd = rnd(s) < 0.65 * smoothstep(3.0, 6.0, u) ? 0.0 : 50.0, k = rnd(s);      // (2 Jan 2027, by a photo of surf on rock: what one sees of a burst is single drops of one to four centimetres, a thin veil behind them. Mostly mist, it was a puff of smoke)
+		// (the storm's metre-wide clouds only where the sea is thrown up as in a storm: off a rock in a fair sea they crossed the picture as a fan of strokes)
+		imageStore(A, at, vec4(x, c.x + 0.05 + v.z * rnd(s) * dt, 0.0)); imageStore(B, at, vec4(v, k < 0.12 * smoothstep(0.3, 0.9, hard) ? 12.0 + kd : k < 0.52 ? 8.06 + 1.7 * pow(rnd(s), 2.5) + kd : k < 0.86 ? -mix(0.35, 2.2, rnd(s)) - kd : 1.0 + 7.0 * pow(rnd(s), 2.0) + kd)); return;
 	}
 	// else look at one spot of the sea; is it breaking there, this one may go up
 	vec2 X; vec4 f = vec4(0.0);      // (three looks: only one spot in twenty-five is breaking)

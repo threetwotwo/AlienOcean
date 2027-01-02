@@ -68,6 +68,14 @@ Gary, 2 Jan: "Right direction. Continue" "Until you are happy" (of the rock), th
 - RW10 what the pool beats white is foam in the touched water's own map: where the pool is white the map has foam (over 80 % of the places), none without a pool, and two seconds after the pool is gone more than a third of it is still there.
 - RW11 a hull told as balls has no hollow that holds water, and no gap between them that the sea could only enter from above.
 - RW12 a stone that leans out over the sea is a roof, not a wall: under it the water stands on what lies below (within 3 cm); a stone in the water line is solid to its top, also where two stones run into each other.
+
+Gary, 2 Jan 10:02Z: "Right direction. Improve white water. Any ready made solutions online ?" adapters/godot/foam_grains.gd, look/foam_grains.glsl, look/foam_grains.gdshaderinc: foam the film way, a quarter of a million rafts of bubbles carried by the solver's own water. tests/test_foam_grains.gd (PART=1 = FG1 to FG3, PART=2 = FG4 to FG6, half a minute each):
+- FG1 foam goes with the water: in a stream of .5 m/s within 5 %, and not aside.
+- FG2 no rows and no weave: along the axes at most .18 more alike than slantwise.
+- FG3 fresh foam closes (over 93 % covered), and after five seconds it is a net (30 to 85 %, eight holes and more).
+- FG4 it dies softly: from one picture to the next under 3 % change, and 25 s later under 2 % is left.
+- FG5 spray that comes down lies there as foam, where it came down (within 10 cm).
+- FG6 when the pool moves the foam stays where it is (within 2 cm).
 - By picture (tools/storm_lab.gd THING=rock, and THING=ship CAM=deck): no folds of cloth, no towers, no white splinters, no closed white on thin water, and in a storm the foam it leaves is the sea's own (adapters/godot/sea_water.gd), not a net beside it. White never ends like a cut sheet: foam, lace, milky water, sea.
 
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)

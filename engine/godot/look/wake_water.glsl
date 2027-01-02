@@ -15,7 +15,7 @@ layout(rgba16f, set = 0, binding = 1) uniform image2D B;
 layout(rgba16f, set = 0, binding = 2) uniform image2D Out;
 #ifdef OPEN_SEA
 layout(rgba16f, set = 0, binding = 3) uniform readonly image2D White;      // foam, the roller, seconds since it broke here, how fast the breaker runs m/s (look/sea_white.glsl): the same texels as A
-layout(rgba16f, set = 1, binding = 0) uniform readonly image2D Wash;       // the pool round a rock in the surf (look/rock_wash.glsl: higher than the sea m, depth m, white, the net's height), or nothing. Q.a b c: its middle x, y and its size m (0 = none)
+layout(rgba16f, set = 1, binding = 0) uniform readonly image2D Wash;       // the pool round a rock in the surf (look/rock_wash.glsl: higher than the sea m, depth m, white, the net's height), or nothing. Q.a b c: its middle x, y and its size m (0 = none, below 0: it lays its own foam, look/foam_grains.glsl)
 layout(rgba16f, set = 1, binding = 1) uniform restrict readonly image2D disp[4];
 #else
 layout(rgba32f, set = 0, binding = 3) uniform readonly image2D H;      // the hull's half width at (along, height)
@@ -143,13 +143,14 @@ void carrying(ivec2 at) {
 		a.r = max(a.r, on_ * lone_ * mix(0.40, 1.0, smoothstep(2.0, 6.5, br.a)) * clamp(1.02 + 0.8 * n + 0.45 * n2, 0.0, 1.35)); a.g = max(a.g, on_ * lone_ * clamp(hard * (0.9 + 0.5 * n), 0.0, 1.0)); a.b = max(a.b, on_ * P.Law.y * br.a * (0.85 + 0.5 * n));
 	}
 	// what a rock has beaten white (2 Jan 2027; the rock's foam had a law of its own, a flat net with a hem beside the storm's soft one): the same water, so the same foam, from the pool's own white. It boils where it was struck, drifts off and is drawn out down the wind like all the rest
-	float wide_ = intBitsToFloat(Q.c); vec2 to_ = X - vec2(intBitsToFloat(Q.a), intBitsToFloat(Q.b));
+	float wide_ = abs(intBitsToFloat(Q.c)), net_ = intBitsToFloat(Q.c) < 0.0 ? 1.0 : 0.0; vec2 to_ = X - vec2(intBitsToFloat(Q.a), intBitsToFloat(Q.b));
 	if (wide_ > 0.0 && max(abs(to_.x), abs(to_.y)) < 0.5 * wide_ + 14.0) {
 		to_ += (tap(0, X) + tap(1, X) + tap(2, X)).xy; vec2 u_ = to_ / wide_ + 0.5; float in_ = 1.0 - smoothstep(0.43, 0.49, max(abs(u_.x - 0.5), abs(u_.y - 0.5)));
 		if (in_ > 0.0) {
 			vec2 n_ = vec2(imageSize(Wash)); ivec2 i_ = ivec2(u_ * n_); int s_ = max(int(0.5 * px / wide_ * n_.x), 1); vec4 w_ = 0.25 * (imageLoad(Wash, i_ + ivec2(s_, 0)) + imageLoad(Wash, i_ - ivec2(s_, 0)) + imageLoad(Wash, i_ + ivec2(0, s_)) + imageLoad(Wash, i_ - ivec2(0, s_)));
 			float k_ = in_ * smoothstep(0.10, 0.80, w_.z) * smoothstep(0.02, 0.15, w_.y); vec2 Y = X - P.O.xy; float n = lump(vec3(Y / 2.6, P.Clock.x * 1.3)).x, n2 = lump(vec3(Y / 1.1 + 9.0, P.Clock.x * 2.3)).x;
-			a.r = max(a.r, k_ * clamp(0.95 + 0.9 * n + 0.5 * n2, 0.0, 1.3)); a.g = max(a.g, k_ * clamp(0.85 + 0.5 * n, 0.0, 1.0)); a.b = max(a.b, k_ * (1.5 + 0.9 * n));
+			float rim_ = mix(1.0, smoothstep(0.30, 0.43, max(abs(u_.x - 0.5), abs(u_.y - 0.5))), net_);      // (where the white water solver's own rafts lie, look/foam_grains.glsl, this map only takes over at the pool's edge what leaves it; the air under them stays here)
+			a.r = max(a.r, rim_ * k_ * clamp(0.95 + 0.9 * n + 0.5 * n2, 0.0, 1.3)); a.g = max(a.g, k_ * clamp(0.85 + 0.5 * n, 0.0, 1.0)); a.b = max(a.b, rim_ * k_ * (1.5 + 0.9 * n));
 		}
 	}
 	imageStore(Out, at, a); return;

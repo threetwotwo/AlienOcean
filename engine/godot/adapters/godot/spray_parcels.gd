@@ -6,6 +6,7 @@ static var _mesh: ArrayMesh
 static var now: SprayParcels = null      # the one in the picture: SeaTouch gives it what a ship throws up
 const ROWS := 24
 var fft: FftSea; var much := 3.0; var reach := 190.0; var mat := ShaderMaterial.new(); var eye := Vector2.ZERO; var _life := 0.0; var _until := -INF
+var land: RID      # what fell back into the pool round a rock (FoamGrains takes it)
 var _a: RID; var _b: RID; var _c: RID; var _tc := Texture2DRD.new(); var _sh: RID; var _pipe: RID; var _ubo: RID; var _set: RID; var _own: Array[RID] = []; var _t := -1.0; var _ta := Texture2DRD.new(); var _tb := Texture2DRD.new()
 
 func _init(of: FftSea) -> void:
@@ -41,7 +42,8 @@ func _make(rd: RenderingDevice) -> bool:      # (render thread)
 	var d := []; for l in 4: d.append(rd.texture_create_shared_from_slice(RDTextureView.new(), fft.disp_tex.texture_rd_rid, l, 0, 1, RenderingDevice.TEXTURE_SLICE_2D)); _own.append(d[-1])
 	var ub := RDUniform.new(); ub.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; ub.binding = 4; ub.add_id(_ubo)
 	f.width = 1; f.height = 1; var none := rd.texture_create(f, RDTextureView.new()); _own.append(none); f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT; var thin := rd.texture_create(f, RDTextureView.new()); _own.append(thin)
-	_sets = func(p: RID, q: RID, w: RID) -> RID: return rd.uniform_set_create([im.call(8, [w if w.is_valid() else thin]), im.call(0, [_a]), im.call(1, [_b]), im.call(2, d), im.call(3, [fft.foam_tex.texture_rd_rid]), ub, im.call(5, [p if p.is_valid() else none]), im.call(6, [q if q.is_valid() else none]), im.call(7, [_c])], _sh, 0)
+	land = rd.storage_buffer_create(256 * 256 * 4); rd.buffer_clear(land, 0, 256 * 256 * 4); var lb := RDUniform.new(); lb.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; lb.binding = 9; lb.add_id(land)
+	_sets = func(p: RID, q: RID, w: RID) -> RID: return rd.uniform_set_create([im.call(8, [w if w.is_valid() else thin]), im.call(0, [_a]), im.call(1, [_b]), im.call(2, d), im.call(3, [fft.foam_tex.texture_rd_rid]), ub, im.call(5, [p if p.is_valid() else none]), im.call(6, [q if q.is_valid() else none]), im.call(7, [_c]), lb], _sh, 0)
 	_set = _sets.call(RID(), RID(), RID())
 	_ta.texture_rd_rid = _a; _tb.texture_rd_rid = _b; _tc.texture_rd_rid = _c; return true
 
@@ -73,7 +75,7 @@ func throw_(q: Dictionary, level: float) -> void:
 	_lock.lock(); _thrown.append_array([q.at.x, -q.at.z, q.at.y - level, q.r, q.v.x, -q.v.z, q.v.y, q.u, q.rise, -q.lean, q.bias, n]); _asked += n; _lock.unlock()
 func _exit_tree() -> void:
 	if now == self: now = null
-	fft.riders.erase(_step); _ta.texture_rd_rid = RID(); _tb.texture_rd_rid = RID(); _tc.texture_rd_rid = RID(); var all_ := _own + [_a, _b, _c, _ubo, _pipe, _sh]; RenderingServer.call_on_render_thread(func() -> void: var rd := RenderingServer.get_rendering_device(); for r in all_: if r.is_valid(): rd.free_rid(r))
+	fft.riders.erase(_step); _ta.texture_rd_rid = RID(); _tb.texture_rd_rid = RID(); _tc.texture_rd_rid = RID(); var all_ := _own + [_a, _b, _c, _ubo, land, _pipe, _sh]; RenderingServer.call_on_render_thread(func() -> void: var rd := RenderingServer.get_rendering_device(); for r in all_: if r.is_valid(): rd.free_rid(r))
 static func _ids(u: RDUniform, t: Array) -> RDUniform:
 	for q in t: u.add_id(q)
 	return u

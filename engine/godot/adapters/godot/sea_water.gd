@@ -48,7 +48,7 @@ func _rocks(rd: RenderingDevice) -> Vector3:
 	if im != _rock or not _rset.is_valid() or not rd.uniform_set_is_valid(_rset):
 		_rock = im; if _waves.is_empty(): _waves = fft._slices(fft._disp, 0)
 		var q := RDUniform.new(); q.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; q.binding = 0; q.add_id(im); _rset = rd.uniform_set_create([q, fft._uimg(1, _waves)], _sh, 1)
-	return Vector3(r.at.x, r.at.y, r.at.z) if is_ else Vector3.ZERO
+	return Vector3(r.at.x, r.at.y, -r.at.z if r.grains != null else r.at.z) if is_ else Vector3.ZERO
 func _far(rd: RenderingDevice, t: float) -> void:      # (render thread) the far sea's step
 	var dt := t - _wt; var fresh := _wt < 0.0 or dt < 0.0 or dt > 0.5; var wd: Vector2 = fft.foam.get("drift", Vector2.ZERO)
 	if not fresh and dt < TAU_W - 1e-4: RenderingServer.global_shader_parameter_set.call_deferred("sea_wide_at", Vector4(_wc.x + wd.x * dt, _wc.y + wd.y * dt, WIDE, dt)); return

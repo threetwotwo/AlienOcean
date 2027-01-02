@@ -38,7 +38,7 @@ func _things() -> void:
 		a.position = Vector3(3.4, S + float(_env("ATLAS", "0.75")), 1.2); a.rotation.y = 0.9; (WetBody.of(a, [m], 0.025).drops(50, 10))
 func _scan(first := false) -> void:
 	for f in DirAccess.get_files_at("res://look"):
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f.begins_with("foam_grains") or f in ["sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
 		var c := FileAccess.get_file_as_string("res://look/" + f); if seen_.get(f, "") == c: continue
 		seen_[f] = c; if not first: load("res://look/" + f).code = c; for q in WetBody._coats: WetBody._coats[q].code = q.code.replace("shader_type spatial;", "shader_type spatial;\n" + WetBody.DEFINE)
 		if not first: print("LAB read ", f)
@@ -58,6 +58,9 @@ func _process(d: float) -> bool:
 		OS.delay_msec(50); var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(go)); DirAccess.remove_absolute(go); RenderingServer.render_loop_enabled = true
 		if not o is Dictionary: print("LAB cannot read that"); return false
 		if o.has("quit"): quit(); return true
+		if o.has("grains") and RockWash.now != null and RockWash.now.grains != null:      # (the grains anew, by look/foam_grains.glsl as it stands now and with these numbers)
+			var g_ := FoamGrains.new(); RockWash.now.grains.leave(); RockWash.now.grains = g_
+			for k_: String in o.grains: g_.set(k_, str_to_var(str(o.grains[k_])) if o.grains[k_] is String else o.grains[k_])
 		_scan(); if o.has("mm"): wr.rain.set_now(float(o.mm))
 		_told(o); film = int(o.get("film", 0)); film_n = film; shot = 0; run = float(o.get("run", 0.0))
 		for c in o.get("at", {}): var a_: Array = o.at[c]; extra[c] = [Vector3(a_[0], a_[1], a_[2]), Vector3(a_[3], a_[4], a_[5]), float(a_[6])]; jobs.append("%s:%s" % [c, o.get("name", "a")])

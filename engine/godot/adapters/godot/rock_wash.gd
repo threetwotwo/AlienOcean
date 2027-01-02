@@ -5,7 +5,7 @@
 class_name RockWash extends RefCounted
 const N := 256
 static var on := OS.get_environment("AO_ROCK_WASH") != "0"; static var now: RockWash = null      # the one in the picture: the spray looks at it (adapters/godot/spray_parcels.gd)
-var fft: FftSea; var top := Texture2DRD.new(); var flow := Texture2DRD.new(); var at := Vector4.ZERO; var depth := 6.0; var test := Vector4.ZERO; var way := Vector2.RIGHT; var steps := 0; var still := 0.0
+var grains: FoamGrains; var fft: FftSea; var top := Texture2DRD.new(); var flow := Texture2DRD.new(); var at := Vector4.ZERO; var depth := 6.0; var test := Vector4.ZERO; var way := Vector2.RIGHT; var steps := 0; var still := 0.0
 var _rd: RenderingDevice; var _sh: RID; var _pipe: RID; var _set: RID; var _ubo: RID; var _im := {}; var _lin: RID; var _own: Array[RID] = []; var _t := -1.0; var _fresh := true; var _bed := PackedFloat32Array(); var _task := -1; var _dead := false; var _clock := 0.0; var _none: RID; var n_ := N      # (texels across)
 
 ## for other programs on the graphics chip (the wet film: adapters/godot/wet_body.gd): wash_top and wash_flow themselves, always the newest; an empty RID while it sleeps
@@ -16,10 +16,10 @@ func _flow_rd() -> RID: return _im.get("flow", RID())
 
 static func declare_globals() -> void:
 	if Engine.has_meta("rock_wash_globals"): return
-	Engine.set_meta("rock_wash_globals", true); var rs := RenderingServer; rs.global_shader_parameter_add("wash_top", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null); rs.global_shader_parameter_add("wash_flow", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null); rs.global_shader_parameter_add("wash_skin", rs.GLOBAL_VAR_TYPE_SAMPLER2D, load("res://assets/sea/white/foam_near.png")); rs.global_shader_parameter_add("wash_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 1, 0)); rs.global_shader_parameter_add("wash_more", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	Engine.set_meta("rock_wash_globals", true); FoamGrains.declare_globals(); var rs := RenderingServer; rs.global_shader_parameter_add("wash_top", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null); rs.global_shader_parameter_add("wash_flow", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null); rs.global_shader_parameter_add("wash_skin", rs.GLOBAL_VAR_TYPE_SAMPLER2D, load("res://assets/sea/white/foam_near.png")); rs.global_shader_parameter_add("wash_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 1, 0)); rs.global_shader_parameter_add("wash_more", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 func _init(of: FftSea = null) -> void:
-	fft = of; declare_globals()
+	fft = of; declare_globals(); if FoamGrains.on: grains = FoamGrains.new()
 	if fft != null: fft.riders.append(_step)
 
 ## the rock: its triangles in the world, looked at from above, water_y the still sea's height
@@ -189,17 +189,20 @@ func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after 
 	for i in many: what.append_array([2, 3])
 	what.append_array([4, 5])
 	for s: int in what: rd.compute_list_set_push_constant(cl, PackedInt32Array([s, 0, 0, 0]).to_byte_array(), 16); rd.compute_list_dispatch(cl, n_ / 8, n_ / 8, 1); rd.compute_list_add_barrier(cl)
-	rd.compute_list_end(); steps += 1; RenderingServer.global_shader_parameter_set.call_deferred("wash_at", at); RenderingServer.global_shader_parameter_set.call_deferred("wash_more", Vector4(fmod(t, 600.0), still, x.origin.y if _rides else 0.0, 0))
+	rd.compute_list_end(); steps += 1; if grains != null: grains.step(rd, t, self)
+	RenderingServer.global_shader_parameter_set.call_deferred("wash_at", at); RenderingServer.global_shader_parameter_set.call_deferred("wash_more", Vector4(fmod(t, 600.0), still, x.origin.y if _rides else 0.0, 0))
 
 ## (a lab's question; slow) the pool as it is now, one file: bed, what is drawn (top), the sea it eases into, how it runs (flow)
 func dump(path: String) -> void:
 	if not _pipe.is_valid(): return
 	var rd := RenderingServer.get_rendering_device(); var f := FileAccess.open(path, FileAccess.WRITE); for q: String in ["bed", "sea", "top", "flow"]: f.store_buffer(rd.texture_get_data(_im[q], 0))
 	f.close()
-func sleep() -> void: at.w = 0.0; RenderingServer.global_shader_parameter_set("wash_at", Vector4(0, 0, 1, 0))
+func sleep() -> void:
+	at.w = 0.0; RenderingServer.global_shader_parameter_set("wash_at", Vector4(0, 0, 1, 0)); if grains != null: grains.sleep()
 func leave() -> void:
 	if now == self: now = null
-	_finish(); sleep(); top.texture_rd_rid = RID(); flow.texture_rd_rid = RID()
+	_finish(); sleep(); if grains != null: grains.leave(); grains = null
+	top.texture_rd_rid = RID(); flow.texture_rd_rid = RID()
 	if is_instance_valid(fft): fft.riders.erase(_step)
 	var o: Array[RID] = [_lin, _ubo, _sh, _none]; for q: RID in _im.values(): o.append(q)
 	_pipe = RID(); _im = {}; RenderingServer.call_on_render_thread(_free.bind(o))
