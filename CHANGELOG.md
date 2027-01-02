@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
+- What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
+- ROOTS: the gill slit follows the measured edge of the cover round its lower corner (`cage/gill.py`); the line along the side grows out of the gill (`maps.py`); in a bite the upper lip swings only as far as its skin has room for (`mouth_system.py` `lip_room`; before, a batfish's folded through itself); the gill's lining is no longer pushed out where the cover's edge rolls in (`cage/near.py` `_beneath`: a black speck on the batfish's cheek).
+- Marks on a silver fish may hold mirror and their own hue (`shine`, `own_hue` in the living file, `species_tracer/read_coat.py`).
+- All ten are built and packed by one frozen maker (d2a00600).
+- With the new mouths some fish breathed alike: squirrelfish, Moorish idol and hawkfish have their own rest between breaths (`core/m31_school/gaits.json` `work`; `tests/test_eats.gd` B1).
+- Rough: a tiny dark speck under the sweeper's gill from very near; the triggerfish's open mouth is too wide and flat; the flashlight fish's thin skin between eye and lip runs into itself (black there).
+- NOT checked: motion and time on the Mac.
+
 ## Clean edges on her suit, and a shoulder strap that stays whole (2 Jan 2027, girl model thread)
 - The blue edge of both white shoulder patches is an even line all the way round: it was measured flat from the front, now along the cloth (`suit_fine/top.py` Edge, patch()). The round badge is a true circle with a clean picture, the blue cord on both cuffs has one width (`suit_fine/trims.py`).
 - ROOT CAUSE mended: her blue shoulder straps looked cut in two whenever she reached forward. Since 28 Dec the cloth beside a strap went with the arm while strap and cloth under it stayed with the trunk, so it folded over the strap. Both go over in one even slope now.
