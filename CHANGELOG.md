@@ -4,11 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The glow lights the place (2 Jan 2027, plankton thread; waits for Gary's yes)
-- Gary, 2 Jan 2027 05:57 Bangkok, on five pictures of a glowing bay: "These look prettty good".
+## The glow lights the place (2 Jan 2027, plankton thread)
+- Gary, 2 Jan 2027 05:57 Bangkok, on five pictures of a glowing bay: "These look prettty good"; 08:13, on the card: "Yes, but dimmer on the floor" (half the light on sand and stones).
 - What you will see on the moonless night: a swimmer's glow falls on stones, rock and sand under its wake. The glow is ragged patches with sparks in clusters, deep blue to cyan, white only in the hottest torn water. From over the sea the ripples break it up, and dolphins' backs stay dark.
 - Roots: the glow was a picture over the water and lit nothing (`adapters/godot/plankton_lamps.gd`, lamps left behind in the wake); a back fin's light lay on the back (`look/plankton_skin.gdshader`); fine stripes came from step noise (`look/plankton_haze.glsl`).
 - Off: AO_PLANKTON_LAMPS=0, AO_RAGGED=0. Test: `tests/test_plankton_lamps.gd`.
+
+## hands.py keeps her face's own normals (2 Jan 2027, girl model thread; tool only, nothing looks different)
+- ROOT CAUSE mended: `tools/girl_light/hands.py` dropped the normals of her face's shapes each time it ran (they had been put back by hand after it). Run on today's girl it now gives today's file back, every mesh the same.
+- Her hands stay as they are. Tried and refused the same day: knuckles, pads and waists (Gary, 07:28 Bangkok: "Too much noise.") and a smooth one-colour hand with bent fingers at rest (08:01: "Today's hands are ok."). Both are in the history of this branch (092abf6a, 29ed3ebc).
 
 ## The other fish move as well as the boxfish and the cowfish (2 Jan 2027, fish movement thread; Gary 1 Jan 22:57Z: "How about other fish")
 - Every fish that hangs wanders a little; every rower rows itself round a turn; no two side fins mirror each other; sergeant major and butterflyfish pause between strokes; snapper, squirrelfish, batfish and foxface beat faster the faster they swim; clownfish, surgeonfish and Moorish idol beat a little faster; the soft back and belly fins of five more fish ripple. Shared code (`fish/gait.gd`), driven by the records (`core/m31_school/gaits.json`); meanings, sources and ESTIMATES: `fish/GAIT.md`.
