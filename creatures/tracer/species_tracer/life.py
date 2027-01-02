@@ -20,11 +20,11 @@ from . import living, read_coat
 VERSION = '0.1.0'
 STAGES = ('young', 'old', 'full', 'rare')
 NEEDS = ('top', 'bot', 'eye', 'mouth', 'jaw_joint', 'cover', 'fins', 'ground_tone', 'marks_seen', 'fins_seen', 'iris', 'photos', 'life')      # what a young fish's living file must hold of its own
-LIFE_LIMIT = dict(top=0.12, bot=0.20, width=0.25, eye=0.20, len=0.15, fan=0.15, sweep=0.15)      # how far an old or an egg-full fish may stand from the grown one (share)
+LIFE_LIMIT = dict(top=0.32, bot=0.42, width=0.42, eye=0.26, len=0.15, fan=0.15, sweep=0.15)      # how far an old or an egg-full fish may stand from the grown one (share)
 # OLD: an old fish goes on deepening where the head meets the back; its eye, which grows slower than its body, looks smaller. Shares at stations along the body.
-OLD = dict(grow=1.22, shape=dict(top=[[0, 0], [.06, .03], [.18, .09], [.35, .08], [.6, .035], [1, 0]], bot=[[0, 0], [.1, .03], [.3, .05], [.6, .03], [1, 0]], width=[[0, 0], [.15, .08], [.4, .1], [.7, .05], [1, .03]], eye=.86))
+OLD = dict(grow=1.22, shape=dict(top=[[0, 0], [.05, .08], [.14, .24], [.28, .26], [.45, .16], [.7, .05], [1, .02]], bot=[[0, 0], [.1, .08], [.3, .16], [.55, .1], [.8, .04], [1, .02]], width=[[0, 0], [.15, .16], [.35, .22], [.7, .14], [1, .08]], eye=.82))      # (at a third of this, 2 Jan, an old snapper beside a grown one could not be told from it)
 # FULL: the eggs lie behind the side fins, low: the belly's line sinks from the belly fins to the vent and the lower flank stands out. The head and the tail's stalk stay as they are.
-FULL = dict(grow=1.0, shape=dict(bot=[[0, 0], [.16, 0], [.3, .08], [.46, .15], [.6, .11], [.74, .02], [.85, 0], [1, 0]], width=[[0, 0], [.18, 0], [.34, .12], [.5, .2], [.64, .12], [.8, 0], [1, 0]]))
+FULL = dict(grow=1.0, shape=dict(bot=[[0, 0], [.17, 0], [.27, .15], [.39, .28], [.51, .32], [.62, .24], [.74, .07], [.85, 0], [1, 0]], width=[[0, 0], [.18, 0], [.32, .16], [.48, .36], [.62, .24], [.78, 0], [1, 0]]))
 
 
 def resize(D, SL_mm, why):
@@ -99,11 +99,17 @@ def nicks(D, seed, n=3):
     """healed tears in the rear edges of the back fin, the lower fin and the tail: round bays, never a clean cut; the same seed gives the same fish for ever"""
     g = np.random.default_rng(seed); M = D['record']['skeleton']['median']; SL = float(D['record']['outline']['end']); names = [k for k in ('d2', 'd', 'an', 'caudal') if (M.get(k) or {}).get('edge')]; out = []
     if not names: return out
-    for i in range(n):
-        k = names[int(g.integers(len(names)))]; E = np.asarray(M[k]['edge'], float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; at = L[-1] * (g.uniform(.3, .7) if k == 'caudal' else g.uniform(.5, .85)); w, deep = g.uniform(.012, .022) * SL, g.uniform(.018, .035) * SL
-        s = np.unique(np.r_[L, np.linspace(at - 2.2 * w, at + 2.2 * w, 15).clip(0, L[-1])]); P = np.c_[np.interp(s, L, E[:, 0]), np.interp(s, L, E[:, 1])]; t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; inward = np.c_[t[:, 1], -t[:, 0]]; c = E[[0, -1]].mean(0)
-        if np.sum((c - P[np.argmin(abs(s - at))]) * inward[np.argmin(abs(s - at))]) < 0: inward = -inward
-        P = P + inward * (deep * np.exp(-((s - at) / w) ** 2))[:, None]; M[k]['edge'] = [[round(float(a), 2), round(float(b), 2)] for a, b in P]; out.append([k, round(float(at / L[-1]), 3), round(float(deep / SL), 4)])
+    for i in range(12 * n):
+        if len(out) == n: break
+        k = names[int(g.integers(len(names)))]; E = np.asarray(M[k]['edge'], float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; at = L[-1] * (g.uniform(.3, .7) if k == 'caudal' else g.uniform(.5, .85)); w, deep = g.uniform(.014, .026) * SL, g.uniform(.03, .055) * SL
+        if any(k == q[0] and abs(at / L[-1] - q[1]) * L[-1] < 4.5 * w for q in out): continue      # (two bays in one place cut through each other)
+        root = np.interp(at, L, E[:, 0]), np.interp(at, L, E[:, 1]); s_ = np.linspace(0, 1, 60)[:, None]; deep = min(deep, .3 * float(np.linalg.norm(E[0] * (1 - s_) + E[-1] * s_ - root, axis=1).min()))      # (no deeper than a third of the fin there)
+        s = np.unique(np.r_[L, np.linspace(at - 2.2 * w, at + 2.2 * w, 15).clip(0, L[-1])]); P = np.c_[np.interp(s, L, E[:, 0]), np.interp(s, L, E[:, 1])]; t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; m = int(np.argmin(abs(s - at))); near = abs(s - at) <= 2.5 * w; inward = np.array([t[m, 1], -t[m, 0]])
+        if (t[near] @ t[m]).min() < .75: continue      # (not where the edge turns a corner: a bay there folds over itself)
+        if (E[[0, -1]].mean(0) - P[m]) @ inward < 0: inward = -inward
+        far = np.linspace(0, L[-1], 400); far = far[abs(far - at) > 4 * w]; room = np.linalg.norm(np.c_[np.interp(far, L, E[:, 0]), np.interp(far, L, E[:, 1])] - P[m], axis=1).min()
+        if room < 2.5 * deep: continue      # (a thread, as a threadfin butterflyfish's: a bay would cut it off)
+        P = P + inward * (deep * np.exp(-((s - at) / w) ** 2) * near)[:, None]; M[k]['edge'] = [[round(float(a), 2), round(float(b), 2)] for a, b in P]; out.append([k, round(float(at / L[-1]), 3), round(float(deep / SL), 4)])
         if M[k].get('corners'): old = E[[c_ for c_ in M[k]['corners'] if c_ < len(E)]]; M[k]['corners'] = [int(np.linalg.norm(P - c_, axis=1).argmin()) for c_ in old]
     return out
 
@@ -124,7 +130,7 @@ def tones(D, turn):
 
 
 def old(A, seed=3):
-    D = bend(copy.deepcopy(A), OLD['shape']); n = nicks(D, seed); tones(D, lambda c: np.r_[c[0] * .95, c[1:] * .9])
+    D = bend(copy.deepcopy(A), OLD['shape']); n = nicks(D, seed); tones(D, lambda c: np.r_[c[0] * .9, c[1:] * .82])
     return stamp(resize(D, float(A['record']['size']['SL_mm']) * OLD['grow'], f"{OLD['grow']} x the grown fish of the record (DEFAULT, species_tracer.life)"), 'old', A['species'], seed=seed, nicks=n)
 
 

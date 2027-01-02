@@ -37,5 +37,14 @@ def test_old_full_and_rare_keep_the_species(n):
     assert G['record']['outline'] == A['record']['outline'] and len(G['record']['paint']['marks']) == len(A['record']['paint']['marks'])
 
 
+@pytest.mark.parametrize('n', COATED)
+def test_an_old_fishs_nicks_never_cross(n):
+    for seed in range(1, 6):
+        D = life.old(get(n), seed); M = D['record']['skeleton']['median']; assert 1 <= len(D['record']['life']['nicks']) <= 3
+        for k in {q[0] for q in D['record']['life']['nicks']}:
+            P = np.array(M[k]['edge'], float); A, B = P[:-1], P[1:]; side = lambda a, b, c: np.sign((b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (b[..., 1] - a[..., 1]) * (c[..., 0] - a[..., 0])); a, b, c, d = A[:, None], B[:, None], A[None], B[None]
+            hit = (side(a, b, c) * side(a, b, d) < 0) & (side(c, d, a) * side(c, d, b) < 0); assert not hit.any(), (seed, k)
+
+
 def test_a_fish_whose_colours_were_never_read_is_refused():
     with pytest.raises(ValueError, match='not read yet'): life.rare(get('beryx_splendens'), 'gold')
