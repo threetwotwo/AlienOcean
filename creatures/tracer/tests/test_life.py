@@ -55,3 +55,12 @@ def test_a_rare_fishs_marks_are_still_read(n, coat):
 
 def test_a_fish_whose_colours_were_never_read_is_refused():
     with pytest.raises(ValueError, match='not read yet'): life.rare(get('beryx_splendens'), 'gold')
+
+
+def test_an_egg_full_bellys_lower_fin_keeps_its_depth():
+    """2 Jan 2027: the belly of a surgeonfish sank over its lower fin and left half of it; measured square to the belly's line it stands as deep as before"""
+    A = get('acanthurus_triostegus'); F = life.full(A)
+    def depth(q):
+        E, B = (np.array(v, float) for v in (q['record']['skeleton']['median']['an']['edge'], q['record']['outline']['bot'])); u = np.linspace(E[0, 0], E[-1, 0], 400); L = np.c_[u, np.interp(u, B[:, 0], B[:, 1])]
+        return np.linalg.norm(E[:, None] - L[None], axis=2).min(1)
+    a, f = depth(A), depth(F); assert f.max() > .93 * a.max() and np.mean(f) > .9 * np.mean(a)

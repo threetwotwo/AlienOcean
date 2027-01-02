@@ -24,7 +24,7 @@ LIFE_LIMIT = dict(top=0.32, bot=0.42, width=0.42, eye=0.26, len=0.15, fan=0.15, 
 # OLD: an old fish goes on deepening where the head meets the back; its eye, which grows slower than its body, looks smaller. Shares at stations along the body.
 OLD = dict(grow=1.22, shape=dict(top=[[0, 0], [.05, .08], [.14, .24], [.28, .26], [.45, .16], [.7, .05], [1, .02]], bot=[[0, 0], [.1, .08], [.3, .16], [.55, .1], [.8, .04], [1, .02]], width=[[0, 0], [.15, .16], [.35, .22], [.7, .14], [1, .08]], eye=.82))      # (at a third of this, 2 Jan, an old snapper beside a grown one could not be told from it)
 # FULL: the eggs lie behind the side fins, low: the belly's line sinks from the belly fins to the vent and the lower flank stands out. The head and the tail's stalk stay as they are.
-FULL = dict(grow=1.0, shape=dict(bot=[[0, 0], [.17, 0], [.27, .15], [.39, .28], [.51, .32], [.62, .24], [.74, .07], [.85, 0], [1, 0]], width=[[0, 0], [.18, 0], [.32, .16], [.48, .36], [.62, .24], [.78, 0], [1, 0]]))
+FULL = dict(grow=1.0, shape=dict(bot=[[0, 0], [.09, 0], [.2, .05], [.3, .15], [.4, .25], [.5, .3], [.61, .23], [.73, .08], [.85, 0], [1, 0]], width=[[0, 0], [.18, 0], [.32, .16], [.48, .36], [.62, .24], [.78, 0], [1, 0]]))      # (the belly starts to sink from the throat on: begun at the belly fins, the throat went hollow)
 
 
 def resize(D, SL_mm, why):
@@ -84,6 +84,19 @@ def young(A, LV):
     return stamp(resize(D, LV['life']['SL_mm'], LV['life']['from']), 'young', A['species'], photos=[p['id'] for p in LV['photos']])
 
 
+def hang(D, A, k='an'):
+    """the lower fin goes with a belly that has sunk: every point of it stands as far off the belly's line as on the grown fish `A`, square to that line, so the fin turns with it. (Carried straight down, as
+    the maker's small pushes are, the belly behind the eggs grew steep and ate half the depth of a surgeonfish's fin.)"""
+    M, M0 = (q['record']['skeleton']['median'].get(k) or {} for q in (D, A))
+    if not M0.get('edge'): return D
+    E = np.array(M0['edge'], float); SL = float(A['record']['outline']['end']); u = np.linspace(E[0, 0] - .02 * SL, E[-1, 0] + .02 * SL, 400); line = []
+    for q in (A, D):
+        B = np.array(q['record']['outline']['bot'], float); y = np.interp(u, B[:, 0], B[:, 1]); w = np.hanning(61); w /= w.sum(); y_ = np.convolve(np.pad(y, 30, mode='reflect', reflect_type='odd'), w, 'valid'); t = np.gradient(y_, u); n = np.c_[t, -np.ones_like(t)]; line.append((np.c_[u, y], n / np.linalg.norm(n, axis=1)[:, None]))
+    (B0, n0), (B1, n1) = line; d = E[:, None] - B0[None]; at = np.abs(d[..., 0] * n0[None, :, 1] - d[..., 1] * n0[None, :, 0]).argmin(1)      # (the place on the belly's line whose square line goes through the point)
+    at = np.maximum.accumulate(at); off = ((E - B0[at]) * n0[at]).sum(1); P = B1[at] + n1[at] * off[:, None] + (E - B0[at] - n0[at] * off[:, None]); P[[0, -1]] = np.c_[E[[0, -1], 0], np.interp(E[[0, -1], 0], u, B1[:, 1]) + E[[0, -1], 1] - np.interp(E[[0, -1], 0], u, B0[:, 1])]
+    M['edge'] = [[round(float(a), 2), round(float(b), 2)] for a, b in P]; return D
+
+
 def bend(D, S):
     """shape.push under a life's limits; the grown fish's own style push stays in the record and is laid on at the build as ever"""
     from creature_maker import shape
@@ -96,20 +109,20 @@ def bend(D, S):
 
 
 def nicks(D, seed, n=3):
-    """healed tears in the rear edges of the back fin, the lower fin and the tail: round bays, never a clean cut; the same seed gives the same fish for ever"""
+    """healed tears in the rear edges of the back fin, the lower fin and the tail: bays steep on one side and drawn out on the other, with the tips of the torn rays standing in them, never a clean cut; the same seed gives the same fish for ever"""
     g = np.random.default_rng(seed); M = D['record']['skeleton']['median']; SL = float(D['record']['outline']['end']); names = [k for k in ('d2', 'd', 'an', 'caudal') if (M.get(k) or {}).get('edge')]; out = []
     if not names: return out
-    for i in range(12 * n):
+    for i in range(60 * n):
         if len(out) == n: break
-        k = names[int(g.integers(len(names)))]; E = np.asarray(M[k]['edge'], float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; at = L[-1] * (g.uniform(.3, .7) if k == 'caudal' else g.uniform(.5, .85)); w, deep = g.uniform(.014, .026) * SL, g.uniform(.03, .055) * SL
+        k = names[int(g.integers(len(names)))]; E = np.asarray(M[k]['edge'], float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; at = L[-1] * (g.uniform(.3, .7) if k == 'caudal' else g.uniform(.5, .85)); w, deep, lop, ray = g.uniform(.013, .022) * SL, g.uniform(.03, .055) * SL, g.choice([-.45, .45]), g.uniform(0, 6.28)
         if any(k == q[0] and abs(at / L[-1] - q[1]) * L[-1] < 4.5 * w for q in out): continue      # (two bays in one place cut through each other)
         root = np.interp(at, L, E[:, 0]), np.interp(at, L, E[:, 1]); s_ = np.linspace(0, 1, 60)[:, None]; deep = min(deep, .3 * float(np.linalg.norm(E[0] * (1 - s_) + E[-1] * s_ - root, axis=1).min()))      # (no deeper than a third of the fin there)
-        s = np.unique(np.r_[L, np.linspace(at - 2.2 * w, at + 2.2 * w, 15).clip(0, L[-1])]); P = np.c_[np.interp(s, L, E[:, 0]), np.interp(s, L, E[:, 1])]; t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; m = int(np.argmin(abs(s - at))); near = abs(s - at) <= 2.5 * w; inward = np.array([t[m, 1], -t[m, 0]])
+        s = np.unique(np.r_[L, np.linspace(at - 2.4 * w, at + 2.4 * w, 29).clip(0, L[-1])]); P = np.c_[np.interp(s, L, E[:, 0]), np.interp(s, L, E[:, 1])]; t = np.gradient(P, axis=0); t /= np.linalg.norm(t, axis=1)[:, None] + 1e-9; m = int(np.argmin(abs(s - at))); near = abs(s - at) <= 2.5 * w; inward = np.array([t[m, 1], -t[m, 0]])
         if (t[near] @ t[m]).min() < .75: continue      # (not where the edge turns a corner: a bay there folds over itself)
         if (E[[0, -1]].mean(0) - P[m]) @ inward < 0: inward = -inward
         far = np.linspace(0, L[-1], 400); far = far[abs(far - at) > 4 * w]; room = np.linalg.norm(np.c_[np.interp(far, L, E[:, 0]), np.interp(far, L, E[:, 1])] - P[m], axis=1).min()
         if room < 2.5 * deep: continue      # (a thread, as a threadfin butterflyfish's: a bay would cut it off)
-        P = P + inward * (deep * np.exp(-((s - at) / w) ** 2) * near)[:, None]; M[k]['edge'] = [[round(float(a), 2), round(float(b), 2)] for a, b in P]; out.append([k, round(float(at / L[-1]), 3), round(float(deep / SL), 4)])
+        P = P + inward * (deep * np.exp(-((s - at) / (w * (1 + lop * np.sign(s - at)))) ** 2) * (.86 + .14 * np.cos(ray + 6.28 * (s - at) / (.8 * w))) * near)[:, None]; M[k]['edge'] = [[round(float(a), 2), round(float(b), 2)] for a, b in P]; out.append([k, round(float(at / L[-1]), 3), round(float(deep / SL), 4)])
         if M[k].get('corners'): old = E[[c_ for c_ in M[k]['corners'] if c_ < len(E)]]; M[k]['corners'] = [int(np.linalg.norm(P - c_, axis=1).argmin()) for c_ in old]
     return out
 
@@ -134,7 +147,7 @@ def old(A, seed=3):
     return stamp(resize(D, float(A['record']['size']['SL_mm']) * OLD['grow'], f"{OLD['grow']} x the grown fish of the record (DEFAULT, species_tracer.life)"), 'old', A['species'], seed=seed, nicks=n)
 
 
-def full(A): return stamp(bend(copy.deepcopy(A), FULL['shape']), 'full', A['species'])
+def full(A): return stamp(hang(bend(copy.deepcopy(A), FULL['shape']), A), 'full', A['species'])
 
 
 COATS = {          # Lab to Lab. A mark keeps a share of its own lightness against its neighbours, so the pattern is still read
@@ -143,7 +156,7 @@ COATS = {          # Lab to Lab. A mark keeps a share of its own lightness again
     'dark': lambda c: np.r_[6 + .26 * c[0], .3 * c[1], .3 * c[2] - 2]}
 
 
-MARK_SEEN, MARK_LEAST = 15.0, 8.0      # a mark that stood this far (Lab) off the back's colour on the grown fish stands at least so far off it on a rare one
+MARK_SEEN, MARK_LEAST = 15.0, 12.0      # a mark that stood this far (Lab) off the back's colour on the grown fish stands at least so far off it on a rare one
 
 
 def rare(A, coat):
