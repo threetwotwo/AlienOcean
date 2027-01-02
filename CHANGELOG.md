@@ -4,6 +4,29 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Nightly: run_all gets 4.5 h; a kill before the limit is named as one (2 Jan 2027, nightly tests thread)
+- run_all grew past the 3 h a suite gets (2 Jan: cut in M31 fish schools, no test hung). It now has AO_RUN_ALL_TIMEOUT, 16200 s by default.
+- A suite killed well before its limit (2 Jan: place_speed "Killed" after 255 s, out of memory) now reads "KILLED after N s (out of memory?)", not "TIMED OUT (hung)".
+
+## Every mood has its own haze; deep places can be seen in a storm (2 Jan 2027, motes thread; Gary's card 2 Jan 03:46Z: "Yes, both")
+- What you will see: a sunny day is clearer and bluer. A storm is murky and green, the far reef sinks into it. After it the water is milky turquoise and clears from the near to the far. Rain coming, sunset, blue hour and moonlight are a little softer than day; the starry night is as it was. The coral trees and the Canyons, black in a storm until now, can be swum.
+- WHY: how far one sees was the place's number alone; no mood touched it. And only the garden opened the eye in a storm ("ev_dim").
+- HOW: `world_dress/sky/moods.json` "haze": silt + (fine stuff stirred up, as much in clear water as in milky), clear x, cdom + (greener), glow x. `WorldRoot.of_water`; a room that describes its own water (First Cave) keeps it; one sky passes into the next smoothly (SkyPass). Places 16 m down and more: `ev_storm` (stops in a storm alone) and `murk` (how brightly its haze shines there).
+- Mended: a place's colour setting (`motes_tint`) stopped the reading of every setting after it. Tests: `tests/test_level_light.gd` T32, T33.
+- Storm specks fainter and fewer: an independent critic called them snow.
+
+## The motes, lit by the real light of every mood (2 Jan 2027, motes thread; Gary's card 2 Jan 03:46Z: "Yes, both")
+- What you will see: the small specks that drift in the water can be seen again, and each mood has its own. Gold dust in the low sun's beams, silver under the moon, next to none under the stars (that night belongs to the glowing plankton), thick and torn along in the storms, sinking after them. Passing them quickly draws them out into short lines.
+- WHY THEY WERE GONE: a speck was painted with the water's own colour, was smaller than a pixel, and the far layer was off in most places. No mood had numbers of its own.
+- HOW: `look/mote_light.gdshaderinc` gives a speck the sun, moon and sky light that reaches its spot, through the same waves, beams and haze as all else; both layers (near 2.5 m, and 12,000 dots to 5.5 m) read it. They drift in loose clouds with empty water between, take on the water's colour with the distance, fade before what is close (her hair), and under a roof the eye opens for them as for the walls. What drifts = the place (`world_dress/light/*.json` "water": `motes`, `motes_n`, `motes_mm`, `motes_far`, `motes_near`) times the mood (`world_dress/sky/moods.json` "motes": n, k, mm, far, churn, sink, glint, tint).
+- Tool: `tools/motes_lab.gd`, motes in any mood in seconds. Test: `tests/test_marine_snow.gd` MS7 to MS10.
+- Gone: `look/marine_snow.gdshader` (the old walk along every pixel's ray; nothing used it).
+- Weighed for the M1: near speck 1,650 instructions a pixel (was 1,620), far dot 330 (was 1,160). Not checked: speed on the Mac.
+## A red cleaner shrimp that carries her eggs (2 Jan 2027, crustacean thread)
+- What you will see: at the two leaning trees a second red cleaner shrimp beside the first, with a deep yellow green belly of eggs under the red (Gary's card, 2 Jan: "Yes, put her in"; "Can the eggs be more prominent").
+- The shrimp maker knows mothers now: record word `eggs`, built with `--eggs`; her tail plates hang lower and wider round the eggs and one sees them through her clear flanks. Replaces the beads hung under the tail, which Gary had sent back.
+- Rough: no fanning of her own yet; about twice life size; not seen at night, not timed on the Mac. Details: `engine/godot/CHANGELOG.md`.
+
 ## Clean edges on her suit, and a shoulder strap that stays whole (2 Jan 2027, girl model thread)
 - The blue edge of both white shoulder patches is an even line all the way round: it was measured flat from the front, now along the cloth (`suit_fine/top.py` Edge, patch()). The round badge is a true circle with a clean picture, the blue cord on both cuffs has one width (`suit_fine/trims.py`).
 - ROOT CAUSE mended: her blue shoulder straps looked cut in two whenever she reached forward. Since 28 Dec the cloth beside a strap went with the arm while strap and cloth under it stayed with the trunk, so it folded over the strap. Both go over in one even slope now.
