@@ -26,14 +26,14 @@ class Balls:      # rock and coral as balls
 		return {}
 
 const EYES := Vector3(0, -4, 0)
-func visit(hz: int, balls: Array, drift: Vector3, flees: float, leaves: float, secs := 40.0, roll := 0.0) -> Dictionary:
+func visit(hz: int, balls: Array, drift: Vector3, flees: float, leaves: float, secs := 40.0, roll := 0.0, at := Vector3(0.5, -4.1, -2.6), from := Vector3.INF) -> Dictionary:
 	var w := Balls.new(); w.all = balls; var none := Balls.new(); var f := Flight.new(); var m := Mind.new(); var k := Meets.new(); var dt := 1.0 / hz; var last := EYES; var o := {"events": [], "gap": INF, "fish": INF, "her": INF, "jump": 0.0, "turn": 0.0, "t": {}, "sight": INF, "busy_end": false, "show": Vector3.ZERO, "p": Vector3.ZERO}
-	f.place(f.seat({"pos": EYES, "yaw": 0.0}, 1.0)); var v0 := Vector3.ZERO; var b0: Basis = f.basis()
+	f.place(f.seat({"pos": EYES, "yaw": 0.0}, 1.0) if not from.is_finite() else from); var v0 := Vector3.ZERO; var b0: Basis = f.basis()
 	for i in int(secs * hz):
 		var t := i * dt; var p := EYES + Vector3(0, 0, 1) * 1.6 * maxf(0.0, t - leaves); var her := {"pos": p, "vel": (p - last) / dt, "yaw": 0.0, "look": Vector3(0, 0, -1), "cam": p + Vector3(0, 0.7, 2.6), "busy": false}; last = p
-		var fp := Vector3(0.5, -4.1, -2.6) + drift * minf(maxf(0.0, t - 3.0), 5.0) + Vector3(0, 0.02 * sin(t * 1.3), 0) + (Vector3(-2.5, 0, -1) * (t - flees) if t > flees else Vector3.ZERO)
+		var fp := at + drift * minf(maxf(0.0, t - 3.0), 5.0) + Vector3(0, 0.02 * sin(t * 1.3), 0) + (Vector3(-2.5, 0, -1) * (t - flees) if t > flees else Vector3.ZERO)
 		var fish := {"id": "a", "species": "snapper", "pos": fp, "head": Vector3(1, 0, 0.2).normalized(), "long": 0.24, "calm": 0.1 if t > flees and t < flees + 2.0 else 1.0}
-		if absf(t - 3.0) < dt * 0.5: k.met("snapper", "a"); f.roll = roll; b0 = f.basis(); o.w0 = 0.0
+		if absf(t - 3.0) < dt * 0.5: f.place(from if from.is_finite() else f.pos, f.yaw) if from.is_finite() else null; k.met("snapper", "a"); f.roll = roll; b0 = f.basis(); o.w0 = 0.0
 		if fault == "stubborn" and k.busy(): her.vel = Vector3.ZERO; her.pos = EYES
 		if fault == "forgets": k.known.clear()
 		var on := k.step(dt, f, m, her, fish if fp.distance_to(EYES) < 9.0 else {}, none if fault == "blind" else w)
@@ -70,5 +70,7 @@ func _init() -> void:
 	o = visit(60, [], Vector3.ZERO, INF, 16.5); ok("M12 she swims off once it stands: it counts", o.knows and o.waits == 0, str(o.events))
 	var cage := []; for i in 14: cage.append([Vector3(0.5, -4.1, -2.6) + Vector3(sin(TAU * i / 14.0) * 0.8, 0.1, cos(TAU * i / 14.0) * 0.8), 0.25])
 	o = visit(60, cage, Vector3.ZERO, INF, INF, 20.0); ok("M13 no room: he does not try, it waits", o.events == [] and o.waits == 1, str(o.events))
+	for q in [[Vector3(-2.4, -5.2, 0.3), Vector3(1.1, -3.7, -0.2)], [Vector3(0.3, -4.2, 2.6), Vector3(0.2, -3.6, -1.2)], [Vector3(2.2, -4.6, -0.4), Vector3(-1.1, -3.6, 0.1)]]:
+		o = visit(60, [], Vector3.ZERO, INF, INF, 40.0, 0.0, q[0], q[1]); ok("M15 she is between him and the fish: he goes round her", o.events.size() == 3 and o.her > 0.75, "%s, %.2f m from her at the nearest" % [o.events, o.her])
 	var lean := visit(60, [], Vector3.ZERO, INF, INF, 40.0, 0.45); ok("M14 begun in the middle of a turn, leaning: no leap when he takes over or hands back", lean.events.size() == 3 and lean.seam < 3.0 and lean.ear < 5.0 and lean.tip < 6.0, "turn changes by %.1f rad/s in a step, ears by %.1f, tips by %.1f degrees" % [lean.seam, lean.ear, lean.tip])
 	print("ATLAS MEETS ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(bad)
