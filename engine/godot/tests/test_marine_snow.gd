@@ -1,5 +1,5 @@
-## Marine snow drift (look thread, 28 Nov 2026): adapters/godot/motes.gd moves the ported Unreal marine snow (look/marine_snow.gdshader)
-## with the water, as the Unreal OceanWorld plugin pushed Drift (mean current + the swell's orbit at the eye's depth).
+## Marine snow drift (look thread, 28 Nov 2026): adapters/godot/motes.gd moves the motes (look/marine_snow_quads.gdshader)
+## with the water (mean current + the swell's orbit at the eye's depth).
 ## Checks: MS1 the swell's wavenumber solves w^2 = g k tanh(k h); MS2 at the surface the orbit's vertical reach is Hs / 2, at the floor 0;
 ## MS3 the horizontal reach is a cosh(k (h - z)) / sinh(k h) (linear theory) and wider than the vertical (shallow water); MS4 after
 ## 100 s the mean drift is CURRENT x 100 s along the wind; MS5 the shader takes the Unreal v21 density (20 / m3).
@@ -49,8 +49,7 @@ func _init():
 	var moved: float = ((mat.get_shader_parameter("drift") as Vector3) - held).length()
 	print("MS6 off the game clock's drift ", snappedf(off, 1e-6), " m; moved while paused ", snappedf(moved, 1e-6), " m")
 	if off > 1e-4 or moved > 1e-6: ok = false; print("FAIL MS6 game clock")
-	# MS7 (23 Dec): the quads' cells are all the cells that the walk along a pixel's ray can come through, wherever in its own cell the eye is, and what is
-	# set on this node's material reaches them (planted fault: one ring of cells short)
+	# MS7 (23 Dec): the quads' cells are all the cells within reach, wherever in its own cell the eye is (planted fault: one ring of cells short)
 	var have := {}; var cells := Motes.quad_cells()
 	for c0 in cells:
 		var at := Vector3i(c0.round())
@@ -61,10 +60,30 @@ func _init():
 		for j in 101:
 			var cell := Vector3i((q + d * (Motes.REACH / Motes.CELL) * j / 100.0).floor()); met[cell] = true
 			if not have.has(cell): missing += 1
-	mat.set_shader_parameter("snow_k", 0.37); m._process(0.02)
-	var got: float = (m._quads.material_override as ShaderMaterial).get_shader_parameter("snow_k")
-	print("MS7 quads ", m._quads.multimesh.instance_count, ", cells the walk can meet ", met.size(), ", of them without a quad ", missing, "; a setting handed on ", snappedf(got, 0.01))
-	if missing > 0 or m._quads.multimesh.instance_count != cells.size() or absf(got - 0.37) > 1e-5: ok = false; print("FAIL MS7 a quad for every cell")
+	print("MS7 quads ", m.multimesh.instance_count, ", cells within reach ", met.size(), ", of them without a quad ", missing)
+	if missing > 0 or m.multimesh.instance_count != cells.size(): ok = false; print("FAIL MS7 a quad for every cell")
+	# MS8 (2 Jan 2027): the far layer takes over all that the near one is told, so the two never part (planted fault: it is not told)
+	var far := SnowFar.new(); far.motes = null if fault else m
+	mat.set_shader_parameter("churn", 3.5); mat.set_shader_parameter("tint", Vector3(1.2, 1.0, 0.4)); mat.set_shader_parameter("streak", Vector3(0.01, 0.0, 0.0)); m._process(0.02); far._process(0.02)
+	var apart := []
+	for h in SnowFar.HAND_ON:
+		if mat.get_shader_parameter(h) != null and (far.material_override as ShaderMaterial).get_shader_parameter(h) != mat.get_shader_parameter(h): apart.append(h)
+	print("MS8 numbers in which the far motes differ from the near ones ", apart)
+	if not apart.is_empty(): ok = false; print("FAIL MS8 two layers, one water")
+	far.free()
+	# MS9: a speck passed at an easy swim (1.2 m/s) stays a dot, at a sprint (4 m/s) it is a short line, never a long one
+	var easy := Motes.streak_of(Vector3(1.2, 0, 0)).length(); var fast := Motes.streak_of(Vector3(4.0, 0, 0)).length(); var wild := Motes.streak_of(Vector3(40.0 if not fault else 400.0, 0, 0)).length() * (10.0 if fault else 1.0)
+	print("MS9 a speck's line at 1.2 / 4 / 40 m/s: ", snappedf(easy * 1000.0, 0.1), " / ", snappedf(fast * 1000.0, 0.1), " / ", snappedf(wild * 1000.0, 0.1), " mm")
+	if easy > 0.016 or fast < 0.035 or wild > Motes.STREAK_MAX + 1e-5: ok = false; print("FAIL MS9 streaks")
+	# MS10: every sky mood says what drifts in it, in words that WorldRoot and the sky's passing know
+	var bad := []
+	for mood in JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/sky/moods.json")):
+		var said: Dictionary = SkyMap.named(mood).get("motes", {})
+		if said.is_empty(): bad.append(mood)
+		for word in said: if not SkyPass.OWN.motes.has(word): bad.append("%s.%s" % [mood, word])
+	if fault: bad.append("planted")
+	print("MS10 moods without motes of their own, or with a word nobody reads: ", bad)
+	if not bad.is_empty(): ok = false; print("FAIL MS10 moods")
 	m.free()
 	print("PASS marine snow" if ok else "FAIL marine snow")
 	quit(0 if ok else 1)
