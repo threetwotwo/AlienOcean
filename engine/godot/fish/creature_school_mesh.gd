@@ -561,7 +561,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
 	sm.set_shader_parameter("fin_flesh", 1.0)
 	if not near: return
-	for k in ["relief_fill", "mucus", "cl_shadow"]: sm.set_shader_parameter(k, _NEAR[k])
+	for k in ["relief_fill", "mucus", "cl_shadow", "shine_spread"]: sm.set_shader_parameter(k, _NEAR[k])
 	sm.set_shader_parameter("mucus", _NEAR.mucus * wet(src))
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", _card(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 

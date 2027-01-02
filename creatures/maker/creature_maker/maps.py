@@ -656,7 +656,8 @@ def bake_body(B, uvr, res, out, fins=None):
         le_ = np.zeros((len(x), 2))
         if nk.get('lean'):
             fine = lambda p_: np.clip((p_ - LEAN_TEXELS[0]) / (LEAN_TEXELS[1] - LEAN_TEXELS[0]), 0, 1)
-            le_ = skin.lean_together(P, sp0, nk['lean'][1], (XEND - rec['gill_u']) / 24) * (LEAN_BARE + (1 - LEAN_BARE) * sn)[:, None] + skin.lean(SIDS, nk['lean'][0]) * (sn * fine(per))[:, None]
+            le_ = skin.lean_together(P, sp0, nk['lean'][1], (XEND - rec['gill_u']) / 24) * (LEAN_BARE + (1 - LEAN_BARE) * sn)[:, None]; q_ = np.zeros((res, res, 2), np.float32); q_[M] = le_; np.save(os.path.join(out, 'body_lean.npy'), q_)      # (what a block of muscle leans together is broad enough for the school's fish as well: blender/export_glb.py)
+            le_ += skin.lean(SIDS, nk['lean'][0]) * (sn * fine(per))[:, None]
             if cheek: le_ += skin.lean(cheek, nk['lean'][0]) * (fo_ * wc / max(rh * nk['cheek'], 1e-6) * fine(ph_))[:, None]
             if nk.get('own'):
                 # ... and its own paint and tone (coat/skin.own_paint): the body's scales, the head's smaller ones, and on bare skin the fields between its pores
@@ -897,6 +898,9 @@ def bake_body(B, uvr, res, out, fins=None):
         col, metal, rough = lay(col), lay(metal), lay(rough)
     if LK and LK.get('near_skin'):
         at_ = os.path.join(out, 'near_skin.npy'); NS = np.load(at_); q_ = NS[M]; q_[:, 2:] *= skin.lean_share(metal, float((rec.get('style') or {}).get('lean', 1.0)))[:, None]
+        at2_ = os.path.join(out, 'body_lean.npy')
+        if os.path.exists(at2_):
+            bl_ = np.load(at2_); v_ = bl_[M] * skin.lean_share(metal, float((rec.get('style') or {}).get('lean', 1.0)))[:, None]; bl_[M] = lay(v_) if lay else v_; np.save(at2_, bl_)
         for i_, (w_, on_, ids_, size_, bare_) in enumerate(OWN): q_[on_, 1] += w_ * skin.own_tone(P[on_], skin.cell_ids(ids_, P[on_]), size_, metal[on_], seed=i_, silvery=bool(PA.get('silvery')), bare=bare_, light=(own_c[on_] @ np.array([0.2126, 0.7152, 0.0722])))
         NS[M] = lay(q_) if lay else q_; np.save(at_, NS.astype(np.float32))
     for n_ in pits(getattr(B, 'nostrils', []), V):      # (a nostril's inside is bare dusky skin with no silver on it: the lower wall of each pit, turned to the sun, was a white crumb on a dark brow)
