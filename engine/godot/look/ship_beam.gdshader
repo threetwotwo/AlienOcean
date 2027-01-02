@@ -4,6 +4,7 @@
 // Unshaded = in the camera's units: as strong to the eye by night as by day; by day the bright water hides it, as it does with a real lamp. After the underwater layer: render_priority 3.
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, depth_test_disabled, cull_front, shadows_disabled, fog_disabled;
+global uniform vec4 sea_god;      // .y: the frame the noise steps with (WorldRoot.noise_frame)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float lit = 0.0; uniform float strength = 0.60;
 uniform vec3 colour = vec3(1.0, 0.60, 0.28);
@@ -20,7 +21,7 @@ void fragment() {
 	float k = core * 1.7, k2 = k * k; vec3 o = eye_ - vec3(0.0, 0.0, LENS / core); float a = dot(d.xy, d.xy) - k2 * d.z * d.z, b = dot(o.xy, d.xy) - k2 * o.z * d.z, c = dot(o.xy, o.xy) - k2 * o.z * o.z, h = b * b - a * c; float from = 0.0;
 	if (h > 0.0) { h = sqrt(h); float t1 = (-b - h) / a, t2 = (-b + h) / a; float lo = min(t1, t2), hi = max(t1, t2); if (a > 0.0) { from = max(from, lo); till = min(till, hi); } else if (d.z < 0.0) from = max(from, hi); else till = min(till, lo); } else if (a > 0.0) discard;
 	if (abs(d.z) > 1e-4) { float g = (-0.02 - eye_.z) / d.z; if (d.z < 0.0) from = max(from, g); else till = min(till, g); }      // nothing behind the glass
-	const int N = 8; vec3 sum = vec3(0.0); float jolt = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))), run = till - from; if (run <= 0.0) discard;      // (each dot of the picture starts a little further on: eight steps would show as eight rings)
+	const int N = 8; vec3 sum = vec3(0.0); float jolt = fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * sea_god.y, vec2(0.06711056, 0.00583715)))), run = till - from; if (run <= 0.0) discard;      // (each dot of the picture starts a little further on: eight steps would show as eight rings)
 	for (int i = 0; i < N; i++) {
 		float s0 = (float(i) + jolt) / float(N), m = from + s0 * run; vec3 p = eye_ + d * m; float z = -p.z;
 		float w = LENS + core * z, r = length(p.xy) / w; float disc = exp(-2.0 * r * r) + 0.08 * exp(-0.55 * r * r); disc *= 1.0 - smoothstep(1.15, 1.65, r);      // a bright core, a little light round it

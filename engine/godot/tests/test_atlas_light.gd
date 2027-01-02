@@ -36,4 +36,15 @@ func _process(_d: float) -> bool:
 	f.scan = 0.5; f.cast = -1.0; f.beat = Find.SCAN; light.stop()
 	for i in 40: light.step(1.0 / 60.0, f, Transform3D(Basis(), f.pos), fish, her)
 	ok("AL6", not light.lamp.visible and not light.points.visible, "out %.2f s after stop()" % Light.STOP_S)
+	# a fish out of a group that hangs over a coral (the Canyons): the group tells of a dozen at once, whose middle is empty water
+	for kind in ["fish", "eel"]:
+		var homes := PackedVector3Array(); var cov := PackedVector3Array()
+		for i in 12: homes.append(Vector3(sin(i * 2.4), 1.0 + 0.1 * (i % 3), cos(i * 2.4)) * 0.8); cov.append(Vector3.ZERO)
+		var col = load("res://blockout/blockout_colony.gd").new(); col.setup(kind, homes, cov, 3, {"fish": {"long": 0.1}}); col.sim.out.fill(1.0); root.add_child(col); col._draw_all()
+		var F1: Dictionary = col.atlas_one("", homes[5])
+		if kind == "eel": ok("AL8", F1.is_empty(), "eels in their holes: none for him"); col.free(); continue
+		var K1: int = int(F1.id.get_slice("_", F1.id.get_slice_count("_") - 1)); var again1: Dictionary = col.atlas_one(F1.id, Vector3.ZERO)
+		ok("AL8", K1 % 4 != 0 and F1.pos.distance_to(homes[K1]) < 0.4 and absf(F1.head.length() - 1.0) < 0.001 and F1.long > 0.05 and F1.long < 0.2 and again1.id == F1.id and col.atlas_one("other_3", Vector3.ZERO).is_empty(), "one fish of a group: %s" % [F1])
+		var B1: Dictionary = col.atlas_body(); var nose: Vector3 = B1.turn.basis * Vector3(0, 0, -0.1); light.begin_body(B1.mesh, B1.turn, K1); light._wait(); var box1 := light.skin.mesh.get_aabb()
+		ok("AL9", nose.distance_to(Vector3(1, 0, 0)) < 0.01 and light._made.arrays[Mesh.ARRAY_VERTEX].size() > 20000 and box1.size.x > 0.8 and box1.size.x < 1.4, "its form for the light: nose to +X, %s big, %d points" % [box1.size, light._made.arrays[Mesh.ARRAY_VERTEX].size()]); col.free()
 	print("slowest step %d us" % most); print("ATLAS LIGHT ", "FAILED" if bad else "PASSED"); quit(1 if bad else 0); return true

@@ -25,6 +25,7 @@ var _kept_out := RID(); var _kept_old := RID(); var _white := RID()
 var net_hue := 0.0               # water_net_hue
 var style := 0.0                 # water_style
 var time_s := 0.0
+var frame8 := 0.0                 # WorldRoot.noise_frame, each frame
 var bent := false                # sea_view: from the air, things under the sea are drawn where its bent light shows them
 var caus_tex := RID(); var deep_tex := RID(); var sun_tex := RID(); var shade_tex := RID()      # RD textures
 var tex := Texture2DRD.new()     # the global sun_screen_tex
@@ -92,8 +93,21 @@ func _array(b: int, t: RID) -> RDUniform:
 		t = _white
 	var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.binding = b; u.add_id(near_rep); u.add_id(t); return u
 
+func _make(sz: Vector2i) -> void:
+	var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
+	fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT      # (LightFreshEffect keeps last frame's)
+	if _retired.is_valid(): rd.free_rid(_retired)      # (the materials have let go of it since the resize before this one)
+	_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); _size = sz
+	if _kept_old.is_valid(): rd.free_rid(_kept_old)
+	_kept_old = _kept_out; fmt.format = RenderingDevice.DATA_FORMAT_R8_UNORM; _kept_out = rd.texture_create(fmt, RDTextureView.new())
+
+## As CortaoEffect.prepare: the screen's size before there is a place
+func prepare(sz: Vector2i) -> void: RenderingServer.call_on_render_thread(_prepare.bind(sz))
+func _prepare(sz: Vector2i) -> void:
+	if rd != null and pipeline.is_valid() and sz != _size and sz.x > 0 and sz.y > 0: _make(sz); _publish(out_rid, sz)
+
 func _render_callback(_type: int, render_data: RenderData) -> void:
-	if rd == null or not pipeline.is_valid() or not active or not _ok(caus_tex): return
+	if rd == null or not pipeline.is_valid() or not active or not _ok(caus_tex) or FirstPicture.small: return
 	if GPU_MARKS: rd.capture_timestamp("AO sun once a pixel")
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD; var rsd := render_data.get_render_scene_data()
 	if rsb == null or rsd == null or rsb.get_view_count() != 1: return
@@ -102,19 +116,13 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var mir := sz == mirror_size and sz != _size
 	if mir and (not mirror_on or not out_rid.is_valid() or sz.x > _size.x or sz.y > _size.y): return      # (its first frame: the texture comes with the eye's own picture)
 	if not mir and (sz != _size or not out_rid.is_valid()):
-		var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT      # (LightFreshEffect keeps last frame's)
-		if _retired.is_valid(): rd.free_rid(_retired)      # (the materials have let go of it since the resize before this one)
-		_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); _size = sz
-		if _kept_old.is_valid(): rd.free_rid(_kept_old)
-		_kept_old = _kept_out; fmt.format = RenderingDevice.DATA_FORMAT_R8_UNORM; _kept_out = rd.texture_create(fmt, RDTextureView.new())
-		_publish.call_deferred(out_rid, sz)
+		_make(sz); _publish.call_deferred(out_rid, sz)
 	var pr := rsd.get_view_projection(0); var f := PackedFloat32Array(); var at := rsd.get_cam_transform(); var inv := pr.inverse()
 	if fault == "late" and not mir: var was := _cam_was; _cam_was = at; at = was
 	if fault == "shift": inv = inv * Projection(Transform3D(Basis.IDENTITY, Vector3(12.0 / sz.x, 0.0, 0.0)))
 	GodRaysEffect._pack_mat(inv, f); GodRaysEffect._pack_mat(Projection(at), f); GodRaysEffect._pack_mat(shade_vp, f)
 	for v: Vector4 in [Vector4(water_y, sun_w.x, sun_w.y, sun_w.z), scatter, caus_k if _ok(deep_tex) else Vector4(minf(caus_k.x, 1.0), caus_k.y, caus_k.z, caus_k.w), sun_org if _ok(sun_tex) else Vector4.ZERO, shade_o if _ok(shade_tex) else Vector4.ZERO, shade_t, shade_a,
-			Vector4(net_hue, 0.0, 0.0, 0.0), Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 1.0 if bent and fault != "straight" else 0.0)] + (kept.now if kept != null and kept.now.size() == 8 else KEPT_NONE) + [SeaTouch.here, SeaTouch.tilt]: f.append_array([v.x, v.y, v.z, v.w])
+			Vector4(net_hue, frame8, 0.0, 0.0), Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 1.0 if bent and fault != "straight" else 0.0)] + (kept.now if kept != null and kept.now.size() == 8 else KEPT_NONE) + [SeaTouch.here, SeaTouch.tilt]: f.append_array([v.x, v.y, v.z, v.w])
 	rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 	var o := RDUniform.new(); o.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; o.binding = 4; o.add_id(out_rid)
 	var k := RDUniform.new(); k.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; k.binding = 9; k.add_id(_kept_out)
