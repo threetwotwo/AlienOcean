@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, fish school on the graphics chip): thousands of fish (Gary 1 Jan: "Unreal era fish school work thread, useful? 100,000 fish was the goal?"; "Ok"). In no place of the game yet.
+- `core/m31_school/school_step.glsl`, `adapters/godot/school_gpu.gd`: the open water rules of `school_sim.gd` as a compute step, 30 a second. No rocks, seats or food yet: schools at a reef stay with `FishSchool`. A RULE changed in one file is changed in the other, or `tests/test_school_gpu.gd` fails.
+- `fish/school_draw.glsl`, `adapters/godot/school_crowd.gd` (`SchoolCrowd`): each fish's pose, level and row are worked out on the chip too and written into Godot's own lists, with last picture's row beside it (true motion for FSR). The fish wear `creature_school.gdshader` unchanged. A limit to each level, biggest first (`most`). `lens_m`: no fish on the lens. `AO_CROWD=0`: none.
+- No shadow of theirs yet, no faces that act, none in the water's mirror.
+- `tools/school_wall.gd`: a school round her in open water, pictures and films; `tests/run_school_gpu.sh` (FAULT=1), nightly.
+
 ## 0.6.0-dev (1 Jan 2027, small fish thread): a far fish is the same fish as a near one (Gary 30 Dec: "Fish looks pasted/fake, it's an old problem")
 - Far groups (`adapters/godot/far_life.gd` 0.6.0) are drawn with the school's own levels and shader; under 14 px with the same fish in 33 triangles, in the same coat. The body of four rings with a light of its own is gone.
 - `fish/far_mesh.gd` 0.2.0: the simple bodies under 70, 24 and 14 px are whole (no torn skin, no white line under the belly, fins on the skin, a cowfish's horns kept), for all 17 species.

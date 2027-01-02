@@ -6,7 +6,7 @@ extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Crowd := preload("res://adapters/godot/school_crowd.gd")
-var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--live": "0", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--her": "", "--water": "{}", "--quality": "0.9"}
+var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--live": "0", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
 var v3 := {"--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
 
 func _initialize() -> void:
@@ -57,12 +57,13 @@ func _school() -> void:
 	s = FishSchool.new() if old else Crowd.new(); s.species_id = a["--species"]; s.count = int(a["--n"]); s.seed_ = int(a["--seed"]); s.body_m = float(a["--body"]); s.home_radius_m = float(a["--r"]); s.position = c
 	var bl: float = s.body_m if s.body_m > 0.0 else float(load("res://fish/creature_school_mesh.gd").load_species(load("res://fish/creature_school_mesh.gd").styled_id(Crowd.Species.params(s.species_id).asset), {}).bl_m); var mid := c.y - wr.floor_y
 	var set_ := {"depth_lo": (mid - float(a["--high"])) / bl, "depth_hi": (mid + float(a["--high"])) / bl}; set_.merge(JSON.parse_string(a["--set"]), true); s.overrides = set_
-	if float(a["--ring"]) > 0.0: var way := PackedVector3Array(); for k in 16: way.append(c + Vector3(cos(TAU * k / 16.0), 0.25 * sin(TAU * k / 8.0), sin(TAU * k / 16.0)) * float(a["--ring"])); s.path = way
+	if float(a["--ring"]) > 0.0: var way := PackedVector3Array(); for k in 16: way.append(c + (Vector3(-float(a["--ring"]), 0, 0) if a["--past"] == "1" else Vector3.ZERO) + Vector3(cos(TAU * k / 16.0), 0.25 * sin(TAU * k / 8.0), sin(TAU * k / 16.0)) * float(a["--ring"])); s.path = way
 	if old: s.threaded = false; s.home = c; s.position = Vector3.ZERO
 	else: s.floor_y = -float(a["--floor"]); s.surf_y = wr.water.level
 	s.actors = [{"pos": cam.position, "vel": Vector3.ZERO, "radius": 0.3, "kind": "player"}]; root.add_child(s)
 
 ## --water '{"silt": 3}': numbers of the water for this picture alone
+## --past 1: the ring goes through her place (toward +z there), so the school streams past her on both sides
 ## --live N: after the pictures it waits N s for DIR/next.json, {"--n": "5000", ...}: the same words again, other values, without starting anew (the first picture takes a minute of building programs, the next seconds)
 func _more() -> bool:
 	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
@@ -109,4 +110,7 @@ func _plan() -> void:
 		var x: Vector3 = Vector3(f[28 * i], f[28 * i + 1], f[28 * i + 2]) * s.body_m; near = minf(near, x.length()); round_[int(fposmod(atan2(x.z, x.x), TAU) / TAU * 7.999)] += 1
 		for q: Vector2i in [Vector2i(200 + int(x.x * 20), 200 + int(x.z * 20)), Vector2i(600 + int(x.x * 20), 200 - int(x.y * 20))]: if Rect2i(0 if q.x < 400 else 400, 0, 400, 400).has_point(q): im.set_pixelv(q, Color.WHITE)
 	for q in [200, 600]: im.fill_rect(Rect2i(q - 2, 198, 5, 5), Color.RED)
+	var po: PackedFloat32Array = s.rd.buffer_get_data(s._buf[4]).to_float32_array(); var steep := PackedInt32Array(); steep.resize(6); var roll := steep.duplicate(); var bent := steep.duplicate()      # every fish's nose over or under level, its roll and its bend, in steps of 15 degrees (bend: .1)
+	for i in s.count: steep[mini(int(rad_to_deg(absf(asin(clampf(po[16 * i + 1], -1, 1)))) / 15.0), 5)] += 1; roll[mini(int(rad_to_deg(absf(po[16 * i + 3])) / 15.0), 5)] += 1; bent[mini(int(absf(po[16 * i + 6]) / 0.1), 5)] += 1
+	print("WALL steep ", steep, "  roll ", roll, "  bend ", bent)
 	im.save_png("%s/%s_%03d_plan.png" % [a["--out"], a["--name"], int(t)]); print("WALL round her ", round_, "  nearest %.2f m" % near)

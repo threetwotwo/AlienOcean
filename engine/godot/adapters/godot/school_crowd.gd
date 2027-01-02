@@ -12,7 +12,7 @@ const NEEDS := {"POSE": [0, 1, 2, 3, 4, 5, 6], "CUT": [0, 6], "LAY": [0, 3, 4, 5
 @export var species_id := "trevally"; @export var count := 3000; @export var seed_ := 1; @export var body_m := -1.0; @export var overrides := {}; @export var look := {}
 @export var home_radius_m := -1.0
 ## At most so many fish at the near level (67,000 triangles), whole (14,000), at the second level (2,000) and as the simple fish of 250 and of 110: the biggest on screen first. The rest is the simplest (33).
-@export var most := PackedInt32Array([3, 24, 220, 1200, 4000])
+@export var most := PackedInt32Array([2, 16, 140, 1500, 4000])
 @export var lod_px := Vector2(120, 40); @export var near_px := 450.0; @export var far_px := Vector2(70, 24); @export var lod_dist := Vector2(12, 25)
 @export var path := PackedVector3Array(); @export var path_speed_m := 0.0; @export var lead_frac := 0.08
 ## No fish closer to the lens than this (m; 0 = they may): in a wall of thousands one always swims through it, and the picture is one flank. It is a place they go round, never one they flee.
@@ -103,6 +103,7 @@ func settle(seconds: float) -> void: _steps += roundi(seconds / sim.dt)      ## 
 func _run(now: PackedByteArray, steps: int) -> void:
 	RenderingServer.multimesh_get_aabb(_flush)      # (Godot's own writes to the lists happen here and now, before ours)
 	for k in steps + _steps: sim.step()
+	if _steps > 0: _first = true      # (after a leap in time each fish is drawn as it swims now; it does not first turn there from where it looked before)
 	_steps = 0; now.encode_u32(12, 1 if _first else 0); _first = false; rd.buffer_update(_buf[0], 0, now.size(), now); var l := rd.compute_list_begin(); var each := ceili(count / 64.0)
 	_do(l, "CUT", 0, 1, 1); _do(l, "POSE", 0, each); _do(l, "CUT", 0, 1, 0)
 	for q in LEVELS: if _cap[q] > 0: _do(l, "LAY", q, 1, 0); _do(l, "LAY", q, each, 1); _do(l, "LAY", q, 1, 2)
