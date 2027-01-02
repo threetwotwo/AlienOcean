@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, speed thread): a test for a shorter first start on the Mac
+- `mac_session.sh` garden_first: the calm garden's first start with Godot building only the program kinds it uses (GODOT_MTL_SHADER_LOAD_STRATEGY=lazy, read in Godot 4.7's source) against all of them, each with a HOME of its own. garden_fastcard waits 45 minutes, not 15: it draws through Vulkan and has a first start of its own; on 2 Jan it was cut off while loading.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count looks at rest where rest is now
 - `handover_count` row HC4 went red (411 sets a picture) because the kept shade is now gathered while the calm garden loads, so the loading ends at picture 39. The row now looks at pictures 55 to 60: 9 sets, at most 12 allowed. `mac_session.sh` garden_new31 also times a school close by.
 
