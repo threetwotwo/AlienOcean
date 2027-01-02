@@ -4,6 +4,24 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The rock arch on her way out is grown new (2 Jan 2027, rock thread; Gary's card 12:50Z: "Yes, put it in")
+- What you will see: one arch whose layers run from foot to foot over the top, in large calm planes, paler, without the old torn edges. The rock before the Canyons' door stands framed in its opening. 105 broken stones round it wear its colour. It is heavier than the old one, with a thicker span.
+- `v8_head_arch_e` replaces `v8_head_arch_d` (row 1 of sandboxes/calm_garden/way_out.json), sand `way_span`, moss `arch_v305`, store rocks_arch_r3. Record: tools/rock_cast/cuts/arch_event.json (--cell .08) and arch_worn.json.
+- `worn_beds.py` 0.3.0: `slits` closes short upright gaps between two blocks (they read as keyholes), the grooves along the layers stay. A wavy line like a worm came from the stone skin's own joints: `"joints" 0` in the field file.
+
+## The calm garden's 46 mint green plates are new leaf corals (2 Jan 2027, big corals thread; placed by the garden picture thread on Gary's card of 7:06 PM Bangkok, "Yes, put them in")
+
+- Crowns of smooth, wavy leaves in the teal of their neighbours instead of one pleated sheet with torn edges: kf_plate_w4, w5, w6_mint_v319 for kf_plate_b1, b2, b3_mint v264, v265, v273, in the same places. Store: assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar.
+- Checked and not checked: see the pull request.
+
+## The butterflyfish, hawkfish and silver sweeper are new (2 Jan 2027, fish maker thread; Gary's card of 12:02Z, "Yes, all three")
+- What you will see: the butterflyfish's two sets of stripes meet in one clean chevron; the hawkfish has a rosy tail and clear fins; the silver sweeper's fins are clear glass instead of violet. New above, before below: look/fish_mends_jan2/three_new_and_today.jpg in the project files.
+- Cause of the violet fins: a photo's colour of a clear fin is skin and rays averaged. Painted into the skin it is pink glass, which reads violet on blue water. The skin is now near clear and the colour sits in the rays (rule in creatures/maker/README.md, test_clear_web.py).
+- Packs: chaetodon_auriga_nemo r4_jan2, paracirrhites_forsteri_nemo r5_jan2, parapriacanthus_ransonneti_nemo r5_jan2.
+- Maker, for every fish at its next build: a fin's small marks keep their size (test_small_marks.py). Their outline was evened over the same length as a broad bar's, and a narrow black tooth lost up to nine tenths of itself. These three packs were built before that.
+- On the way, not in the game: the titan triggerfish's reading, her gait with a back spine that folds into its groove (gaits.json `spiny`) and eyes that each look by themselves. Her body waits for its own pictures and its own yes.
+- Rough: a dark speck at the sweeper's gill. Not seen in motion, not timed on the Mac.
+
 ## Three new rocks on her way out: big cliff, first tall rock, the rock before the Canyons' door (2 Jan 2027, rock thread; in the game on Gary's three cards, 17:40 Bangkok, "Yes, put it in")
 
 - One old rock that her way cut in two: the big cliff (v8_head_cliff_e8 for e6) and the first tall rock across from it (v8_head_tall_e for v8_head_tall_c) have the same level layers. The last rock before the door (v8_head_door_a for v8_head_isle_p2_w2) has the Canyons' flat slabs in a stone between the two places' colours (coats "pale", "door", "slate" in dress_cell.gd).

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""worn_beds.py 0.2.0 (rock cast, 2 Jan 2027): a grown rock whose layers went soft ("like stacked clay", the big cliff) made firm again, its outline kept. It works on the FIELD event_grow.py wrote, never on the finished mesh, and takes a record (cuts/cliff_worn.json):
+"""worn_beds.py 0.3.0 (rock cast, 2 Jan 2027): a grown rock whose layers went soft ("like stacked clay", the big cliff) made firm again, its outline kept. It works on the FIELD event_grow.py wrote, never on the finished mesh, and takes a record (cuts/cliff_worn.json):
   1 "open"   a gap made larger where she sees it: crooked, unlike ellipsoids [[middle], [half sizes, the first along the way through: longer than the rock is thick, or the far rim is left in tatters], turn, tilt], no two alike, so it never comes out round or mirrored
   2 "planes" broad_planes.py breaks the skin into large faces; here they may only take stone away, never fill, or they plaster the notches between the layers over (that lost the layers in the first try)
     Leave "planes" out where the rock should be calm: seen close they also left small dents and worms (the big cliff has none)
@@ -7,6 +7,7 @@
   4 "clean"  radius in metres: thin flakes and torn edges a ball of that size does not fit go, round the gap only (over the whole rock it drew rings and worms); the gap is cut once more at the very end, smooth, for planes and cracks at its rim had torn the arch's underside (Gary, 2 Jan 2027: "I see artifacts. Not clean")
   5 "trim"   like "open", for a thin foot that would lie on the sand as a sheet
   3b "beds"  each bed stands back its own small step and a thin crack runs between two, both fading in and out along the rock
+  6 "slits"  metres: short upright slits up to twice that wide are closed, level by level; the grooves along the beds stay. A short wavy line on a face is not from here: it is the skin's own joint running flat along the face (stone_skin: "joints" 0 in the field file, as the rock arch has)
 usage: worn_beds.py <grown.npz> <record.json> <out.npz>      then stone_skin.py. 90 s for 21 million cells, about 4 GB"""
 import json, os, sys
 import numpy as np
@@ -42,6 +43,11 @@ def beds(d, run, soft, thick, h, o, calm):
     return nd.gaussian_filter(d - fade * step - nd.gaussian_filter(crack, 1.) * 1.25, .45)
 
 
+def no_slits(d, h, r):      # short upright slits closed: two blocks that stand a hand apart read as a keyhole or a worm, not as rock. Level by level, so the long grooves along the beds stay
+    n = int(round(r / h)); k = np.hypot(*np.mgrid[-n:n + 1, -n:n + 1]) <= n + .2; s = np.pad(d > 0, ((n, n), (n, n), (0, 0))); c = np.stack([nd.binary_closing(s[..., i], k) for i in range(s.shape[2])], 2)[n:-n, n:-n]; new = c & (d <= 0)
+    f = nd.gaussian_filter(np.where(new, .6 * h, np.clip(d, -2 * h, 2 * h)), 1.); near = nd.gaussian_filter(nd.binary_dilation(new, iterations=3).astype(np.float32), 1.); return (d + (np.maximum(f, d) - d) * np.clip(near * 1.5, 0, 1)).astype(np.float32)
+
+
 def main(src, rec, out):
     R = json.load(open(rec)); z = dict(np.load(src, allow_pickle=True)); h = float(z['h']); d = z['d'].astype(np.float32); was = (d > 0).sum(); cut = gap(d, z['lo'], h, R['open']) if R.get('open') else None; take = lambda d, g: np.minimum(d, np.clip(-g, -.6, .6)).astype(np.float32); R.setdefault('planes', {})
     d = d if cut is None else take(d, cut); d = take(d, gap(d, z['lo'], h, R['trim'], 9)) if R.get('trim') else d; o = R['planes']
@@ -50,7 +56,7 @@ def main(src, rec, out):
         half = nd.maximum_filter(BP.far(d > 0, h), size=int(1.4 / h) | 1); keep = np.clip((half - .3) / .7, .12, 1).astype(np.float32) * np.maximum(calm, .05)
         p, _ = BP.planes(d, h, z['lo'], o.get('size', 3.2), o.get('tilt', 15), o.get('deep', .34), int(o.get('seed', 8)), keep=keep, step=.07); p = BP.open_(BP.close(p, h, .125), h, .125)
     d = no_stairs(d, 2.6, .045); d = one(np.minimum(no_stairs(p, 2., .03), d + .02) if o else d); d = one(beds(d, z['run'], z['soft'], z['thick'], h, R.get('beds', {}), calm)); r = R.get('clean', .25); n = BP.open_(d, h, r); far_ = np.ones(d.shape, np.float32) if cut is None else np.clip((-cut - .8) / .8, 0, 1).astype(np.float32); d = far_ * d + (1 - far_) * n
-    d = one(d if cut is None else take(d, cut)); z['d'] = d.astype(np.float16); np.savez(out, **z); print('%.0f m3 of %.0f' % ((d > 0).sum() * h ** 3, was * h ** 3))
+    d = no_slits(d, h, R['slits']) if R.get('slits') else d; d = one(d if cut is None else take(d, cut)); z['d'] = d.astype(np.float16); np.savez(out, **z); print('%.0f m3 of %.0f' % ((d > 0).sum() * h ** 3, was * h ** 3))
 
 
 if __name__ == '__main__': main(*sys.argv[1:4])
