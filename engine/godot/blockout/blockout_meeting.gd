@@ -5,6 +5,7 @@ extends Node3D
 
 const Meeting := preload("res://core/m35_lives/meeting.gd")
 const Mind := preload("res://blockout/family_sim.gd")
+const UNSEEN_M := 45.0                  # farther off they are not drawn
 const NEAR_PX := 45.0                   # DEFAULT: a fish this long on screen (drawn pixels; the one that comes, inside about 2 m) wears its finest body and face (a school: 450)
 const UP_M := 0.6; const DOWN_M := 2.5 # its floor is the first stone under a point this far over it
 var meeting = Meeting.new(); var rec := {}; var school: FishSchool; var tick_ms := 0.0; var ticks := 0; var asked := {}; var took := {}      # what it costs; feelings asked for, and those the faces had room for
@@ -37,7 +38,8 @@ func _settle() -> void:
 		if p.y < y: f.at.y += y - p.y; f.body.place(meeting.home + f.at, meeting.heading); f.pos = f.body.pos; f.glide.place(f.pos, meeting.heading)
 
 func plug_tick(dt: float, services) -> void:
-	var u := Time.get_ticks_usec(); var a = services.actors.player(); var s = school.sim
+	var u := Time.get_ticks_usec(); dt = school.due(dt, _eye.distance_to(meeting.home) > UNSEEN_M); if dt == 0.0: ticks += 1; return
+	var a = services.actors.player(); var s = school.sim
 	if _game == null:
 		var n := get_parent()
 		while n != null and n.get("girl") == null: n = n.get_parent()
@@ -56,7 +58,7 @@ func _show(q: Array) -> void:
 	if school.head.show(i, q[1], q[2], Vector3.ZERO if q[3] == Vector3.ZERO else FishSchool.fish_basis(school.drawn_heading(i), school._bank[i]).inverse() * ((q[3] as Vector3) - meeting.fish[i].pos)): took[q[1]] = took.get(q[1], 0) + 1
 
 func _process(d: float) -> void:
-	if _eye.distance_to(meeting.home) < 45.0: school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
+	if _eye.distance_to(meeting.home) < UNSEEN_M: school.draw_now(Engine.get_physics_interpolation_fraction() / Engine.physics_ticks_per_second, d)
 
 ## Atlas scans one of them (atlas_plug.gd): it holds still and turns its side to her. id "" = over.
 func study(id: String) -> void: meeting.study(int(id.get_slice("_", 1)) if id != "" else -1)
