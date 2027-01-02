@@ -394,7 +394,7 @@ def with_covers(grid, form):
 
 
 NARE_WALL = (0.3, 1.0)      # DEFAULT (radii of a nostril): a bowl, its floor flat only out to the first; from the second on it is skin. (Flat out to half its width it was a drilled hole with a floor: blind judge, 2 Jan 2027)
-NARE_LIP = (0.12, 1.25, 0.4)      # DEFAULT, ESTIMATE by eye on living clownfish (radii): how high its soft rim stands, where it is highest, how wide it is
+NARE_LIP = (0.05, 1.25, 0.5)      # DEFAULT, ESTIMATE by eye on living clownfish (radii): how high its soft rim stands, where it is highest, how wide it is. (0.12 high, 0.4 wide on the clownfish of 2 Jan 2027; on a shiny snapper and wrasse that rim caught the light all round, a white grommet)
 NARE_ROUND = 160      # NUM: so many points of the skin round a pair of nostrils say how it runs on across them
 
 
