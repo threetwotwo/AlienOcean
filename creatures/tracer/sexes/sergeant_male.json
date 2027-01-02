@@ -1,0 +1,205 @@
+{
+ "species": "abudefduf_vaigiensis",
+ "sex": "male",
+ "seen": "Male at his nest: males turn more blue while they spawn, clear a rock for the eggs and guard them (Wikipedia, Indo-Pacific sergeant). On iNaturalist 353566733 the darkest, bluest fish courts others in the plain dress at the eggs; 10401678 is marked male. Away from the nest he looks like her.",
+ "life": {
+  "SL_mm": 110.2,
+  "from": "as the grown fish: no source read gives lengths by sex"
+ },
+ "ground": {
+  "back": [
+   59,
+   -17,
+   -32
+  ],
+  "belly": [
+   68,
+   -15,
+   -35
+  ],
+  "scales": [
+   61,
+   -19,
+   -36
+  ]
+ },
+ "marks": {
+  "silver grey face": {
+   "lab": [
+    61,
+    -20,
+    -30
+   ]
+  },
+  "turquoise glint behind the eye": {
+   "lab": [
+    66,
+    -24,
+    -28
+   ]
+  },
+  "lilac glint on the cheek": {
+   "lab": [
+    62,
+    -8,
+    -32
+   ]
+  },
+  "turquoise before the eye": {
+   "lab": [
+    60,
+    -22,
+    -28
+   ]
+  },
+  "dusky crown": {
+   "lab": [
+    49,
+    -20,
+    -22
+   ]
+  },
+  "dark snout": {
+   "lab": [
+    46,
+    -14,
+    -22
+   ]
+  },
+  "yellow back": {
+   "lab": [
+    80,
+    -14,
+    70
+   ]
+  },
+  "pearl throat": {
+   "lab": [
+    66,
+    -12,
+    -28
+   ]
+  },
+  "pale streak from the lip under the eye": {
+   "lab": [
+    74,
+    -12,
+    -24
+   ]
+  },
+  "the lips themselves": {
+   "lab": [
+    76,
+    -14,
+    -24
+   ]
+  },
+  "white rim of the gill cover": {
+   "lab": [
+    70,
+    -13,
+    -28
+   ]
+  },
+  "bars and the spot over the side fin": {
+   "lab": [
+    20,
+    18,
+    -50
+   ]
+  },
+  "the last bar, over the root of the tail": {
+   "lab": [
+    20,
+    18,
+    -50
+   ]
+  }
+ },
+ "fins": {
+  "caudal": {
+   "lab": [
+    34,
+    2,
+    -26
+   ],
+   "ray": [
+    48,
+    -2,
+    -26
+   ],
+   "rims": [
+    {
+     "w": 0.005,
+     "lab": [
+      50,
+      -2,
+      -46
+     ],
+     "alpha": 0.8
+    }
+   ]
+  },
+  "dorsal": {
+   "lab": [
+    28,
+    6,
+    -36
+   ],
+   "rims": [
+    {
+     "w": 0.009,
+     "lab": [
+      46,
+      6,
+      -56
+     ],
+     "alpha": 0.95
+    }
+   ]
+  },
+  "anal": {
+   "lab": [
+    30,
+    2,
+    -28
+   ],
+   "rims": [
+    {
+     "w": 0.006,
+     "lab": [
+      50,
+      -1,
+      -44
+     ],
+     "alpha": 0.85
+    }
+   ]
+  },
+  "pectoral": {
+   "lab": [
+    65,
+    -13,
+    -27
+   ],
+   "ray": [
+    55,
+    -11,
+    -29
+   ]
+  },
+  "pelvic": {
+   "lab": [
+    65,
+    -12,
+    -27
+   ],
+   "ray": [
+    75,
+    -11,
+    -23
+   ]
+  }
+ },
+ "from": "READ on iNaturalist 10401678 (marked male; flash) and 353566733 (a group at the eggs), measured only. Colours set a step bluer and brighter than measured (2 Jan 2027): in the garden's light the first pass showed 4 to 9 b* less blue than asked, slate instead of steel blue"
+}

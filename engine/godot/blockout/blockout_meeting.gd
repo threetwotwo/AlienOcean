@@ -1,6 +1,6 @@
 ## Blockout meeting 0.1.0 (blockout kit, ecosystem thread, 24 Dec 2026): core/m35_lives/meeting.gd with the game's own snappers (FishSchool: bodies, faces and fins of fish/acting.gd): a loose group that hangs over one place, and the one that comes
 ## to look at her. A GameRoot plug, and a thing she can film.
-## Record "meeting": {at: [x, y, z] the middle of the group (z over the sea's level), count: 7, heading_deg: compass side they face (into the current), seed, species: "snapper", label, keep_off: [[x, y, z, m], ...] where it does not go (a clownfish family's anemone), params: {named: {"3": {"temper": {"bold": .9}}}, sees_m, leash_m, ...}}
+## Record "meeting": {at: [x, y, z] the middle of the group (z over the sea's level), count: 7, heading_deg: compass side they face (into the current), seed, species: "snapper", label, forms: {"0": {"form": "old", "label": ..}} who wears another body (FishSchool.forms), keep_off: [[x, y, z, m], ...] where it does not go (a clownfish family's anemone), params: {named: {"3": {"temper": {"bold": .9}}}, sees_m, leash_m, ...}}
 extends Node3D
 
 const Meeting := preload("res://core/m35_lives/meeting.gd")
@@ -20,7 +20,7 @@ func setup(rec_: Dictionary, surface_y: float, height: Callable) -> void:
 
 func _ready() -> void:
 	name = "Meeting"; add_to_group("observe_subjects"); var n: int = meeting.fish.size()
-	school = FishSchool.new(); school.species_id = String(rec.get("species", "snapper")); school.count = n; school.seed_ = int(rec.get("seed", 1)); school.home = meeting.home; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.35; school.process_mode = Node.PROCESS_MODE_DISABLED
+	school = FishSchool.new(); school.species_id = String(rec.get("species", "snapper")); school.count = n; school.forms = rec.get("forms", {}); school.seed_ = int(rec.get("seed", 1)); school.home = meeting.home; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.35; school.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in n: if meeting.p.get("named", {}).has(str(i)): school.by_hand[i] = meeting.p.named[str(i)]
 	add_child(school); var s = school.sim; s.brain = meeting
 	for i in n: s.L[i] = meeting.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (meeting.fish[i].pos - s.origin) / s.bl
@@ -72,4 +72,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized()) + (0.05 if f.i == meeting.who else 0.0)
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "meeting_%d" % best.i, "species": "snapper", "name": rec.get("label", "Bluestripe snapper"), "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 0.1 if best.state == Meeting.State.HIDE else 1.0, "doing": Meeting.DOING[best.state]}
+	return {"id": "meeting_%d" % best.i, "species": "snapper", "name": school.called(best.i, rec.get("label", "Bluestripe snapper")), "pos": best.pos, "head": best.face, "long": school.grown(best.i, best.len), "radius": school.grown(best.i, best.len) * 0.6, "calm": 0.1 if best.state == Meeting.State.HIDE else 1.0, "doing": Meeting.DOING[best.state]}

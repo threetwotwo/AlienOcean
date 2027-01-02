@@ -21,6 +21,17 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF7 in `tests/test_her_foam.gd`, in the nightly run.
 - Rough: not timed on the Mac. New there: a step on the graphics chip whenever she is at the surface (98,304 rafts, a map of 2048 x 2048, about 50 MB).
 
+## One species, several lives: young, old, full of eggs, rare, and males (2 Jan 2027, life stages thread; in the game on Gary's card of 19:16 Bangkok, "All of them")
+
+- What you will see. Coral trees: a young longfin batfish, tall and orange-edged, under the belly of the largest of the seven, and one of them old; four moon wrasses with one blue male over the small corals of the tree the batfish circle; the only gold triggerfish of the game, off her way behind the rocks. Calm garden: the snapper that comes to look at her is the old one of its group; two of the fourteen surgeonfish are full of eggs and one is pale; the mother on the blue carpet anemone is full of eggs; a sergeant male in his steel-blue dress watches over the mint corals by the sand.
+- Game: a school's single fish may wear another body (`FishSchool.forms`, school_node.gd `Body`): each body has its own six levels, shadow and map copies for its own fish alone, and its own block of rows in the head texture (HeadMotion `page`). A school without `forms` is as it was. What a fish does does not change; a small one beats faster (ESTIMATE, by the root of its length). Each body goes to the graphics card in a picture of its own.
+- round.gd `young_of`: a young one keeps under the belly of its grown one on the round, in flight and in the ring before her. A place's free swimmers with a `label` can be filmed.
+- species_tracer/life.py writes a second record from a grown fish's; the maker builds it like any other (README: how each of the nine was made). Young batfish: tracer/living/batfish_young.json; males: tracer/sexes/ with sources.
+- Maker: the distance to a flank (form.sd_flank) is a true distance, so the foot of a side fin no longer folds on a thin tall body. Acts at a fish's next build.
+- Maker: the rows of a close-up fin lie in order from the root out (`cage/near_fins.py` `_rising`). The young batfish's belly fin, longer than its body, began past its own foot: an open ring. Fins already in order do not change.
+- fish_close.gd: views `wings`, `wingsturn`, `wingsmeet` for fish much taller than they are long.
+- Stores: assets/creatures/lives/ (one .tar a body, with the record it was built from). Test: tests/test_school_lives.gd (L1 to L7).
+
 ## The canyon wall on her way out is grown new, and no loose stone hangs in the water (2 Jan 2027, rock thread; Gary's card 14:24Z: "Yes, put it in")
 - What you will see: one wall with its end broken off. The layers run on across the gap, which is 3 m wide for her, and four fallen blocks lie at the broken end.
 - `v8_head_wall_c` replaces `v8_head_wall_a` (row 6 of sandboxes/calm_garden/way_out.json), sand `way_gap`, moss `gap_v306`, store rocks_wall_r2. Record: tools/rock_cast/cuts/wall_event.json (--cell .09) and wall_worn.json.

@@ -59,6 +59,31 @@ A mouth that ends behind the specimen's own jaw joint (a bigeye trevally laid on
 upper one (share of the length): the maker lays it on every finished level, skin, gum and teeth alike, along the mouth's own line (creature_maker/pose.py jaw_lead). An outline cannot say it: both lips became a beak.
 `bands` = the two edges of each white band of a coat, in the same frame, for a mark drawn by outlines. Photos under a non-commercial licence are for measuring only. The head's inner parts, nostrils, cheek bones and unmeasured fins ride along (`creature_maker/reseat.py`).
 
+## One species, several lives (life.py)
+
+`python -m species_tracer.life young|old|full|rare GROWN.json [...] OUT.json` writes a whole second record from a grown fish's: the young one, the one old and big fish of a place, a female full of eggs, a seldom
+colour (`--coat gold|pale|dark`). The maker builds it like any record and knows nothing of age; the grown fish's record is only read.
+A young fish is no small grown one (a young longfin batfish stands three times as tall as it is long), so `young` needs its own `living/<species>_young.json`: shape, eye, mouth, jaw joint (`jaw_joint`), gill cover,
+fins, colours, marks, iris and length (`life`), read off photos of young ones. What is missing is named and nothing is written. `old` and `full` bend the grown fish's own shape under `LIFE_LIMIT`; `old` also gets
+healed nicks in its fins (the same `--seed`, the same fish) and a duller coat. A fish in a hard shell (boxfish, cowfish) cannot swell: do not use `full` on one. In a living file's marks the word `dense` (0 to 1)
+keeps a mark's colour solid where it runs on over a clear fin.
+A sunken belly carries the lower fin with it, square to the belly's line (`hang`). On a fish with very long belly fins state `skeleton.pelvic.baseBand.w` (the fin's fleshy foot as a share of its length, .12 if
+unstated): on the young batfish the usual eighth stood out as a sleeve. Judge a life beside the grown fish of its kind: a change below about a quarter cannot be seen.
+
+How the nine in the game were made (from `creatures/tracer`, R=../maker/records; each then built with `creature_maker build` and `glb`; `record.json` in each store pack is the record it was built from):
+
+| Body in assets/creatures | Command |
+|---|---|
+| platax_teira_nemo/young | `life young $R/platax_teira.json living/batfish_young.json OUT` |
+| platax_teira_nemo/old | `life old $R/platax_teira.json OUT` |
+| lutjanus_kasmira_nemo/old | `life old $R/lutjanus_kasmira.json OUT` |
+| amphiprion_ocellaris_nemo/full, acanthurus_triostegus_nemo/full | `life full $R/<species>.json OUT` |
+| acanthurus_triostegus_nemo/rare | `life rare $R/acanthurus_triostegus.json OUT --coat pale` |
+| rhinecanthus_aculeatus_nemo/rare | `life rare $R/rhinecanthus_aculeatus.json OUT --coat gold` |
+| abudefduf_vaigiensis_nemo/male, thalassoma_lunare_nemo/male | `life male $R/<species>.json sexes/<sergeant|moon_wrasse>_male.json OUT` |
+
+When a grown fish's record or the maker changes, its other lives are built again with it. In the game: a place names who wears which body (`forms`, or `wears` for a fish by itself; engine/godot/adapters/godot/school_node.gd).
+
 ## From photos to a close fish, step by step (ready.py, read_living.py, read_coat.py)
 
 What a species still lacks: `python -m species_tracer.ready RECORDS...`, eight steps (shape, eye, fins, face, colours, fin colours, marks, iris), each its own, part or none.
