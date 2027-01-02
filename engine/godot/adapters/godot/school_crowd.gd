@@ -5,7 +5,7 @@
 class_name SchoolCrowd
 extends Node3D
 
-const Gpu := preload("res://adapters/godot/school_gpu.gd"); const Species := preload("res://core/m31_school/school_species.gd"); const Body := preload("res://fish/creature_school_mesh.gd"); const Gait := preload("res://fish/gait.gd"); const FarFish := preload("res://fish/far_mesh.gd"); const Journey := preload("res://core/m31_school/journey.gd")
+const Gpu := preload("res://adapters/godot/school_gpu.gd"); const Shade := preload("res://adapters/godot/school_shade.gd"); const Species := preload("res://core/m31_school/school_species.gd"); const Body := preload("res://fish/creature_school_mesh.gd"); const Gait := preload("res://fish/gait.gd"); const FarFish := preload("res://fish/far_mesh.gd"); const Journey := preload("res://core/m31_school/journey.gd")
 const FILE := "res://fish/school_draw.glsl"; const NOW := 400; const LEVELS := 6; const BUILDS := 2048      # DEFAULT: so many different fish, then the same builds again with other movements
 const HEAD_ROWS := 80      # (a shader reads eight blocks of five rows from its head_row on: the sixth level has the next forty)
 const NEEDS := {"POSE": [0, 1, 2, 3, 4, 5, 6], "CUT": [0, 6], "LAY": [0, 3, 4, 5, 6, 7, 8, 9]}
@@ -21,7 +21,7 @@ var actors: Array = []; var light := 1.0; var water_c := 0.2; var floor_y := -IN
 var sim: Gpu; var asset := {}; var gait: Gait; var numbers := {}; var levels := PackedInt32Array(); var ms := 0.0
 var rd: RenderingDevice; var _pipe := {}; var _sh := {}; var _buf := {}; var _sets := {}; var _heads: RID; var _tex := Texture2DRD.new(); var _mm: Array[RID] = []; var _inst: Array[RID] = []; var _cap := PackedInt32Array(); var _surf := PackedInt32Array(); var _meshes: Array = []
 var _lone: Array[RID] = []      # each list's buffer as it was made, for one picture; Godot makes one twice as long when it first wants to know how things move
-var _flush: RID; var _clock := 0.0; var _acc := 0.0; var _frame := 0; var _on := false; var _asked := false; var _post := {}; var _kinds := PackedFloat32Array(); var _keep := []; var _first := true; var _steps := 0
+var shade := Shade.new(); var _flush: RID; var _clock := 0.0; var _acc := 0.0; var _frame := 0; var _on := false; var _asked := false; var _post := {}; var _kinds := PackedFloat32Array(); var _keep := []; var _first := true; var _steps := 0
 
 func _ready() -> void:
 	if OS.get_environment("AO_CROWD") == "0" or RenderingServer.get_rendering_device() == null: set_process(false); return
@@ -62,6 +62,7 @@ func _individuals() -> void:
 
 func _build() -> void:
 	rd = RenderingServer.get_rendering_device(); sim.start(rd); if sim.bad: return
+	shade.start(rd)
 	for q in _mm: _lone.append(RenderingServer.multimesh_get_buffer_rd_rid(q))
 	var code := FileAccess.get_file_as_string(FILE)
 	for s: String in NEEDS:
@@ -97,7 +98,7 @@ func _process(delta: float) -> void:
 	var stamp := float(1000000 + _frame % 1000000); var mark := Transform3D(Basis(Vector3(stamp, 0, 0), Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 	for q in _mm: RenderingServer.multimesh_instance_set_transform(q, 0, mark)      # (tells Godot the list moves, so that it keeps two halves, today's and the last picture's; the mark says which is which)
 	RenderingServer.multimesh_instance_set_transform(_flush, 0, mark)
-	var now := _now(cam, dt); RenderingServer.call_on_render_thread(_run.bind(now, steps)); ms = (Time.get_ticks_usec() - t0) / 1000.0
+	shade.tell(ReefCell.sun_way); var now := _now(cam, dt); RenderingServer.call_on_render_thread(_run.bind(now, steps)); ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 func settle(seconds: float) -> void: _steps += roundi(seconds / sim.dt)      ## swim on so long before the next picture
 
@@ -108,7 +109,7 @@ func _run(now: PackedByteArray, steps: int) -> void:
 	_steps = 0; now.encode_u32(12, 1 if _first else 0); _first = false; rd.buffer_update(_buf[0], 0, now.size(), now); var l := rd.compute_list_begin(); var each := ceili(count / 64.0)
 	_do(l, "CUT", 0, 1, 1); _do(l, "POSE", 0, each); _do(l, "CUT", 0, 1, 0)
 	for q in LEVELS: if _cap[q] > 0: _do(l, "LAY", q, 1, 0); _do(l, "LAY", q, each, 1); _do(l, "LAY", q, 1, 2)
-	rd.compute_list_end()
+	rd.compute_list_end(); shade.run(sim.newest(), count, sim.origin, body_m, now.decode_float(16), ReefCell.sun_way)
 	if not _asked:      # (the answers go into a box of their own, not to this node: it may be gone when they come)
 		_asked = true; var box := _post; rd.buffer_get_data_async(_buf[6], func(b: PackedByteArray) -> void: box["levels"] = b); rd.buffer_get_data_async(sim.buf[7], func(b: PackedByteArray) -> void: box["where"] = b)
 
@@ -119,7 +120,7 @@ func _do(l: int, s: String, level: int, groups: int, turn := 0) -> void:
 func _heard(b: PackedByteArray) -> void:
 	_asked = false; numbers = sim.numbers(b); var lo: Vector3 = numbers.lo; var hi: Vector3 = numbers.hi
 	if sim.steps == 0 or not (lo.is_finite() and hi.is_finite()) or hi.x < lo.x: return
-	var box := AABB(lo, hi - lo).grow(body_m * 1.5 + 3.0); for k in LEVELS: RenderingServer.multimesh_set_custom_aabb(_mm[k], box); RenderingServer.instance_set_visible(_inst[k], _cap[k] > 0 and is_visible_in_tree())
+	shade.hold(AABB(lo, hi - lo)); var box := AABB(lo, hi - lo).grow(body_m * 1.5 + 3.0); for k in LEVELS: RenderingServer.multimesh_set_custom_aabb(_mm[k], box); RenderingServer.instance_set_visible(_inst[k], _cap[k] > 0 and is_visible_in_tree())
 
 func _now(cam: Camera3D, dt: float) -> PackedByteArray:
 	var g := gait; var vp := get_viewport(); var kpx := vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5)); var e := func(r: float) -> float: return 1.0 - exp(-r * dt)
@@ -134,10 +135,10 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree(): for k in _inst.size(): RenderingServer.instance_set_visible(_inst[k], is_visible_in_tree() and _cap[k] > 0 and _on)
 	if what != NOTIFICATION_PREDELETE: return
 	for q in _inst + _mm + ([_flush] if _flush.is_valid() else []): RenderingServer.free_rid(q)
-	_tex.texture_rd_rid = RID(); if rd == null: return
+	_tex.texture_rd_rid = RID(); shade.off(); shade.tex.texture_rd_rid = RID(); if rd == null: return
 	var sets := _sets.values(); var all := []; for q in [_pipe, _sh, _buf]: all.append_array(q.values())
-	all.append(_heads); var d := rd; var s := sim; var due := _asked; var b6: RID = _buf.get(6, RID()); RenderingServer.call_on_render_thread(func() -> void:
+	all.append(_heads); var d := rd; var s := sim; var sh := shade; var due := _asked; var b6: RID = _buf.get(6, RID()); RenderingServer.call_on_render_thread(func() -> void:
 		if due and b6.is_valid(): d.buffer_get_data(b6, 0, 4)      # (waits for the chip, so that no answer is still on its way when the game closes: Godot crashed there)
 		for r in sets: if d.uniform_set_is_valid(r): d.free_rid(r)
 		for r in all: if r.is_valid(): d.free_rid(r)
-		s.free_all())
+		sh.free_all(); s.free_all())

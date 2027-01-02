@@ -20,7 +20,7 @@ vec3 shade_eye(vec3 fr, float z) {
 	return max(mix(fr, r * down / amb, reef_shade_white) * (reef_light_k.w > 0.0 ? 1.0 : pow(clamp(r, 0.02, 1.0), -reef_shade_lift)), vec3(2e-4));
 }
 // the ratio ALBEDO carries (light() divides the same number back out: keep it in a varying). p, n: world position and normal
-vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
+vec3 w_fill_open(vec3 p, vec3 n, float z, float up) {
 	vec3 fr = w_ratio_at(z, up);
 	if (reef_light_org.w < 0.5 || z <= 0.0) return shade_eye(fr, z);
 	float sp = reef_light_org.z, dy = reef_light_lay.y, nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
@@ -40,6 +40,7 @@ vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 	if (reef_light_k.w > 0.0) El *= place_lift(place_here(q), 1.0);
 	return shade_eye(max(mix(fr, El, k), vec3(2e-4)), z);
 }
+vec3 w_fill_here(vec3 p, vec3 n, float z, float up) { return w_fill_open(p, n, z, up) * (school_at.w > 0.5 ? school_sky(school_left(p), n.y) : 1.0); }      // and what a school of thousands leaves of it
 // In a place with its own grid: the light that comes from side n to the point p, as a share of open water's there; for what a material takes from the water beside its
 // plain fill (a mirror flank, a rim, light through a thin blade). 1 where there is no such grid.
 vec3 place_share(vec3 p, vec3 n) {

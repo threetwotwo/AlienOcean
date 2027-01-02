@@ -78,5 +78,10 @@ float sun_round(vec3 w) {
 	if (kept_v.w < 0.5) return 1.0;
 	float r = 0.18; return 0.2 * (kept_plain(w) + kept_plain(w + kept_u.xyz * r) + kept_plain(w - kept_u.xyz * r) + kept_plain(w + kept_v.xyz * r) + kept_plain(w - kept_v.xyz * r));
 }
+#include "res://look/school_shade.gdshaderinc"      // what a school of thousands takes of the sun
+#ifdef SCHOOL_BY_CORNER      // (the includer asks it at its corners: look/creature_light.gdshaderinc)
 #define SUN_ATT(wpos) (LIGHT_IS_DIRECTIONAL ? ATTENUATION * kept_seen(SUN_SCREEN(wpos), FRAGCOORD.xy, wpos) : ATTENUATION)
+#else
+#define SUN_ATT(wpos) (LIGHT_IS_DIRECTIONAL ? ATTENUATION * kept_seen(SUN_SCREEN(wpos), FRAGCOORD.xy, wpos) * school_left(wpos).r : ATTENUATION)
+#endif
 #endif

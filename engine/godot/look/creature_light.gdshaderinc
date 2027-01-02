@@ -14,6 +14,7 @@
 // creatures are drawn into the mover shade map (adapters/godot/mover_shade.gd): they must not bind it (Vulkan drops the frame's
 // material sets: the water vanished), so they take no movers' shade (they keep the rocks' shadows from Godot's map)
 #define MS_NO_SHADE
+#define SCHOOL_BY_CORNER
 #include "res://look/sun_under.gdshaderinc"
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // NetK, as the seabed's (1 = the Unreal picture)
 uniform float cl_debug = 0.0;   // checks: 1 = show fract(world position), 2 = show the sun's net factor
@@ -101,7 +102,8 @@ varying vec4 cl_fill_bl;      // two in one: a shader has 32 slots in all and a 
 varying vec4 cl_pl0; varying vec4 cl_pl1; varying vec4 cl_pl2; varying vec4 cl_pl3; varying vec4 cl_pl4;
 #define CREATURE_PLACE { cl_pl0 = vec4(1.0); cl_pl1 = vec4(1.0); cl_pl2 = vec4(1.0); cl_pl3.xyz = vec3(1.0); cl_pl4 = vec4(1.0); \
 	if (!IN_SHADOW_PASS) { bool pl_own = reef_light_k.w >= 0.0, pl_fs = reef_fish_shade > 0.5; if (pl_fs) cl_pl4.w = creature_rock(cl_wpos, distance(cl_wpos, INV_VIEW_MATRIX[3].xyz) < CL_ROCK_NEAR); \
-	if (pl_own || (pl_fs && reef_light_org.w > 0.5)) { vec3 pl[6]; if (pl_own) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } } }
+	if (pl_own || (pl_fs && reef_light_org.w > 0.5)) { vec3 pl[6]; if (pl_own) place_sides(cl_wpos, pl); else live_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; } \
+	if (school_at.w > 0.5 && cl_wpos.y < water_y) { vec4 sc = school_left(cl_wpos); cl_pl0 *= sc.b; cl_pl3.xyz *= sc.b; cl_pl4 *= vec4(sc.bbb, sc.r); cl_pl1 *= vec4(sc.ggg, sc.b); cl_pl2 *= vec4(sc.aaa, sc.b); } } }      // in a school of thousands
 // The sun past rock and coral, 1 = all of it: read from the picture of what stands still as the sun sees it (adapters/godot/rock_shade.gd; the shafts use it too). Fish take only cl_shadow of the
 // received shadow (0.25 since 13 Dec: the soft filter's grain where fish shade fish), and with it three quarters of the sun came through any rock. This picture holds no fish and has no grain, so
 // the rock's shade counts whole. Five looks a corner of the body, 9 cm apart, as soft as a rock's edge is some metres down
@@ -132,14 +134,14 @@ varying vec3 cl_n;
 #include "res://look/water_light_read.gdshaderinc"
 // In a place with its own light grid: the light from side n where this creature swims (the sand's from below is in it), and that over open water's at this depth, sand and all; 1 anywhere else
 vec3 creature_place(vec3 n) { return place_light_of(n, cl_pl0.xyz, cl_pl3.xyz, cl_pl1.xyz, cl_pl2.xyz, cl_pl4.xyz, vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)); }
-vec3 creature_share(vec3 n, float z) { return reef_light_k.w < 0.0 ? (reef_light_org.w > 0.5 ? creature_place(n) : vec3(1.0)) : creature_place(n) / creature_fill_open(z, 0.5 + 0.5 * n.y, 1.0); }
+vec3 creature_share(vec3 n, float z) { return reef_light_k.w < 0.0 ? (reef_light_org.w > 0.5 || school_at.w > 0.5 ? creature_place(n) : vec3(1.0)) : creature_place(n) / creature_fill_open(z, 0.5 + 0.5 * n.y, 1.0); }
 // How much light a share really is, before the eye opened for the dark (look/place_glow place_lift: s to its own power 1 - deep). Whoever asks "is this open water?" must ask this one: with deep .64 a
 // hundredth of the open light is seen as a fifth, and white bellies in a dark cave took the help meant for open water and shone like lamps (28 Dec)
 float creature_unlifted(float seen) { return reef_light_k.w > 0.0 ? pow(clamp(seen, 0.0, 1.0), 1.0 / max(1.0 - reef_light_k.w, 0.1)) : seen; }
 // the water's light on a creature from the side up = 0.5 + 0.5 n.y; veil: how much of the open sand's light from below comes with it (never on top of a place's own grid: counted twice, a pale
 // belly over sunny sand burnt white, 24 Dec)
 vec3 creature_fill_veiled_by(float z, float up, float veil) {
-	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return reef_light_k.w < 0.0 ? creature_fill_open(z, up, veil) * (reef_light_org.w < 0.5 ? vec3(1.0) : mix(0.25 * (cl_pl0.xyz + cl_pl3.xyz + cl_pl4.xyz + vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)), y > 0.0 ? cl_pl1.xyz : cl_pl2.xyz, y * y)) : max(creature_place(vec3(h, y, h)), vec3(1e-9));
+	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return reef_light_k.w < 0.0 ? creature_fill_open(z, up, veil) * (reef_light_org.w < 0.5 && school_at.w < 0.5 ? vec3(1.0) : mix(0.25 * (cl_pl0.xyz + cl_pl3.xyz + cl_pl4.xyz + vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)), y > 0.0 ? cl_pl1.xyz : cl_pl2.xyz, y * y)) : max(creature_place(vec3(h, y, h)), vec3(1e-9));
 }
 vec3 creature_fill_veiled(float z, float up) { return creature_fill_veiled_by(z, up, cl_veil_bounce); }
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {

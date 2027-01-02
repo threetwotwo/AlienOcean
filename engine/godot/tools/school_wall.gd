@@ -6,8 +6,8 @@ extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Crowd := preload("res://adapters/godot/school_crowd.gd")
-var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--live": "0", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
-var v3 := {"--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
+var a := {"--out": "/tmp/wall", "--n": "3000", "--at": "20", "--film": "0", "--r": "6", "--species": "trevally", "--set": "{}", "--down": "10", "--floor": "32", "--fov": "58", "--seed": "1", "--hour": "12", "--body": "-1", "--keep": "0.9", "--path": "", "--like": "res://sandboxes/calm_garden/profile.json", "--ring": "0", "--high": "2.5", "--look": "{}", "--live": "0", "--sun": "{}", "--sunny": "1", "--aa": "msaa", "--turn": "", "--name": "at", "--past": "0", "--her": "", "--water": "{}", "--quality": "0.9"}
+var v3 := {"--off": Vector3.ZERO, "--stops": Vector3(0.6, 0.3, 0), "--eye": Vector3.ZERO, "--to": Vector3(0, 0, -1), "--cam": Vector3(0.9, 0.9, 3.0), "--aim": Vector3(0, 0.2, -3.0)}; var rig: ActorRig = null; var clock := 0.0; var was := Vector3.ZERO; var vel := Vector3.ZERO; var frame := 0; var go := false; var sea := Sea.new(); var size_ := Vector2i(1600, 594); var old := false; var wr: WorldRoot; var cam: Camera3D; var s: Node3D; var at := []; var t := 0.0; var n := 0; var held := -1; var c := Vector3.ZERO; var shots := 0
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args()
@@ -29,6 +29,7 @@ func _light() -> void:
 	if a["--like"] != "":      # a place's own light and water, without the place and its clouds
 		var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(a["--like"])); var sun: Dictionary = p.get("sun", {}).duplicate(); for k in ["places", "cloud_at", "cloud_t"]: sun.erase(k)
 		if a["--turn"] != "": sun["turn"] = float(a["--turn"])
+		sun.merge(JSON.parse_string(a["--sun"]), true)
 		if a["--sunny"] == "1": sun["places"] = [{"at": [0, 0, -float(a["--down"])], "r": 60, "k": 1.5, "sunny": 1.0}]
 		var w: Dictionary = p.get("water", {}).duplicate(); w["depth"] = float(a["--floor"]) + LagoonWaterField.SURFACE_Y; w.merge(JSON.parse_string(a["--water"]), true)      # (its own floor, not the place's)
 		WorldRoot.set_light({"light": p.get("light", ""), "sun": sun, "water": w}, Transform3D(Basis.IDENTITY, Vector3(0.0, LagoonWaterField.SURFACE_Y, 0.0)), root); a["--hour"] = p.get("hour", 12.0)
@@ -54,7 +55,7 @@ func _eye() -> void:
 	rig.draw(1.0); var b := Basis(Vector3.UP, _yaw()); var x := rig.centre(); cam.look_at_from_position(x + b * v3["--cam"], x + b * v3["--aim"])
 
 func _school() -> void:
-	s = FishSchool.new() if old else Crowd.new(); s.species_id = a["--species"]; s.count = int(a["--n"]); s.seed_ = int(a["--seed"]); s.body_m = float(a["--body"]); s.home_radius_m = float(a["--r"]); s.position = c
+	s = FishSchool.new() if old else Crowd.new(); s.species_id = a["--species"]; s.count = int(a["--n"]); s.seed_ = int(a["--seed"]); s.body_m = float(a["--body"]); s.home_radius_m = float(a["--r"]); s.position = c + v3["--off"]; load("res://adapters/godot/school_shade.gd").stops = Vector2(v3["--stops"].x, v3["--stops"].y)
 	var bl: float = s.body_m if s.body_m > 0.0 else float(load("res://fish/creature_school_mesh.gd").load_species(load("res://fish/creature_school_mesh.gd").styled_id(Crowd.Species.params(s.species_id).asset), {}).bl_m); var mid := c.y - wr.floor_y
 	var set_ := {"depth_lo": (mid - float(a["--high"])) / bl, "depth_hi": (mid + float(a["--high"])) / bl}; set_.merge(JSON.parse_string(a["--set"]), true); s.overrides = set_
 	if float(a["--ring"]) > 0.0: var way := PackedVector3Array(); for k in 16: way.append(c + (Vector3(-float(a["--ring"]), 0, 0) if a["--past"] == "1" else Vector3.ZERO) + Vector3(cos(TAU * k / 16.0), 0.25 * sin(TAU * k / 8.0), sin(TAU * k / 16.0)) * float(a["--ring"])); s.path = way
@@ -63,6 +64,7 @@ func _school() -> void:
 	s.actors = [{"pos": cam.position, "vel": Vector3.ZERO, "radius": 0.3, "kind": "player"}]; root.add_child(s)
 
 ## --water '{"silt": 3}': numbers of the water for this picture alone
+## --off x y z: the school's home so far from her (0 = all round her); --sun '{"turn": 90}': numbers of the sun; --stops a b 0: how much of the sun and of the soft light a fish takes (adapters/godot/school_shade.gd)
 ## --past 1: the ring goes through her place (toward +z there), so the school streams past her on both sides
 ## --live N: after the pictures it waits N s for DIR/next.json, {"--n": "5000", ...}: the same words again, other values, without starting anew (the first picture takes a minute of building programs, the next seconds)
 func _more() -> bool:
@@ -92,7 +94,7 @@ func _process(d: float) -> bool:
 		return frame >= 30.0 * float(a["--film"])
 	if held < 16: return false      # (FSR gathers its picture over some of them)
 	root.get_texture().get_image().save_png("%s/%s_%03d.png" % [a["--out"], a["--name"], int(t)]); shots += 1; held = 0
-	if not old and shots == 1: print("WALL set ", s.sim.p.depth_lo, " ", s.sim.p.depth_hi, " bl ", s.body_m, " origin ", s.sim.origin, " floor ", s.sim.floor_y, " surf ", s.sim.surf_y)
+	if not old and shots == 1: print("WALL set sun ", ReefCell.sun_way, " ", s.sim.p.depth_lo, " ", s.sim.p.depth_hi, " bl ", s.body_m, " origin ", s.sim.origin, " floor ", s.sim.floor_y, " surf ", s.sim.surf_y)
 	if not old: print("WALL ", a["--name"], " ", int(t), " s  ", s.numbers, "  levels ", s.levels, "  script %.2f ms" % s.ms); _plan()
 	if shots >= at.size(): return not _more()
 	_swim(at[shots]); return false
