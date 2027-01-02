@@ -1,14 +1,5 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## The dark desk in the ball has edges toward the sea (2 Jan, ships thread; NOT in the main game until Gary's yes)
-- What you will see: from outside, the black desk before her is no longer one slab. The base and the two display cases come apart, yellow seams run where a case grows out of the base and along the front under its upper edge, and the leather is a little lighter, still black. From her seat it looks as before. Shape and place of everything are the same.
-- WHY: both judges of the catalogue, 2 Jan, on ship and ball in most views: "The dark desk lies across the glass ball as one flat, near-black shape and hides her."
-- ROOT CAUSE: the hide was darkened to .42 until it was right from her seat (tools/small_sub/build.py), and that darkness lay on the side toward the glass too; and every seam was drawn only where the hide faces her.
-- HOW (`look/cabin_finish.gdshaderinc`): `sea` = the hide that looks away from the ball's middle and not at her. There it is 2.2 times as light, which is what such hide is without the darkening, and wears the same sewn seams (`cf_sewn`) as her side.
-- LEARNT: in the ship's paint everything smoother than .5 takes five times the sun's shine (`step(ROUGHNESS, 0.5)` in light()): at .46 the hide had hard grey stains of sun. Hide stays over .5.
-- TESTS: test_sub_model 34, test_ship_body 13, test_ship_scars 23, test_shader_slots 2. Weight of the ship's paint on the M1: 19,424 to 19,611 instructions, 1.0 %.
-- Seen: front, both three-quarters, side, close, by moonlight, and through her eyes. NOT checked: time on the Mac; the blue hour.
-
 ## Torn patches on the ship have the same layers as its gouges (2 Jan, ships thread; NOT in the main game until Gary's yes)
 - What you will see: where a hard blow tore the paint off, broad flakes of pale primer are left here and none there, dark undercoat shows under the upper edge, and the metal is a lighter, calmer grey: darker on the upper wall of the hollow, lighter on the lower one. Before: one flat plate of blue grey with many fine bright lines in it. Shape, size and place of every patch and dent stay as they were.
 - WHY: beside the new gouges the patches looked like another hand's work, flat and grey; Gary asked for "layers and refinement" on the damage, and "Too much noise" is his word of the same day on other surfaces.
