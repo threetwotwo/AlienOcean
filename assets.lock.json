@@ -38845,6 +38845,41 @@
    "built_by": "tools/reef/kit/thin_paint.py on kf_fan_*_pink_v279 (--half .02 --deep .47) and kf_tiers_a_softrose_v249 (scale 1.91)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313.glb",
+   "md5": "eafbeca0499164fd5c8db5607784d5fc",
+   "bytes": 2183864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l1.glb",
+   "md5": "10c7f74f087c0a906fc05b424df9cccc",
+   "bytes": 647536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l2.glb",
+   "md5": "e97cd312ac84f70743080909c750cdeb",
+   "bytes": 157028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l3.glb",
+   "md5": "07018e792fc1fd4ebcd5be575b598e16",
+   "bytes": 45400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_tiers_e_rose_v313_l4.glb",
+   "md5": "85a661c8e7b8f5f1ab065600013bc54f",
+   "bytes": 28184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pink_table_v313.tar",
+   "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273.glb",
    "md5": "eb176ebae11bd2377f8a3647430b97b6",
    "bytes": 2474568,
