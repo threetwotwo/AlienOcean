@@ -14,7 +14,7 @@ func setup(q: Dictionary, surface_y: float, height: Callable) -> void:
 func plug_ready(s) -> void:
 	crowd = SchoolCrowd.new(); crowd.species_id = str(_q.species); crowd.count = int(_q.get("count", 3000)); crowd.seed_ = int(_q.get("seed", 1)); crowd.home_radius_m = float(_q.get("r", 6.0))
 	crowd.overrides = _q.get("params", {}); var g: float = _ground.call(position.x, position.z); if is_finite(g): crowd.floor_y = g
-	crowd.surf_y = s.water.level; add_child(crowd)
+	crowd.surf_y = s.water.level; add_child(crowd); crowd.settle(float(_q.get("settle", 12.0)))      # (a school already when she first sees it, not a cloud of fish that finds together)
 
 func plug_tick(_dt: float, s) -> void:
 	if crowd == null: return

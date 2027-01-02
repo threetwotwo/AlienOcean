@@ -1,50 +1,34 @@
-extends "res://tools/coherence_shots.gd"
-## Swim film 0.1.0 (22 Dec 2026, thread "Make the reef look good from anywhere"; trial rule T7: moving things are judged with a short clip).
-## The camera swims a straight line through the lagoon while the world runs: fish, sea, grass and the reef's own detail picks all as in play.
-##   AO_SWIM="x,y,z>x,y,z[>x,y,z...]" the line in world metres (views.json "at"), or "<view name>:<metres>" with AO_COH_ROAM="@<views.json>": straight ahead
-##   from that view. AO_SWIM_SPEED 0.8 m/s, AO_SWIM_LOOK_AHEAD 4 m (the lens looks at the line that far on, so corners turn softly).
-##   The frame rate is Godot's --fixed-fps (12 is enough for a swim). Frames go to <out>/swim_0000.png; ffmpeg makes the clip.
-## Run as coherence_shots.gd (same arguments and settings), with --script res://tools/swim_film.gd --fixed-fps 12.
+## Swim film 0.1.0 (2 Jan 2027, huge fish schools thread): a grey level or place filmed as it is played: she swims from point to point through the game's own input, with the game's own eye behind her.
+## PLACE=res://…/profile.json   WAY=x,y,z;x,y,z;… (first = where she starts; the place's own measure: x right, y away, z over the sea)   PACE=0..1 how hard she swims   SECONDS=of film   OUT=dir W HH   FROM=seconds before the first picture
+## One jpg a drawn picture (OUT/f0001.jpg …), so --fixed-fps is the film's own. Prints where she is once a second.
+## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/swim_film.gd
+extends SceneTree
+const Packet := preload("res://core/m01_input/input_packet.gd")
+static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
+var g: GameRoot; var way: Array[Vector3] = []; var to := 1; var t := 0.0; var n := 0; var yaw := 0.0; var pitch := 0.0; var set_ := false
 
-func _next_view() -> void:
-	stage = ""; _swim_line()
+func _initialize() -> void:
+	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; root.scaling_3d_scale = 0.77; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/swim_film"))
+	for q in _env("WAY", "").split(";", false): var f := q.split_floats(","); way.append(Vector3(f[0], f[2] + LagoonWaterField.SURFACE_Y, -f[1]))
+	g = preload("res://adapters/godot/kit_play.gd").make_game(_env("PLACE", "")); g.input_source = _inp; root.add_child(g); _turn(way[0], 1.0)
 
-func _line() -> PackedVector3Array:
-	var a := OS.get_environment("AO_SWIM"); var p := PackedVector3Array()
-	if a.contains(">"):
-		for s in a.split(">"):
-			var c := s.split_floats(","); p.append(Vector3(c[0], c[1], c[2]))
-		return p
-	var f := a.split(":")
-	for v in views:
-		if v[0] == f[0]:
-			var d: Vector3 = (v[3] as Vector3) - (v[2] as Vector3); d.y = 0.0
-			return PackedVector3Array([v[2], (v[2] as Vector3) + d.normalized() * float(f[1])])
-	return p
+func _turn(x: Vector3, k: float) -> void:
+	if to >= way.size(): return
+	var d := way[to] - x; yaw = lerp_angle(yaw, atan2(-d.x, -d.z), k); pitch = lerpf(pitch, atan2(d.y, Vector2(d.x, d.z).length()), k)
+	if d.length() < 1.5: to += 1
 
-func _swim_line() -> void:
-	var p := _line()
-	if p.size() < 2: push_error("swim_film: AO_SWIM names no line (%s)" % OS.get_environment("AO_SWIM")); quit(1); return
-	var c := Curve3D.new(); c.bake_interval = 0.05
-	for i in p.size():
-		var t := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]) / 6.0 if i > 0 and i < p.size() - 1 else Vector3.ZERO
-		c.add_point(p[i], -t, t)
-	var speed := float(OS.get_environment("AO_SWIM_SPEED")) if OS.get_environment("AO_SWIM_SPEED") != "" else 0.8
-	var ahead := float(OS.get_environment("AO_SWIM_LOOK_AHEAD")) if OS.get_environment("AO_SWIM_LOOK_AHEAD") != "" else 4.0
-	# the world runs again (coherence_shots held it), but the game's camera rig does not drive the lens: this line does
-	g.clock.paused = false; Engine.time_scale = 1.0
-	if g.sea is SeaSurface and (g.sea as SeaSurface).fft: (g.sea as SeaSurface).fft.hold = false
-	g.mounts.set_mount("camera", false); g.girl.visible = false
-	var cam: Camera3D = g.cam; cam.fov = views[0][4] if not views.is_empty() else 74.0; g.world_root.set_fov(cam.fov)
-	var L := c.get_baked_length(); var last := c.sample_baked(L); var end := (last - c.sample_baked(L - 0.1)).normalized()
-	var dt := root.get_process_delta_time(); var n := int(L / speed / dt)
-	for i in range(-settle, n + 1):   # the light settles at the start of the line first
-		var s := clampf(i, 0, n) * speed * dt
-		var look := c.sample_baked(s + ahead) if s + ahead <= L else last + end * (s + ahead - L)
-		cam.global_position = c.sample_baked(s); cam.look_at(look, Vector3.UP)
-		await process_frame
-		if i < 0: continue
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(out.path_join("swim_%04d.png" % i))
-	print("SWIM FILM %d frames, %.1f m, %.2f s a frame -> %s" % [n + 1, L, dt, out])
-	quit(0)
+func _inp(_t: float) -> Variant:
+	var k = Packet.new(); k.cam_yaw = yaw; k.cam_pitch = pitch; k.move = Vector2(0, float(_env("PACE", "0.7")) if to < way.size() and t > 0.5 else 0.0); return k
+
+func _physics_process(dt: float) -> bool:
+	if not g.ready_done: return false
+	var b = g.girl.body
+	if not set_ : set_ = true; b.global_position = way[0]; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.swimmer.yaw = yaw; b.motor.swimmer.target_yaw = yaw; g.cam.yaw = yaw; g.cam.pitch = pitch
+	t += dt; _turn(g.girl.centre(), 1.0 - exp(-dt / 0.8)); g.cam.yaw = yaw; g.cam.pitch = pitch
+	return false
+
+func _process(_d: float) -> bool:
+	if not set_ or t < float(_env("FROM", "1")): return false
+	n += 1; root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [_env("OUT", "/tmp/swim_film"), n], 0.9)
+	if n % 15 == 1: var c: Vector3 = g.girl.centre(); print("FILM ", n, " she (%.1f, %.1f, %.1f) way %d" % [c.x, -c.z, c.y - LagoonWaterField.SURFACE_Y, to])
+	return t > float(_env("FROM", "1")) + float(_env("SECONDS", "10"))
