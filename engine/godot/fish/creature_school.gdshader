@@ -616,6 +616,7 @@ uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body
 
 const float BELLY_ROOT = 4.0;  // (the skin's weights give a belly fin's root a tenth of its own way, for the sway of a soft fin: here only its foot in the skin stays behind)
 const float BELLY_IN = 0.7;    // ... and the two come together under the middle of the belly (creature_school_mesh.gd BELLY_IN)
+const float THIN_SMALL = 0.7;  // DEFAULT, by eye: how much of the sun a small fish's outline and the light through its fins' edges lose
 const float FIN_SHADE = 0.92;  // DEFAULT, ESTIMATE: the share of the sun that the body takes from its own side and belly fins when it stands before it
 const float BELLY_SHUT = 0.7;  // DEFAULT, ESTIMATE: a belly fin laid back is this much narrower than spread
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
@@ -1046,7 +1047,7 @@ void fragment() {
 	BACKLIGHT = backlight_rgb;
 	// the membrane's thinness, not the outline's coverage (round A3: as fin_see_alpha_min for the see-through; the mipped cut edge,
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
-	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
+	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min))) * (1.0 - THIN_SMALL * cl_small);
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	vec3 lip_sees = vec3(enclosed > 0.0 ? LIP_SEES : 1.0);      // what an open mouth's rim mirrors, seen edge on: the gum and the dark behind it, not the open water (a turquoise thread along the sergeant major's lip, 28 Dec)
 	if (lip_rose.a > 0.0) {
@@ -1228,6 +1229,8 @@ void fragment() {
 #endif
 			);
 	}
+	// A rim thinner than a pixel counts as thin as it is: on a small fish with the sun behind it the last row of pixels along back, snout and fins took the sun of the far side whole, a white line drawn round every dark fish of a school (2 Jan 2027)
+	if (cl_small > 0.0) cl_dalb *= 1.0 - THIN_SMALL * cl_small * (1.0 - smoothstep(0.05, 0.4, abs(dot(skin_n, VIEW))));
 	// what the water takes of it and the water behind it: asked once for the web, the whole fish and the farther fin
 	vec3 eye_ = INV_VIEW_MATRIX[3].xyz, behind_ = vec3(0.0); float red_; vec3 kept_ = creature_kept(cl_wpos, eye_, red_); vec3 own_ = kept_ * vec3(red_, 1.0, 1.0); bool wet_ = kept_.g <= 0.995;
 	if (wet_ || fin_see > 0.0) behind_ = creature_behind(eye_);
