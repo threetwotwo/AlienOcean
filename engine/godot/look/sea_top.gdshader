@@ -135,11 +135,11 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 float path_law(vec2 dz, float s2, float hz, float vz, float sv) { return pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(vz, 0.0), 0.5 * sv + 0.02) * pow(max(hz, 0.2), 4.0)); }
 void fragment() {
 	// in the ship's glass ball is air, when she lies half out of the sea too (Gary, 2 Jan 2027: the water ran through the cabin). Where the eye looks on through the ball and out at its bottom, it sees the sea from there on: cab_ = m of water behind the glass (0 = no end), -1 = not in the ball
-	float cab_ = -1.0;
+	float cab_ = -1.0; vec2 cab_at = vec2(0.0);
 	if (ship_lens.w > 0.0) {
 		vec3 ship_ = sea_gdt(wi) - ship_lens.xyz;
 		if (dot(ship_, ship_) < ship_lens.w * ship_lens.w * 0.985) {
-			vec3 e_ = CAMERA_POSITION_WORLD - ship_lens.xyz; float b_ = dot(e_, normalize(ship_ - e_)), out_ = sqrt(max(b_ * b_ - dot(e_, e_) + ship_lens.w * ship_lens.w, 0.0)) - b_, d_ = textureLod(depth_tex, SCREEN_UV, 0.0).r;
+			vec3 e_ = CAMERA_POSITION_WORLD - ship_lens.xyz; float b_ = dot(e_, normalize(ship_ - e_)), out_ = sqrt(max(b_ * b_ - dot(e_, e_) + ship_lens.w * ship_lens.w, 0.0)) - b_, d_ = textureLod(depth_tex, SCREEN_UV, 0.0).r; cab_at = sea_isl(CAMERA_POSITION_WORLD + normalize(ship_ - e_) * out_).xy;
 			if (d_ >= 1e-7) { vec4 v_ = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d_, 1.0); cab_ = length(v_.xyz / v_.w) - out_; if (cab_ < 0.01) discard; } else cab_ = 0.0;
 		}
 	}
@@ -158,7 +158,7 @@ void fragment() {
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 #endif
 #ifdef SEA_TOUCH
-	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec4 tal = touch_all(touch_xy(wi.xy, still), tfp); vec2 tsl = tal.yz;
+	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec4 tal = touch_all(touch_xy(cab_ < 0.0 ? wi.xy : cab_at, cab_ < 0.0 ? still : still + cab_at - wi.xy), tfp); vec2 tsl = tal.yz;      // (through the ship's ball: where the eye leaves the glass)
 #ifdef WAKE_HERE
 	tsl += wake_slope(still, tfp);
 #endif
@@ -186,7 +186,7 @@ void fragment() {
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #endif
 #ifdef SEA_TOUCH
-	float wsh_ = wash_in(wi.xy), dry_ = 0.0; if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); dry_ = wsh_ * smoothstep(0.03, 0.0, q.y); wsh_ *= q.z * wash_own(wi.xy, q.y);
+	float wsh_ = wash_in(wi.xy), dry_ = 0.0, beat_ = 1.0; if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); dry_ = wsh_ * smoothstep(0.03, 0.0, q.y); beat_ = mix(1.0, min(1.2 * q.z, 0.68), wsh_); wsh_ *= q.z * wash_own(wi.xy, q.y) * smoothstep(0.0, 0.30, q.y);      // (to its edge the sheet runs out, and its white opens into lace and lets the stone through: full white to the last hair it was a flat chip with a cut edge)
 #ifdef SEA_BOIL
 		wsh_ *= 1.0 - sea_water_at.w * smoothstep(0.10, 0.60, q.y);      // (in a storm the pool's white goes into the sea's own map, adapters/godot/sea_water.gd: one foam. Here only the thin sheet on the stone)
 #endif
@@ -312,8 +312,8 @@ void fragment() {
 #ifdef SEA_WAKES
 	fo.plume *= 1.0 - wsc * exp(-th * 2.2);      // (the air in the water hides what lies in it by how much of it lies over that: her legs, a hand under the top, turned the colour of skin in the milk behind her)
 	if (sea_touch_at2.w > 1.01) { float in_ = (sea_touch_at2.w - 1.0) * smoothstep(0.02, 0.55, tal.w); under *= 1.0 - 0.85 * in_ * (wsc > 0.5 ? 1.0 - exp(-1.3 * th) : 1.0); fo.plume = max(fo.plume, in_ * (wsc > 0.5 ? 1.0 - exp(-1.3 * th) : 1.0)); }      // round a rock in the surf the water is a cloud of air: pale and turquoise, and what lies deeper in it is gone
-	if (sea_touch_at2.w > 1.01 && wsc > 0.5 && tal.w > 0.03) {      // the last hand of water that runs over a rock a wave has broken on is white, in strings (2 Jan 2027, by a photo of a sea rock just after a wave; only while a thing that STANDS in the sea is washed: SeaTouch.stone. A swimmer's back stays clear)
-		float t_ = (sea_touch_at2.w - 1.0) * smoothstep(0.03, 0.40, tal.w) * exp(-hsc * hsc * 22.0), s_ = 0.6 * sf_vn(still * 5.0, 41u) + 0.4 * sf_vn(still * 14.0, 42u), f_ = 0.95 * t_ * smoothstep(0.75 - 0.75 * t_, 1.05 - 0.75 * t_, s_);
+	if (sea_touch_at2.w > 1.01 && wsc > 0.5 && tal.w > 0.03) {      // the last hand of water that runs over a rock a wave has broken on is white, in strings (2 Jan 2027, by a photo of a sea rock just after a wave; only while a thing that STANDS in the sea is washed: SeaTouch.stone. A swimmer's back stays clear. beat_: where a thing has its pool, the pool says where its water is beaten, and never so white that the strings close: water a hand deep in a cleft stood there as a flat white chip)
+		float t_ = (sea_touch_at2.w - 1.0) * smoothstep(0.03, 0.40, tal.w) * beat_ * exp(-hsc * hsc * 22.0), s_ = 0.6 * sf_vn(still * 5.0, 41u) + 0.4 * sf_vn(still * 14.0, 42u), f_ = 0.95 * t_ * smoothstep(0.75 - 0.75 * t_, 1.05 - 0.75 * t_, s_);
 		fo.young = mix(fo.young, 1.0, f_); fo.thick = max(fo.thick, 0.8 * f_); fo.foam = max(fo.foam, f_);
 	} else if (sea_touch_at2.w < 1.01) fo.foam *= mix(1.0, smoothstep(0.0, 0.05, hsc), wsc);      // (off what floats the last water runs as it comes up, and its foam with it: on her back and on the ship's engine it lay like torn paper)
 #endif
@@ -534,16 +534,17 @@ void fragment() {
 #endif
 	}
 	glow *= 1.0 - wsc * exp(-2.2 * th);      // (the light inside a crest comes out of water: where a leg or a hull lies right under the top there is little of it)
-	if (cab_ >= 0.0) ALBEDO = under; else {      // (behind the glass no waves, no foam, no mirror)
+	vec3 plume_ = sea_foam_plume_nits(fo, R);
+	if (cab_ >= 0.0) ALBEDO = under * (1.0 - 0.6 * fo.plume) + plume_ * water_exposure; else {      // (behind the glass no waves, no foam, no mirror; but the air that the hull has beaten into the water round it is seen from in here as well: without it the ball's wall stood as a flat dark blue disc in pale water)
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 #ifdef WHITE_WATER
-		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + sf_alive(fo) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
+		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + plume_ * (1.0 + 1.6 * fo.milk) + sf_alive(fo) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
 #elif defined(WHITE_HOLE)
-		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 0.7 + sf_alive(fo) + glow) * water_exposure;
+		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + plume_ * 0.7 + sf_alive(fo) + glow) * water_exposure;
 #elif defined(SEA_WAKES)
-		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 2.6 + sf_alive(fo) + glow) * water_exposure;
+		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + plume_ * 2.6 + sf_alive(fo) + glow) * water_exposure;
 #else
-		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
+		+ (sea_foam_top_nits(fo, N) + plume_ + sf_alive(fo) + glow) * water_exposure;
 #endif
 	ALBEDO += wsc * air * 0.30 * exp(-th * 38.0) * (1.0 - clamp(fo.foam, 0.0, 1.0)) * water_sky_nits * water_exposure;      // the water climbs a hand's breadth of skin and its lip shines: one thin bright line where it meets a hull, a rock, a leg
 	ALBEDO += rain_k.x * 0.07 * water_sky_nits * water_exposure * (1.0 - clamp(fo.foam, 0.0, 1.0)) * (1.0 - wsc * exp(-3.0 * th));      // rain beats small bubbles into the top hand's width and throws up crowns too fine to see: the sea goes paler and matt

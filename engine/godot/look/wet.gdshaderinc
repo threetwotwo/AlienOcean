@@ -14,7 +14,7 @@ uniform vec3 wet_inv = vec3(0.0);      // 1 / its size
 uniform vec3 wet_sea = vec3(0.0, 0.0, -1e4);      // the sea's face at this thing, as it lies now: how it rises to x and z, and its height where both are nought
 // where the sea stands at this place. Beside a rock that has its own pool (look/rock_sheet, WET_WASH) never over the pool's water there: a plane laid against a rock some metres wide stood a hand over the troughs, and the dancing light of under water lay on bare stone (2 Jan 2027)
 #ifdef WET_WASH
-float wet_sea_y(vec3 p) { float y = dot(wet_sea, vec3(p.xz, 1.0)); if (wash_at.w < 0.5) return y; vec2 u = (vec2(p.x, -p.z) - wash_at.xy) / wash_at.z, d = abs(u); return mix(min(y, textureLod(wash_top, u + 0.5, 0.0).a + wash_more.y), y, smoothstep(0.42, 0.48, max(d.x, d.y))); }
+float wet_sea_y(vec3 p) { float y = dot(wet_sea, vec3(p.xz, 1.0)); if (wash_at.w < 0.5) return y; vec2 u = (vec2(p.x, -p.z) - wash_at.xy) / wash_at.z, d = abs(u); const vec2 o = vec2(0.007, 0.003); float q = 0.5 * (textureLod(wash_top, u + 0.5 + o, 0.0).a + textureLod(wash_top, u + 0.5 - o, 0.0).a) + wash_more.y; return mix(min(y, q), y, smoothstep(0.42, 0.48, max(d.x, d.y))); }      // (rounded about as the drawn net is, look/sea_touch wash_z: by the pool's own peak in a cleft the dry stone beside it lay under water, a black spot in a storm)
 #else
 float wet_sea_y(vec3 p) { return dot(wet_sea, vec3(p.xz, 1.0)); }
 #endif
