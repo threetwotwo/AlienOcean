@@ -47,7 +47,7 @@ func _count(dt: float) -> bool:
 			var q2: Vector3 = q if on else r.last; if cam.is_position_in_frustum(q2) and ray._free(cam.global_position, q2, 0.05) and q2.distance_to(cam.global_position) < 44.0: r.pops += 1; print("  lot ", r.seed, " pops ", "in" if on else "out", " at ", q2.distance_to(cam.global_position))
 		if on:
 			r.last = q; r.near = minf(r.near, q.distance_to(h))
-			if see: r.seen += dt; var s: Vector3 = mi.fwd.cross(Vector3.UP).normalized() * mi.p.half; var w1: float = absf(cam.unproject_position(q + s).x - cam.unproject_position(q - s).x) / root.size.x; r.wide = maxf(r.wide, w1)
+			if see: r.seen += dt * float(d < float(mi.p.sight)); var s: Vector3 = mi.fwd.cross(Vector3.UP).normalized() * mi.p.half; var w1: float = absf(cam.unproject_position(q + s).x - cam.unproject_position(q - s).x) / root.size.x; r.wide = maxf(r.wide, w1)
 			var s2: Vector3 = ray._now.basis.x * float(mi.p.half) * 0.8
 			for o in [Vector3.ZERO, s2, -s2]: r.in_rock += int(not ray._free(q + o, q + o + Vector3(0, 0.01, 0), 0.3))
 			if int(t * 60) % 60 == 0: r.line.append(q)

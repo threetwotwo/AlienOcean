@@ -8,9 +8,10 @@
 ## Engine-free, seeded, fixed step. Axes of the engine: y is up. free(from, to, wide): a ball so wide gets through.
 ## shown(point), if given: would any of it be seen there, by the real camera (it comes and goes only where not).
 ## Use: setup(way, free, surface, seed, params); step(dt, her, her_v, gaze). Read: state, pos, fwd, bank, beat (how far its stroke has gone), seen_s.
+## sight: how far off the water still lets a grey back read as an animal, m (film of 2 Jan: a hint at 36, a manta at 31); beyond it time in her picture does not count as seen.
 extends RefCounted
 
-const DEF := {"half": 2.2, "long": 2.2, "speed": 1.9, "turn": 0.42, "near": [12.0, 22.0], "keep": 7.5, "shy": 4.4, "top": 2.3, "deep": 9.0, "picture": 0.72, "tall": 0.46, "tries": 120, "least_s": 4.5, "her_speed": 1.3, "ahead_s": [9.0, 17.0],
+const DEF := {"sight": 31.0, "half": 2.2, "long": 2.2, "speed": 1.9, "turn": 0.42, "near": [12.0, 22.0], "keep": 7.5, "shy": 4.4, "top": 2.3, "deep": 9.0, "picture": 0.72, "tall": 0.46, "tries": 120, "least_s": 4.5, "her_speed": 1.3, "ahead_s": [9.0, 17.0],
 	"rest_s": 120.0, "gone_m": 46.0, "still_v": 0.35, "still_s": 2.5, "ring": [5.5, 9.0], "strokes": 3, "stroke_s": 2.9, "glide_s": 4.0, "lean": 5.0}
 enum {AWAY, PLAN, PASS, LOOK}
 const DOING := ["away", "away", "on its round between the reefs", "coming round to look at her"]
@@ -69,7 +70,7 @@ func _try(i0: int, her: Vector3, gaze: Vector3) -> Dictionary:
 		if not _room(l[i], l[mini(i + 3, n)]): return {}
 		var s := i / v; var e := _her_at(i0, s); var g := _gaze_at(i0, s, gaze); var d := l[i].distance_to(e); near = minf(near, d)
 		if d < float(p.keep): return {}
-		if _sees(e, g, l[i]): seen += dt; turned += dt * clampf((26.0 - d) / 12.0, 0.15, 1.0)
+		if d < float(p.sight) and _sees(e, g, l[i]): seen += dt; turned += dt * clampf((26.0 - d) / 12.0, 0.15, 1.0)
 	if _sees(_her_at(i0, n / v), _gaze_at(i0, n / v, gaze), l[n]): return {}
 	if seen < float(p.least_s): return {}
 	for o: PackedVector3Array in _old:        # never as one of the last three times
@@ -100,7 +101,7 @@ func step(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 		PASS, LOOK: _swim(dt, her, her_v, gaze)
 
 func _swim(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
-	var off := pos.distance_to(her); var seen := _sees(her, gaze, pos); seen_s += dt * float(seen)
+	var off := pos.distance_to(her); var seen := off < float(p.sight) and _sees(her, gaze, pos); seen_s += dt * float(seen)
 	var end := _follow()
 	if state == LOOK and end: state = PASS; events.append([t, "goes on"]); _leave(her)
 	elif end:
