@@ -33,13 +33,14 @@ vec4 grain_foam(vec2 x, float fp, out vec3 more) {
 	}
 	float eye_ = (1.0 - smoothstep(0.005, 0.016, fp)) * (1.0 - steep), bub = 0.0;
 	if (eye_ > 0.0) { vec2 q3 = q.yx * 0.55 + 0.71, r3 = r.yx * 0.55 + 0.71; bub = eye_ * sharp * mix(texture(ww_skin, r3).r - texture(ww_skin, r3, 3.5).r, texture(ww_skin, q3).r - texture(ww_skin, q3, 3.5).r, t1); }      // (by a swimmer's own eye, an arm's length off, one sees the single bubbles, half a centimetre to two: the same raft once more, only its bubbles)
+	m *= mix(mix(0.66, 1.0, smoothstep(0.03, 0.60, g.g)), 1.0, rock_);      // (old foam goes to lace from within: its bubbles burst, and the rest hangs on round the holes)
 	float op = clamp((0.62 * a.r + 0.38 * b.r + 0.4 * bub - 0.5) * 1.35 + 0.5, 0.0, 1.0) - 1.0 + m * (1.0 + 2.0 * w) - w, c = smoothstep(-w, w, op) * smoothstep(0.02, 0.12, m);
-	c *= mix(1.0, mix(0.50, 1.0, smoothstep(0.0, 0.40, op)), near_); c = max(c, mix(0.13, 0.30, rock_) * near_ * smoothstep(0.10, 0.55, m) * clamp(1.0 + 4.5 * bub, 0.2, 2.2));      // (at its rim a raft is one bubble thick, and between the rafts single bubbles float: cut straight from white to blue it was paper)
+	c *= mix(1.0, mix(0.50, 1.0, smoothstep(0.0, 0.40, op)), near_); c = max(c, mix(0.05, 0.30, rock_) * near_ * smoothstep(0.10, 0.55, m) * clamp(1.0 + 4.5 * bub, 0.2, 2.2));      // (at its rim a raft is one bubble thick, and between the rafts single bubbles float: cut straight from white to blue it was paper)
 	c = mix(smoothstep(0.05, 0.85, m), c, near_);
 	float e = 1.5 * max(exp2(base) * t_, fp) / grain_at.z, h0 = 1.0 - exp(-0.35 * d), hx = 1.0 - exp(-2.8 * textureLod(grain_map, uv + vec2(e, 0.0), base).r), hy = 1.0 - exp(-2.8 * textureLod(grain_map, uv + vec2(0.0, e), base).r);      // (thick foam stands some centimetres over the water)
 	vec2 sl = vec2(hx - h0, hy - h0) * mix(0.13, 0.26, rock_) / (e * grain_at.z) + near_ * (1.2 * (a.ba - 0.5) + 1.9 * (b.ab - 0.5) * smoothstep(0.2, 1.5, d));
 	vec3 sun_ = water_sun_air; float lee_ = smoothstep(0.15, 2.6, 8.0 * textureLod(grain_map, uv + normalize(vec2(sun_.x, -sun_.z) + vec2(1e-5, 0.0)) * (0.10 + 1.2 * e * grain_at.z) / grain_at.z, base + 0.7).r - d);      // (behind a thicker heap it lies in the heap's own shade)
-	float sky_ = clamp((1.0 - mix(0.22, 0.45, rock_) * lee_) * (mix(0.62, 0.42, rock_) + mix(0.26, 0.34, rock_) * h0 + near_ * (0.70 * (a.g - 0.5) + 0.95 * (b.g - 0.5) + 1.3 * bub)), 0.06, 1.0); sky_ = mix(sky_, 1.0, 0.45 * (1.0 - sf_clear()));      // (under a closed sky light comes from all sides)
+	float sky_ = clamp((1.0 - mix(0.22, 0.45, rock_) * lee_) * (mix(0.86, 0.42, rock_) + mix(0.04, 0.34, rock_) * h0 + near_ * (0.70 * (a.g - 0.5) + 0.95 * (b.g - 0.5) + 1.3 * bub)), 0.06, 1.0); sky_ = mix(sky_, 1.0, 0.45 * (1.0 - sf_clear()));      // (under a closed sky light comes from all sides)
 	return vec4(c, sky_, sl);
 }
 #endif

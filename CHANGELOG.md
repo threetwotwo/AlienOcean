@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her own foam, carried by her own water (2 Jan 2027, splash thread; waits for Gary's card)
+Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
+- What you will see: where the girl leaps, falls in or swims fast, the white spreads with the water, opens into a net, goes to lace and dies away over pale water. Before, a leap left one flat white patch that faded where it lay. Close to her eye the single bubbles show.
+- Root: her white was a map drawn through a tile; now the same small rafts of bubbles that a rock's surf has (`FoamGrains` 0.2.0) ride on her own wake's water (`TouchPool` tells how it runs). One set for both: beside the ship or a rock there is one foam, no seam. In a storm the sea's own map takes her white, as before.
+- Old foam goes to lace from within; thin foam is lit from all sides (no grey threads); the sun's glitter knows where bubbles lie (no white specks).
+- Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF6 in `tests/test_her_foam.gd`, in the nightly run.
+- Rough: not timed on the Mac. New there: a step on the graphics chip whenever she is at the surface (98,304 rafts, a map of 2048 x 2048, about 50 MB).
+
 ## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.

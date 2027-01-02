@@ -40,6 +40,7 @@ func _stand(v: String) -> bool:      # (she swims toward -z of her own frame)
 	elif v == "under": cam.look_at_from_position(l + b * Vector3(1.3, -1.5, 3.0), l + b * Vector3(0.0, 0.0, 1.0), Vector3.UP); wr.set_fov(66.0)
 	else: return false
 	wr.apply(cam.global_position.y); return true
+func _physics_process(dt: float) -> bool: return false if hold > 0.0 and t >= hold else super._physics_process(dt)      # (held: she stays where she is between two pictures, else she swims out of them)
 func _process(d: float) -> bool:
 	if hold > 0.0 and t >= hold and wait <= 0: return _held()
 	var o := super._process(d); if o or wait > 0 or rig.pose.is_empty(): return o
