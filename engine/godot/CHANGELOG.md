@@ -1,6 +1,6 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## Her hand lies round the thrust lever as a resting hand does (2 Jan 2027, ships thread; NOT in the main game until Gary's yes)
+## Her hand lies round the thrust lever as a resting hand does (2 Jan 2027, ships thread; in the main game on Gary's card of 21:22 Bangkok, "Yes, put it in")
 - Through her eyes only the back of her left hand showed on the lever: no thumb, no fingers, hardly the bar. Cause: the bar lay flat across (5 degrees), so the hand lay on it palm down.
 - The bar now rises 28 degrees to its inner end and comes 6 degrees nearer to her (`RAKE` in tools/small_sub/sub_b.py), and is 17 mm longer there for her thumb (`UPPER`). Record: grips L in core/m09_vessel/small_sub.json; the solver (core/m04_body/hand_grip.gd) finds the hold by itself. Her hands themselves are untouched.
 - The bar's black ends are closed: a hole of 2 mm had shown the yellow under them as a dot.

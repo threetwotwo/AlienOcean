@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her left hand really holds the ship's thrust lever (2 Jan 2027, ships thread; in the game on Gary's card, 21:22 Bangkok, "Yes, put it in")
+- The lever's yellow bar slants up to her thumb, as a resting hand lies: through her eyes one sees thumb, finger and bar, before only the back of her hand. Her hands are the same. Models assets/vessel/r37.
+- A plain mend with it: the map on the left display goes dark softly where nobody has been; it had ended in a hard wavy line with an amber rim.
+- Pictures: project files plans/ships/r41.
+
 ## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.
