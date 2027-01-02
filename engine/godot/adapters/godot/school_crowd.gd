@@ -21,7 +21,7 @@ var actors: Array = []; var light := 1.0; var water_c := 0.2; var floor_y := -IN
 var sim: Gpu; var asset := {}; var gait: Gait; var numbers := {}; var levels := PackedInt32Array(); var ms := 0.0
 var rd: RenderingDevice; var _pipe := {}; var _sh := {}; var _buf := {}; var _sets := {}; var _heads: RID; var _tex := Texture2DRD.new(); var _mm: Array[RID] = []; var _inst: Array[RID] = []; var _cap := PackedInt32Array(); var _surf := PackedInt32Array(); var _meshes: Array = []
 var _lone: Array[RID] = []      # each list's buffer as it was made, for one picture; Godot makes one twice as long when it first wants to know how things move
-var _flush: RID; var _clock := 0.0; var _acc := 0.0; var _frame := 0; var _on := false; var _asked := false; var _kinds := PackedFloat32Array(); var _keep := []; var _first := true; var _steps := 0
+var _flush: RID; var _clock := 0.0; var _acc := 0.0; var _frame := 0; var _on := false; var _asked := false; var _post := {}; var _kinds := PackedFloat32Array(); var _keep := []; var _first := true; var _steps := 0
 
 func _ready() -> void:
 	if OS.get_environment("AO_CROWD") == "0" or RenderingServer.get_rendering_device() == null: set_process(false); return
@@ -87,6 +87,7 @@ func _bound(s: String, l := 0) -> RID:      # (the lists' own buffers are Godot'
 
 func _process(delta: float) -> void:
 	if not _on: return
+	if _post.has("where"): levels = _post.levels.slice(0, 4 * LEVELS).to_int32_array(); _heard(_post.where); _post.clear()
 	var t0 := Time.get_ticks_usec(); var cam := get_viewport().get_camera_3d(); if cam == null: return
 	var dt := 0.0 if paused else delta; var steps := 0; _acc = minf(_acc + dt, 3.0 * sim.dt)
 	while _acc >= sim.dt: _acc -= sim.dt; steps += 1
@@ -108,7 +109,8 @@ func _run(now: PackedByteArray, steps: int) -> void:
 	_do(l, "CUT", 0, 1, 1); _do(l, "POSE", 0, each); _do(l, "CUT", 0, 1, 0)
 	for q in LEVELS: if _cap[q] > 0: _do(l, "LAY", q, 1, 0); _do(l, "LAY", q, each, 1); _do(l, "LAY", q, 1, 2)
 	rd.compute_list_end()
-	if not _asked: _asked = true; rd.buffer_get_data_async(sim.buf[7], func(b: PackedByteArray) -> void: _heard.call_deferred(b)); rd.buffer_get_data_async(_buf[6], func(b: PackedByteArray) -> void: levels = b.slice(0, 24).to_int32_array())
+	if not _asked:      # (the answers go into a box of their own, not to this node: it may be gone when they come)
+		_asked = true; var box := _post; rd.buffer_get_data_async(_buf[6], func(b: PackedByteArray) -> void: box["levels"] = b); rd.buffer_get_data_async(sim.buf[7], func(b: PackedByteArray) -> void: box["where"] = b)
 
 func _do(l: int, s: String, level: int, groups: int, turn := 0) -> void:
 	rd.compute_list_bind_compute_pipeline(l, _pipe[s]); rd.compute_list_bind_uniform_set(l, _bound(s, level), 0); var c := PackedInt32Array([turn, level, _surf[level] | (256 if RenderingServer.multimesh_get_buffer_rd_rid(_mm[level]) != _lone[level] else 0), maxi(_cap[level], 1)]).to_byte_array(); rd.compute_list_set_push_constant(l, c, 16); rd.compute_list_dispatch(l, groups, 1, 1); rd.compute_list_add_barrier(l)
@@ -134,7 +136,8 @@ func _notification(what: int) -> void:
 	for q in _inst + _mm + ([_flush] if _flush.is_valid() else []): RenderingServer.free_rid(q)
 	_tex.texture_rd_rid = RID(); if rd == null: return
 	var sets := _sets.values(); var all := []; for q in [_pipe, _sh, _buf]: all.append_array(q.values())
-	all.append(_heads); var d := rd; var s := sim; RenderingServer.call_on_render_thread(func() -> void:
+	all.append(_heads); var d := rd; var s := sim; var due := _asked; var b6: RID = _buf.get(6, RID()); RenderingServer.call_on_render_thread(func() -> void:
+		if due and b6.is_valid(): d.buffer_get_data(b6, 0, 4)      # (waits for the chip, so that no answer is still on its way when the game closes: Godot crashed there)
 		for r in sets: if d.uniform_set_is_valid(r): d.free_rid(r)
 		for r in all: if r.is_valid(): d.free_rid(r)
 		s.free_all())
