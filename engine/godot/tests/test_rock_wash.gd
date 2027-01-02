@@ -1,6 +1,8 @@
 ## Rock wash (look/rock_wash.glsl) against what is known of waves that meet stone (2 Jan 2027). One wave train of height H, length from its period in deep water; the rock as plain heights.
 ##   RW1 still water over a rough rock stays still     RW2 a wall: the crest before it stands twice as high (linear waves: 2.0 a)     RW3 a slope of 45 degrees: 1.0 to 2.0 H (Keller, small waves: sqrt(pi / 2b) = 1.41 H; waves as steep as these climb higher)
 ##   RW4 a round rock: higher before it than beside it and behind it, drains wholly between waves     RW5 no step where the pool meets the sea     RW6 a ledge with the deep beside it: where the sheet falls off it the sea has no hole (2 Jan: up to a metre deep, in the film from the sunny side)
+##   A body that moves (Gary, 2 Jan: "Climbing surfaces"), a raft of 12 x 5 m: RW7 at 5 m/s over a still sea its deck stays dry and the sea round it has neither holes nor towers     RW8 what lies on its deck behind a low wall goes along with it, and piles up forward when it brakes
+##   RW9 it comes up from 2 m under: the water runs off it and no spike is left standing
 ##   xvfb-run godot --path . --rendering-driver vulkan -s res://tests/test_rock_wash.gd
 extends SceneTree
 const N := RockWash.N; var bad := 0; var w: RockWash; var got := {}
@@ -14,11 +16,26 @@ func _go(bed: Callable, size: float, a: float, tp: float, secs: float, each: Cal
 	for k in n: RenderingServer.call_on_render_thread(_one.bind(k / 30.0, k % 3 == 0)); if k % 10 == 0: RenderingServer.force_sync()
 	RenderingServer.force_sync(); for k: int in got.keys().filter(func(q): return q is int): each.call(k / 30.0, got[k][0], got[k][1])
 	got.clear(); w.leave(); RenderingServer.force_sync()
+func _ride(form: Callable, way: Callable, secs: float, each: Callable, wet := 0.0) -> void:
+	w = RockWash.new(); w.at = Vector4(0, 0, 30.0, 1); w.depth = 6.0; w.test = Vector4(0, 0.1, 1, 1); w._rides = true; w._mid = Vector4(0, 0, 14.0, w.stream); var b := PackedFloat32Array(); b.resize(N * N * 4)
+	for j in N * N: var x := (float(j % N) + 0.5) / N * 14.0 - 7.0; var z := -((floorf(float(j) / N) + 0.5) / N * 14.0 - 7.0); var o := Vector2(maxf(absf(x) - 2.5, 0.0), maxf(absf(z) - 6.0, 0.0)).length(); b[j * 4] = form.call(x, z) if o <= 0.0 else -99.0; b[j * 4 + 1] = o
+	w._form = b
+	for k in int(secs * 30.0):
+		var t := k / 30.0; var x: Transform3D = way.call(t); w.move(x, (x.origin - (way.call(t - 1.0 / 30.0) as Transform3D).origin) * 30.0)
+		RenderingServer.call_on_render_thread(_one.bind(t, k % 3 == 0)); RenderingServer.force_sync(); if k == 0 and wet > 0.0: RenderingServer.call_on_render_thread(_wets.bind(wet)); RenderingServer.call_on_render_thread(_one.bind(0.001, true)); RenderingServer.force_sync()
+	RenderingServer.force_sync(); for k: int in got.keys().filter(func(q): return q is int): each.call(k / 30.0, got[k][0], got[k][1])
+	got.clear(); w.leave(); RenderingServer.force_sync()
+func _wets(h: float) -> void:      # water on its deck
+	var rd := RenderingServer.get_rendering_device(); var s := rd.texture_get_data(w._im.now, 0).to_float32_array()
+	for j in N * N: var z := -((floorf(float(j) / N) + 0.5) / N * 30.0 - 15.0); var x := (float(j % N) + 0.5) / N * 30.0 - 15.0; if absf(x) < 1.9 and absf(z) < 5.4: s[j * 4] = h
+	rd.texture_update(w._im.now, 0, s.to_byte_array())
 func _one(t: float, read: bool) -> void:
 	var rd := RenderingServer.get_rendering_device(); w._step(rd, t)
 	if read: got[int(round(t * 30.0))] = [rd.texture_get_data(w._im.now, 0).to_float32_array(), rd.texture_get_data(w._im.top, 0)]
 func _run() -> void:
-	await process_frame
+	await process_frame; if OS.get_environment("RAFT") == "": _stones()
+	_raft(); print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
+func _stones() -> void:
 	var rough := func(x: float, y: float) -> float: return 2.0 - 0.9 * Vector2(x, y).length() + 0.3 * sin(3.0 * x) * sin(2.3 * y)
 	var most := [0.0]; _go(rough, 16.0, 0.0, 4.0, 3.0, func(_t: float, s: PackedFloat32Array, _u: PackedByteArray) -> void: for j in range(0, N * N, 7): most[0] = maxf(most[0], absf(s[j * 4 + 1]) + absf(s[j * 4 + 2])))
 	_say("RW1", most[0] < 0.01, "still water round a rough rock goes at %.4f m/s at most" % most[0])
@@ -48,4 +65,25 @@ func _run() -> void:
 				var j: int = at.call(r); var k: int = at.call(3.6); if w._bed[j] > -2.0 or w._bed[k] > -2.0: continue
 				var d := (w._bed[k] + s[k]) - (w._bed[j] + s[j]); hole[0] = maxf(hole[0], d); hole[1] += 1 if d > 0.3 * H else 0)
 	_say("RW6", hole[1] == 0, "under what falls off a ledge the sea is %.2f m lower than beside it at most" % hole[0])
-	print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
+func _raft() -> void:
+	# a raft: x -2.5 .. 2.5, z -6 .. 6, its deck .8 m over its own middle
+	var flat := func(_x: float, _z: float) -> float: return 0.8
+	var tub := func(x: float, z: float) -> float: return 1.5 if absf(x) > 2.0 or absf(z) > 5.5 else 0.8
+	var deck := [0.0, 0.0, 0.0]; _ride(flat, func(t: float) -> Transform3D: return Transform3D(Basis(), Vector3(0, 0, -5.0 * t)), 5.0, func(t: float, s: PackedFloat32Array, u: PackedByteArray) -> void:
+		if t < 1.0: return
+		for j in range(0, N * N, 5):
+			var z := -((floorf(float(j) / N) + 0.5) / N * 30.0 - 15.0); var x := (float(j % N) + 0.5) / N * 30.0 - 15.0; if absf(x) < 2.2 and absf(z) < 5.7: deck[0] = maxf(deck[0], s[j * 4])
+			else: var d := u.decode_half(j * 8); deck[1] = maxf(deck[1], d); deck[2] = minf(deck[2], d))
+	_say("RW7", deck[0] < 0.02 and deck[1] < 1.2 and deck[2] > -1.2, "a raft at 5 m/s: %.3f m of water on its deck, the sea beside it %.2f to %.2f m" % deck)
+	var kept := [0.0, 0.0, 0.0, 0.0]; _ride(tub, func(t: float) -> Transform3D: return Transform3D(Basis(), Vector3(0, 0, -5.0 * minf(t, 2.5))), 3.2, func(t: float, s: PackedFloat32Array, _u: PackedByteArray) -> void:
+		var all := 0.0; var fore := 0.0
+		for j in N * N: var z := -((floorf(float(j) / N) + 0.5) / N * 30.0 - 15.0); var x := (float(j % N) + 0.5) / N * 30.0 - 15.0; if absf(x) < 1.9 and absf(z) < 5.4: all += s[j * 4]; fore += s[j * 4] if z < 0.0 else 0.0
+		if t < 0.1: kept[0] = all
+		elif t < 2.5: kept[1] = all; kept[2] = fore / maxf(all, 1e-3)
+		else: kept[3] = maxf(kept[3], fore / maxf(all, 1e-3)), 0.3)
+	_say("RW8", kept[1] > 0.9 * kept[0] and absf(kept[2] - 0.5) < 0.12 and kept[3] > 0.58, "of the water on its deck %.0f %% is there after 2.5 s, %.0f %% of it on the fore half; when it stops up to %.0f %%" % [100.0 * kept[1] / maxf(kept[0], 1e-3), 100.0 * kept[2], 100.0 * kept[3]])
+	var rise := [0.0, 0.0, 0.0]; _ride(flat, func(t: float) -> Transform3D: return Transform3D(Basis(Vector3.BACK, 0.12), Vector3(0, -2.8 + 3.0 * smoothstep(0.5, 2.2, t), 0)), 7.0, func(t: float, s: PackedFloat32Array, u: PackedByteArray) -> void:
+		for j in range(0, N * N, 5):
+			var z := -((floorf(float(j) / N) + 0.5) / N * 30.0 - 15.0); var x := (float(j % N) + 0.5) / N * 30.0 - 15.0; rise[0] = maxf(rise[0], u.decode_half(j * 8 + 6)); rise[1] = minf(rise[1], u.decode_half(j * 8)) if absf(x) > 3.0 or absf(z) > 6.5 else rise[1]
+			if t > 6.5 and absf(x) < 2.2 and absf(z) < 5.7: rise[2] = maxf(rise[2], s[j * 4]))
+	_say("RW9", rise[0] < 2.2 and rise[1] > -1.2 and rise[2] < 0.05, "it comes up through the sea: the water stands %.2f m high at most, %.2f m low, and %.3f m is left on deck 4 s later" % rise)

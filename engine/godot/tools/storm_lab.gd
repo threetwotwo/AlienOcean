@@ -45,6 +45,7 @@ func _initialize() -> void:
 	if _env("DIM", "") != "": wr.storm_dim = float(_env("DIM", "2.5"))
 	if _env("THING", "ship") == "buoy": _buoy()
 	elif _env("THING", "ship") == "rock": _rock()
+	elif _env("THING", "ship") == "sub": _sub()
 	else: _build()
 
 ## how wide the hull is (a share of its half width) at u (0 stern .. 1 bow) and h (0 keel .. 1 deck): full in the middle, a fine bow that flares out above the water, a stern cut square
@@ -79,7 +80,7 @@ func _build() -> void:
 	ship = stand_in()
 	root.add_child(ship); SeaFloorMap.mark_mover(ship); ship.visible = _env("NOSHIP", "") == ""
 	if white:      # in a sunny gale its shaded side came out bright blue (body_surface belongs under water): plain paint in sun and sky
-		var sh := Shader.new(); sh.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_disabled;\n#include \"res://look/sky_dome.gdshaderinc\"\nglobal uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_exposure;\nuniform vec3 tint = vec3(0.6); varying vec3 n_;\nvoid vertex() { n_ = mat3(MODEL_MATRIX) * NORMAL; }\nvoid fragment() { vec3 n = normalize(n_) * (FRONT_FACING ? 1.0 : -1.0), L = normalize(water_sun_air), sky = sky_dome_nits(normalize(n + vec3(0.0, 0.8, 0.0))); sky = mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.5);\n	ALBEDO = tint * (vec3(1.0, 0.96, 0.88) * water_sun_lux * max(dot(n, L), 0.0) / PI + sky * (0.55 + 0.45 * n.y) + dot(sky, vec3(0.3333)) * vec3(0.10, 0.22, 0.26) * (0.5 - 0.5 * n.y)) * water_exposure; }"
+		var sh := Shader.new(); sh.code = "shader_type spatial;\nrender_mode unshaded, fog_disabled, cull_disabled;\n#include \"res://look/sky_dome.gdshaderinc\"\nglobal uniform vec3 water_sun_air; global uniform float water_sun_lux; global uniform float water_exposure;\nuniform vec3 tint = vec3(0.6); varying vec3 n_; varying vec3 w_;\n#include \"res://look/rock_sheet.gdshaderinc\"\nvoid vertex() { n_ = mat3(MODEL_MATRIX) * NORMAL; w_ = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }\nvoid fragment() { vec3 n = normalize(n_) * (FRONT_FACING ? 1.0 : -1.0), sheet = rock_sheet(w_, n), c_ = mix(tint * mix(1.0, 0.55, sheet.y), vec3(0.86, 0.89, 0.90), sheet.x), L = normalize(water_sun_air), sky = sky_dome_nits(normalize(n + vec3(0.0, 0.8, 0.0))); sky = mix(sky, vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))), 0.5);\n	ALBEDO = c_ * (vec3(1.0, 0.96, 0.88) * water_sun_lux * max(dot(n, L), 0.0) / PI + sky * (0.55 + 0.45 * n.y) + dot(sky, vec3(0.3333)) * vec3(0.10, 0.22, 0.26) * (0.5 - 0.5 * n.y)) * water_exposure; }"
 		for m: MeshInstance3D in ship.get_children():
 			if m.material_override is ShaderMaterial: var pm := ShaderMaterial.new(); pm.shader = sh; pm.set_shader_parameter("tint", Vector3(0.150, 0.145, 0.140) if m == ship.get_child(0) else Vector3(0.42, 0.33, 0.22)); m.material_override = pm
 	for i in 9: for j in 3: for k in 5:      # what floats it: its own shape in lumps, each with the volume it stands for
@@ -113,6 +114,20 @@ func _rock() -> void:
 	for j in 2: var foot := (ship.get_node("SB_Bommie_2") as MeshInstance3D).duplicate() as MeshInstance3D; ship.add_child(foot); foot.scale = Vector3.ONE * [1.7, 2.8][j]; foot.position.y = [-1.9, -5.4][j]; foot.rotation.y = [1.3, 2.9][j]      # (it stands on more of its kind: alone it hung in the blue)
 	SeaFloorMap.mark_mover(ship); ship.scale = Vector3.ONE * k; ship.position = Vector3(0, S + float(_env("OVER", "1.6")) - 1.6 * k, 0); beads = [[Vector3(0, 0.70, 0), 1.45 * k]]
 	touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0; print("STORM a rock")
+## THING=sub: the game's own small sub, afloat with its lid out of the water, under way at SPEED. The sea climbs it and pours off (SeaTouch.deck; DECK=0 = as before 2 Jan)
+var hull_balls := []
+func _sub() -> void:
+	ship = Node3D.new(); root.add_child(ship); var n := VesselRig._scene(0); ship.add_child(n); var skin := ShaderMaterial.new(); skin.shader = load("res://look/painted_shell.gdshader"); VesselRig._skin(skin, 0); var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.10, 0.16, 0.18); glass.roughness = 0.12
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		mi.set_instance_shader_parameter("part_at", mi.position)
+		for k in mi.mesh.get_surface_count(): var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, skin if nm == "hull" else glass); if nm in ["bubble", "pool", "halo", "line", "pulse"] or nm.begins_with("on_"): mi.visible = mi.mesh.get_surface_count() > 1
+	SeaFloorMap.mark_mover(ship); hull_balls = JSON.parse_string(FileAccess.get_file_as_string("res://core/m09_vessel/small_sub.json")).hull_balls; ship.global_transform = Transform3D(Basis.looking_at(course, Vector3.UP), Vector3(0, S, 0)); var us := Time.get_ticks_usec(); var f := 0
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): f += mi.mesh.get_faces().size() / 3
+	print("STORM the sub, %d triangles read in %.1f ms" % [f, (Time.get_ticks_usec() - us) / 1000.0]); touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0
+func _floats(dt: float) -> void:      # it rides the waves it is small beside, a little late and softer than they are steep
+	var p := ship.position; var y := sea.water_y(p.x, p.z) + float(_env("FLOAT", "0.15")); var e := 1.1; var up := Vector3(sea.water_y(p.x - e, p.z) - sea.water_y(p.x + e, p.z), 2.0 * e, sea.water_y(p.x, p.z - e) - sea.water_y(p.x, p.z + e)).normalized()
+	if spin.z == 0.0: spin.z = y; p.y = y
+	vel = course * speed + Vector3(0, vel.y, 0); vel.y += (22.0 * (y - p.y) - 4.0 * (vel.y - spin.y)) * dt; spin.y += ((y - spin.z) / maxf(dt, 1e-3) - spin.y) * minf(dt / 0.15, 1.0); spin.z = y; p += vel * dt; var now_ := ship.basis.y; var to := (now_ + (up - now_) * minf(dt * 2.2, 1.0)).normalized(); var ahead := (course - to * course.dot(to)).normalized(); ship.global_transform = Transform3D(Basis(ahead.cross(to), to, -ahead), p)
 func _bob(dt: float) -> void:
 	var p := ship.position; var y := sea.water_y(p.x, p.z); var e := 0.9; var up := Vector3(sea.water_y(p.x - e, p.z) - sea.water_y(p.x + e, p.z), 2.0 * e, sea.water_y(p.x, p.z - e) - sea.water_y(p.x, p.z + e)).normalized()
 	vel.y += (26.0 * (y - p.y) - 5.0 * (vel.y - spin.y)) * dt; spin.y += ((y - spin.z) / maxf(dt, 1e-3) - spin.y) * minf(dt / 0.15, 1.0); spin.z = y; p.y += vel.y * dt; ship.position = p
@@ -152,7 +167,7 @@ func _aim() -> void:
 	if view.begins_with("close"): _close(closes[int(view.substr(5))]); return
 	var c := ship.global_position; var side := course.cross(Vector3.UP); var y := maxf(sea.water_y(c.x, c.z), S - 3.0)
 	var o: Array = {"bow": [course * 58.0 + side * 34.0, 13.0, course * 6.0, 3.0, 42.0], "side": [side * 74.0 + course * 8.0, 12.0, course * 6.0, 3.0, 48.0], "high": [side * 70.0 - course * 50.0, 48.0, course * 8.0, 0.0, 48.0], "low": [side * 40.0 + course * 34.0, 5.0, course * 10.0, 5.0, 60.0],
-		"deck": [-course * 2.0 + side * 2.4, 14.2, course * 40.0, 4.0, 62.0], "far": [side * 210.0 + course * 60.0, 22.0, Vector3.ZERO, 6.0, 40.0], "tele": [side * 150.0 + course * 120.0, 5.0, course * 4.0, 5.0, 19.0], "long": [side * 270.0 + course * 150.0, 3.0, course * 6.0, 6.0, 12.5], "near": [side * 6.4 + course * 3.0, 3.0, Vector3.ZERO, 0.35, 46.0], "under": [-course * 84.0 + side * 20.0, -13.0, -course * 44.0, -1.0, 68.0], "wake": [-course * 78.0 + side * 16.0, 26.0, -course * 6.0, 0.0, 46.0], "trail": [-course * 165.0 + side * 52.0, 58.0, -course * 52.0, 0.0, 44.0], "bridge": [side * 60.0 + course * 60.0, 11.0, -course * 30.0 - side * 30.0, 0.0, 36.0], "swell": [side * 95.0 + course * 150.0, 5.0, course * 8.0, 7.0, 26.0], "trough": [side * 78.0 + course * 104.0, 3.2, course * 8.0, 7.0, 36.0], "trough2": [side * 95.0 + course * 150.0, 2.6, course * 8.0, 8.0, 28.0]}[view]
+		"deck": [-course * 2.0 + side * 2.4, 14.2, course * 40.0, 4.0, 62.0], "far": [side * 210.0 + course * 60.0, 22.0, Vector3.ZERO, 6.0, 40.0], "tele": [side * 150.0 + course * 120.0, 5.0, course * 4.0, 5.0, 19.0], "long": [side * 270.0 + course * 150.0, 3.0, course * 6.0, 6.0, 12.5], "sub": [side * 6.0 + course * 4.6, 1.5, course * 0.3, 0.25, 40.0], "subback": [side * 5.0 - course * 5.6, 1.9, course * 0.3, 0.2, 40.0], "near": [side * 6.4 + course * 3.0, 3.0, Vector3.ZERO, 0.35, 46.0], "under": [-course * 84.0 + side * 20.0, -13.0, -course * 44.0, -1.0, 68.0], "wake": [-course * 78.0 + side * 16.0, 26.0, -course * 6.0, 0.0, 46.0], "trail": [-course * 165.0 + side * 52.0, 58.0, -course * 52.0, 0.0, 44.0], "bridge": [side * 60.0 + course * 60.0, 11.0, -course * 30.0 - side * 30.0, 0.0, 36.0], "swell": [side * 95.0 + course * 150.0, 5.0, course * 8.0, 7.0, 26.0], "trough": [side * 78.0 + course * 104.0, 3.2, course * 8.0, 7.0, 36.0], "trough2": [side * 95.0 + course * 150.0, 2.6, course * 8.0, 8.0, 28.0]}[view]
 	var from: Vector3; var to: Vector3
 	if view == "deck": from = ship.global_transform * Vector3(2.4, 14.4, 1.0); to = ship.global_transform * Vector3(0, 5.0, -60.0)
 	else: from = Vector3(c.x, S, c.z) + o[0] + Vector3(0, o[1], 0); from.y = from.y if view == "under" else maxf(from.y, sea.water_y(from.x, from.z) + 0.35 * o[1]) if not view in ["long", "swell", "trough", "trough2"] else maxf((0.90 if view.begins_with("trough") else 0.55) * (sea.water_y(from.x, from.z) - S) + S + o[1], sea.water_y(from.x, from.z) + 0.6 * o[1]); to = Vector3(c.x, S, c.z) + o[2] + Vector3(0, o[3], 0)
@@ -267,14 +282,19 @@ func _process(_d: float) -> bool:
 	tick += 1; fft.time_s = fmod(fft.time_s + 1.0 / 60.0, SeaSpectrum.T_REPEAT); fft.foam_eye = Vector2(cam.global_position.x, -cam.global_position.z)
 	if tick % step == 0 or due - t < 1.5 / 60.0: fft.step_now(); RenderingServer.force_sync()      # (the sea is worked out on the CPU here, most of a second a step: every STEP ticks, and for each picture saved)
 	if _env("THING", "ship") == "buoy": _bob(1.0 / 60.0)
+	elif _env("THING", "ship") == "sub": _floats(1.0 / 60.0)
 	elif _env("THING", "ship") == "rock": pass
 	else: _sail(1.0 / 60.0)
 	t += 1.0 / 60.0
 	if hullw: hullw.move(ship.global_transform, vel, spin)
 	if _env("GIRL", "") != "" and t > from_ - 1.5: _girl(1.0 / 60.0)
 	if touch and _env("THING", "ship") == "rock" and _env("TOLD", "") != "balls": touch.stone("ship", ship, 1.0 / 60.0, t, sea.water_y); touch.tick(1.0 / 60.0, t)
+	elif touch and _env("THING", "ship") == "sub":
+		touch.hull("ship", ship.global_transform, hull_balls, 1.0 / 60.0, t, sea.water_y); if _env("DECK", "1") != "0": touch.deck("ship", ship, vel, sea.water_y)
+		touch.tick(1.0 / 60.0, t)
 	elif touch:
 		var p := PackedVector3Array(); var r := PackedFloat32Array(); var v := PackedFloat32Array(); for q in beads: p.append(ship.global_transform * (q[0] as Vector3)); r.append(q[1]); v.append(4.18879 * pow(q[1], 3.0) * 0.30)
-		touch.move("ship", p, r, v, 1.0 / 60.0, t, sea.water_y); touch.tick(1.0 / 60.0, t)
+		touch.move("ship", p, r, v, 1.0 / 60.0, t, sea.water_y); if _env("THING", "ship") == "ship" and _env("DECK", "1") != "0": touch.deck("ship", ship, vel, sea.water_y)
+		touch.tick(1.0 / 60.0, t)
 	var up_ := rad_to_deg(asin(-ship.global_basis.z.y)); nose = Vector2(minf(nose.x, up_), maxf(nose.y, up_)); _aim(); if due - t < 0.5 / 60.0: shown = true
 	return false

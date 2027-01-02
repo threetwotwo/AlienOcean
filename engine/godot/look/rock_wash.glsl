@@ -4,17 +4,18 @@
 // goes round and over, and drains back through the gullies, and nobody says how high or how fast. Checked against measured run-up (tests/test_rock_wash.gd).
 // How deep the open water is here: g / w^2 of the sea's main waves. At that depth shallow water carries them at their own true pace and turns in them as fast as the deep sea does.
 // Water on a steep face: its speed is the speed ALONG the face, so a sheet on a wall falls with g and not with g times the slope.
-// STAGE 0 how the sea's water goes round in its waves. 1 the sea to ease into. 2 speeds, 3 heights (both several times a picture). 4 white water: where it breaks, where it tears down over stone. 5 what the sea and the rock are drawn from
+// STAGE 6 (only a body that moves) its top as it lies now. 0 how the sea's water goes round in its waves. 1 the sea to ease into. 2 speeds, 3 heights (both several times a picture). 4 white water: where it breaks, where it tears down over stone. 5 what the sea and the rock are drawn from
 // Staggered: u stands between a texel and its right neighbour, v between it and the one above (Stelling and Duinmeijer 2003: keeps its water, dry ground needs no care)
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(push_constant, std430) uniform Pass { int stage; int p0; int p1; int p2; } Q;
-layout(rgba32f, set = 0, binding = 0) uniform restrict readonly image2D bed;          // the rock's height over the still sea m, how free the water is here 0..1
+layout(rgba32f, set = 0, binding = 0) uniform restrict image2D bed;          // the rock's height over the still sea m, how free the water is here 0..1
 layout(rgba32f, set = 0, binding = 1) uniform restrict image2D now_;                  // depth m, u, v m/s, the stone under it m (by it, so that nobody asks twice)
 layout(rgba32f, set = 0, binding = 2) uniform restrict image2D next_;
 layout(rgba32f, set = 0, binding = 3) uniform restrict image2D orbit;                 // how far the waves push the water that rests here x, y m; how fast x, y m/s
 layout(rgba32f, set = 0, binding = 4) uniform restrict image2D sea;                   // the sea here: height m, speed x, y m/s
 layout(rgba16f, set = 0, binding = 5) uniform restrict image2D top;                   // how much higher than the sea's own waves m, depth of the water m, white 0..1, how high the run-off still hangs on the face m over the still sea
 layout(rgba16f, set = 0, binding = 8) uniform restrict image2D flow;        // how high the run-off still hangs on the stone, over the still sea m, how it runs x, y m/s, how steep it lies
+layout(rgba32f, set = 0, binding = 9) uniform restrict readonly image2D form;        // a body that moves (a ship): its top seen from above in its own frame: height m (-99 = nothing there), how far off its outline m
 layout(set = 0, binding = 6) uniform sampler2DArray sea_disp;
 layout(set = 0, binding = 7, std140) uniform Params {
 	vec4 at;        // middle island x, y; size m; a picture's time s
@@ -22,6 +23,10 @@ layout(set = 0, binding = 7, std140) uniform Params {
 	vec4 patch_;    // the sea's sets of waves m
 	vec4 test;      // a single wave instead of the sea: height from the still level m, waves a metre (rad), its turn (rad/s), 1 = this
 	vec4 way;       // the way it goes x, y; how many sets of the sea's waves; how fast the run-off falls m/s
+	// A body that moves (2 Jan 2027; Gary: "Climbing surfaces"): the pool goes along with it, so all speeds in it are measured against the body, and what lies on its deck stays there by itself, is left behind when it speeds up and runs to the lower side when it heels
+	vec4 X; vec4 Y; vec4 Z; vec4 O;      // its frame in the world (Godot's axes; O.y over the still sea); O.w 1 = it moves, 0 = a rock
+	vec4 V;         // its speed x, y (island) m/s, how much faster than a picture ago
+	vec4 mid;       // the middle of its outline in its own frame x, z; how wide the outline's map is m; how much of its own way the sea round it meets it with (the rest is its bow wave's, adapters/godot/hull_wave.gd)
 };
 const int N = 256;
 const float G = 9.81, EPS = 0.002;
@@ -29,6 +34,7 @@ const float G = 9.81, EPS = 0.002;
 // how much of its way along the stone is level: only a thin sheet follows the stone's slope (taken from the water's own slope this fed every ripple in deep water, and the pool went wild)
 float runs(float h, float b, float h2, float b2, float u) { return u * max((u > 0.0 ? b + h : b2 + h2) - max(b, b2), 0.0); }      // water through the face between two texels m2/s
 float level_(float rise, float h, float dx) { float s = rise / dx * exp(-h * h * 12.0); return 1.0 / sqrt(1.0 + s * s); }
+vec2 form_(vec2 l) { vec2 u = vec2(l.x - mid.x, mid.y - l.y) / mid.z + 0.5, c = clamp(u, vec2(0.002), vec2(0.998)); vec2 f = imageLoad(form, ivec2(c * float(N))).xy; float out_ = length(u - c) * mid.z; return vec2(out_ > 0.0 ? -99.0 : f.x, f.y + out_); }
 ivec2 in_(ivec2 p) { return clamp(p, ivec2(0), ivec2(N - 1)); }
 float B(ivec2 p) { return imageLoad(bed, in_(p)).r; }
 vec2 place(ivec2 p) { return at.xy + ((vec2(p) + 0.5) / float(N) - 0.5) * at.z; }
@@ -42,10 +48,25 @@ vec2 orbit_at(vec2 x) {      // m/s, between texels
 }
 void main() {
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy); const ivec2 X1 = ivec2(1, 0), Y1 = ivec2(0, 1); float dx = at.z / float(N), dt = k.x; bool fresh = k.z > 0.5;
-	if (Q.stage == 0) { vec2 d = wave(place(p)).xy, o = imageLoad(orbit, p).xy; imageStore(orbit, p, vec4(d, fresh ? vec2(0.0) : clamp((d - o) / max(at.w, 1e-3), vec2(-12.0), vec2(12.0)))); return; }
+	bool rides = O.w > 0.5;
+	if (Q.stage == 6) {      // the body as it lies now, seen from above: which spot of its top is over this spot of the sea?
+		vec2 x = place(p), w = vec2(x.x, -x.y) - O.xz, l = vec2(0.0), f = vec2(-99.0, 0.0); float y = 0.0, det = X.x * Z.z - Z.x * X.z, b = -k.y;
+		for (int i = 0; i < 5; i++) { vec2 c = w - y * Y.xz; l = vec2(c.x * Z.z - c.y * Z.x, X.x * c.y - X.z * c.x) / det; f = form_(l); if (f.x > -90.0) y = f.x; }
+		if (f.x > -90.0) b = max(O.y + l.x * X.y + f.x * Y.y + l.y * Z.y, b); float rim = min(min(float(p.x), float(N - 1 - p.x)), min(float(p.y), float(N - 1 - p.y))) - 2.0;
+		imageStore(bed, p, vec4(b, 1.0 - f.y / (f.y + max(rim, 0.0) * dx + 1e-3), fresh ? b : imageLoad(bed, p).r, 0.0)); return;      // (and where it lay a picture ago)
+	}
+	if (Q.stage == 0) {
+		vec2 x = place(p), d = wave(x).xy, o = imageLoad(orbit, p).xy, v = (d - o) / max(at.w, 1e-3); if (rides) { float e = 2.0 * dx; v -= (V.x * (wave(x + vec2(e, 0.0)).xy - wave(x - vec2(e, 0.0)).xy) + V.y * (wave(x + vec2(0.0, e)).xy - wave(x - vec2(0.0, e)).xy)) / (2.0 * e); }      // (the pool itself moved on over the waves)
+		imageStore(orbit, p, vec4(d, fresh ? vec2(0.0) : clamp(v, vec2(-12.0), vec2(12.0)))); return;
+	}
 	if (Q.stage == 1) {
 		vec2 x = place(p), X = x; vec3 d; for (int i = 0; i < 4; i++) { d = wave(X); X = x - d.xy; } d = wave(X);
-		vec2 v = orbit_at(X); imageStore(sea, p, vec4(d.z, v, 0.0)); if (fresh) { float b = B(p); imageStore(now_, p, vec4(max(d.z - b, 0.0), d.z - b > EPS ? v : vec2(0.0), b)); } return;
+		vec2 v = orbit_at(X) - (rides ? V.xy * mid.w : vec2(0.0)); imageStore(sea, p, vec4(d.z, v, 0.0)); if (fresh) { float b = B(p); if (rides) v *= 1.0 - imageLoad(bed, p).g; imageStore(now_, p, vec4(max(d.z - b, 0.0), d.z - b > EPS ? v : vec2(0.0), b)); }
+		else if (rides) {      // the body has moved under its water. A thin sheet is carried along; deep water keeps its level and lets the body rise through it; where the body has gone the sea closes
+			vec4 a = imageLoad(now_, p); float b = B(p), h = a.x, thin = 1.0 - smoothstep(0.25, 0.70, h); h = mix(max(a.w + h - b, 0.0), h, thin); if (a.w - b > 0.5) { h = max(d.z - b, 0.0); a.yz = v; }
+			if (b - a.w > 0.5) h = min(h, max(d.z - b, 0.0)); a.yz -= V.zw * mix(mid.w, 1.0, thin); imageStore(now_, p, vec4(h, a.yz, b));
+		}
+		return;
 	}
 	if (Q.stage == 2) {
 		vec4 a = imageLoad(now_, p); float b = a.w, e = b + a.x; vec2 nu = vec2(0.0); vec4 W = imageLoad(now_, in_(p - X1)), S = imageLoad(now_, in_(p - Y1));
@@ -94,5 +115,5 @@ void main() {
 	 m = min(m, mix(m, b - 0.40, low));      // (a sheet thinner than a hand is the stone's too, and where the stone is dry no sea lies on it)
 	hang = h > 0.03 ? max(e, hang - way.w * at.w) : hang - way.w * at.w;
 	imageStore(top, p, vec4(m - T.x, h, a.w, m)); vec2 v = 0.5 * (a.yz + vec2(imageLoad(next_, in_(p - X1)).y, imageLoad(next_, in_(p - Y1)).z)); // how fast the water shoots up there m/s: a sea stopped by stone has nowhere else to go. From about 1.5 m/s it leaves the surface and flies (look/spray_parcels.glsl)
-	float shoots = fresh || at.w <= 0.0 || h < 0.10 ? 0.0 : max(h - was.y, 0.0) / at.w * smoothstep(0.3, 0.8, imageLoad(bed, p).g); imageStore(flow, p, vec4(max(hang, -9.0), v, shoots));
+	float shoots = fresh || at.w <= 0.0 || h < 0.10 ? 0.0 : max(min(h - was.y, rides ? e - imageLoad(bed, p).b - was.y : 99.0), 0.0) / at.w * smoothstep(0.3, 0.8, imageLoad(bed, p).g); imageStore(flow, p, vec4(max(hang, -9.0), v, shoots));
 }

@@ -186,7 +186,11 @@ void fragment() {
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #endif
 #ifdef SEA_TOUCH
-	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); wsh_ *= q.z; tal.w = max(tal.w, 0.9 * wsh_); }
+	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); wsh_ *= q.z;
+#ifdef SEA_BOIL
+		wsh_ *= 1.0 - sea_water_at.w * smoothstep(0.10, 0.60, q.y);      // (in a storm the pool's white goes into the sea's own map, adapters/godot/sea_water.gd: one foam. Here only the thin sheet on the stone)
+#endif
+		tal.w = max(tal.w, 0.9 * wsh_); }
 	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w, wsh_);
 #endif
 #if defined(WAKE_HERE) || defined(SEA_BOIL)
