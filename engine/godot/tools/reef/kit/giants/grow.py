@@ -62,7 +62,7 @@ class Stone:
     Heights alone know no steep face: a root laid on them hung like a wax drip in front of the rock, and the crust that should have joined the two ended in a torn paper edge."""
     def __init__(s, path, stands, near=26., before=False):      # before: the stone as it was before her roots parted it (tools/rock_cast/root_cracks.py)
         q = np.load(path); x0, y0, z0, a = stands; c, t = math.cos(math.radians(a)), math.sin(math.radians(a)); P, N = [q[n + "0" if before and n + "0" in q else n].astype(float) for n in "PN"]; k = np.hypot(P[:, 0] - x0, P[:, 1] - y0) < near; P, N = P[k] - [x0, y0, z0], N[k]
-        turn = lambda A: np.c_[c * A[:, 0] + t * A[:, 1], A[:, 2], t * A[:, 0] - c * A[:, 1]]; s.P, s.N = turn(P), turn(N); s.tree = cKDTree(s.P)
+        turn = lambda A: np.c_[c * A[:, 0] + t * A[:, 1], A[:, 2], t * A[:, 0] - c * A[:, 1]]; s.P, s.N = turn(P), turn(N); s.shade = (q["shade"][k] if "shade" in q else np.ones(k.sum())).astype(float); s.tree = cKDTree(s.P)
     def off(s, Q, far=.7, k=5):
         d, i = s.tree.query(Q, k=k, distance_upper_bound=far, workers=-1); ok = np.isfinite(d[:, 0]); out, n = np.full(len(Q), 9.), np.tile([0., 1., 0.], (len(Q), 1)); i = np.where(np.isfinite(d), i, 0)[ok]; e = d[ok]; w = np.where(np.isfinite(e), 1 / (e * e + .0009), 0.); w /= w.sum(1)[:, None]
         m = (w[..., None] * s.N[i]).sum(1); m /= np.linalg.norm(m, axis=1)[:, None] + 1e-9; out[ok] = (w * ((Q[ok][:, None] - s.P[i]) * s.N[i]).sum(2)).sum(1); n[ok] = m; return out, n, d[:, 0]
@@ -212,17 +212,28 @@ class Tree:
             side = rng.choice([-1, 1])
             for i in at: j = min(i + 4, n - 1); b = math.atan2(L[j, 2] - L[i, 2], L[j, 0] - L[i, 0]); side *= rng.choice([-1, -1, 1]); s.grip(X[i], b + side * rng.uniform(.30, .75), max((n - i) * st * rng.uniform(.8, 1.3), 2.6), w[i] * rng.uniform(.42, .82), drop=max(drop - (y0 - L[i, 1]), .6), split=split - 1, tag=tag, keep_out=keep_out, lean=side)
     # ---- main roots: few, thick, each on a way of its own over the rock and into a crack of it
-    def main_root(s, way, r0, r1=.10, crack=.62, rise=.75, amp=.16, thick=((0, 1.), (.10, .76), (.28, .55), (.50, .41), (.78, .25), (1., .12)), within=0.):
+    def main_root(s, way, r0, r1=.10, crack=.62, rise=.75, amp=.16, thick=((0, 1.), (.10, .76), (.28, .55), (.50, .37), (.78, .19), (1., .09)), within=0.):
         """the middle line of a main root: `way` (n x 2, her own metres) from the foot of her trunk to where it goes into the rock. Thick where the trunk stands on it, thinner all the way; half sunk on the beds, over their edges and down their faces close to the
         stone, and from the share `crack` of its length on it lies IN a crack, deeper and deeper, until the stone closes over it. within: m of it that stand inside the trunk, slim at first (begun at the trunk's foot it was a ball there). -> line, radius, how far it stands out (share of its radius), metres along it"""
         rng = s.rng; X = curve(np.c_[way[:, 0], 0 * way[:, 0], way[:, 1]], .12); n = len(X); t = np.gradient(X, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; u = np.linspace(0, 1, n); X = X + np.c_[-t[:, 2], 0 * u, t[:, 0]] * (amp * wander(n, rng, 2.4, .12) * np.clip(4 * u, 0, 1) * np.clip(6 * (1 - u), 0, 1))[:, None]
-        X[:, 1] = s.ground(X[:, 0], X[:, 2]); X = even(X, .12); n = len(X); m = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; u = m / m[-1]; w = np.maximum(r0 * np.interp(u, *np.array(thick).T) * (1 + .13 * wander(n, rng, 1.7, .12) * np.clip(5 * u, 0, 1)), r1); w = w * (np.interp(m, [0, within + .5], [.45, 1]) if within else 1)
-        out = np.interp(u, [0, .12, crack - .14, crack + .06, .84, .95, 1], [.50, .40, .34, -.05, -.45, -.75, -1.7]); X[:, 1] += out * w; free = np.exp(-m / 1.1); hold = np.clip(1 - 1.6 * free, 0, 1); foot = X.copy()
+        X[:, 1] = s.ground(X[:, 0], X[:, 2]); X = even(X, .12); n = len(X); t = np.gradient(X, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; e = np.c_[-t[:, 2], 0 * t[:, 0], t[:, 0]]; e = np.apply_along_axis(lambda x: np.convolve(np.pad(x, 4, mode="edge"), np.ones(9) / 9, "valid"), 0, e); e /= np.linalg.norm(e, axis=1)[:, None] + 1e-6; X = X + e * (1.3 * amp * wander(n, rng, 1.5, .12) * np.clip((np.abs(t[:, 1]) - .3) / .35, 0, 1) * np.clip(6 * (1 - np.linspace(0, 1, n)), 0, 1))[:, None]; m = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; u = m / m[-1]; w = np.maximum(r0 * np.interp(u, *np.array(thick).T) * (1 + .13 * wander(n, rng, 1.7, .12) * np.clip(5 * u, 0, 1)), r1); w = w * (np.interp(m, [0, within + .5], [.45, 1]) if within else 1)
+        out = np.interp(u, [0, .12, crack - .14, crack + .06, .84, .95, 1], [.50, .38, .20, -.16, -.48, -.75, -1.7]); X[:, 1] += out * w; free = np.exp(-m / 1.1); hold = np.clip(1 - 1.6 * free, 0, 1); foot = X.copy()
         X = s.press(X, w, out, hold); X = soften(X, w * .7); X = s.press(X, w, out, hold); X[:, 1] += rise * r0 * free; return X, w, out, m
-    def strand_on(s, X, w, a, r, i0, i1, drift=0., close=7):
+    def strand_on(s, X, w, a, r, i0, i1, drift=0., close=7, lift=0.):
         """a strand that runs along a main root (X, w) from its point i0 to i1: at the angle a round it (0 = its right side, pi / 2 = its back), r thick (a share of w); where it ends it goes down into the root, so that the root grows thinner strand by strand, as it grew thicker"""
         T = np.gradient(X, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; side = np.cross(T, [0, 1, 0]); side /= np.linalg.norm(side, axis=1)[:, None] + 1e-9; top = np.cross(side, T); i = np.arange(i0, i1); n = len(i); v = (i - i0) / max(n - 1, 1); a = a + drift * v + .45 * wander(n, s.rng, 2.6, .12); a = np.clip(a, -.35, math.pi + .35)
-        end = np.clip((i1 - 1 - i) / (1. * close), 0, 1); end = end * end * (3 - 2 * end); q = (r[i] if np.ndim(r) else r) * w[i] * (1 + .14 * wander(n, s.rng, 1.1, .12)) * (.45 + .55 * end); o = (w[i] * (.92 * end + .10) - q * .30 * end)[:, None]; return X[i] + o * (np.cos(a)[:, None] * side[i] + np.sin(a)[:, None] * top[i]), q
+        end = np.clip((i1 - 1 - i) / (1. * close), 0, 1); end = end * end * (3 - 2 * end); q = (r[i] if np.ndim(r) else r) * w[i] * (1 + .14 * wander(n, s.rng, 1.1, .12)) * (.45 + .55 * end); o = (w[i] * ((.92 + lift) * end + .10) - q * .30 * end)[:, None]; return X[i] + o * (np.cos(a)[:, None] * side[i] + np.sin(a)[:, None] * top[i]), q
+    def creep(s, p, d, reach, r, tag=3, k=.3):
+        """a thin root that feels its way over the stone from p towards d and turns into the joints between the beds: of the ways before it it takes the one that lies deepest. It thins out and goes in"""
+        b = s.ground.body; rng = s.rng; st = .09; q = np.array(p, float); d = unit(np.array(d, float)); X, M = [], []; bias = .5 * wander(int(reach / st) + 1, rng, .9, st)
+        for i in range(int(reach / st)):
+            h, n, far = b.off(q[None], 1.2)
+            if not np.isfinite(far[0]): break
+            n = n[0]; q = q - n * h[0]; d = unit(d - n * (d @ n)); g = np.cross(n, d); X.append(q.copy()); M.append(n); a = np.array([-.75, -.5, -.25, 0, .25, .5, .75]); D = d * np.cos(a)[:, None] + g * np.sin(a)[:, None]; e, j = b.tree.query(q + D * .20, k=4); c = b.shade[np.minimum(j, len(b.P) - 1)].mean(1) + .30 * np.maximum(e.mean(1) - .12, 0) / .1 + .10 * (a - bias[i]) ** 2; d = unit(.62 * d + .38 * D[int(np.argmin(c))]); q = q + d * st
+        if len(X) < 7: return
+        X, M = np.array(X), np.array(M); u = np.linspace(0, 1, len(X)); w = np.maximum(r * (1 - .62 * u ** 1.2) * (1 + .14 * wander(len(X), rng, .7, st)), .028)
+        for _ in range(3): M[1:-1] = .5 * M[1:-1] + .25 * (M[:-2] + M[2:]); X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
+        X = X + M * (w * (.30 - 2.1 * np.clip((u - .80) / .2, 0, 1) ** 1.6))[:, None]; X[0] = p; s.cord(X, w, k=k, tag=tag)
     def press(s, X, w, sunk, hold):
         """a line X of a root (radii w) laid against the face of the carved stone: `sunk` (share of w) of it stands out of the stone, `hold` 0..1 how firmly each point is held to it"""
         body = getattr(s.ground, "body", None)

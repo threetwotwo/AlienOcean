@@ -138,21 +138,25 @@ def reroot(T, rng_=31):
         if c_.tag == 0 and len(c_.P) > 20 and c_.P[-1][1] < 0 and c_.r[-1] > 1.3 * c_.r[-10]: c_.r[-9:] = np.minimum(c_.r[-9:], c_.r[-10] * 1.1)
     since = len(T.C)
     for k, (X, w, out, m, a0) in M.items():
-        n = len(X); L = sorted(coming[k], key=lambda z: z[3]); more = max(9 - len(L), 0); N = len(L) + more; last = rng.permutation(np.linspace(.26, .97, N)); T.cord(X, w * .62, k=.16, fold=(3, .14), tag=3); slot = [None] * N
+        n = len(X); L = sorted(coming[k], key=lambda z: z[3]); more = max(9 - len(L), 0); N = len(L) + more; last = rng.permutation(np.linspace(.26, .97, N)); lead = np.arange(N) % 3 == 1; last[lead] = np.maximum(last[lead], rng.uniform(.55, .97, lead.sum())); T.cord(X, w * .60, k=.07, fold=(3, .18), tag=3); slot = [None] * N
         for j, i in enumerate(np.round(np.linspace(0, N - 1, len(L))).astype(int) if L else []): slot[i] = L[j]
         span = [None] * N; alive = np.zeros(n)
         for j, one in enumerate(slot): i0 = int(min((.9 + .75 * abs(one[3]) + rng.uniform(0, .5) + 1.1) / (m[-1] / n), n * .28)) if one else 7; span[j] = (i0, min(max(int(last[j] * n), i0 + 14), n - 2)); alive[span[j][0]:span[j][1]] += 1
         alive = np.convolve(np.pad(alive, 6, mode="edge"), np.ones(13) / 13, "valid")
         for j, one in enumerate(slot):      # those that come down on its right side run along its right side, and so on over its back; where too few come down it has strands of its own
             i, Y, q, e = one or (None, None, None, 0.); i0, i1 = span[j]
-            Q, k_ = T.strand_on(X, w, np.pi * (1 - (j + .5) / N), np.clip(2.3 / np.maximum(alive, 1), .20, .46) * rng.uniform(.80, 1.25), i0, i1, rng.choice([-1, 1]) * rng.uniform(.1, .9))
-            if not one: T.cord(soften(Q, k_), k_, k=.10, fold=(3, .2), tag=3); continue
+            Q, k_ = T.strand_on(X, w, np.pi * (1 - (j + .5) / N), np.clip(2.2 / np.maximum(alive, 1), .20, .27) * (rng.uniform(1.30, 1.60) if j % 3 == 1 else rng.uniform(.60, .95)), i0, i1, rng.choice([-1, 1]) * rng.uniform(.3, 1.3), lift=.10 if j % 3 == 1 else -.12)      # every third leads, and the thin ones lie in the folds between: as thick as each other they closed to one smooth skin
+            if not one: T.cord(soften(Q, k_), k_, k=.045, fold=(3, .24), tag=3); continue
             t0 = unit(Y[-1] - Y[-3]); t1 = unit(Q[2] - Q[0]); d = np.linalg.norm(Q[0] - Y[-1]); u = np.linspace(0, 1, max(int(d / .15), 4))[1:-1, None]; B = (2 * u ** 3 - 3 * u ** 2 + 1) * Y[-1] + (u ** 3 - 2 * u ** 2 + u) * d * t0 * 1.1 + (3 * u ** 2 - 2 * u ** 3) * Q[0] + (u ** 3 - u ** 2) * d * t1 * 1.1; Z = np.vstack([Y, B, Q]); r = np.r_[q, np.linspace(q[-1], k_[0], len(B)), k_]; T.C[i].P, T.C[i].r = soften(Z, r), r
         lines.append((X, w, int((crack - .10) * n)))
         for f, share, W in MAINS[k][4]:      # where it parts
-            i = int(f * n); W = own(W); p = X[max(i - 6, 0)][[0, 2]], X[i][[0, 2]]; x, v, o, g = T.main_root(np.vstack([*p, W]), w[i] * share, MAINS[k][1], .55, rise=0., thick=((0, .70), (.10, 1.), (.45, .70), (.78, .42), (1., .15))); x[:6] = X[i - 6:i]; x[1:-1][:14] = soften(x[:16], v[:16])[1:-1]; T.cord(x, v * .70, k=.30, fold=(3, .14), tag=3); lines.append((x, v, int(.45 * len(x)))); nn = len(x)
-            for j, b in enumerate(rng.permutation(np.linspace(.35, .92, 4))): q, r = T.strand_on(x, v, np.pi * (j + .5) / 4, rng.uniform(.36, .50), 2, max(int(b * nn), 16), rng.choice([-1, 1]) * rng.uniform(.1, .6)); T.cord(soften(q, r), r, k=.10, fold=(3, .2), tag=3)
-    for k, f, side, reach, r in THIN: X, w, out, m, a0 = M[k]; i = int(f * len(X)); d = X[i + 4] - X[i - 4]; T.grip(X[i], math.atan2(d[2], d[0]) + side * rng.uniform(.65, 1.), reach, r, split=0, lean=side)
+            i = int(f * n); W = own(W); p = X[max(i - 6, 0)][[0, 2]], X[i][[0, 2]]; x, v, o, g = T.main_root(np.vstack([*p, W]), w[i] * share, MAINS[k][1], .55, rise=0., thick=((0, .70), (.10, 1.), (.45, .70), (.78, .42), (1., .15))); x[:6] = X[i - 6:i]; x[1:-1][:14] = soften(x[:16], v[:16])[1:-1]; T.cord(x, v * .62, k=.22, fold=(3, .18), tag=3); lines.append((x, v, int(.45 * len(x)))); nn = len(x)
+            for j, b in enumerate(rng.permutation(np.linspace(.35, .92, 4))): q, r = T.strand_on(x, v, np.pi * (j + .5) / 4, rng.uniform(.36, .50), 2, max(int(b * nn), 16), rng.choice([-1, 1]) * rng.uniform(.2, 1.)); T.cord(soften(q, r), r, k=.045, fold=(3, .24), tag=3)
+    for k, f, side, reach, r in THIN: X, w, out, m, a0 = M[k]; i = int(f * len(X)); d = unit(X[i + 4] - X[i - 4]); e = side * rng.uniform(.65, 1.); T.creep(X[i], V(d[0] * math.cos(e) - d[2] * math.sin(e), d[1], d[0] * math.sin(e) + d[2] * math.cos(e)), reach, r)
+    for X, w, i0 in list(lines):      # before the rock takes it a root lets fingers go, each into a joint of its own: without them it was an arm laid in a gap
+        side = rng.choice([-1, 1]); n = len(X)
+        for f in (.52, .68): i = int((f + rng.uniform(-.04, .04)) * n); d = unit(X[min(i + 4, n - 1)] - X[i - 4]); e = side * rng.uniform(.45, .85); side = -side; T.creep(X[i], V(d[0] * math.cos(e) - d[2] * math.sin(e), d[1], d[0] * math.sin(e) + d[2] * math.cos(e)), rng.uniform(1.2, 2.1), max(w[i] * rng.uniform(.36, .52), .055), k=.14)
+    for q in [T.C[i] for L in coming.values() for i, *_ in L] + T.C[since:]: q.hem = .05      # thick wood lies on the rock with a clean edge: a wide crust round it looked like melted wax
     T.kin(since); open_ways(T, T.homes, clear=.90, only=[T.C[i] for L in coming.values() for i, *_ in L] + T.C[since:]); gone |= seat_young(T, gone); T.C = [q for i, q in enumerate(T.C) if i not in gone]; T.rng = keep; T.mains = lines; print("main roots", len(MAINS), "with", {k: len(v) for k, v in coming.items()}, "strands; old roots taken away", len(gone)); return T
 
 def ways_out(T, path):      # where the stone begins to hold each main root, for the cracks they go into (tools/rock_cast/root_cracks.py), in the level's metres
