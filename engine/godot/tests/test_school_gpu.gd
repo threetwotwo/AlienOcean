@@ -1,6 +1,6 @@
 ## The school on the graphics chip (core/m31_school/school_step.glsl) against the one on the processor (school_sim.gd), fish by fish, with the same random numbers. Needs a renderer:
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_school_gpu.gd [-- --fault]      (exit 0 = all pass)
-## SG1 one step at a time, from the other's own state, 200 trevallies while she rushes in among them; SG2 the same with no help for 30 steps; SG3 a watcher, a hunter, a ridden giant, shallow water; SG4 the school it makes: 300 fish on their own numbers, 20 s; SG5 3,000 fish for 20 s; SG6 a school placed high over deep ground stays where a level put it.
+## SG1 one step at a time, from the other's own state, 200 trevallies while she rushes in among them; SG2 the same with no help for 30 steps; SG3 a watcher, a hunter, a ridden giant, shallow water; SG4 the school it makes: 300 fish on their own numbers, 20 s; SG5 3,000 fish for 20 s; SG6 a school placed high over deep ground stays where a level put it; SG7 nobody swims between the camera and her.
 extends SceneTree
 const Sim := preload("res://core/m31_school/school_sim.gd"); const Species := preload("res://core/m31_school/school_species.gd"); const Rng := preload("res://core/m31_school/school_rng.gd"); const Gpu := preload("res://adapters/godot/school_gpu.gd")
 var rd: RenderingDevice; var bad := 0; var fault := false
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	pair("SG3 a giant", "trevally", func(s): return [{"pos": Vector3(5 - 0.04 * s, 0.5, 0), "vel": Vector3(-1.2, 0, 0), "radius": 0.8, "kind": "ride"}], 30, 1, -12.0, 6.0)
 	pair("SG3 shallow", "trevally", func(_s): return [], 30, 1, -1.2, 1.2)
 	pair("SG3 another kind", "lagoon_baitfish", rush, 40, 1, -3.0, 2.0)
-	if not "--pairs" in OS.get_cmdline_user_args(): alone(); crowd(); stays()
+	if not "--pairs" in OS.get_cmdline_user_args(): alone(); crowd(); stays(); sees()
 	print("RESULT ", "ALL GREEN" if bad == 0 else "%d FAIL" % bad); rd.free(); quit(1 if bad else 0)
 
 func pair(id: String, kind: String, who: Callable, steps: int, free_run: int, floor_: float, surf: float) -> void:
@@ -94,3 +94,18 @@ func stays() -> void:      # (2 Jan 2027: the species' own heights drew it down 
 	var f := rd.buffer_get_data(g.newest()).to_float32_array(); var y := 0.0
 	for i in 1000: y += f[i * 28 + 1] * bl / 1000.0
 	ok("SG6", absf(y) < 2.0, "1,000 bigeye trevallies placed 40 m over the ground stand %.1f m from their height after 20 s (at most 2)" % y); g.free_all()
+
+func sees() -> void:      # (2 Jan 2027: a fish swam between the camera and her head and seemed to grow out of her hair. Without the line: see the second number)
+	var bl := 0.52; var n := [0, 0]; var rule := preload("res://blockout/blockout_crowd.gd").band(40.0, 6.0, "bigeye_trevally").merged({"curious": 0.15, "band_fit": false, "d0": 2.0, "pitch_max_deg": 25})
+	for way in 2:
+		var p := Species.params("bigeye_trevally", bl, rule); p.R_home = 6.0 / bl; var g := Gpu.new(); g.setup(p, 6000, 1, bl, Vector3.ZERO); g.floor_y = -40.0; g.surf_y = 15.0; g.start(rd)
+		for q in 600:      # she climbs through the middle of it, the camera behind and under her as in the film
+			var her := Vector3(0, -8.0 + 1.0 * q / 30.0 if q >= 60 else -8.0, 0); var eye := her + Vector3(0, -1.5, 2.6); var up := Vector3(0, 1.0 if q >= 60 else 0.0, 0)
+			var who := [{"id": "her", "pos": her, "vel": up, "radius": 0.25, "axis": Vector3.UP, "half_len": 0.5, "kind": "player"}]
+			var line: Dictionary = preload("res://adapters/godot/school_crowd.gd").sight(who, eye); who.append({"id": "lens", "pos": eye, "vel": up, "radius": 0.5, "kind": "player"}); if way == 0: who.append(line)
+			g.actors = who; g.step()
+			if q % 10 != 9: continue
+			rd.submit(); rd.sync(); var f := rd.buffer_get_data(g.newest()).to_float32_array()
+			for i in 6000: var x := Vector3(f[i * 28], f[i * 28 + 1], f[i * 28 + 2]) * bl; if x.distance_to(Geometry3D.get_closest_point_to_segment(x, her, eye)) < 0.5: n[way] += 1
+		g.free_all()
+	ok("SG7", n[0] == 0 and n[1] > 0, "no fish between the camera and her: %d seen there in 60 looks as she climbs through the school, %d without the clear line" % n)

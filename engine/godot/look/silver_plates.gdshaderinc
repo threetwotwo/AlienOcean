@@ -38,9 +38,10 @@ const vec2 BODY_WAY = vec2(-0.45, 0.2);      // DEFAULT: (sine over the skin) no
 // scales carry unlike shares of silver was a mosaic of dark and light ones. In plain grey: with the plates' cream and the sand's warm light in it a belly over sand was tan (2 Jan 2027)
 const float EDGE_SOFT = 0.4;      // DEFAULT: of 0, .4, .7, 1 the one where the sergeant major is calm and the bluefin still metal
 vec3 plate_edge(vec3 mir, vec3 faced, vec3 soft) { return dot(mir, PLATE_LUMA) * dot(mix(0.8 * faced, soft, EDGE_SOFT), PLATE_LUMA) * PLATE_CAST; }
+const float PLATE_THROUGH = 0.3;      // DEFAULT: what flesh, scales and the next plates pass on all the same: at 0 bellies over her were near black, at .45 flat again (the climb, 2 Jan 2027)
 float plate_seen(vec3 n, vec3 face, vec3 vw) {
 	if (dot(n, vw) < 0.0) n = -n;
-	return smoothstep(BODY_WAY.x, BODY_WAY.y, dot(reflect(-vw, face), n)) * smoothstep(0.0, 1.0, clamp(dot(face, vw) / max(dot(n, vw), 0.15), 0.0, 1.0));
+	return mix(PLATE_THROUGH, 1.0, smoothstep(BODY_WAY.x, BODY_WAY.y, dot(reflect(-vw, face), n)) * smoothstep(0.0, 1.0, clamp(dot(face, vw) / max(dot(n, vw), 0.15), 0.0, 1.0)));
 }
 // How much of it they throw to the eye: it comes in through a window over the fish, wide as far as the surface lets it through (41 degrees over the level line), and as bright from every side. How far a plate
 // has to lean further up to throw some of it to the eye is the same whichever way the fish heads; laid out from the eye's own side only, a fish that turned or came head-on was a matt grey (Gary, 2 Jan)
