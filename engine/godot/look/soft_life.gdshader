@@ -54,8 +54,15 @@ uniform float glow = 1.0;             // how much light comes through an arm
 varying vec3 on_arm;                   // m: where on its arm's skin this lies, each arm in a place of its own: what its fine marks are drawn from
 varying vec2 wall_;                    // on the body: how far up (0..1), 1 = its wall
 varying vec2 sun_way;                 // m at size 1: how far into the crown this lies, seen from the sun; m: the way out of it
-#define HOOK , UV2
+#ifdef CARPET                          // the carpet anemones (SoftLife KINDS `carpet`; always with CROWN): thousands of short fingers on a folded sheet (creatures/soft/carpet.py). A finger has no hook; UV2 = how much of all directions is open there, how
+#define BEND vec2(0.0)                 // strongly that leans to one side, NORMAL = to which: so each place knows whether its own folds stand in the sun's way, softly, whatever the hour
+varying float in_sun;
 #else
+#define BEND UV2
+#endif
+#define HOOK , BEND
+#else
+#define BEND UV2
 #define HOOK
 #endif
 
@@ -211,12 +218,16 @@ void vertex() {
 #ifdef CROWN
 		if (length(wr - rest_bound.xyz) < rest_bound.w) { float k = pressed(wr, rest_up); L *= k; size *= sqrt(k); }
 #endif
-		if (length(wr - rest_bound.xyz) < rest_bound.w + L * s) bend = make_room(wr - rest_bound.xyz, root, foot, tip, bend, L, s, rest_tube * s * size, MODEL_MATRIX, B, UV2);
+		if (length(wr - rest_bound.xyz) < rest_bound.w + L * s) bend = make_room(wr - rest_bound.xyz, root, foot, tip, bend, L, s, rest_tube * s * size, MODEL_MATRIX, B, BEND);
 #endif
 #ifdef CROWN
 		on_arm = vec3(CUSTOM2.z, h * L + CUSTOM2.y * 3.0, CUSTOM2.w) + CUSTOM0.xyz * 7.0;
+#ifdef CARPET
+		root.xz *= 1.0 - 0.22 * fold; root.y *= 1.0 + 0.10 * fold; foot += 0.3 * bend; tip += bend; L *= 1.0 - 0.60 * fold;      // touched, a carpet draws its fingers short and its sheet together
+#else
 		vec3 up_; root = mix(root, to_purse(root, vec2(0.0), up_), fold); foot = (foot + 0.3 * bend) * (1.0 - 0.75 * fold); tip = (tip + bend) * (1.0 - 0.45 * fold); L *= 1.0 - 0.38 * fold;
-		vec3 t = dir_of(lean(foot, tip, h, UV2));
+#endif
+		vec3 t = dir_of(lean(foot, tip, h, BEND));
 #else
 		foot = (foot + 0.3 * bend) * (1.0 - (0.75 - 0.6 * rooted) * fold); tip = (tip + bend) * (1.0 - (1.15 + 0.35 * rooted) * fold);      // folding in: the arms draw short and lie over the middle (rooted: they still grow square out of the flesh and curl in like fingers)
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
@@ -228,7 +239,7 @@ void vertex() {
 		float low = rooted * (1.0 - smoothstep(0.0, 0.2, h));      // its foot: wide, lit as the flesh it grows out of, dim between its neighbours
 		
 #ifdef CROWN
-		p = root + curve(foot, tip, L, h, UV2) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + (0.35 - 0.3 * fold) * low));
+		p = root + curve(foot, tip, L, h, BEND) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + (0.35 - 0.3 * fold) * low));
 #else
 		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + (0.25 - 0.2 * rooted) * fold) * (1.0 + (0.7 - 1.2 * fold) * low));
 #endif
@@ -237,7 +248,11 @@ void vertex() {
 #ifdef PLUME
 		n = NORMAL; plume = UV2; plume_m = vec2(L, max(r * size, 1e-5));
 #endif
-#ifdef CROWN
+#ifdef CARPET
+		in_sun = clamp(UV2.x + UV2.y * dot(NORMAL, normalize(water_sun_w * mat3(MODEL_MATRIX))), 0.0, 1.0);
+	} else { on_arm = p; wall_ = vec2(0.0, UV2.y); p.xz *= 1.0 - 0.22 * fold; p.y *= 1.0 + 0.10 * fold; in_sun = open_ * open_; }
+	sun_way = vec2(0.0, crown.y * length(MODEL_MATRIX[1].xyz));      // (only what stands farther off than its own folds throws a hard shadow on it)
+#elif defined(CROWN)
 	} else { on_arm = p; wall_ = UV2; vec3 m; vec3 c = to_purse(p, UV2, m); p = mix(p, c, fold); n = normalize(mix(n, m, fold)); open_ = mix(open_, 0.35 + 0.65 * UV2.x, fold * UV2.y); open_ *= 1.0 - 0.6 * (1.0 - UV2.y); }
 	{
 		vec3 k = mix(crown.xyz, vec3(purse.y + 0.06, 1.35 * purse.x * crown.w, 0.09), fold), o = normalize(water_sun_w * mat3(MODEL_MATRIX)), e = (p - vec3(0.0, k.x, 0.0)) / k.yzy, d = o / k.yzy;
@@ -316,8 +331,10 @@ void fragment() {
 	if (along >= 0.0) c = mix(c * mix(stain, vec3(1.0), 0.55), sqrt(c), 0.10 + 0.55 * rim);           // looked at along its wall an arm is thicker and paler, in the middle one sees into it
 	else {
 		c *= mix(vec3(1.0), sqrt(stain) * 1.25, rim) * (1.0 + 0.9 * rim);      // its thick wall glows along its edge, as velvet does
+		#ifndef CARPET
 		vec2 w_ = vec2(atan(at_rest.z, at_rest.x) * 9.5493, wall_.x * 20.0); w_.x += 0.5 * step(0.5, fract(floor(w_.y) * 0.5)); vec2 i_ = floor(w_), g = fract(w_) - 0.5 - 0.35 * (hash2(i_ + 3.0) - 0.5); float px = length(fwidth(at_rest)) / 0.010, big = 0.08 + 0.10 * hash2(i_).x;      // small pale knobs in loose rows up the wall, as it has them
 		c = mix(c, sqrt(c) * vec3(1.0, 0.85, 1.0), 0.20 * wall_.y * smoothstep(0.35, 0.75, wall_.x) * (1.0 - smoothstep(big - 0.04, big + 0.10 + 0.5 * px, length(g))) * (1.0 - smoothstep(0.3, 0.9, px)));
+#endif
 	}
 	float fine = 1.0 - smoothstep(0.5, 1.6, distance(wpos, CAMERA_POSITION_WORLD));
 	if (fine > 0.0) { float m = cells(on_arm * 620.0), b = cells(on_arm * 190.0); c *= 1.0 + (along < 0.0 ? 0.4 : 1.0) * fine * (0.16 * (smoothstep(0.35, 0.75, m) - 0.5) + 0.22 * (b - 0.5)); }      // the brown grains of the plants that live in its skin, and soft blotches
@@ -360,7 +377,12 @@ void light() {
 	lit_ *= mix(1.0, rest_dim, 0.8);
 #endif
 #ifdef CROWN
-	float inn = LIGHT_IS_DIRECTIONAL ? exp(-sink * sun_way.x) : 1.0; lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(along < 0.0 ? 0.45 : 0.68, 1.0, open_) * pow(vec3(inn), vec3(0.75, 1.20, 0.85));
+	#ifdef CARPET
+	float inn = LIGHT_IS_DIRECTIONAL ? smoothstep(0.17, 0.72, in_sun) : 1.0;
+#else
+	float inn = LIGHT_IS_DIRECTIONAL ? exp(-sink * sun_way.x) : 1.0;
+#endif
+	lit_ = sun_att * LIGHT_COLOR / PI * corr * caus * mix(along < 0.0 ? 0.45 : 0.68, 1.0, open_) * pow(vec3(inn), vec3(0.75, 1.20, 0.85));
 #ifdef SITS
 	lit_ *= mix(1.0, rest_dim, 0.8);
 #endif
