@@ -96,8 +96,8 @@ var _shown := PackedInt32Array()               # the level each fish was drawn f
 class Slots:
 	const SPARE := 20000
 	var of := PackedInt32Array(); var who := PackedInt32Array(); var top := 0; var fish := 0; var most := 0
-	func _init(n: int, m: Mesh) -> void:
-		of.resize(n); of.fill(-1); who.resize(n); who.fill(-1); var t := 0
+	func _init(n: int, m: Mesh, all := n) -> void:      # room for n fish of a school of `all`
+		of.resize(all); of.fill(-1); who.resize(n); who.fill(-1); var t := 0
 		for q in m.get_surface_count(): t += maxi(m.surface_get_array_index_len(q), 3) / 3
 		most = SPARE / maxi(t, 1)
 	func start(mm: MultiMesh) -> void:
@@ -114,6 +114,17 @@ class Slots:
 	func drawn() -> int:
 		while top > 0 and who[top - 1] < 0: top -= 1
 		return top
+## One body of the school and all that is drawn with it. The first is the species' own; each further one is another life of it (young, old, egg-full, rare, male), worn by the few fish that `forms` names.
+## They swim, feel and look about as the others do: what a fish does is worked out by its number, and only what it is drawn with is another. Its levels hold its own fish alone, so nothing is drawn for the rest,
+## and its words for the shader stand in a block of rows of their own (HeadMotion.page).
+class Body:
+	var asset := {}; var mm: Array[MultiMeshInstance3D] = []; var far: Array[MultiMeshInstance3D] = []; var place: Array[Slots] = []; var shadow: MultiMeshInstance3D; var maps: Array[MultiMeshInstance3D] = []
+	var own: Array = []; var mms: Array[MultiMesh] = []      # the six levels in the order of `place`; null where the body has none
+	var ns := 0; var nf := 0      # fish of this frame in the shadow's list, and in the simple one's
+var forms := {}                         # {i: {form: "young", label: "Young longfin batfish", k: how long beside a grown one}}: fish i wears assets/creatures/<its species' folder>/<form>/. k unsaid = as the two exports are. Set before it enters the tree
+var _bodies: Array[Body] = []
+var _whose := PackedInt32Array()        # which body each fish wears; empty = all the first
+var _grow := PackedFloat64Array()       # how long each is beside a grown one of its school (1 for all that wear the first body)
 static var eye_plain := false          # a question for the bench, never the game: what would the eye's view cost with the maps' simple fish? (lever "eye_fish_coarse")
 var _apart := false                    # the four levels are for the eye's camera alone now
 var _lod := PackedByteArray()          # each fish's LOD last frame (hysteresis)
@@ -220,58 +231,22 @@ func _ready() -> void:
 	wq = WorldQuery.new(get_world_3d(), collision_mask)
 	_mat = ShaderMaterial.new(); _mat.shader = SHADER
 	for k in look: _mat.set_shader_parameter(k, look[k])
-	for lod in (3 if asset.is_empty() else asset.meshes.size()):
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.mesh = asset.meshes[lod] if not asset.is_empty() else StandIn.build(lod)
-		mm.instance_count = n
-		mm.visible_instance_count = 0
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		if asset.is_empty(): mi.material_override = _mat     # an export carries its own materials per surface
-		mi.top_level = true
-		# near fish draw full detail but cast their shadow from the LOD2 mesh (_shadow below): a shadow on sand 2 m down
-		# can't show 8k-triangle fins, and every cascade drew it (key-frame view: ~7 M of 10.9 M triangles were fish shadows)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # far fish cast no shadow at all (schoollab v47, Gary 2 Nov)
-		mi.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))   # fish roam; culled per fish below
-		add_child(mi)
-		_mm.append(mi)
-	for k in 2:
-		var c := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
-		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FarFish.SOME if k == 0 else FarFish.FEW, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
-		if asset.is_empty(): c.material_override = _mat
-		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = _mm[2].custom_aabb; add_child(c); _far.append(c)
-	_place.clear(); for m in [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else _mm[2], _far[0], _far[1]]: _place.append(Slots.new(n, m.multimesh.mesh))
+	_bodies.clear(); _whose.clear(); _grow.resize(n); _grow.fill(1.0); _bodies.append(_wear(asset, n, n)); _mm = _bodies[0].mm; _far = _bodies[0].far; _place = _bodies[0].place; _shadow = _bodies[0].shadow; _maps = _bodies[0].maps
+	_take_forms(aid, n)
 	_shown.resize(n); _shown.fill(-1)
-	# shadow proxy: the LOD2 mesh, shadows only, for every fish nearer than lod_dist.y (the ones that cast shadows before)
-	var smm := MultiMesh.new()
-	smm.transform_format = MultiMesh.TRANSFORM_3D; smm.use_custom_data = true
-	smm.mesh = asset.meshes[2] if not asset.is_empty() else StandIn.build(2)
-	smm.instance_count = n; smm.visible_instance_count = 0
-	_shadow = MultiMeshInstance3D.new(); _shadow.multimesh = smm; _shadow.top_level = true
-	if asset.is_empty(): _shadow.material_override = _mat
-	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	_shadow.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))
-	add_child(_shadow)
-	var fmm := MultiMesh.new()
-	fmm.transform_format = MultiMesh.TRANSFORM_3D; fmm.use_custom_data = true; fmm.mesh = _far_mesh(smm.mesh); fmm.instance_count = n; fmm.visible_instance_count = 0
-	for mm in [smm, fmm]:      # (while the levels are apart the shadow copy throws none: its list is the mirror's then)
-		var c := MultiMeshInstance3D.new(); c.multimesh = mm; c.top_level = true; c.visible = false
-		if asset.is_empty(): c.material_override = _mat
-		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = _shadow.custom_aabb; c.layers = MAPS_LAYERS
-		add_child(c); _maps.append(c)
 	if asset.get("swim", {}).has("head_motion"):
-		head = HeadMotion.new(asset.swim, n, seed_)
+		head = HeadMotion.new(asset.swim, n, seed_, _bodies.size())
 		if head.has_water(): suction = Suction.new(); add_child(suction)
 		var whos := PackedInt64Array(); for i in n: whos.append(CreatureMesh.Individual.of(seed_, i))
 		var who_tex := CreatureMesh.who_table(whos, by_hand, 1.0 if vary_look else 0.0)
-		for m in asset.meshes: for q in CreatureMesh.materials(m): q.set_shader_parameter("head_tex", head.tex); q.set_shader_parameter("who_tex", who_tex)
-		for lod in _mm.size(): _mm[lod].set_instance_shader_parameter("head_row", lod)
-		for k in 2:      # the simple fish keep their own build and tint (who_tex), in a second block of rows: its mouth and fins stay at rest
-			var fm: Mesh = _far[k].multimesh.mesh; _far[k].set_instance_shader_parameter("head_row", HeadMotion.FAR_ROW + k)
-			for q in fm.get_surface_count(): fm.surface_get_material(q).set_shader_parameter("head_tex", head.tex); fm.surface_get_material(q).set_shader_parameter("who_tex", who_tex)
-		_shadow.set_instance_shader_parameter("head_row", 4); _maps[0].set_instance_shader_parameter("head_row", 4)
+		for p in _bodies.size():
+			var b := _bodies[p]; var at := p * HeadMotion.ALL_ROWS
+			for m in b.asset.meshes: for q in CreatureMesh.materials(m): q.set_shader_parameter("head_tex", head.tex); q.set_shader_parameter("who_tex", who_tex)
+			for lod in b.mm.size(): b.mm[lod].set_instance_shader_parameter("head_row", at + lod)
+			for k in 2:      # the simple fish keep their own build and tint (who_tex), in a second block of rows: its mouth and fins stay at rest
+				var fm: Mesh = b.far[k].multimesh.mesh; b.far[k].set_instance_shader_parameter("head_row", at + HeadMotion.FAR_ROW + k)
+				for q in fm.get_surface_count(): fm.surface_get_material(q).set_shader_parameter("head_tex", head.tex); fm.surface_get_material(q).set_shader_parameter("who_tex", who_tex)
+			b.shadow.set_instance_shader_parameter("head_row", at + 4); b.maps[0].set_instance_shader_parameter("head_row", at + 4)
 	var moves: Dictionary = Journey.record(String(rec0.get("asset", ""))) if not asset.is_empty() else {}
 	gait = Gait.new(moves.body, asset.swim, n, seed_) if moves.has("body") else null
 	if head != null: head.gait = gait; if gait != null and gait.box > 0.0: head.shelled()
@@ -282,11 +257,12 @@ func _ready() -> void:
 	if gait != null and thinks == Sim and sim.go != null: _d_nose.resize(n); if sim.go.rolls_any: rolls.resize(n)
 	if _d_nose.size() == n and sim.go.sits_any: sits.resize(n); seat_up.resize(n); seat_up.fill(Vector3.UP); sim.go.sit_h = _belly()
 	if head != null: head.sits = sits
-	if asset.get("meshes", []).size() > 3: CreatureMesh.through_from(asset.meshes[3], near_px)
+	for b in _bodies: if b.asset.get("meshes", []).size() > 3: CreatureMesh.through_from(b.asset.meshes[3], near_px)
 	for c in get_children():      # their materials stand: each keeps only what it uses of the creature program (look/program_fit.gd)
 		if c is MultiMeshInstance3D:
 			ProgramFit.fit(c.material_override)
 			if c.material_override == null and c.multimesh.mesh: for q in CreatureMesh.materials(c.multimesh.mesh): ProgramFit.fit(q)
+	if label != "": add_to_group("observe_subjects")
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
 	_bank.resize(n)
@@ -302,6 +278,81 @@ func _ready() -> void:
 	_swim_setup()
 	var rb := RandomNumberGenerator.new(); rb.seed = seed_ * 31 + 5
 	for i in n: _bc_t[i] = rb.randf() * 3.0; _bc_k[i] = 1.0      # staggered phrases, so the school doesn't pulse together
+
+## The levels, the two simple fish, the shadow's copy and the maps' copies of one body, with room for n fish of the school's `all`.
+func _wear(asset_: Dictionary, n: int, all: int) -> Body:
+	var b := Body.new(); b.asset = asset_
+	for lod in (3 if b.asset.is_empty() else b.asset.meshes.size()):
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = b.asset.meshes[lod] if not b.asset.is_empty() else StandIn.build(lod)
+		mm.instance_count = n
+		mm.visible_instance_count = 0
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		if b.asset.is_empty(): mi.material_override = _mat     # an export carries its own materials per surface
+		mi.top_level = true
+		# near fish draw full detail but cast their shadow from the LOD2 mesh (shadow below): a shadow on sand 2 m down
+		# can't show 8k-triangle fins, and every cascade drew it (key-frame view: ~7 M of 10.9 M triangles were fish shadows)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # far fish cast no shadow at all (schoollab v47, Gary 2 Nov)
+		mi.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))   # fish roam; culled per fish below
+		add_child(mi)
+		b.mm.append(mi)
+	for k in 2:
+		var c := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
+		mm.mesh = _far_mesh(b.asset, b.mm[2].multimesh.mesh, FarFish.SOME if k == 0 else FarFish.FEW, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
+		if b.asset.is_empty(): c.material_override = _mat
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = b.mm[2].custom_aabb; add_child(c); b.far.append(c)
+	for m in [b.mm[0], b.mm[1], b.mm[2], b.mm[3] if b.mm.size() > 3 else b.mm[2], b.far[0], b.far[1]]: b.place.append(Slots.new(n, m.multimesh.mesh, all))
+	# shadow proxy: the LOD2 mesh, shadows only, for every fish nearer than lod_dist.y (the ones that cast shadows before)
+	var smm := MultiMesh.new()
+	smm.transform_format = MultiMesh.TRANSFORM_3D; smm.use_custom_data = true
+	smm.mesh = b.asset.meshes[2] if not b.asset.is_empty() else StandIn.build(2)
+	smm.instance_count = n; smm.visible_instance_count = 0
+	b.shadow = MultiMeshInstance3D.new(); b.shadow.multimesh = smm; b.shadow.top_level = true
+	if b.asset.is_empty(): b.shadow.material_override = _mat
+	b.shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	b.shadow.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))
+	add_child(b.shadow)
+	var fmm := MultiMesh.new()
+	fmm.transform_format = MultiMesh.TRANSFORM_3D; fmm.use_custom_data = true; fmm.mesh = _far_mesh(b.asset, smm.mesh); fmm.instance_count = n; fmm.visible_instance_count = 0
+	for mm in [smm, fmm]:      # (while the levels are apart the shadow copy throws none: its list is the mirror's then)
+		var c := MultiMeshInstance3D.new(); c.multimesh = mm; c.top_level = true; c.visible = false
+		if b.asset.is_empty(): c.material_override = _mat
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = b.shadow.custom_aabb; c.layers = MAPS_LAYERS
+		add_child(c); b.maps.append(c)
+	b.own = [b.mm[0], b.mm[1], b.mm[2], b.mm[3] if b.mm.size() > 3 else null, b.far[0], b.far[1]]
+	for m in b.own: b.mms.append(m.multimesh if m else null)
+	return b
+
+## The bodies of those that `forms` names. A form that is not in the store, or was made with other levels than the species' own, is left out: the fish wears the common body then.
+func _take_forms(aid: String, n: int) -> void:
+	var own := {}; for i in forms: own[int(i)] = forms[i]      # (a level's record has its numbers as words)
+	forms = own; var by := {}
+	for i in forms: if i < n: by.get_or_add(String(forms[i].form), []).append(i)
+	if by.is_empty() or asset.is_empty(): return
+	for f: String in by:
+		var a: Dictionary = CreatureMesh.load_species(aid + "/" + f, look)
+		if a.is_empty() or a.meshes.size() != asset.meshes.size() or a.swim.has("head_motion") != asset.swim.has("head_motion"): push_warning("%s has no body %s that fits" % [aid, f]); continue
+		if _whose.is_empty(): _whose.resize(n)
+		FirstPicture.rest(get_tree() if is_inside_tree() else null)      # each body goes to the graphics card in a picture of its own: what one picture may hand over is small
+		for i: int in by[f]: _whose[i] = _bodies.size(); _grow[i] = float(forms[i].get("k", a.bl_m / asset.bl_m))
+		_bodies.append(_wear(a, by[f].size(), n))
+
+## A few fish of a place that swim by themselves can be filmed when the place has a name for them: the one nearest to where she looks.
+var label := ""; var doing := "swimming about"
+func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
+	var best := -1; var most := 0.0
+	for i in _cur.size():
+		var d := _cur[i] - eye; if d.length_squared() > 144.0: continue
+		var c := fwd.dot(d.normalized()); if c > most: most = c; best = i
+	if best < 0: return {}
+	var long := grown(best, sim.bl * sim.L[best] * _p_size[best]); return {"id": "%s_%d" % [name, best], "species": species_id, "name": called(best, label), "pos": _cur[best], "head": drawn_heading(best), "long": long, "radius": long * 0.6, "calm": 1.0 - clampf(_d_s[best], 0.0, 0.9), "doing": doing}
+
+## What a film calls fish i, and how long it is, when a place knows its kind by `label` and has it `long` m.
+func called(i: int, label: String) -> String: return forms[i].get("label", label) if i < _whose.size() and _whose[i] > 0 else label
+func grown(i: int, long: float) -> float: return long * _grow[i] if i < _grow.size() else long
 
 ## Fish spawned behind rock (the school's start cloud overlapping a reef) move to free spots of the cloud (seeded).
 func _spawn_outside_rock() -> void:
@@ -567,7 +618,7 @@ func _pose(chunk: int) -> void:
 	var has_asset := not asset.is_empty(); var has_near := _at_cam and _mm.size() > 3; var alpha := _at_alpha; var air := WorldRoot.sea_air
 	for i in range(chunk * CHUNK, mini((chunk + 1) * CHUNK, _want.size())):
 		var pos := _prev[i].lerp(_cur[i], alpha)
-		var r: float = bl * L[i] * _p_size[i]
+		var r: float = bl * L[i] * _p_size[i] * _grow[i]
 		# skip fish outside the view (plus a body length)
 		var inside := true
 		for pl: Plane in _at_planes:
@@ -627,23 +678,25 @@ func _draw(alpha: float) -> void:
 		_fine_frame = Engine.get_process_frames(); _fine_px = minf(_fine_px * 1.06, 20.0 * FINE_PX) if _fine_n > FINE_MOST else (maxf(_fine_px * 0.97, FINE_PX) if _fine_n < 0.8 * FINE_MOST else _fine_px); _fine_n = 0
 	_pose_all(n, func() -> void: if head != null: head.advance(0.0 if paused else dt, _d_s))
 	if eats != null and not paused and _meal.size() == 5: eats.step(head, _meal, dt, _d_s, _sharp, _xf, segment_hit)
-	var own: Array = [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else null, _far[0], _far[1]]; var mms: Array[MultiMesh] = []
-	for m in own: mms.append(m.multimesh if m else null)
 	var blo := PackedVector3Array(); var bhi := PackedVector3Array(); blo.resize(6); blo.fill(Vector3.INF); bhi.resize(6); bhi.fill(-Vector3.INF); var rmax := 0.0
-	for q in 6: if mms[q] != null: _place[q].start(mms[q])
+	for w in _bodies:
+		w.ns = 0; w.nf = 0
+		for q in 6: if w.mms[q] != null: w.place[q].start(w.mms[q])
 	_set_apart(SeaMirror.LIGHT and cam != null and cam.cull_mask & MAPS_LAYERS == 0)      # (both maps are there: each keeps its layer from the eye's camera)
-	var nf := 0; var fm: MultiMesh = _maps[1].multimesh; var flo := Vector3.INF; var fhi := -Vector3.INF
-	var ns := 0; var slo := Vector3.INF; var shi := -Vector3.INF
-	var sm: MultiMesh = _shadow.multimesh if _shadow != null else null
+	var flo := Vector3.INF; var fhi := -Vector3.INF
+	var slo := Vector3.INF; var shi := -Vector3.INF; var b := _bodies[0]; var many := not _whose.is_empty()
 	for i in n:
 		var lod := _want[i]; var was := _shown[i]
+		if many:
+			b = _bodies[_whose[i]]
+			if head != null: head.page(_whose[i])
 		if gait != null and lod >= 0 and (_px[i] >= _fine_px or _sharp[i] == 2): _fine_n += 1
 		if was != lod:
-			if was >= 0: _place[was].leave(i, mms[was])
+			if was >= 0: b.place[was].leave(i, b.mms[was])
 			_shown[i] = lod
 		if lod < 0: continue
-		var mm := mms[lod]
-		var k: int = _place[lod].take(i)
+		var mm := b.mms[lod]; var ns := b.ns
+		var k: int = b.place[lod].take(i)
 		var xf := _xf[i]; var cd := _cd[i]; var pos := xf.origin; var px := _px[i]
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
 			xf.basis = _felt_turn(i, xf.basis)
@@ -658,35 +711,32 @@ func _draw(alpha: float) -> void:
 		if acts or (gait != null and head != null and lod == 1 and gait.show[i] > 0.0): head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i), gait.wings(i) if _wings else 0.0); head.put_spine(lod, k, look_rear[i] * _bend_rear - look_bend[i] * _bend_front - (eats.tug(i) if eats != null and not _boxed else 0.0), head.fan_lean(i), gait.rays(i) if _waves else Vector2.ZERO)      # (what carries it is seen from further off than its face)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX and not KeptShade.holds(_size[i], pos.distance_squared_to(_at_eye)):
-			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
-		elif _apart or (px >= shadow_px and sm != null and pos.distance_squared_to(_at_eye) < lod_dist.y * lod_dist.y):
-			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
+			b.maps[1].multimesh.set_instance_transform(b.nf, xf); b.maps[1].multimesh.set_instance_custom_data(b.nf, cd); b.nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
+		elif _apart or (px >= shadow_px and pos.distance_squared_to(_at_eye) < lod_dist.y * lod_dist.y):
+			b.shadow.multimesh.set_instance_transform(ns, xf); b.shadow.multimesh.set_instance_custom_data(ns, cd)
 			if acts: head.put_shadow(lod, k, ns, i, head.pull(i))
 			elif head != null: head.put(4, ns, Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i); head.put_fins(4, ns, Color(0, 0, 0, 0)); head.put_unpaired(4, ns, head.unpaired_now(i, look_v[i], look_bend[i])); head.put_spine(4, ns, 0.0, head.fan_lean(i))
-			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
+			b.ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
-	fm.visible_instance_count = nf
-	if nf > 0: _maps[1].custom_aabb = AABB(flo, fhi - flo).grow(rmax * 1.5 + 0.1)
 	if suction != null: suction.step(head, 0.0 if paused else dt)
-	for lod in mms.size():
-		if mms[lod] == null: continue
-		(mms[lod] as MultiMesh).visible_instance_count = _place[lod].drawn()
-		# tight bounds of the fish drawn this frame: with the old +-10 km box every shadow cascade (and every other view) drew
-		# every fish; with real bounds each cascade culls the school as a whole (key-frame view: ~9 M shadow triangles)
-		if _place[lod].fish > 0:
-			var m := Vector3.ONE * (rmax * 1.5 + 0.1)
-			own[lod].custom_aabb = AABB(blo[lod] - m, bhi[lod] - blo[lod] + m * 2.0)
-	if _shadow != null:
-		_shadow.multimesh.visible_instance_count = ns
-		if ns > 0:
-			var ms := Vector3.ONE * (rmax * 1.5 + 0.1)
-			_shadow.custom_aabb = AABB(slo - ms, shi - slo + ms * 2.0); _maps[0].custom_aabb = _shadow.custom_aabb
+	var m := Vector3.ONE * (rmax * 1.5 + 0.1)
+	for w in _bodies:
+		w.maps[1].multimesh.visible_instance_count = w.nf
+		if w.nf > 0: w.maps[1].custom_aabb = AABB(flo, fhi - flo).grow(rmax * 1.5 + 0.1)
+		for lod in 6:
+			if w.mms[lod] == null: continue
+			w.mms[lod].visible_instance_count = w.place[lod].drawn()
+			# tight bounds of the fish drawn this frame: with the old +-10 km box every shadow cascade (and every other view) drew
+			# every fish; with real bounds each cascade culls the school as a whole (key-frame view: ~9 M shadow triangles)
+			if w.place[lod].fish > 0: w.own[lod].custom_aabb = AABB(blo[lod] - m, bhi[lod] - blo[lod] + m * 2.0)
+		w.shadow.multimesh.visible_instance_count = w.ns
+		if w.ns > 0: w.shadow.custom_aabb = AABB(slo - m, shi - slo + m * 2.0); w.maps[0].custom_aabb = w.shadow.custom_aabb
 	main_ms += (Time.get_ticks_usec() - t0) / 1000.0
 
 ## FarFish of this export; a stand-in's last level is as plain already. Its coat is the level's own without the per-fish table and the moving mouth
 ## (fish/head_motion.gd is told of the eye's levels and the shadow's only).
-func _far_mesh(m: Mesh, tris := FarFish.FEW, plain := true) -> Mesh:
-	if asset.is_empty(): return m
+func _far_mesh(asset_: Dictionary, m: Mesh, tris := FarFish.FEW, plain := true) -> Mesh:
+	if asset_.is_empty(): return m
 	var f := FarFish.of(m, tris)
 	for k in f.get_surface_count():
 		var mat: ShaderMaterial = f.surface_get_material(k).duplicate(); if plain: mat.set_shader_parameter("head_on", 0.0)
@@ -698,11 +748,12 @@ func _set_apart(on: bool) -> void:
 	var see := MAPS_LAYERS | eye if plain else MAPS_LAYERS
 	if on == _apart and _maps[1].layers == see and _shadow.has_meta(MoverShade.OWN_CAST) == (on and MoverShade.ON): return
 	_apart = on
-	for c in _maps: c.visible = on; c.layers = see
-	if MoverShade.ON:      # the fish near the eye (_maps[0]) throw their shadow into the sun's own map, fine enough for them; the others into the soft one
-		if on: _shadow.set_meta(MoverShade.OWN_CAST, true); _shadow.add_to_group(MoverShade.OWN_CAST); _shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _shadow.visible = true; _maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
-		elif _shadow.has_meta(MoverShade.OWN_CAST): _shadow.remove_meta(MoverShade.OWN_CAST); _shadow.remove_from_group(MoverShade.OWN_CAST)
-	for m in _mm + _far: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
+	for b in _bodies:
+		for c in b.maps: c.visible = on; c.layers = see
+		if MoverShade.ON:      # the fish near the eye (b.maps[0]) throw their shadow into the sun's own map, fine enough for them; the others into the soft one
+			if on: b.shadow.set_meta(MoverShade.OWN_CAST, true); b.shadow.add_to_group(MoverShade.OWN_CAST); b.shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; b.shadow.visible = true; b.maps[0].layers = see & ~(1 << (MoverShade.SHADE_LAYER - 1))
+			elif b.shadow.has_meta(MoverShade.OWN_CAST): b.shadow.remove_meta(MoverShade.OWN_CAST); b.shadow.remove_from_group(MoverShade.OWN_CAST)
+		for m in b.mm + b.far: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:
@@ -737,6 +788,7 @@ func _vary_setup(n: int) -> void:
 		_p_size[i] = clampf(1.0 + 0.10 * r.randfn(), 0.8, 1.2) if on else 1.0
 		_p_rate[i] = clampf(pace + 0.03 * r.randfn(), 0.88, 1.12) if on else 1.0
 		_p_amp[i] = clampf(1.0 + 0.10 * r.randfn(), 0.8, 1.2) if on else 1.0
+		if _grow[i] != 1.0: _p_rate[i] *= clampf(pow(_grow[i], -0.5), 0.7, 2.2)      # (a small fish beats faster than a large one to keep up with it: ESTIMATE, by the root of its length)
 		_p_bc[i] = r.randf() * 0.9 if on else 0.0
 		for j in 4:
 			_p_w[4 * i + j] = r.randf_range(TAU / 10.0, TAU / 7.0) if j == 1 else r.randf_range(0.35, 1.0)   # sway period 7-10 s (v32)
@@ -878,7 +930,7 @@ func _felt_turn(i: int, b: Basis) -> Basis:
 
 ## As fish i was last drawn, in the picture or not: [its place (one body length = 1), the wave's phase, its speed's table, its bend, its swing], for whatever must lie on its skin (fish/fish_skin.gd).
 func drawn(i: int) -> Array:
-	var out: bool = _want[i] < 0; var r: float = sim.bl * sim.L[i] * _p_size[i]      # (outside the picture its pose is not worked out: where it swims then, without its strokes)
+	var out: bool = _want[i] < 0; var r: float = sim.bl * sim.L[i] * _p_size[i] * _grow[i]      # (outside the picture its pose is not worked out: where it swims then, without its strokes)
 	var xf: Transform3D = Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), _prev[i].lerp(_cur[i], _at_alpha)) if out else _xf[i]
 	var cd: Color = Color(_swim_ph[i], look_u[i], look_bend[i] * _bend_front, look_amp[i]) if out else _cd[i]; var amp := cd.a; var bent := cd.b
 	if head != null and head.mood.feels(i) != "": xf.basis = _felt_turn(i, xf.basis); amp *= head.mood.stroke(i); bent = 0.0 if _boxed else clampf(bent + head.mood.bend(i), -_cap, _cap)
@@ -897,7 +949,7 @@ func wing(i: int) -> float: return gait.wings(i) if gait != null else 0.0
 
 ## The fins that beat as wings, the rays that carry a wave: said once to the surfaces that have them.
 func _set_waves() -> void:
-	for m in asset.meshes: for q in CreatureMesh.materials(m): _wave_uniforms(q)
+	for b in _bodies: for m in b.asset.meshes: for q in CreatureMesh.materials(m): _wave_uniforms(q)
 func _wave_uniforms(m: ShaderMaterial) -> void:
 	if m == null: return
 	if m.get_shader_parameter("fold_on") != null or m.get_shader_parameter("fan_on") != null: m.set_shader_parameter("fan_wing", 1.0 if gait.wing else 0.0); m.set_shader_parameter("ray_waves", gait.waves)
@@ -953,7 +1005,7 @@ func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
 	_join(); _task = -1; _joined = false
 	for c in get_children():
 		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
-	_mm.clear(); _maps.clear(); _far.clear(); _apart = false
+	_mm = []; _maps = []; _far = []; _place = []; _bodies.clear(); _apart = false
 	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
 	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
 	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array(); look_rear = PackedFloat64Array()

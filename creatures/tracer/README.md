@@ -70,6 +70,20 @@ keeps a mark's colour solid where it runs on over a clear fin.
 A sunken belly carries the lower fin with it, square to the belly's line (`hang`). On a fish with very long belly fins state `skeleton.pelvic.baseBand.w` (the fin's fleshy foot as a share of its length, .12 if
 unstated): on the young batfish the usual eighth stood out as a sleeve. Judge a life beside the grown fish of its kind: a change below about a quarter cannot be seen.
 
+How the nine in the game were made (from `creatures/tracer`, R=../maker/records; each then built with `creature_maker build` and `glb`; `record.json` in each store pack is the record it was built from):
+
+| Body in assets/creatures | Command |
+|---|---|
+| platax_teira_nemo/young | `life young $R/platax_teira.json living/batfish_young.json OUT` |
+| platax_teira_nemo/old | `life old $R/platax_teira.json OUT` |
+| lutjanus_kasmira_nemo/old | `life old $R/lutjanus_kasmira.json OUT` |
+| amphiprion_ocellaris_nemo/full, acanthurus_triostegus_nemo/full | `life full $R/<species>.json OUT` |
+| acanthurus_triostegus_nemo/rare | `life rare $R/acanthurus_triostegus.json OUT --coat pale` |
+| rhinecanthus_aculeatus_nemo/rare | `life rare $R/rhinecanthus_aculeatus.json OUT --coat gold` |
+| abudefduf_vaigiensis_nemo/male, thalassoma_lunare_nemo/male | `life male $R/<species>.json sexes/<sergeant|moon_wrasse>_male.json OUT` |
+
+When a grown fish's record or the maker changes, its other lives are built again with it. In the game: a place names who wears which body (`forms`, or `wears` for a fish by itself; engine/godot/adapters/godot/school_node.gd).
+
 ## From photos to a close fish, step by step (ready.py, read_living.py, read_coat.py)
 
 What a species still lacks: `python -m species_tracer.ready RECORDS...`, eight steps (shape, eye, fins, face, colours, fin colours, marks, iris), each its own, part or none.

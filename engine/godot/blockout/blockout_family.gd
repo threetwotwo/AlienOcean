@@ -50,7 +50,7 @@ func _ready() -> void:
 	var kind := String(rec.get("anemone", "anemone_magnifica")); var stand := Transform3D(Basis.from_scale(Vector3.ONE * _k), _at - Vector3.UP * 0.02)
 	if rec.has("seat"): var q: Dictionary = rec.seat; stand = Transform3D(Basis(_v(q.x), _v(q.y), _v(q.z)) * Basis.from_scale(Vector3.ONE * _k), Vector3(q.at[0], float(q.at[1]) + _top, q.at[2]))
 	if SoftLife.available(kind): soft = SoftLife.new(); add_child(soft); soft.add(kind, stand); soft.movers = movers; soft.touch_fn = _limbs
-	school = FishSchool.new(); school.species_id = "clownfish"; school.count = family.fish.size(); school.seed_ = int(rec.get("seed", 1)); school.home = family.mid; school.threaded = false; school.thinks = FamilySim; school.notices = false; school.near_px = NEAR_PX; school.process_mode = Node.PROCESS_MODE_DISABLED
+	school = FishSchool.new(); school.species_id = "clownfish"; school.count = family.fish.size(); school.forms = rec.get("forms", {}); school.seed_ = int(rec.get("seed", 1)); school.home = family.mid; school.threaded = false; school.thinks = FamilySim; school.notices = false; school.near_px = NEAR_PX; school.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in family.fish.size(): if family.p.get("named", {}).has(str(i)): school.by_hand[i] = family.p.named[str(i)]
 	add_child(stir); add_child(school); var s = school.sim; s.brain = family
 	for i in family.fish.size(): s.L[i] = family.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (family.fish[i].pos - s.origin) / s.bl
@@ -110,4 +110,4 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		var c: float = fwd.dot((f.pos - eye).normalized()) + 0.02 * (3 - f.i)
 		if c > most: most = c; best = f
 	if best == null: return {}
-	return {"id": "family_%d" % best.i, "species": "clownfish", "name": (WHO if family.gone < 0.0 else HEIRS)[best.i], "pos": best.pos, "head": best.face, "long": best.len, "radius": best.len * 0.6, "calm": 1.0, "doing": Family.DOING[best.state]}
+	return {"id": "family_%d" % best.i, "species": "clownfish", "name": school.called(best.i, (WHO if family.gone < 0.0 else HEIRS)[best.i]), "pos": best.pos, "head": best.face, "long": school.grown(best.i, best.len), "radius": school.grown(best.i, best.len) * 0.6, "calm": 1.0, "doing": Family.DOING[best.state]}
