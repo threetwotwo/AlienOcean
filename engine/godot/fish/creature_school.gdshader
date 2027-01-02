@@ -104,11 +104,6 @@ uniform float shine_wide = 0.15;
 uniform float shine_spread = 0.3;
 uniform float silver_grey = 0.0;
 const float CALM_BELLY = 0.7;      // (under the middle of a side the plates lie smooth, the muscle blocks show over it: every living trevally, 2 Jan. With the blocks down to the keel a near fish's belly was crumpled grey paper)
-const float COVER_CLEAR = 0.75;      // (a coat whose strongest colour is as light as this hides nothing of the plates under it: black hides them, blue is the plates themselves)
-const float BLUE_PLATES = 0.5;      // (a blue grey cheek, a bluefin's blue scales: how much of their blue the plates' mirror keeps)
-const float BELLY_LEAN = 0.21;      // (rad: the plates in a belly lean up a little, all alike, however far its skin turns under: lighter than the steel over it, as in Gary's school photo (L 59 belly, 46 side, 53 back), and no white line along the keel)
-const vec3 PLATE_CAST = vec3(0.93, 1.02, 0.97);      // (what the plates throw back of a plain grey light: the garden's finish turns a plain grey to lavender, and no silver fish on any photo has a above 0, 2 Jan)
-const float GREY_LEVEL = 0.25;      // (... and how much of that where it looks level or up: a flank keeps some of the blue around it, a belly is the palest and least coloured part of every silver fish, Gary's school photo)
 uniform float shine_head = 2.0;      // (a silver cheek is crumpled foil, not scales: the lean of its plates, x this, read where the map is too coarse to hold the skin's pores. With the pores in it was orange peel)
 const float FOIL_BIAS = 4.5;
 
@@ -316,6 +311,7 @@ uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three
 #define CL_FLESH
 #define CL_KEPT
 #include "res://look/creature_light.gdshaderinc"
+#include "res://look/silver_plates.gdshaderinc"   // the plates of a silver skin, the far fish's too
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
 // fin_through (28 Dec, Gary: "Fish fins. They should be somewhat see through yes, for some species"): a fin close by lies over the finished picture, so what stands behind it shows through its web: the sand, a
@@ -1136,16 +1132,13 @@ void fragment() {
 		// (more than 1: more mirror where there is mirror. The breath of silver in a red squirrelfish's scales stays as faint as it was)
 		// dye: how much of a pigment lies over the plates. Light goes through it on the way in and on the way out and comes back in its colour, and less of it: thrown back white, a sergeant major's yellow back was
 		// gone a few metres off (2 Jan). A fish's pigments are yellow, orange and red: they take the blue. Its blue is no pigment, it is the plates themselves, and they stay a mirror (a blue grey cheek)
-		dye = smoothstep(0.4, 0.8, 1.0 - ALBEDO.b / max(max(ALBEDO.r, ALBEDO.g), 1e-3));
-		sv = clamp(m * mix(min(silver, 1.0), silver, smoothstep(0.08, 0.3, m) * (1.0 - dye)), 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
+		dye = plate_dye(ALBEDO);
+		sv = plate_share(m, silver, dye, ALBEDO);
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
-		mir = ALBEDO;
-		open_ = max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)); float tint_ = smoothstep(0.35, 0.55, 1.0 - min(ALBEDO.r, min(ALBEDO.g, ALBEDO.b)) / max(open_, 1e-3));
-		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral * (1.0 - dye) * (1.0 - BLUE_PLATES * tint_));   // round A12: a broadband mirror
+		open_ = plate_open(ALBEDO); float tint_ = plate_tint(ALBEDO);
+		mir = plate_mirror(ALBEDO, dye, tint_, mirror_neutral);   // round A12: a broadband mirror
 		// (what light the plates scatter is as plain as what they mirror: a pale coat's faint lavender goes out of it. Green, blue and yellow coats keep their colour)
-		float l_ = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
-		ALBEDO = mix(ALBEDO, l_ * PLATE_CAST, smoothstep(0.0, 0.4, sv) * (1.0 - tint_));
-		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse) * (1.0 - 0.5 * dye);
+		ALBEDO = plate_scatter(ALBEDO, sv, dye, tint_, silver_diffuse);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
 	if (foot > 0.0) ALBEDO *= 1.0 - foot * flesh_body.y * mix(1.0 - flesh_body.z, 1.0, cl_small) * cl_up;
@@ -1211,26 +1204,14 @@ void fragment() {
 			}
 			env += fl;
 		}
-		env = mix(env, dot(env, vec3(0.2126, 0.7152, 0.0722)) * PLATE_CAST, silver_grey * mix(1.0, GREY_LEVEL, smoothstep(-0.3, 0.3, rr.y)));
+		env = plate_grey(env, silver_grey, rr.y);
 		EMISSION = sv * f * env * lip_sees;
 		if (silver_shine > 0.0) {
-			float z = max(water_y - cl_wpos.y, 0.0); vec3 up = vec3(0.0, 1.0, 0.0), lw = vec3(0.2126, 0.7152, 0.0722), bx = w_box_radiance(cl_wpos, up);
-			vec3 lit = bx.x >= 0.0 ? bx : cl_wpos.y < water_y ? water_es0 * water_sun_in * wl_Td(z) * water_roof / PI * creature_share(up, z) + creature_fill_veiled(z, 1.0) : water_amb_ref;
-			lit = mix(lit, dot(lit, lw) * PLATE_CAST, 0.7);
-			// The light from above comes in through a window over the fish, wide as far as the surface lets it through (41 degrees over the level line), and as bright from every side. How far a plate has to
-			// lean further up to throw some of it to the eye is the same whichever way the fish heads; laid out from the eye's own side only, a fish that turned or came head-on was a matt grey (Gary, 2 Jan)
-			// (and above it the band ends: toward the back the plates lie under ever more pigment, and the top of every trevally on the photos is dark over its bright band)
-			const float WINDOW = 0.6, ZENITH = 0.9;
-			vec3 sn = (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz; sn.y = sn.y < 0.0 ? BELLY_LEAN * smoothstep(0.0, 0.5, -sn.y) * length(sn.xz) : sn.y * (1.0 - shine_shape.z); sn = normalize(sn); if (dot(sn, vw) < 0.0) sn = -sn;
+			vec3 sn = plate_face((INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz, vw, shine_shape.z);
 			vec3 lean = shine_shape.y * calm_ * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;
 			if (foil_ > 0.0) { vec2 c = texture(normal_tex, skin_uv, FOIL_BIAS).rg * 2.0 - 1.0; lean = mix(lean, shine_head * (TANGENT * c.x + BINORMAL * c.y) + 0.2 * (NORMAL - skin_n), foil_); }
 			vec3 tn = normalize(sn + (INV_VIEW_MATRIX * vec4(lean, 0.0)).xyz);
-			const float BAND = 0.09;
-			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, e_ = asin(clamp(reflect(-vw, tn).y, -1.0, 1.0)), a = 0.5 * (max(WINDOW - e_, 0.0) + max(e_ - ZENITH, 0.0)), f_ = asin(clamp(reflect(-vw, sn).y, -1.0, 1.0)), b = 0.5 * (max(WINDOW - f_, 0.0) + max(f_ - ZENITH, 0.0)) / BAND;
-			float through = shine_shape.w * smoothstep(0.08, 0.45, sv);      // (only over plates that are there: a red squirrelfish has next to none, and went pink)
-			open_ = min(open_ / COVER_CLEAR, 1.0);
-			vec3 own = mir / max(max(mir.r, max(mir.g, mir.b)), 1e-3);
-			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) * open_ + shine_wide * exp(-b * b) * sqrt(open_)) * (1.0 - 0.6 * foot) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * lip_sees;      // (a dark back's pigment lies over its plates and takes the light twice: without that a bluefin's blue green back went pale)
+			EMISSION += silver_shine * skin * plate_throw(tn, sn, vw, shine_shape.x, shine_spread, shine_wide, open_) * (1.0 - 0.6 * foot) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w) * lip_sees;
 		}
 	}
 	float clear = fin_clear > 0.0 ? fin_clear * 0.9 * smoothstep(0.62, 0.3, col.a) : 0.0;
