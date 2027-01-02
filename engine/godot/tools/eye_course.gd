@@ -1,5 +1,6 @@
 ## Eye course 0.1.0 (light thread, 1 Jan 2027, Gary 30 Dec: "Use stand ins for stress test"): grey stand-ins for every hard change of light she can swim through, each swum in several ways of adjusting her eye.
 ## CASE=cave|arch|door|sun|surface|deep|lamp|cabin   WAYS=off,out,both,meter   OUT=dir  W=640 HH=360  FPS=24 (give --fixed-fps the same)
+## A light record tried on the stand-ins: LIGHT=canyons, WATER={"silt": .8} (numbers over the record's), ROOM=[{...}] (rooms as in world_dress/light), DEEP=14; CASE=room swims into a room, CASE=colour stands before coloured blocks.
 ## Prints EYE way frame time stops seen  for each picture; tools/eye_course_sheet.py makes the films and the brightness lines.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 24 -s res://tools/eye_course.gd
 extends SceneTree
@@ -15,6 +16,7 @@ const CASES := {
 	"surface": {"deep": 10.0, "secs": 8.0, "way": [[0, 0, 4, 0, 0, 12], [3, 0, 9.2, -5, 0, 8], [3.6, 0, 10.7, -6, 0, 2], [5.4, 0, 10.9, -7, 0, 0], [6, 0, 9.3, -8, 0, -6], [8, 0, 6, -12, 0, -8]], "box": [[-6, 1, -16, 5, 3, 4], [7, 1.4, -20, 5, 4, 5]], "rooms": []},
 	"deep": {"deep": 90.0, "secs": 9.0, "way": [[0, 0, 84, 0, 0, -12], [7, 0, 34, -16, 0, -22], [9, 0, 30, -20, 0, 30]], "box": [[-9, 50, -24, 8, 50, 8], [10, 26, -34, 9, 52, 9]], "rooms": []},
 	"lamp": {"deep": 10.0, "secs": 9.0, "mood": "moon_night", "way": [[0, 0, 2.4, 4, 0, 0], [4, 0, 2.2, -11, 0, 0], [5.5, .5, 2.2, -12, 0, 0], [7, .8, 2.4, -12, 120, 0], [9, 2, 2.6, -4, 180, 0]], "box": [[-5, 1, -17, 5, 3, 4], [6, 1.4, -16, 4, 4, 4]], "lamps": [[0, 2.6, -16.5, 40.0, 9.0]], "rooms": []},
+	"room": {"deep": 14.0, "secs": 5.0, "way": [[0, 0, 2.0, 14, 0, 2], [5, 0, 2.0, 0, 0, 2]], "rooms": [], "box": [[-4, .9, -7, 1.3, 1.8, 1.3, .80, .22, .03], [-2, .9, -7, 1.3, 1.8, 1.3, .78, .26, .36], [2, .9, -7, 1.3, 1.8, 1.3, .35, .35, .35], [4, .9, -7, 1.3, 1.8, 1.3, .75, .73, .70], [-8, 2, -16, 5, 4, 4], [8, 2.4, -18, 5, 5, 5]]},
 	"colour": {"deep": 9.0, "secs": 2.0, "way": [[0, 0, 2.0, 2, 0, 2], [2, 0, 2.0, 1.9, 0, 2]], "rooms": [], "box": [[-4.2, .9, -7, 1.3, 1.8, 1.3, .80, .22, .03], [-2.5, .9, -7, 1.3, 1.8, 1.3, .78, .26, .36], [-.8, .9, -7.5, 1.3, 1.8, 1.3, .80, .55, .05],
 		[.9, .9, -7.5, 1.3, 1.8, 1.3, .33, .14, .48], [2.6, .9, -7, 1.3, 1.8, 1.3, .12, .42, .30], [4.3, .9, -7, 1.3, 1.8, 1.3, .35, .35, .35], [6, .9, -7, 1.3, 1.8, 1.3, .75, .73, .70], [-8, 2, -16, 5, 4, 4], [8, 2.4, -18, 5, 5, 5]]},
 	"cabin": {"deep": 10.0, "dark": SHUT, "secs": 9.0, "way": [[0, 0, 2.2, 1.6, 0, 0], [2.5, 0, 2.2, 1.2, 0, 0], [4, 0, 2.2, -1, 0, 0], [6, 0, 2.3, -9, 0, 0], [7.2, 0, 2.3, -10, 170, 0], [9, 0, 2.3, -6, 180, 0]], "lamps": [[0, 3.1, 2.4, 60.0, 4.0]], "rooms": [],
@@ -30,7 +32,7 @@ class Stage extends Node:      # what SkyShare asks of a game: the world, the ey
 var st := Stage.new(); var wr: WorldRoot; var cam := Camera3D.new(); var share := SkyShare.new(); var she: Node3D; var C: Dictionary; var ways: PackedStringArray; var w := -1; var n := 0; var fps := 24.0
 const SETTLE := 48; var FROM := float(_env("FROM", "0")); var GARDEN_EV: float = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")).water.ev
 func _initialize() -> void:
-	C = CASES[_env("CASE", "cave")]; ways = _env("WAYS", "off,out,both,meter" if not (C.rooms as Array).is_empty() else "off,meter").split(",")      # (a place without rooms of its own looks the same in the first three)
+	C = CASES[_env("CASE", "cave")].duplicate(); C.deep = float(_env("DEEP", str(C.deep))); ways = _env("WAYS", "off,out,both,meter" if not (C.rooms as Array).is_empty() else "off,meter").split(",")      # (a place without rooms of its own looks the same in the first three)
 	fps = float(_env("FPS", "24")); DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/course"))
 	root.size = Vector2i(int(_env("W", "640")), int(_env("HH", "360")))
 	wr = WorldRoot.new(); wr.floor_y = LagoonWaterField.SURFACE_Y - float(C.deep); wr.tide_on = false; root.add_child(wr); root.add_child(cam); wr.attach_camera(cam); sea = wr.make_surface(); root.add_child(sea)
@@ -53,7 +55,8 @@ func _next() -> bool:
 	var k := ways[w]; WorldRoot.ROOM_EYE = 0.0 if k in ["off", "meter"] else 2.0; WorldRoot.ROOM_DARK = float(_env("DARK", "0.5")) if k == "both" else 0.0; WorldRoot.METER = k == "meter"; wr._meter_ev = 0.0
 	var rooms := []
 	if k != "meter": for r: Array in C.rooms: rooms.append({"what": "stand-in", "at": [r[0], -r[2], r[1] - float(C.deep)], "r": r[3], "edge": r[4], "water": {"ev": r[5] + GARDEN_EV}})
-	WorldRoot.set_light({"light": "calm_garden", "sun": {"clouds": 0.0, "places": []}, "water": {"depth": float(C.deep)}.merged(C.get("dark", {})), "rooms": rooms}, Transform3D.IDENTITY, self)
+	if OS.has_environment("ROOM"): rooms = JSON.parse_string(_env("ROOM", "[]"))      # a room of a level, tried on the stand-ins
+	WorldRoot.set_light({"light": _env("LIGHT", "calm_garden"), "sun": {"clouds": 0.0, "places": []}, "water": {"depth": float(C.deep)}.merged(C.get("dark", {})).merged(JSON.parse_string(_env("WATER", "{}")), true), "rooms": rooms}, Transform3D.IDENTITY, self)
 	if _env("MOOD", C.get("mood", "")) != "": SkyMap.DRAFTS = true; wr.set_sky_mood(_env("MOOD", C.get("mood", ""))); if OS.has_environment("UNDER"): wr.sky_mood = wr.sky_mood.duplicate(true); wr.sky_mood.under.merge(JSON.parse_string(OS.get_environment("UNDER")), true)      # other numbers for how the mood is seen from below
 	else: wr.hours = float(_env("HOUR", str(C.get("hour", 14.0))))
 	share.seen = 1.0; share._left = -1.0; for o in share._open: o.fill(1)
