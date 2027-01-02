@@ -19,7 +19,7 @@ static func declare_globals() -> void:
 	Engine.set_meta("rock_wash_globals", true); FoamGrains.declare_globals(); var rs := RenderingServer; rs.global_shader_parameter_add("wash_top", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null); rs.global_shader_parameter_add("wash_flow", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null); rs.global_shader_parameter_add("wash_skin", rs.GLOBAL_VAR_TYPE_SAMPLER2D, load("res://assets/sea/white/foam_near.png")); rs.global_shader_parameter_add("wash_at", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 1, 0)); rs.global_shader_parameter_add("wash_more", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 
 func _init(of: FftSea = null) -> void:
-	fft = of; declare_globals(); if FoamGrains.on: grains = FoamGrains.new()
+	fft = of; declare_globals(); if FoamGrains.on: grains = FoamGrains.now if FoamGrains.now != null else FoamGrains.new()
 	if fft != null: fft.riders.append(_step)
 
 ## the rock: its triangles in the world, looked at from above, water_y the still sea's height
@@ -198,10 +198,11 @@ func dump(path: String) -> void:
 	var rd := RenderingServer.get_rendering_device(); var f := FileAccess.open(path, FileAccess.WRITE); for q: String in ["bed", "sea", "top", "flow"]: f.store_buffer(rd.texture_get_data(_im[q], 0))
 	f.close()
 func sleep() -> void:
-	at.w = 0.0; RenderingServer.global_shader_parameter_set("wash_at", Vector4(0, 0, 1, 0)); if grains != null: grains.sleep()
+	at.w = 0.0; RenderingServer.global_shader_parameter_set("wash_at", Vector4(0, 0, 1, 0)); if grains != null and grains.touch == null: grains.sleep()
 func leave() -> void:
 	if now == self: now = null
-	_finish(); sleep(); if grains != null: grains.leave(); grains = null
+	_finish(); sleep(); if grains != null and grains.touch == null: grains.leave()
+	grains = null
 	top.texture_rd_rid = RID(); flow.texture_rd_rid = RID()
 	if is_instance_valid(fft): fft.riders.erase(_step)
 	var o: Array[RID] = [_lin, _ubo, _sh, _none]; for q: RID in _im.values(): o.append(q)

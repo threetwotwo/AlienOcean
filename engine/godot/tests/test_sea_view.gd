@@ -10,6 +10,7 @@
 ##   V7 the lens 28 cm over the lagoon's waves, over a rippled floor: the picture's last rows hold the floor too, not its last row drawn out upright
 ##      (a ripple there bends the ray to a spot below the picture, which nothing holds: first seen in the look check's own waterline view, 23 Dec)
 ##   V8 in a 3 m swell, what a trough lays bare keeps its true place at every moment, also while the eye rides up and down (Gary, 2 Jan 2027: "The climbing water is morphing the target behind it")
+##   V9 beside a body in clear water there is clear water: no dots of its colour off its own picture (Gary, 29 Dec 2026: "i see faint black thin hairlines too"; its outline was cast a hand away from it)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sea_view.gd [-- --fault]
 ##   --fault draws it straight (AO_SEA_VIEW=0): V1 must fail
 extends SceneTree
@@ -71,6 +72,18 @@ func _see() -> Array:   # [degrees under the horizon of the red's middle, how ma
 			for p in got: sum += Vector2(p % w + 0.5, p / w + 0.5); cnt += 1
 	if cnt == 0: return [NAN, 0]
 	var d := cam.project_ray_normal(sum / cnt); return [rad_to_deg(atan2(-d.y, Vector2(d.x, d.z).length())), spots]
+
+func _strays() -> int:   # dots of the ball's colour that do not hang together with its largest piece
+	var im := root.get_texture().get_image(); var w := im.get_width(); var red := {}; var all := 0; var most := 0
+	for y in im.get_height():
+		for x in w: var c := im.get_pixel(x, y); if c.r > 0.15 and c.r > maxf(c.g, c.b): red[y * w + x] = true; all += 1
+	while not red.is_empty():
+		var todo := [red.keys()[0]]; red.erase(todo[0]); var got := 0
+		while not todo.is_empty():
+			var p: int = todo.pop_back(); got += 1
+			for dy in range(-1, 2): for dx in range(-1, 2): var q := p + dy * w + dx; if red.has(q): red.erase(q); todo.append(q)
+		most = maxi(most, got)
+	return all - most
 
 func _far() -> void:   # a red floor, 2.5 km of it
 	var pm := PlaneMesh.new(); pm.size = Vector2(5000, 5000); pm.subdivide_width = 500; pm.subdivide_depth = 500
@@ -159,5 +172,15 @@ func _process(_d: float) -> bool:
 			if n % 8 == 7:
 				var g := _see(); var want := rad_to_deg(atan2(4.0, 8.0)); worst = maxf(worst, absf(g[0] - want) if g[1] == 1 else 99.0); note.append("%.3f of %.3f" % [g[0], want]); i += 1
 				if i == 6: wr.set_eye_wave(0.0); _end("V8", "in a 3 m swell what a trough lays bare, 1 m under the still level, is drawn where it truly stands at every moment, worst %.3f of 0.05 degrees (bent there, as until 2 Jan 2027: 2)" % worst, worst < 0.05)
-		8: print("sea view: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
+		8:
+			if first:
+				for c in root.get_children(): if c is MeshInstance3D: c.visible = false
+				ball.visible = true; sea.visible = true; var fair := SeaSpectrum.LAGOON.duplicate(); fair.merge({"U10": 6.0, "swell_hs": 0.09}, true); sea.fft.set_params(fair); WaterlineEffect.hs = float(sea.fft.moments.mom_r.w)
+				var f := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(60, 60); pm.subdivide_width = 200; pm.subdivide_depth = 200; f.mesh = pm; f.material_override = _paint(Vector3(0.002, 0.03, 0.03)); f.position.y = wr.water.level - 2.4; root.add_child(f)
+			ball.position = Vector3(0, wr.water.level - 0.7, -2.2); ball.scale = Vector3(0.5, 1.2, 0.5); cam.position = Vector3(0, wr.water.level + 1.9, 0); cam.rotation_degrees = Vector3(-44, 6, 0)
+			if n % 8 == 7:
+				if OS.get_environment("OUT") != "": root.get_texture().get_image().save_png(OS.get_environment("OUT") + "/v9_%d.png" % i)
+				var g := _strays(); worst += g / 8.0; note.append(g); i += 1
+				if i == 8: _end("V9", "dots of a body's colour in the clear water beside it, mean of 8 moments %.1f of 4 (until 3 Jan 2027: 40)" % worst, worst < 4.0)
+		9: print("sea view: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
 	return false

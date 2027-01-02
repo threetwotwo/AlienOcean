@@ -83,8 +83,10 @@ static func wear(wet: bool) -> void:
 
 func _exit_tree() -> void:
 	if wash != null: wash.leave(); wash = null
+	if pool.grains != null: var g := pool.grains; pool.grains = null; g.leave()
 	if now == self: now = null; wear(false); _planes.clear()
-func _enter_tree() -> void: now = self
+func _enter_tree() -> void:
+	now = self; if TouchPool.WAKE and FoamGrains.on and FoamGrains.hers and FoamGrains.now == null: var g := FoamGrains.new(); g.touch = pool; pool.grains = g; FoamGrains.now = g; RenderingServer.call_on_render_thread(g.prepare)      # (her foam and a rock's are one: adapters/godot/foam_grains.gd)
 
 static func sunk(x: float) -> float: return 0.0 if x <= -1.0 else 1.0 if x >= 1.0 else (2.0 + 3.0 * x - x * x * x) * 0.25      # share of a ball under water, its middle x radii down
 
@@ -453,7 +455,8 @@ func flush() -> void:
 
 func _wake(on: bool) -> void:
 	awake = on; wear(on)
-	if not on: _drops.visible = false; _sheet.visible = false; _mist.visible = false; RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4.ZERO); return
+	if not on: _drops.visible = false; _sheet.visible = false; _mist.visible = false; RenderingServer.global_shader_parameter_set("sea_touch_at2", Vector4.ZERO); pool.runs = false; if wash == null and pool.grains != null: pool.grains.sleep()
+	if not on: return
 	if t_ - zero > 600.0: zero = t_; _img.fill(Color(0, 0, 0, 0)); _new = true
 	pool.fresh = true; for id in _bodies: for i in _bodies[id].fed.size(): _settle(_bodies[id], i)
 

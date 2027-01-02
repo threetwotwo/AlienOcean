@@ -10,6 +10,43 @@ day the milestone was reached.
 - Her crater is laid on the place's drawn sand: tools/blockout/sand_patch.gd reads the sand as bodies meet it, nest_dish.py makes the mesh and the stones (assets/world/coral_trees_nest_r1). Places: sandboxes/grey_nest (numbers, PASS.md N1 to N10), sandboxes/grey_tree_nest (T1 to T6). Checks: tests/test_grey_nest_alone.gd, tests/test_nest.gd.
 - A level's ground may say how much one count is worth ("unit", m; .01 as before).
 - Her body (species titan_triggerfish) comes with the fish maker's own merge; until then tests/test_nest.gd on grey_tree_nest needs it.
+## Her foam lies in airy water, and no dashes round it in the evening (3 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
+Gary, 2 Jan: "Right direction. Improve white water."
+- What you will see: round the white of a leap the sea is pale with sunken bubbles; the foam is white where it lies thick, lets the water through where it is thin, and ends in a veil of single bubbles. Before: one flat white with a cut edge, like a sticker. In the evening the row of little white dashes along every edge of foam is gone (it is in the game today as well, round whatever makes foam).
+- No water string of a splash is thicker than a finger; a few hung there three centimetres thick and smooth, like tusks (`look/splash_drops` 0.3.1).
+- Foam that a rock or ship leaves opens unevenly, wide windows here, a closed raft some metres on (`look/foam_grains.glsl` 0.2.1). With foam now living on outside the rock's own pool, in still water, one law for all holes had packed them into a honeycomb.
+- Root of the dashes: the sea's mirror was tilted along the foam's edge by a slope taken from one block of four dots to the next. That slope is for the sea's own whitecaps; what a body leaves brings its own (`look/sea_top` 0.15.1, `caps_`; the storm sea has done without it since 29 Dec).
+- A skin of bubbles breaks the sky's mirror as well as the sun's: in the evening the bright sky glared through her foam.
+- Checks: SL4 in `tests/test_splash_look.gd`; by picture 1,527 flashing dots before, 268 now. The sea's program grew by 1 % (11,174 instructions, 75 reads).
+- Rough: her foam keeps one outline while the crown stands. Not timed on the Mac.
+
+## No thin dark line beside a body in clear water (3 Jan 2027, splash thread; in the game since 3 Jan, the same card)
+Gary, 29 Dec: "i see faint black thin hairlines too."
+- What you will see: looking down through the water at the girl, a fish or a stone, the thin dotted outline a hand away from it is gone, and with it stray dots of her suit's colour and a doubled edge.
+- Root: the sea finds what a bent ray meets in three steps, each from how far off the last spot lay. Where the last step came down on something clearly nearer, or half on its edge, that thing's colour was taken, though its own bend puts it elsewhere. Now the spot before stays (`look/sea_top` 0.15.1; one look at the depth picture more).
+- Check: V9 in `tests/test_sea_view.gd`: 40 stray dots a picture before, none now.
+
+## What flies above a splash: strokes of light, white strings, fine drops (2 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
+Gary, 2 Jan: "Right direction. Improve white water." His words before: "Use real life references for all effects", "the sprays especially the ones in direct contact is still rough. Like ai coded."
+- What you will see: where the girl (or a dolphin, or the small ship) breaks the surface, white water stands up in frayed strings that are dark at the foot and bright at the tips, and round them flies a fan of very many fine drops and a few large ones. Before: glass rings, wires with an outline, and soft puffs of mauve smoke.
+- Root: every drop was drawn as a still ball of glass and every puff as torn noise on a card. Now a drop is what a film camera has of it, a soft stroke over half a picture's time (`look/splash_drops` 0.3.0), and a puff is the drops it is made of, each with its own size in metres, in a fan that points away from where it was thrown (`look/splash_mist` 0.5.0, `swarm`). When, where and how hard water is thrown is as before.
+- What flies takes the sun's colour as the foam does (it was grey over rosy foam in the evening). Round her foam the water is pale with sunken bubbles for a hand's width.
+- Checks: SL1 to SL3 in `tests/test_splash_look.gd`, in the nightly run; the old splash fails both of the first two.
+- Rough: her foam keeps one outline while the crown stands. Not timed on the Mac.
+
+## Her own foam, carried by her own water (2 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
+Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
+- What you will see: where the girl leaps, falls in or swims fast, the white spreads with the water, opens into a net, goes to lace and dies away over pale water. Before, a leap left one flat white patch that faded where it lay. Close to her eye the single bubbles show.
+- Root: her white was a map drawn through a tile; now the same small rafts of bubbles that a rock's surf has (`FoamGrains` 0.2.0) ride on her own wake's water (`TouchPool` tells how it runs). One set for both: beside the ship or a rock there is one foam, no seam. In a storm the sea's own map takes her white, as before.
+- The trail is brightest at her feet and thins out behind her: most foam is gone within a second, a little lasts five. Old foam goes to lace from within and turns see-through before it goes; thin foam is lit from all sides (no grey threads); the sun's glitter knows where bubbles lie (no white specks).
+- A splash's fine spray no longer hangs there as mauve smoke (`look/splash_mist.gdshader`), and foam round a rock or ship has a little less grain from some metres off.
+- Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF7 in `tests/test_her_foam.gd`, in the nightly run.
+- Rough: not timed on the Mac. New there: a step on the graphics chip whenever she is at the surface (98,304 rafts, a map of 2048 x 2048, about 50 MB).
+
+## The heap of stones past the rock arch is laid again (3 Jan 2027, rock thread; Gary's card 18:37Z: "Yes, put it in")
+- What you will see: four fallen blocks of layered stone lying in the sand slope at (107, 53), in place of one lump and many small equal stones. 391 loose stones on the way out, 408 before.
+- Only `rubble` of sandboxes/calm_garden/way_out.json changed. The blocks lie with the slope, 40 % of their height in the sand, then `settle.py`. No new pieces.
+
 ## The titan triggerfish has her own body (2 Jan 2027, fish maker thread; Gary 14:08Z: "Merge when front view is good")
 - What you will see: nothing yet on your own way; she is ready for her nest beyond the garden (animal stories thread), where she takes the place of the smaller Picasso triggerfish that stands in for her. Pictures: look/titan_jan2/ in the project files.
 - Balistoides viridescens, 72 cm with the tail: net of yellow scales, gold cheek with a ragged edge, dark band over thick grey lips, white eye cones that each look by themselves, golden spots on a brown crown, black teeth along the fins. Her back spine lies shut and locks upright when she warns (gait.raise).
