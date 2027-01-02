@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The anemone shrimps swing their tails in their own way (2 Jan 2027, crab and shrimp movement thread; waits for Gary's card)
+- What you will see: the three at the foot of the big anemones no longer sway gently on the spot. Each swings its raised tail far over to one side, holds it there a moment and swings it to the other, hips going the other way, each in its own time. In between it takes a few quick steps or picks at the rock. When she comes near they turn their faces to her and wave faster; from a rush they flip backward, duck and peek.
+- HOW: a seventh record in `fish/shell_ways.json`; the swing is `_do_tailwave` in `fish/shell_ways.gd`. Named by movement alone with the other six: 84 of 84 clips. No part cuts into another (0 of 182 looks).
+- All crabs and shrimps: two or more close to her take turns with the whole of their work, in the ticks between only what goes fast moves on. Three anemone shrimps near her: .38 ms a tick, limit .40; without turns 1.25.
+- Rough: how fast the tail swings (0.95 a second) is an estimate, no measured number was found. Filmed on the lagoon's rock, not beside the anemone. Not timed on the Mac, not looked at by night.
+
 ## Three anemone shrimps at the foot of the big anemones in the calm garden (2 Jan 2027, crustacean thread; Gary's card "Put these new anemone shrimps in the calm garden?", 07:48 Bangkok: "Yes, put them in")
 
 - What you will see: on the flat rock in front of the big anemones on the sand, three small honey-brown shrimps with round pearl shields, tails straight up, swaying them from side to side. They turn to her when she stops, and draw back from a rush.
