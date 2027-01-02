@@ -4,11 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Fish schools of thousands on the graphics chip; an open sea of one water (2 Jan 2027, huge fish schools thread; Gary 1 Jan 23:23Z "Ok", 2 Jan 07:59Z "Looking pretty good", 08:38Z "Yes, there")
-- What you will see: nothing in the game yet. A grey test level holds the trevally wall on the climb to the Cathedral (sandboxes/grey_school_climb): 6,000 bigeye trevally that she swims up into. The real place waits for Gary's word.
-- How: the school thinks (core/m31_school/school_step.glsl) and is drawn (fish/school_draw.glsl) wholly on the graphics chip, by the rules of school_sim.gd fish by fish, in the fish's own skins; it shades itself and the water in it (look/school_shade.gdshaderinc). A level asks for it with `crowds` (blockout/blockout_crowd.gd).
-- New light for open water, world_dress/light/open_sea.json, and new words for a level: `white_green`, `neutral_true`, `paint_deep`, `mood_sky`, `one_water`. A level that does not say them looks as before.
-- Not there yet: the school can't avoid rock, no single fish throws its shadow, and it is not timed on the Mac.
+## The triggerfish opens its own mouth, and the batfish's belly spot is no second eye (2 Jan 2027, fish maker thread; Gary's cards of 08:00Z, "Yes, put it in" on both)
+- What you will see: the triggerfish's mouth opens to a wide almond, as on living ones, with eight short white teeth side by side in each jaw, where it had a slit full of long grey fangs. The batfish's belly spot is a ragged splash of ink, its yellow belly fins are broad blades, and its back is lighter and runs out into the back fin. New above, before below: look/triggerfish_mouth_jan2/ and look/batfish_jan2/ in the project files.
+- Records: triggerfish gape 34 (was 18, a guess for the family), no push of the lip borrowed from the snapper, teeth as close-set chisels; batfish spot traced off iNaturalist photo 333085771 (portioid, CC BY), belly fin measured where it lies open.
+- Maker, for every fish at its next export: a close-set row of teeth fills its gum (`fill`), near teeth begin at the midline (each jaw had a gap in its middle), ivory is no longer lilac (`interior.TOOTH_WARM`).
+- Packs: rhinecanthus_aculeatus_nemo r7_jan2, platax_teira_nemo r4_jan2. The maker changed, so `creature_maker stable` counts the others as made by an older one until they are built again; their looks do not change.
+- Rough: the triggerfish's teeth show more than on living ones, whose lips hide them; a dark smudge stands where the batfish's hind bar meets its back fin. Not seen in motion, not timed on the Mac.
+## The garden's way out looks like the Canyons behind it (2 Jan 2027, light thread; found in the film of the whole way) (Gary's card 2 Jan, 15:31 Bangkok: "Yes, put it in")
+- What you will see: over the garden's last 30 metres the water turns clear blue and the sand cream, so the two sides of the door are one sea. By day only; the nights, and the garden before the arch, stay as they are.
+- Rough: her suit gets a little lighter and yellower there. Not checked: the swim through the real door, the Mac.
 
 ## Gold around the setting sun under water; specks that catch the beams by day (2 Jan 2027, motes thread; Gary's card 07:58Z: "Yes, put both in")
 - What you will see: at sunset, looking toward the sun from under water, its glow is gold, with a little rose at its edge, and the water everywhere else stays blue and green (it was green up to the sun). Sunset specks are fewer, smaller and paler. By day specks light up where a sunbeam crosses them. The coral trees have a few specks of their own.
