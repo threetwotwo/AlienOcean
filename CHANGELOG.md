@@ -6,6 +6,7 @@ day the milestone was reached.
 
 ## Atlas follows her in the Canyons and the First Cave (2 Jan 2027, caves thread; on Gary's yes of 04:00Z to his place at the edge of the picture)
 - sandboxes/canyons/profile.json "companion": "atlas". Two scripted swims: never in rock (nearest 0.36 m), 0.25 to 0.32 ms a tick. C11 holds him under 0.5 ms, C8 and N11 count the place without him.
+- He stood flat white in the dark hall: the sun that his paint lets into its own shade counted the eye's opening in the dark as open sea. It asks the place's grid now (look/reef_light.gdshaderinc w_sea_at, painted_shell.gdshader room_k, set for Atlas only). Places without a grid of their own look as before.
 
 ## The First Cave's long visits pass again; its animals cost less (2 Jan 2027, caves thread)
 - The nightly run's N10: the test's own record still stood at 12:36 and sent its swimmer to where the old cave's sharks lay. It takes the hour and the places from sandboxes/cave_noon/place.json now. The game was right.
