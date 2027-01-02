@@ -9,8 +9,8 @@
 ## Use: setup(way, free, surface, seed, params); step(dt, her, her_v, gaze). Read: state, pos, fwd, bank, beat (how far its stroke has gone), seen_s.
 extends RefCounted
 
-const DEF := {"half": 2.2, "long": 2.2, "speed": 1.9, "turn": 0.42, "near": [12.0, 22.0], "keep": 7.5, "shy": 4.4, "top": 2.3, "deep": 7.5, "picture": 0.72, "tries": 70, "least_s": 4.5, "her_speed": 1.3, "ahead_s": [9.0, 17.0],
-	"rest_s": 120.0, "gone_m": 46.0, "still_v": 0.35, "still_s": 2.5, "ring": [5.5, 7.0, 8.5], "strokes": 3, "stroke_s": 2.9, "glide_s": 4.0, "lean": 5.0}
+const DEF := {"half": 2.2, "long": 2.2, "speed": 1.9, "turn": 0.42, "near": [12.0, 22.0], "keep": 7.5, "shy": 4.4, "top": 2.3, "deep": 9.0, "picture": 0.72, "tall": 0.46, "tries": 120, "least_s": 4.5, "her_speed": 1.3, "ahead_s": [9.0, 17.0],
+	"rest_s": 120.0, "gone_m": 46.0, "still_v": 0.35, "still_s": 2.5, "ring": [5.5, 9.0], "strokes": 3, "stroke_s": 2.9, "glide_s": 4.0, "lean": 5.0}
 enum {AWAY, PLAN, PASS, LOOK}
 const DOING := ["away", "away", "on its round between the reefs", "coming round to look at her"]
 var p := {}
@@ -20,7 +20,7 @@ var line := PackedVector3Array()              # where it means to swim, a point 
 var events: Array = []                        # [t, what]
 var t := 0.0; var seen_s := 0.0; var passes := 0
 var way := PackedVector3Array(); var free: Callable; var surface := 0.0
-var _rng := RandomNumberGenerator.new(); var _on := false; var _sign := 1.0; var _last := -1e9; var _tries := 0; var _best := {}; var _i := 0; var _still := 0.0; var _looked := false; var _asked := 0; var _was := Vector3.INF; var _yaw := 0.0; var _full := 0.0
+var _rng := RandomNumberGenerator.new(); var _on := false; var _sign := 1.0; var _last := -1e9; var _tries := 0; var _best := {}; var _i := 0; var _still := 0.0; var _looked := false; var _asked := 0; var why := {"line": 0, "turn": 0, "near": 0, "unseen": 0}; var _was := Vector3.INF; var _yaw := 0.0; var _full := 0.0
 
 func setup(way_: PackedVector3Array, free_: Callable, surface_: float, seed_: int, params := {}) -> void:
 	p = DEF.duplicate(); p.merge(params, true); free = free_; surface = surface_; _rng.seed = seed_; way.clear()
@@ -39,33 +39,36 @@ func _nearest(q: Vector3) -> int:
 func _her_at(i0: int, s: float) -> Vector3: return way[clampi(roundi(i0 + _sign * s * float(p.her_speed)), 0, way.size() - 1)]
 func _room(a: Vector3, b: Vector3) -> bool:   # its body and both wings get through
 	var x := (b - a).cross(Vector3.UP).normalized() * float(p.half) * 0.8
-	return free.call(a, b, 0.9) and free.call(a + x, b + x, 0.5) and free.call(a - x, b - x, 0.5)
-## Can she see that point: in her picture, near enough for the water, and no rock between.
+	return free.call(a, b, 1.2) and free.call(a + x, b + x, 0.8) and free.call(a - x, b - x, 0.8)
+## Can she see that point: in her picture (a wide one, and not very tall: what swims high over a swimmer who looks down is out of it), near enough for the water, and no rock between.
 func _sees(eye: Vector3, gaze: Vector3, q: Vector3) -> bool:
-	var d := q - eye; var l := d.length()
-	return l < float(p.gone_m) and d.dot(gaze) > cos(float(p.picture)) * l and free.call(eye, q, 0.05)
+	var d := q - eye; var l := d.length(); var flat := Vector2(d.x, d.z); var g := Vector2(gaze.x, gaze.z)
+	return l < float(p.gone_m) and absf(flat.angle_to(g)) < float(p.picture) and absf(atan2(d.y, flat.length()) - atan2(gaze.y, g.length())) < float(p.tall) and free.call(eye, q, 0.05)
+## The way she will look in s seconds: along her way, as much up or down as she looks now, but not only at the sand before her (a camera that follows a diver looks 20 degrees down; who looks for something looks up).
+func _gaze_at(i0: int, s: float, gaze: Vector3) -> Vector3:
+	var g := _her_at(i0, s + 3.0) - _her_at(i0, s); g.y = 0.0
+	return gaze if g.length() < 0.5 else (g.normalized() * Vector2(gaze.x, gaze.z).length() + Vector3.UP * clampf(gaze.y, -0.12, 0.2)).normalized()
 
 ## One line by lot, swum in thought beside her. {} if it will not do.
 func _try(i0: int, her: Vector3, gaze: Vector3) -> Dictionary:
 	var at := _rng.randf_range(p.ahead_s[0], p.ahead_s[1]); var h := _her_at(i0, at); var on := (_her_at(i0, at + 5.0) - h); on.y = 0.0
 	if on.length() < 0.5: on = gaze
 	on = on.normalized(); var sd := 1.0 if _rng.randf() < 0.5 else -1.0
-	var mid := h + on.rotated(Vector3.UP, _rng.randf_range(-0.55, 0.55)) * _rng.randf_range(p.near[0], p.near[1]); mid.y = surface - _rng.randf_range(float(p.top) + 0.4, p.deep)
+	var out := _rng.randf_range(p.near[0], p.near[1]); var mid := h + on.rotated(Vector3.UP, _rng.randf_range(-0.55, 0.55)) * out; mid.y = clampf(h.y + 0.7 + out * _rng.randf_range(-0.05, 0.34), surface - float(p.deep), surface - float(p.top))      # as high as her picture reaches there
 	var dir := on.rotated(Vector3.UP, sd * _rng.randf_range(0.35, 2.3)); var v := float(p.speed)
 	var bend := signf(dir.cross(Vector3.UP).dot(mid - h)) * _rng.randf_range(-0.2, 0.9)                  # mostly it turns away from her, so that the belly shows
 	var a := mid - dir.rotated(Vector3.UP, bend * 0.5) * (at * v * _rng.randf_range(0.8, 1.1)); var b := mid + dir.rotated(Vector3.UP, -bend * 0.5) * _rng.randf_range(24.0, 38.0)
-	a.y = surface - _rng.randf_range(float(p.top) + 0.3, p.deep); b.y = surface - _rng.randf_range(float(p.top) + 0.3, p.deep)
+	a.y = clampf(mid.y + _rng.randf_range(-2.0, 3.0), surface - float(p.deep), surface - float(p.top)); b.y = clampf(mid.y + _rng.randf_range(-1.5, 3.0), surface - float(p.deep), surface - float(p.top))
 	var c := mid * 2.0 - (a + b) * 0.5; c.y = minf(c.y, surface - float(p.top)); var l := PackedVector3Array(); var n := int(a.distance_to(mid) + mid.distance_to(b))
 	for i in n + 1: var k := float(i) / n; l.append(a.lerp(c, k).lerp(c.lerp(b, k), k))
 	if _sees(her, gaze, a): return {}
 	var seen := 0.0; var near := INF; var dt := 3.0 / v; var turned := 0.0
 	for i in range(0, n - 2, 3):
 		if not _room(l[i], l[mini(i + 3, n)]): return {}
-		var s := i / v; var e := _her_at(i0, s); var g := _her_at(i0, s + 3.0) - e; g = g.normalized() if g.length() > 0.5 else gaze; var d := l[i].distance_to(e); near = minf(near, d)
+		var s := i / v; var e := _her_at(i0, s); var g := _gaze_at(i0, s, gaze); var d := l[i].distance_to(e); near = minf(near, d)
 		if d < float(p.keep): return {}
 		if _sees(e, g, l[i]): seen += dt; turned += dt * clampf((26.0 - d) / 12.0, 0.15, 1.0)
-	var e1 := _her_at(i0, n / v); var g1 := _her_at(i0, n / v + 3.0) - e1
-	if _sees(e1, g1.normalized() if g1.length() > 0.5 else gaze, l[n]): return {}
+	if _sees(_her_at(i0, n / v), _gaze_at(i0, n / v, gaze), l[n]): return {}
 	if seen < float(p.least_s): return {}
 	return {"line": l, "worth": turned, "seen": seen, "near": near}
 
@@ -82,11 +85,11 @@ func step(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 			elif not _on and t - _last > float(p.rest_s): _on = true; state = PLAN; _tries = 0; _best = {}
 			elif _on and t - _last > float(p.rest_s) * 2.0: _on = false
 		PLAN:
-			_tries += 1
-			var q := _try(i0, her, gaze); if not q.is_empty() and (_best.is_empty() or q.worth > _best.worth): _best = q
+			for k in 2:
+				_tries += 1; var q := _try(i0, her, gaze); if not q.is_empty() and (_best.is_empty() or q.worth > _best.worth): _best = q
 			if _tries < int(p.tries): return
 			if _best.is_empty() or _sees(her, gaze, _best.line[0]):
-				if _tries > 12 * int(p.tries): state = AWAY; _last = t - float(p.rest_s) * 0.5; events.append([t, "no way"])      # no line here: it does without
+				if _tries > 4 * int(p.tries): state = AWAY; _on = false; _last = t - float(p.rest_s) + 3.0; events.append([t, "no way"])      # no line from here: again when she is a little farther on
 				return
 			line = _best.line; _i = 0; pos = line[0]; fwd = (line[3] - line[0]).normalized(); vel = fwd * float(p.speed); bank = 0.0; state = PASS; seen_s = 0.0; passes += 1; _looked = false; _asked = 0; _full = _rng.randf() * 6.0; events.append([t, "comes", _best.seen, _best.near])
 		PASS, LOOK: _swim(dt, her, her_v, gaze)
@@ -98,7 +101,7 @@ func _swim(dt: float, her: Vector3, her_v: float, gaze: Vector3) -> void:
 	elif end:
 		if not seen or off > float(p.gone_m): state = AWAY; pos = Vector3(0, -900, 0); vel = Vector3.ZERO; _last = t; events.append([t, "gone", seen_s]); return
 		_leave(her)
-	if state == PASS and not _looked and _still > float(p.still_s) and off < 32.0:
+	if state == PASS and not _looked and _still > float(p.still_s) and off < 42.0:
 		for k in 3: _looked = _looked or _round(her, gaze)
 	var want := (line[_i] - pos).normalized()
 	if her_v > 0.5 and off < float(p.keep) + 2.0: want = (want + (pos - her).normalized() * 1.5 * (1.0 - clampf((off - 3.0) / (float(p.keep) - 1.0), 0.0, 1.0))).normalized()      # she comes at it: it turns off
@@ -118,9 +121,12 @@ func _follow() -> bool:                       # the next point of its line; true
 ## A way past her face, if the water there is free: once round her, or else by in front of her in one wide bend. A few lines a tick, until one fits.
 func _round(her: Vector3, gaze: Vector3) -> bool:
 	var y := clampf(her.y + 0.9, surface - float(p.deep) - 3.0, surface - float(p.top)); var flat := Vector3(gaze.x, 0, gaze.z).normalized(); _asked += 1
-	if _asked % 4 == 1:
-		var r: float = p.ring[_rng.randi() % 3]; var sd := 1.0 if _rng.randf() < 0.5 else -1.0; var lift := _rng.randf_range(0.0, 3.5); var d := pos - her; d.y = 0.0; var l := PackedVector3Array(); var n := 20
-		for i in n + 1: var q := her + d.normalized().rotated(Vector3.UP, sd * (0.9 + 5.2 * i / n)) * r; q.y = minf(y + lift + 0.5 * sin(i * 0.4), surface - float(p.top)); l.append(q)
+	if _asked % 4 != 0:                        # in along the edge of a circle round her, some way or all the way round it, and straight off again: the bends a heavy body can swim
+		var r: float = _rng.randf_range(p.ring[0], p.ring[1]); var sd := 1.0 if _rng.randf() < 0.5 else -1.0; var lift := _rng.randf_range(0.0, 4.0); var d := pos - her; d.y = 0.0; var far := d.length(); d = d.normalized()
+		if far < r + 2.0: return false
+		var sweep := _rng.randf_range(1.0, 5.2); var n := int(sweep / 0.25); var l := PackedVector3Array(); var at0 := acos(r / far)
+		for i in n + 1: var q := her + d.rotated(Vector3.UP, sd * (at0 + sweep * i / n)) * r; q.y = minf(y + lift + 0.4 * sin(i * 0.5), surface - float(p.top)); l.append(q)
+		var off := (l[n] - l[n - 1]).normalized(); off.y = 0.0; for i in 3: l.append(l[n + i] + off * 3.0)
 		return _take(l, "round", r, her, gaze)
 	var r1 := _rng.randf_range(5.5, 9.0); var mid := her + flat.rotated(Vector3.UP, _rng.randf_range(-0.6, 0.6)) * r1; mid.y = minf(y + _rng.randf_range(-0.3, 4.5), surface - float(p.top)); var in_ := mid - pos; in_.y = 0.0; in_ = in_.normalized()
 	var on := in_.rotated(Vector3.UP, _rng.randf_range(-1.5, 1.5)); var out := mid + on * _rng.randf_range(7.0, 12.0); out.y = minf(mid.y + _rng.randf_range(-0.5, 1.5), surface - float(p.top))
@@ -129,16 +135,18 @@ func _round(her: Vector3, gaze: Vector3) -> bool:
 ## Would its own body, which cannot turn on the spot, get along that line, stay off her, and be seen? Swum in thought; if so, it goes.
 func _take(l: PackedVector3Array, what: String, r: float, her: Vector3, gaze: Vector3) -> bool:
 	for i in l.size() - 1:
-		if not _room(l[i], l[i + 1]): return false
+		if not _room(l[i], l[i + 1]): why.line += 1; return false
 	var old := [pos, fwd, vel, bank, beat, push, line, _i, _yaw, _full]; var ok := true; var seen := 0.0; var k := 0; var was := pos; var eye := her - gaze * 2.6
 	line = PackedVector3Array(); var m := maxi(1, int(pos.distance_to(l[0])))
-	for i in m: line.append(pos.lerp(l[0], float(i) / m))
+	for i in m: var q := pos.lerp(l[0], float(i) / m); q.y = lerpf(minf(surface - float(p.top), pos.y + i * 0.4), l[0].y, smoothstep(0.55, 1.0, float(i) / m)); line.append(q)      # up over the rocks first, and down to her at the end
 	line.append_array(l); _i = 0; var new := line
 	while ok and not _follow() and k < 400:
 		_glide(0.1, (line[_i] - pos).normalized(), float(p.speed)); pos += vel * 0.1; k += 1
 		if k % 8 != 0: continue
-		ok = _room(was, pos) and pos.distance_to(her) > float(p.shy) and pos.distance_to(eye) > float(p.shy); was = pos; seen += 0.8 * float(pos.distance_to(her) < 11.0 and _sees(her, gaze, pos))
-	ok = ok and k < 400 and seen > 2.5
+		if not _room(was, pos): ok = false; why.turn += 1
+		elif pos.distance_to(her) < float(p.shy) or pos.distance_to(eye) < float(p.shy): ok = false; why.near += 1
+		was = pos; seen += 0.8 * float(pos.distance_to(her) < 14.0 and _sees(her, gaze, pos))
+	why.unseen += int(ok and seen < 2.4); ok = ok and k < 400 and seen >= 2.4
 	pos = old[0]; fwd = old[1]; vel = old[2]; bank = old[3]; beat = old[4]; push = old[5]; line = old[6]; _i = old[7]; _yaw = old[8]; _full = old[9]
 	if ok: line = new; _i = 0; state = LOOK; events.append([t, "looks", what, r, seen])
 	return ok

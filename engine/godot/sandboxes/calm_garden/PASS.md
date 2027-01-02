@@ -26,3 +26,17 @@ Only Gary can judge that. These numbers find what would be in the way. * = our o
 | H3 | half its time lower than 0.6 m over the ground | both feed at the ground |
 | H4 | she passes it nearer than 2.2 m*, one over 5 cm nearer than 2.6 m* (first written: 2.2 for all; the cowfish wanders and came to 1.6 to 2.4) | smaller than a finger: farther off nobody sees it |
 | H5 | nothing between it and her eyes in over half of the looks nearer than 4 m | she can find it |
+
+## The way out to the Canyons: a manta far out, sweepers under the arch (2 Jan 2027, `tests/test_way_out.gd`)
+What he would notice first: a big animal that pops in or out, swims through rock, runs on a rail, comes the same way each time, hangs in the water as a flat board, or jerks.
+| # | Number | Why |
+|---|---|---|
+| W1 | it comes once on every passing, both ways | 75 m of this way had nothing alive (film of the whole way, 2 Jan) |
+| W2 | 3 s or more in her picture with nothing between, over 6 s in half of the passings | shorter, and nobody is sure to have seen it |
+| W3 | wing to wing at least 0.05 of the picture's width at its largest | smaller is a speck |
+| W4 | body and wings never in rock | |
+| W5 | never comes or goes before her eyes (nearer than 44 m, in the picture, nothing between) | |
+| W6 | no two of its ways nearer to each other than 3 m on average | "never the same way twice" |
+| W7 | she hangs still: it comes for a look in half of the stops or more, never nearer than 3.5 m | a reward for being calm; real mantas do it |
+| W8 | no sweeper's own spot in rock | |
+| W9 | the manta under 0.3 ms a tick | |

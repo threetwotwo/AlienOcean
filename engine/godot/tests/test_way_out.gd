@@ -1,22 +1,22 @@
 ## Way out test 0.1.0 (2 Jan 2027): the manta that crosses far out (blockout_passer.gd) and the sweepers under the arch on the way from the calm garden to the Canyons, in the real place among the real rocks. sandboxes/calm_garden/PASS.md, W1 to W9.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_way_out.gd -- [--lots 6] [--first 1] [--stops 1]
-## Pictures from the player's own camera: ... -- --film DIR --lot N [--cut A B] [--every 3] [--size W H] [--stop X]   (X: the metre of x where she hangs still)
+## Pictures from the player's own camera: ... -- --film DIR --lot N [--cut A B] [--cut C D] [--every 3] [--size W H] [--stop X]   (X: the metre of x where she hangs still)
 extends SceneTree
 const Passer := preload("res://core/m35_lives/passer.gd")
 const Along := preload("res://tools/swim_along.gd")
-var a := {"--lots": "6", "--first": "1", "--film": "", "--lot": "1", "--every": "3", "--stop": "", "--from": "0"}; var cut := [0.0, 60.0]; var size_ := Vector2i(1280, 720)
+var a := {"--lots": "6", "--first": "1", "--film": "", "--lot": "1", "--every": "3", "--stop": "", "--from": "0", "--record": "res://sandboxes/calm_garden/profile.json"}; var cuts: Array = []; var size_ := Vector2i(1280, 720)
 var m: KitPlay; var g: GameRoot; var ray; var hang; var bad := 0; var t := 0.0; var runs: Array = []; var r := {}; var k := 0; var x := 0.0; var still := 0.0; var along; var shot := 0; var n := 0; var rows := []
 func say(id: String, ok: bool, what: String) -> void: bad += int(not ok); print("PASS " if ok else "FAIL ", id, "  ", what)
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args()
 	for i in u.size():
 		if a.has(u[i]): a[u[i]] = u[i + 1]
-		if u[i] == "--cut": cut = [float(u[i + 1]), float(u[i + 2])]
+		if u[i] == "--cut": cuts.append([float(u[i + 1]), float(u[i + 2])])
 		if u[i] == "--size": size_ = Vector2i(int(u[i + 1]), int(u[i + 2]))
-	if a["--film"] != "": DirAccess.make_dir_recursive_absolute(a["--film"]); DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_; root.use_taa = true
-	m = KitPlay.new(); m.g = KitPlay.make_game("res://sandboxes/calm_garden/profile.json"); g = m.g; root.add_child.call_deferred(m)
+	if a["--film"] != "": DirAccess.make_dir_recursive_absolute(a["--film"]); DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_      # no TAA: each program built once more with motion is 15 GB in the cloud
+	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g; root.add_child.call_deferred(m)
 func _put(p: Vector3, v: Vector3, f: Vector3) -> void:
-	var b = g.girl.body; b.global_position = p; b.velocity = v; b.motor.swimmer.vel = v; b.motor.swimmer.yaw = atan2(-f.x, -f.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.yaw = b.motor.swimmer.yaw; g.cam.pitch = 0.0
+	var b = g.girl.body; b.global_position = p; b.velocity = v; b.motor.swimmer.vel = v; b.motor.mode = b.motor.Mode.SWIM; b.started = false; b.motor.swimmer.yaw = atan2(-f.x, -f.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.yaw = b.motor.swimmer.yaw; g.cam.pitch = -0.1
 func _mind(seed_: int) -> void: ray._set = true; ray.mind = Passer.new(); ray.mind.setup(PackedVector3Array(ray.rec.way.map(ray._w)), ray._free, ray._y0, seed_, {"half": 0.5 * float(ray.prof.span) * ray.scale_k})
 func _physics_process(dt: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
@@ -73,13 +73,15 @@ func _film(dt: float) -> bool:
 	if along == null:
 		_mind(runs[0].seed); var way: Array = Array(ray.mind.way); way = way.slice(int(a["--from"])); _put(way[0], Vector3.ZERO, way[4] - way[0]); along = Along.new(way.filter(func(p): return way.find(p) % 4 == 0), 1.3 / 3.3); t = 0.0; still = 0.0; root.find_children("*", "CanvasLayer", true, false).map(func(c): c.visible = false)
 	var here: Vector3 = g.girl.body.global_position; var hold: bool = runs[0].stop > 0.0 and here.x > runs[0].stop and still < 40.0; if hold: still += dt
+	if hold and still > 1.5 and ray.mind.state >= Passer.PASS:      # whoever plays looks after it
+		var d: Vector3 = ray.mind.pos - g.girl.eye_point(); var k2 := 1.0 - exp(-1.3 * dt); g.cam.yaw = lerp_angle(g.cam.yaw, atan2(-d.x, -d.z) - 0.22, k2); g.cam.pitch = lerpf(g.cam.pitch, clampf(atan2(d.y, Vector2(d.x, d.z).length()) * 0.8, -0.3, 0.75), k2)
+	elif not hold: g.cam.pitch = lerpf(g.cam.pitch, -0.1, 1.0 - exp(-3.0 * dt))      # ... and looks where she is going, not at the sand under her
 	if t > 1.0: g.input_source = Callable() if hold else along.packet.bind(g)
-	return t > cut[1]
+	return t > cuts[-1][1]
 func _process(_d: float) -> bool:
 	if a["--film"] == "" or along == null: return false
-	var on: bool = t >= cut[0] - 0.8; root.disable_3d = not on; if not on: return false
-	n += 1
-	if t >= cut[0] and n % int(a["--every"]) == 0:
-		var f := "%s/%05d.jpg" % [a["--film"], int(round(t * 30))]; RenderingServer.frame_post_draw.connect(func(): root.get_texture().get_image().save_jpg(f, 0.92), CONNECT_ONE_SHOT)
-		print("FILM %.2f her %s ray %s state %d off %.1f in picture %s" % [t, g.girl.body.global_position.snappedf(0.1), ray.mind.pos.snappedf(0.1), ray.mind.state, ray.mind.pos.distance_to(g.girl.body.global_position), root.get_camera_3d().is_position_in_frustum(ray.mind.pos)])
+	n += 1; var on: bool = cuts.any(func(c): return t >= c[0] - 0.8 and t <= c[1]) and (n + 2) % int(a["--every"]) < 3; root.disable_3d = not on; if not on: return false      # between two pictures nothing is drawn
+	if cuts.any(func(c): return t >= c[0] and t <= c[1]) and n % int(a["--every"]) == 0:
+		var f := "%s/%05d.jpg" % [a["--film"], int(round(t * 30))]; if not "--dry" in OS.get_cmdline_user_args(): RenderingServer.frame_post_draw.connect(func(): root.get_texture().get_image().save_jpg(f, 0.92), CONNECT_ONE_SHOT)
+		print("FILM %.2f her %s ray %s state %d off %.1f in picture %s pace %.2f still %.1f asked %d %s %s" % [t, g.girl.body.global_position.snappedf(0.1), ray.mind.pos.snappedf(0.1), ray.mind.state, ray.mind.pos.distance_to(g.girl.body.global_position), root.get_camera_3d().is_position_in_frustum(ray.mind.pos), g.actors.player().pace, ray.mind._still, ray.mind._asked, ray.mind.why, ray.mind.events.map(func(e): return [snappedf(e[0], 0.1)] + e.slice(1))])
 	return false
