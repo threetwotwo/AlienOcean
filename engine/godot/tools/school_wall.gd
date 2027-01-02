@@ -63,7 +63,7 @@ func _card() -> void:
 #include "res://look/port_view.gdshaderinc"
 void vertex() { bl_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(bl_pos); }
 void fragment() { ALBEDO = vec3(0.8); ROUGHNESS = 1.0; SPECULAR = 0.0; bl_fr = body_fill(bl_pos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)); ALBEDO *= bl_fr; }"""
-	var m := ShaderMaterial.new(); m.shader = sh; var b := SphereMesh.new(); b.radius = 0.25; b.height = 0.5; b.material = m; card = MeshInstance3D.new(); card.mesh = b; root.add_child(card); card.global_position = cam.global_transform * Vector3(-1.5, 0.3, -2.5)
+	var m := ShaderMaterial.new(); m.shader = sh; var b := SphereMesh.new(); b.radius = 0.25; b.height = 0.5; b.material = m; card = MeshInstance3D.new(); card.mesh = b; root.add_child(card); card.global_position = cam.global_transform * Vector3(-2.2, -0.6, -3.0)
 
 func _school() -> void:
 	s = FishSchool.new() if old else Crowd.new(); s.species_id = a["--species"]; s.count = int(a["--n"]); s.seed_ = int(a["--seed"]); s.body_m = float(a["--body"]); s.home_radius_m = float(a["--r"]); s.position = c + v3["--off"]; load("res://adapters/godot/school_shade.gd").stops = Vector2(v3["--stops"].x, v3["--stops"].y)

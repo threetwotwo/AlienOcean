@@ -27,7 +27,7 @@
   "red_to": 14.0,
   "sand_red": 0.78,
   "sand_far": 0.07,
-  "ev": 0.75,
+  "ev": 1.5,
   "ev_dim": 2.0,
   "warmth": 0.0,
   "bounce": 0.5,
@@ -89,6 +89,8 @@
   "slick": 12.0,
   "ripple": 0.02,
   "own": 1.0,
-  "motes": 0.4
+  "motes": 0.4,
+  "white_green": 1.04,
+  "film_contrast": 1.5
  }
 }
