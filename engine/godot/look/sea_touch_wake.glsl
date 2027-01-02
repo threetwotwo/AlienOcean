@@ -13,12 +13,15 @@ layout(rgba16f, set = 0, binding = 3) uniform restrict writeonly image2DArray fo
 layout(set = 0, binding = 5) uniform sampler2DArray a_was;
 layout(rgba16f, set = 0, binding = 6) uniform restrict writeonly image2DArray a_now;
 layout(rgba16f, set = 0, binding = 7) uniform restrict image2DArray dome;
+layout(set = 1, binding = 0) uniform sampler2D wash_top;      // higher than the sea m, depth m, white, the net's height
+layout(set = 1, binding = 1) uniform sampler2D wash_flow;     // run-off, how it runs x, y m/s, how fast it shoots up
 const int SRC = 96, FOAM = 96, STIR = 32;
 layout(set = 0, binding = 4, std140) uniform Params {
 	vec4 at[3]; vec4 was_at[3]; vec4 k; vec4 src[SRC]; vec4 fsrc[FOAM];      // as look/sea_touch_press.glsl
 	vec4 w;              // stirs, how wide a wake the body leaves m, a clock s
 	vec4 law;            // how hard it boils (x the speed), foam's life s, the air's life s, foam a second from the air below
 	vec4 stir[STIR * 2]; // from x, y to x, y (island m); radius m, how near the top 0..1 (below 0: no body, the water that washes along a thing's edge; its way is where the water runs), how hard it boils m/s, how much air it beats in 0..1
+	vec4 wash;           // the white water solver's pool (look/rock_wash.glsl): its middle x, y, its size m, 1 = take its white and its way
 };
 const int N = 256;
 const float SIZE[3] = float[](5.0, 20.0, 72.0);
@@ -77,6 +80,9 @@ void carrying(ivec3 id) {
 	int l = id.z; ivec2 p = id.xy; float L = at[l].z, dt = at[l].w, dx = L / float(N), W = w.y; vec2 off, x = place(p, l, off);
 	float rim = max(abs(off.x), abs(off.y)) / L; vec2 before = abs(x - was_at[l].xy) / L; float keep = exp(-dt * 9.0 * smoothstep(0.38, 0.49, rim)) * (max(before.x, before.y) > 0.492 ? 0.0 : 1.0) * (1.0 - k.w);
 	vec2 u = vec2(flow(p + ivec2(1, 0), l) - flow(p - ivec2(1, 0), l), flow(p + ivec2(0, 1), l) - flow(p - ivec2(0, 1), l)) / (2.0 * dx); u *= min(1.0, 3.0 / max(length(u), 1e-3)); float own; u += round_(x, dt, own);
+	// water that a rock or a ship has thrown about (2 Jan 2027; the pool's white had been laid flat on the sea with holes stamped into it): its white is foam like all other here, it boils where it was struck, runs the way the pool's own water runs, gathers where that sinks and grows old in this one map
+	vec4 wt = vec4(0.0), wf = vec4(0.0); float wk = 0.0;
+	if (wash.w > 0.5) { vec2 d = abs(x - wash.xy) / wash.z; float e = 1.0 - smoothstep(0.43, 0.49, max(d.x, d.y)); if (e > 0.0) { vec2 uv = (x - wash.xy) / wash.z + 0.5; wt = textureLod(wash_top, uv, 0.0); wf = textureLod(wash_flow, uv, 0.0); u = mix(u, wf.yz, e * smoothstep(0.05, 0.30, wt.y)); wk = e * smoothstep(0.08, 0.75, wt.z) * smoothstep(0.02, 0.15, wt.y); } }
 	vec2 q = vec2(p) + 0.5, half_ = q - 0.5 * dt / dx * (u + imageLoad(dome, id).yz + texelFetch(a_was, id, 0).xy), go = u + dome_at(half_, l).yz + textureLod(a_was, vec3(half_ / float(N), float(l)), 0.0).xy; float sp = length(go); go *= min(1.0, 7.0 / max(sp, 1e-3)); vec2 from = q - go * dt / dx;
 	vec4 o = old(from, l) * vec4(keep, keep, 1.0, 1.0), a = textureLod(a_was, vec3(from / float(N), float(l)), 0.0) * keep;
 	float apart = (dome_at(from + vec2(1.0, 0.0), l).y - dome_at(from - vec2(1.0, 0.0), l).y + dome_at(from + vec2(0.0, 1.0), l).z - dome_at(from - vec2(0.0, 1.0), l).z) / (2.0 * dx);
@@ -86,6 +92,10 @@ void carrying(ivec3 id) {
 	float add = 2.2 * imageLoad(work, id).z; for (int i = 0; i < int(k.y); i++) { vec2 r = (x - fsrc[i].xy) / max(fsrc[i].z, 1.2 * dx); float e = dot(r, r); if (e < 5.0) add += fsrc[i].w * exp(-1.6 * e); }
 	float big = L / SIZE[l]; o.x *= exp(-dt / (law.y * big * sqrt(big)) * mix(1.15, 0.85, clamp(o.x, 0.0, 1.0))); o.x = max(o.x - 0.022 * dt / big, 0.0) + law.w * a.w * dt;
 	o.y = mix(o.y * exp(-dt / 0.8), 1.0, clamp(add / max(o.x + add, 1e-3), 0.0, 1.0)); o.x = min(o.x + add * (1.0 - 0.7 * min(o.x, 1.0)), max(o.x, 1.15)); a.w = min(a.w + 0.35 * add, max(a.w, 1.0));
+	if (wk > 0.004) {
+		float n = lump(vec3(x / (0.55 * W), w.z * 1.3)).x, n2 = lump(vec3(x / (0.23 * W) + 9.0, w.z * 2.3)).x;
+		o.x = max(o.x, wk * clamp(0.85 + 1.0 * n + 0.6 * n2, 0.0, 1.3)); o.y = max(o.y, wk * clamp(0.9 + 0.6 * n, 0.0, 1.0)); a.z = max(a.z, wk * (0.7 + 0.6 * n)); a.w = max(a.w, wk * clamp(0.85 + 0.5 * n, 0.0, 1.0));
+	}
 	// what the bodies stir, all along their way since the last picture
 	float n1 = 9.0, n2 = 0.0;
 	for (int i = 0; i < int(w.x); i++) {

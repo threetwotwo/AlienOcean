@@ -27,6 +27,8 @@ float touch_lift(vec2 x, vec2 still_, vec3 cam, float de) {      // for the mesh
 global uniform sampler2D wash_top : filter_linear, repeat_disable;
 global uniform vec4 wash_at;             // the middle, island x, y, its size m, 1 = there is one
 float wash_in(vec2 x) { vec2 d = abs(x - wash_at.xy) / max(wash_at.z, 1.0); return wash_at.w < 0.5 ? 0.0 : 1.0 - smoothstep(0.47, 0.495, max(d.x, d.y)); }
+// how much of the pool's own white is still to be drawn straight: where the foam map lies it has the white (look/sea_touch_wake.glsl), here stays only the thin sheet on the stone
+float wash_own(vec2 x, float deep) { return 1.0 - touch_in(x, 2) * smoothstep(0.10, 0.60, deep); }
 vec4 wash_read(vec2 x) { return textureLod(wash_top, (x - wash_at.xy) / wash_at.z + 0.5, 0.0); }
 // the sea's net there, z = its height by the waves it carries: the pool's own height, and toward the rim only what the pool adds. (Added all the way in, every wave too short for the net but not for the pool stood on the ledge as a tower of water)
 float wash_z(vec2 x, float z) { float w = wash_in(x); if (w <= 0.0) return z; vec4 q = wash_read(x); vec2 d = abs(x - wash_at.xy) / wash_at.z; float e = wash_at.z / 100.0, n = 0.2 * (q.w + wash_read(x + vec2(e, 0.0)).w + wash_read(x - vec2(e, 0.0)).w + wash_read(x + vec2(0.0, e)).w + wash_read(x - vec2(0.0, e)).w);      // (rounded over two hands: a surge's brow was a sharp edge, like ice)

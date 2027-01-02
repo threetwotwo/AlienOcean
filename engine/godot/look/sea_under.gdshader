@@ -294,7 +294,7 @@ void fragment() {
 #endif
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
-	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { wsh_ *= wash_read(wi.xy).z; tal.w = max(tal.w, 0.9 * wsh_); }
+	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); wsh_ *= q.z * wash_own(wi.xy, q.y); tal.w = max(tal.w, 0.9 * wsh_); }
 	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w, wsh_);      // (a body's own splash: there wherever it is)
 #endif
 	acc = sea_foam_under_window(fo, acc);

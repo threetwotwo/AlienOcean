@@ -21,6 +21,9 @@ vec3 sky_horizon_ms(vec3 L, float vy) {
 	float w = sky_horizon_k * exp(-max(vy, 0.0) / 0.12);
 	return mix(L, Y * PALE * HZ_LIFT, clamp(w, 0.0, 1.0));
 }
+// how bright the sky's light is to an eye that takes it for white (foam, mist, a wet film give back all colours alike, and are painted by mix(vec3(sky_white(l)), l, k)). By day the plain luminance; the darker it gets the more the eye goes by blue (Purkinje):
+// counted by green alone the deep blue light of the blue hour was hardly any, and white foam lay on the sea as brown dirt (2 Jan 2027, found by the rain thread)
+float sky_white(vec3 l) { return dot(l, mix(vec3(0.06, 0.38, 0.56), vec3(0.2126, 0.7152, 0.0722), smoothstep(5.0, 7.5, log2(max(l.g, 1e-3))))); }
 vec3 sky_dome_shape(vec3 v, vec3 s) {
 	float zenith_angle = clamp(s.y, -1.0, 1.0);
 	float sun_energy = max(0.0, 1.0 - exp(-((PI * 0.5) - acos(zenith_angle))));

@@ -295,12 +295,12 @@ func _climbs(id: String, n: Node3D, k: Array, x: Transform3D, water_y: Callable)
 func deck(id: String, n: Node3D, v: Vector3, water_y: Callable, balls := [], x_ = null) -> void:
 	var sea := FftSea._published as FftSea; if not RockWash.on or sea == null or n == null or not _bodies.has(id): return
 	var x: Transform3D = (n.global_transform if x_ == null else x_ as Transform3D).orthonormalized(); var far := _eye().distance_to(x.origin); var c := x.origin; var level: float = water_y.call(c.x, c.z); if not _decks.has(id): _decks[id] = reach_of(n) if balls.is_empty() else reach_balls(balls)
-	var k: Array = _decks[id]; var r: float = k[0]; var hs: float = sea.moments.get("hs", 0.0); var away := c.y + float(k[1]) > level + hs + 0.5 or c.y + float(k[2]) < level - 1.5 * hs - 1.0      # (wholly in the air, or wholly under)
+	var k: Array = _decks[id]; var r: float = k[0]; var hs: float = sea.moments.get("hs", 0.0); var away := c.y + float(k[1]) > level + hs + 0.5 or c.y + float(k[2]) < level - 1.5 * hs - 1.0      # (wholly in the air, or wholly under. A lagoon's swell, 9 cm, climbs nothing: there TouchPool alone, and no cost)
 	if id == _washes:
 		if wash == null: _washes = ""; return
 		if away or far > 9.0 * r + 40.0: wash.leave(); wash = null; _washes = ""; return
 		wash.move(x, v); _flies(sea, far); return
-	if away or far > 7.0 * r + 30.0 or (hs < 0.12 and v.length() < 1.0) or (_washes != "" and far > 0.7 * _eye().distance_to(_wash_c)): return
+	if away or far > 7.0 * r + 30.0 or hs < 0.25 or (_washes != "" and far > 0.7 * _eye().distance_to(_wash_c)): return
 	if wash != null: wash.leave()
 	var long: Vector4 = SeaSpectrum.band_moments(SeaSpectrum.derive(sea.params), 0.02, 1.6, 30, 24); var kk := sqrt((long.y + long.z) / maxf(long.x, 1e-6))
 	wash = RockWash.new(sea); wash.depth = clampf(1.0 / maxf(kk, 0.05), 1.0, 9.0); _washes = id; _wash_r = r; _wash_c = c; wash.move(x, v); var wide := 2.0 * (r + clampf(1.3 * wash.depth, 1.5, 0.6 * r + 2.0)); var still := level - sea.height_at(c.x, c.z)
@@ -366,7 +366,7 @@ func _edge(id_: String, b: Dictionary, k: Array, x: Transform3D, dt: float, t: f
 		edge.append([p - Vector3(0, s, 0), o * 0.9 + wind * 1.3, f * lerpf(1.0, 0.65, 0.5 + 0.5 * lee) * (1.0 if up > 0.0 else 0.6) * lerpf(0.25, 1.0, here_)])      # (and the wind and its waves take all that floats off to the lee)
 	if edge.is_empty(): return
 	var pool: bool = wash != null and id_ == _washes      # (where the water itself climbs, look/rock_wash.glsl makes the white of the strike and its spray: here only what drifts off and grows old)
-	if pool and SeaWater.now != null and SeaWater.now.runs: return      # (in a storm the pool's white goes into the sea's own foam: look/wake_water.glsl)
+	if pool and TouchPool.WAKE: edge.clear(); return      # (the pool's white goes into the map: a storm's own, look/wake_water.glsl, else this one's, look/sea_touch_wake.glsl)
 	b.owed = minf(float(b.get("owed", 0.0)) + dt * (2.6 if pool else 6.0) * size * (0.3 + f), 4.0)
 	while b.owed >= 1.0:
 		b.owed -= 1.0; var q: Array = edge[rng.randi() % edge.size()]; var far := pow(rng.randf(), 2.0); _whites.append([q[0] + q[1] * far * 0.55 * size * f, rng.randf_range(0.10, 0.22) * size * (0.7 + 0.8 * far), q[2] * (1.0 - 0.6 * far)])
@@ -540,7 +540,7 @@ var _aged := false
 func _age(size: float) -> void:
 	if not _skins.has(_on): if _aged: pool.law = TouchPool.LAW; _aged = false
 	if not _skins.has(_on): return
-	_aged = true; var k := clampf(pow(size / 0.4, 0.5), 1.0, 5.0) / pow(pool.scale, 1.5); pool.law = Vector4(TouchPool.LAW.x, TouchPool.LAW.y * k * 0.8, TouchPool.LAW.z * clampf(pow(size / 0.4, 0.5), 1.0, 4.0), 0.05)
+	_aged = true; var k := clampf(pow(size / 0.4, 0.5), 1.0, 5.0) / pow(pool.scale, 1.5); pool.law = Vector4(TouchPool.LAW.x, TouchPool.LAW.y * k * 0.8, TouchPool.LAW.z * clampf(pow(size / 0.4, 0.5), 1.0, 4.0), 0.05 if wash == null else 0.16)
 ## how hard the thing that stands nearest to the eye is washed, 0..1, the last seconds (look/sea_top: thin water over it is white then)
 func _washed() -> float: var b: Dictionary = _bodies.get(_on, {}); return float(b.get("foams", 0.0)) if _skins.has(_on) else 0.0
 
