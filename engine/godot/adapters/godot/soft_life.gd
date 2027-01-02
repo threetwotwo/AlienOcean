@@ -88,20 +88,20 @@ static func _load(kind: String) -> void:
 ## A broad low body keeps the light of the whole sky from the rock along its edge, finer than the kept shade's texels: how dark it is there is read from the body's own outline (its far level seen from above), softened over a finger's length. Laid on what stands under it, never on the animal itself (its layers).
 static var _seats := {}
 static func _seat_shade(kind: String, at: Transform3D, K: Dictionary) -> Decal:
-	const N := 64; var me: ArrayMesh = _meshes[kind][2]; var box := me.get_aabb(); var w := maxf(box.size.x, box.size.z) + 0.24; var mid := box.get_center()
+	const N := 64; var me: ArrayMesh = _meshes[kind][2]; var box := me.get_aabb(); var w := maxf(box.size.x, box.size.z) + 0.36; var mid := box.get_center()
 	if not _seats.has(kind):
 		var v: PackedVector3Array = me.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]; var a := PackedFloat32Array(); a.resize(N * N); var im := Image.create(N, N, true, Image.FORMAT_RGBA8)
 		for p in v:
 			var x := int(((p.x - mid.x) / w + 0.5) * N); var z := int(((p.z - mid.z) / w + 0.5) * N)
-			for i in [-1, 0, 1]:
-				for j in [-1, 0, 1]: a[clampi(z + j, 0, N - 1) * N + clampi(x + i, 0, N - 1)] = 1.0
+			for i in range(-2, 3):
+				for j in range(-2, 3): a[clampi(z + j, 0, N - 1) * N + clampi(x + i, 0, N - 1)] = 1.0
 		for pass_ in 2:
 			for step in [1, N]:
 				var b := a.duplicate()
 				for i in N * N:
 					var s := 0.0
-					for o in range(-2, 3): s += b[clampi(i + o * step, 0, N * N - 1)]
-					a[i] = s / 5.0
+					for o in range(-3, 4): s += b[clampi(i + o * step, 0, N * N - 1)]
+					a[i] = s / 7.0
 		for i in N * N: im.set_pixel(i % N, i / N, Color(0.05, 0.03, 0.06, smoothstep(0.0, 0.75, a[i])))
 		im.generate_mipmaps(); _seats[kind] = ImageTexture.create_from_image(im)
 	var d := Decal.new(); d.texture_albedo = _seats[kind]; d.albedo_mix = K.seat_shade; d.size = Vector3(w, box.size.y + 0.30, w); d.transform = at * Transform3D(Basis(), mid); d.upper_fade = 0.02; d.lower_fade = 0.02; d.normal_fade = 0.0
