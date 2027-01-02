@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count looks at rest where rest is now
+- `handover_count` row HC4 went red (411 sets a picture) because the kept shade is now gathered while the calm garden loads, so the loading ends at picture 39. The row now looks at pictures 55 to 60: 9 sets, at most 12 allowed. `mac_session.sh` garden_new31 also times a school close by.
+
 ## 0.6.0-dev (2 Jan 2027, fish school on the graphics chip): thousands of fish (Gary 1 Jan: "Unreal era fish school work thread, useful? 100,000 fish was the goal?"; "Ok"). In no place of the game yet.
 - `core/m31_school/school_step.glsl`, `adapters/godot/school_gpu.gd`: the open water rules of `school_sim.gd` as a compute step, 30 a second. No rocks, seats or food yet: schools at a reef stay with `FishSchool`. A RULE changed in one file is changed in the other, or `tests/test_school_gpu.gd` fails.
 - `fish/school_draw.glsl`, `adapters/godot/school_crowd.gd` (`SchoolCrowd`): each fish's pose, level and row are worked out on the chip too and written into Godot's own lists, with last picture's row beside it (true motion for FSR). The fish wear `creature_school.gdshader` unchanged. A limit to each level, biggest first (`most`). `lens_m`: no fish on the lens. `AO_CROWD=0`: none.
