@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The glow lights the place (2 Jan 2027, plankton thread)
+- Gary, 2 Jan 2027 05:57 Bangkok, on five pictures of a glowing bay: "These look prettty good"; 08:13, on the card: "Yes, but dimmer on the floor" (half the light on sand and stones).
+- What you will see on the moonless night: a swimmer's glow falls on stones, rock and sand under its wake. The glow is ragged patches with sparks in clusters, deep blue to cyan, white only in the hottest torn water. From over the sea the ripples break it up, and dolphins' backs stay dark.
+- Roots: the glow was a picture over the water and lit nothing (`adapters/godot/plankton_lamps.gd`, lamps left behind in the wake); a back fin's light lay on the back (`look/plankton_skin.gdshader`); fine stripes came from step noise (`look/plankton_haze.glsl`).
+- Off: AO_PLANKTON_LAMPS=0, AO_RAGGED=0. Test: `tests/test_plankton_lamps.gd`.
+
 ## She stays herself in the Canyons, the First Cave and the coral tree forest (2 Jan 2027, caves thread)
 - What you will see: through the door from the garden she keeps her own face, hair and suit. Before, she turned back into the old grey figure.
 - Root: these places' records never named who swims ("swimmer"), so the game took the stand-in; our films set AO_GIRL_BODY by hand and hid it. Mended where the records are written (`tools/blockout/canyons_level.py`, `coral_trees_level.py`) and in the records; the First Cave at noon takes it from the Canyons.
