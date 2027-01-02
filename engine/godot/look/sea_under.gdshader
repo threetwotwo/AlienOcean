@@ -546,6 +546,7 @@ void fragment() {
 		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
+	if (water_side_gold.a > 0.0 && L > 0.0) col = w_side_gold(col, normalize(sea_gdt(wi) - CAMERA_POSITION_WORLD));      // a low sun's gold, over the surface as over the haze beside it (no line at the horizon)
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));
 	}   // profiling: flat

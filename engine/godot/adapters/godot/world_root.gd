@@ -246,7 +246,9 @@ static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
 ## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}, "sun": {"waves", "wave_m", "haze"}: its own waves over it (SunMap.room)}].
 ## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. Rooms that overlap turn into each other.
-static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun]
+## "by_day": true = a room of the day's light only: as the night falls it gives way to the level's own (a stronger sun in a room would be a stronger moon too).
+static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}, its own sun, by day only]
+static var room_day := 1.0        # 1 = day, 0 = night, in 32 steps (apply)
 static var room_k := 0.0          # how far she is in one now, 0 to 1
 static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 	for q: Dictionary in rooms:
@@ -255,7 +257,7 @@ static func set_rooms(rooms: Array, frame: Transform3D) -> void:
 		for k: String in q.water:
 			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
 			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
-		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {})])
+		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own, q.get("sun", {}), bool(q.get("by_day", false))])
 ## True when the light has changed: apply() then takes it. In 32 steps a room, so that a swim through a door sets the light 32 times, not every frame.
 ## Where rooms overlap they share her: each counts by how far she is in it, so one room's light turns into the next one's. (Until 29 Dec 2026 only the strongest counted: the light jumped in one frame where a hall gave way to its door.)
 static func room_step(eye: Vector3) -> bool:
@@ -264,7 +266,7 @@ static func room_step(eye: Vector3) -> bool:
 	if _rooms.is_empty() or level_water.is_empty(): return false
 	var ks := PackedFloat32Array(); var most := 0.0; var sum := 0.0
 	for r: Array in _rooms:
-		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
+		var k := roundf((1.0 - smoothstep(0.0, 1.0, (eye.distance_to(r[0]) - r[1]) / r[2])) * (room_day if r[5] else 1.0) * 32.0) / 32.0; ks.append(k); most = maxf(most, k); sum += k
 	if ks == _room_in: return false
 	_room_in = ks; room_k = most; _room_share = PackedFloat32Array()
 	for k in ks: _room_share.append(k * most / sum if sum > 0.0 else 0.0)      # together as much as she is in the one she is deepest in
@@ -436,6 +438,7 @@ var sun_hue := Vector3.ONE      # the sun's colour at this hour, unit luminance 
 ## the sand's bounce stood in midday blue (Gary 28 Dec: sky "and the accompanying look underwater"). The day's look was picked with the sun SUN_IN_REF degrees up, whose light
 ## the eye takes for white, so it is seen from there: nothing changes above that height, and it turns to gold as the sun goes down.
 const SUN_IN_REF := 40.0
+const GOLD_M := 14.0      # m down at which a low sun's gold in the haze ("gold") keeps twice as close to the sun
 func sun_in(hue: Vector3) -> Vector3:
 	var c := _light_col(SkyClock.kelvin_rgb(SkyClock.STAR.kelvin) * air_tint(SUN_IN_REF)).srgb_to_linear(); var o := Vector3(minf(hue.x * c.g / maxf(hue.y * c.r, 1e-6), 1e3), 1.0, hue.z * c.g / maxf(hue.y * c.b, 1e-6))
 	o.x = maxf(o.x, 1.0); o.z = minf(o.z, 1.0); return o / (0.2126 * o.x + 0.7152 + 0.0722 * o.z)
@@ -1217,14 +1220,15 @@ func _sea_reach_new(n: Node) -> void:
 
 func apply(cam_y: float) -> Dictionary:
 	var eye_ := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw)), 24.0, SkyClock.MONTHS, {}, SkyMap.orbits_of(sky_mood)), effective_overcast())
+	if not sky_mood.is_empty():      # the night sky's own light on the world: next to nothing under the moons, all there is without them
+		SkyMap.with_night(st, sky_mood)
+	room_day = roundf((1.0 - night_weight(st.total)) * 32.0) / 32.0
 	if eye_ != null: room_step(eye_.global_position)
 	_take_level_water()
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(sky_hours(), float(SunMap.level.get("turn", noon_yaw)), 24.0, SkyClock.MONTHS, {}, SkyMap.orbits_of(sky_mood)), effective_overcast())
-	if not sky_mood.is_empty():      # the night sky's own light on the world: next to nothing under the moons, all there is without them
-		SkyMap.with_night(st, sky_mood)
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
@@ -1375,6 +1379,8 @@ func apply(cam_y: float) -> Dictionary:
 	RenderingServer.global_shader_parameter_set("water_sky_hue", hue)
 	var side: Array = sky_mood.get("under", {}).get("side", [0.0, 0.0, 0.0]); var to := to_godot(st.sun.dir); to.y = 0.0      # a low sun's side of the sky (look/water_physics w_sky_side)
 	RenderingServer.global_shader_parameter_set("water_sky_side", Vector3(side[0], side[1], side[2])); RenderingServer.global_shader_parameter_set("water_sky_to", to.normalized())
+	var gold: Array = sky_mood.get("under", {}).get("gold", [1.0, 1.0, 1.0, 0.0, 12.0]); var gl := maxf(0.2126 * gold[0] + 0.7152 * gold[1] + 0.0722 * gold[2], 1e-6) / 1.2      # "gold": the colour the haze keeps on a low sun's side, how much of it, and how close to the sun, a third brighter than the blue it replaces (as dark as that it is mustard); the deeper, the closer to the sun (look/water_physics w_side_gold)
+	RenderingServer.global_shader_parameter_set("water_side_gold", Vector4(gold[0] / gl, gold[1] / gl, gold[2] / gl, gold[3])); RenderingServer.global_shader_parameter_set("water_side_near", gold[4] * (1.0 + maxf(water_y - cam_y, 0.0) / GOLD_M))
 	# the sun's own colour at this hour, as it lands on things (light_color before the water's loss), unit luminance: the shafts carry it (look/god_rays)
 	var sun_c := _light_col(tint).srgb_to_linear()
 	sun_hue = Vector3(sun_c.r, sun_c.g, sun_c.b) / maxf(sun_c.get_luminance(), 1e-6)
@@ -1589,7 +1595,7 @@ static func declare_globals() -> void:
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0], "water_alive": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
-		"water_sun_w": [V, Vector3.UP], "water_bounce_tint": [V, Vector3.ONE], "water_sky_hue": [V, Vector3.ONE], "water_sun_hue": [V, Vector3.ONE], "water_sun_in": [V, Vector3.ONE], "water_sky_side": [V, Vector3.ZERO], "water_sky_to": [V, Vector3.RIGHT], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_roof": [F, 1.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
+		"water_sun_w": [V, Vector3.UP], "water_bounce_tint": [V, Vector3.ONE], "water_sky_hue": [V, Vector3.ONE], "water_sun_hue": [V, Vector3.ONE], "water_sun_in": [V, Vector3.ONE], "water_sky_side": [V, Vector3.ZERO], "water_side_gold": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 1, 1, 0)], "water_side_near": [F, 12.0], "water_sky_to": [V, Vector3.RIGHT], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_roof": [F, 1.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
 		"water_glow_k": [F, 1.0], "water_glow_de": [F, 1.0 if GLOW_DE else 0.0], "water_ripple": [F, RIPPLE], "water_mirror_fe": [F, _pick("AO_MIRROR_FLOOR_E", 3.0, 1.0 if MIRROR_FLOOR_E else 0.0)], "water_mirror_k": [F, UNDER.water_mirror_k[0]], "water_under_calm": [F, UNDER.water_under_calm[0]], "water_under_net": [F, UNDER.water_under_net[0]], "water_under_facets": [F, UNDER.water_under_facets[0]], "water_under_sand": [F, UNDER.water_under_sand[0]], "water_under_hue": [F, UNDER.water_under_hue[0]], "reef_ao_share": [F, _envf("AO_REEF_AO_SHARE", 0.75)], "reef_ao_own": [F, _envf("AO_REEF_AO_OWN", 0.0)], "reef_shade_white": [F, _envf("AO_SHADE_WHITE", 0.0)], "reef_shade_lift": [F, _envf("AO_SHADE_LIFT", 0.0)], "reef_shade_deep": [F, _envf("AO_SHADE_DEEP", 0.0)], "reef_shade_open": [F, 0.0], "reef_fish_shade": [F, _envf("AO_FISH_SHADE", 1.0)], "water_silt": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO], "water_clear": [F, 0.0], "water_far_paint": [F, _pick("AO_FAR_PAINT", 0.0, 1.0)], "water_view_red": [F, 0.0], "water_glow_exact": [F, _pick("AO_GLOW_EXACT", 1.0, 0.0)],
 		# the surface seen from below (look/sea_under): the waves' slope kept far off / near, the window edge's softening, up-turned mirror rays folded
 		"water_under_far": [F, _envf("AO_UNDER_FAR", 0.35)], "water_under_near": [F, UNDER.water_under_near[0]], "water_under_edge": [F, UNDER.water_under_edge[0]], "water_under_fold": [F, _envf("AO_UNDER_FOLD", 0.0)], "water_under_lp": [F, _envf("AO_UNDER_LP", 0.0)],

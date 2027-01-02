@@ -11,6 +11,21 @@ day the milestone was reached.
 - Checks: RW8 in `test_rain_wet`; the wet programs are now in the Mac's slots check (`test_shader_slots`).
 - Rough: not timed on the Mac; no rock of the game stands out of the sea yet.
 
+## The triggerfish opens its own mouth, and the batfish's belly spot is no second eye (2 Jan 2027, fish maker thread; Gary's cards of 08:00Z, "Yes, put it in" on both)
+- What you will see: the triggerfish's mouth opens to a wide almond, as on living ones, with eight short white teeth side by side in each jaw, where it had a slit full of long grey fangs. The batfish's belly spot is a ragged splash of ink, its yellow belly fins are broad blades, and its back is lighter and runs out into the back fin. New above, before below: look/triggerfish_mouth_jan2/ and look/batfish_jan2/ in the project files.
+- Records: triggerfish gape 34 (was 18, a guess for the family), no push of the lip borrowed from the snapper, teeth as close-set chisels; batfish spot traced off iNaturalist photo 333085771 (portioid, CC BY), belly fin measured where it lies open.
+- Maker, for every fish at its next export: a close-set row of teeth fills its gum (`fill`), near teeth begin at the midline (each jaw had a gap in its middle), ivory is no longer lilac (`interior.TOOTH_WARM`).
+- Packs: rhinecanthus_aculeatus_nemo r7_jan2, platax_teira_nemo r4_jan2. The maker changed, so `creature_maker stable` counts the others as made by an older one until they are built again; their looks do not change.
+- Rough: the triggerfish's teeth show more than on living ones, whose lips hide them; a dark smudge stands where the batfish's hind bar meets its back fin. Not seen in motion, not timed on the Mac.
+## The garden's way out looks like the Canyons behind it (2 Jan 2027, light thread; found in the film of the whole way) (Gary's card 2 Jan, 15:31 Bangkok: "Yes, put it in")
+- What you will see: over the garden's last 30 metres the water turns clear blue and the sand cream, so the two sides of the door are one sea. By day only; the nights, and the garden before the arch, stay as they are.
+- Rough: her suit gets a little lighter and yellower there. Not checked: the swim through the real door, the Mac.
+
+## Gold around the setting sun under water; specks that catch the beams by day (2 Jan 2027, motes thread; Gary's card 07:58Z: "Yes, put both in")
+- What you will see: at sunset, looking toward the sun from under water, its glow is gold, with a little rose at its edge, and the water everywhere else stays blue and green (it was green up to the sun). Sunset specks are fewer, smaller and paler. By day specks light up where a sunbeam crosses them. The coral trees have a few specks of their own.
+- How: a few metres down the water has taken all red out of its own light, so no multiplier gives gold, only green. "under.gold" of a mood [r, g, b, how much, how close to the sun] is a tint near the sun as it stands in the water (look/water_physics w_side_gold), on the haze and on the surface from below alike. Between gold and blue it goes by rose: mixed straight they make grey.
+- Weighed for the M1 Pro: haze and sea from below about 1 percent more instructions. Not timed or seen on the Mac.
+
 ## The Canyons have room under their time limit again; test_told_alone passes (2 Jan 2027, caves thread)
 - A tenth less a tick in the Canyons (C8 0.96 where the same slow machine gave 1.07 to 1.09): her camera asks all that lives on every second step, sleeping sharks and far flashlight fish live at half the beat, still pools of air under rock are left alone.
 - The hanging sweepers begin where the water has carried them (core/m35_lives/hang.gd): all set off at once to catch up when a place loaded (T4). T7 counted a thought that stands for two ticks as one; it measures per tick now, same limit.
