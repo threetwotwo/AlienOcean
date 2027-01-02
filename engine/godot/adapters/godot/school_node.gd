@@ -200,9 +200,10 @@ func _ready() -> void:
 		if not asset.is_empty() and body_m <= 0.0: body_m = asset.bl_m     # body length from the glb (agreed with the maker)
 	params = Species.params(species_id, body_m, overrides)   # a place's own limits (a small tank's depth band, keys as the record: _m = metres)
 	if home_radius_m >= 0.0: params.R_home = home_radius_m / params.bl_m
-	if curious >= 0.0: params.curious = curious
 	if not tethered: params.R_home = 0.0
 	var n: int = count if count > 0 else params.school_size
+	Species.by_size(params, n, overrides)
+	if curious >= 0.0: params.curious = curious
 	if path.size() >= 3:
 		var pts := []
 		for q in path: pts.append((q - home) / params.bl_m)
