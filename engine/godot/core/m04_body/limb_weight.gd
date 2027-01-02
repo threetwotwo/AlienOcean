@@ -37,14 +37,14 @@ static func _home(x: Vector3, xv: Vector3, back: float, dt: float) -> Array:
 func step(at: Transform3D, body: Basis, went: Vector3, dt: float, free := true) -> Transform3D:
 	if dt <= 0.0: return Transform3D(Basis(q) * at.basis, at.origin + e)
 	if not p.is_finite() or went.length() > PLACE: clear(); p = at.origin; b = at.basis; bb = body; return at
-	var lo := maxf(dt, TICK)     # (what the game's own step lets through, a finer one does too: 3 mm made up softly at 120 steps a second moved the swimming measures)
-	var s := at.origin - p; var x := _more(s, v * dt, ACC * lo * lo) if free else Vector3.ZERO
+	var few := maxf(dt, TICK); few *= few * few / dt     # (a finer step than the game's own, 1/120 s in tests: as much as goes through in the game's in two of them, or a hand that turns a little over and back between two game steps is eased too)
+	var s := at.origin - p; var x := _more(s, v * dt, ACC * few) if free else Vector3.ZERO
 	if x != Vector3.ZERO:
-		var x2 := _more(s - went, vr * dt, ACC * lo * lo); if x2.length_squared() < x.length_squared(): x = x2
+		var x2 := _more(s - went, vr * dt, ACC * few); if x2.length_squared() < x.length_squared(): x = x2
 	e -= x; v = (s - x) / dt; vr = (s - x - went) / dt
-	var sq := Quaternion((at.basis * b.transposed()).orthonormalized()); var r := _rv(sq); var xr := _more(r, w * dt, TURN * lo * lo) if free else Vector3.ZERO
+	var sq := Quaternion((at.basis * b.transposed()).orthonormalized()); var r := _rv(sq); var xr := _more(r, w * dt, TURN * few) if free else Vector3.ZERO
 	var t := body.transposed(); var rr := _rv(Quaternion((t * at.basis * b.transposed() * bb).orthonormalized()))     # (the same step as her trunk sees it)
-	if xr != Vector3.ZERO and _more(rr, wr * dt, TURN * lo * lo) == Vector3.ZERO: xr = Vector3.ZERO
+	if xr != Vector3.ZERO and _more(rr, wr * dt, TURN * few) == Vector3.ZERO: xr = Vector3.ZERO
 	if xr != Vector3.ZERO: q = (q * _qv(r - xr) * sq.inverse()).normalized(); wr = t * (r - xr) / dt
 	else: wr = rr / dt
 	w = (r - xr) / dt
