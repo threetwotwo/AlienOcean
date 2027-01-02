@@ -38908,6 +38908,111 @@
    "built_by": "engine/godot/tools/reef/kit/hero_tiers.py 0.4.0 + thin_paint.py"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319.glb",
+   "md5": "5d74c0b47d63b9d85a49ecd80cae198d",
+   "bytes": 2591920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l1.glb",
+   "md5": "cda5a4a583d8330c2342b37db00780d4",
+   "bytes": 793516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l2.glb",
+   "md5": "408656ab2c41687ffd3b2c2e5e0c0a65",
+   "bytes": 181508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l3.glb",
+   "md5": "44697f7e1c1aec0e882081133177ea2b",
+   "bytes": 44736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w4_mint_v319_l4.glb",
+   "md5": "54c91bd16d8ecbdb48bc40fc1fd86314",
+   "bytes": 12332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319.glb",
+   "md5": "f9d969a3d46afedf4d70e5f32442299c",
+   "bytes": 2578788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l1.glb",
+   "md5": "9a3938e36fc1d22fa5690adba279d607",
+   "bytes": 792888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l2.glb",
+   "md5": "414856beaba05416a35d63138a3da93c",
+   "bytes": 181024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l3.glb",
+   "md5": "7ac0d1525554bf2a70ede20ca128de39",
+   "bytes": 44164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w5_mint_v319_l4.glb",
+   "md5": "d34e8c7245d77d89ed09e0565ac3a385",
+   "bytes": 11896,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319.glb",
+   "md5": "ca274670b4bd3470027d715b9dfe86a3",
+   "bytes": 2549104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l1.glb",
+   "md5": "1372cf8f6208aa5ca0f71e75f32656e1",
+   "bytes": 793324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l2.glb",
+   "md5": "fb584894dd2580d32c9b7a4ae52ea25e",
+   "bytes": 181316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l3.glb",
+   "md5": "24d6bae24d62ccb374a2af4bb800f243",
+   "bytes": 44496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_w6_mint_v319_l4.glb",
+   "md5": "ab030e068d79df5d9596bd41147d3999",
+   "bytes": 12188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar",
+   "built_by": "tools/reef/kit/hero_export.py + hero_far.py plate_w4_sea, w5_sea, w6_sea"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_b1_mint_v273.glb",
    "md5": "eb176ebae11bd2377f8a3647430b97b6",
    "bytes": 2474568,
