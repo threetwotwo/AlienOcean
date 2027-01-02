@@ -285,3 +285,13 @@ def test_lips_silver_by_a_mark_alone_are_skin_too():
 def test_round_lips_without_a_jaw_plate_the_fold_is_skin_too():
     from creature_maker import maps
     col = np.full((2, 3), .6); lip = np.ones(2); _, M, _ = maps.soft_lips(col, np.full(2, .5), np.full(2, .3), lip, np.zeros(2), np.zeros(2), plate=False); _, P, _ = maps.soft_lips(col, np.full(2, .5), np.full(2, .3), lip, np.zeros(2), np.zeros(2)); assert M[0] < .2 < P[0]
+
+
+def test_bare_skin_of_a_fish_told_as_seen_is_grey_at_every_lightness():
+    """a sergeant major's lips, 3 Jan 2027: one paint for every lightness was a brown and olive outline round its mouth"""
+    from creature_maker import garden_light as gl, maps
+    from creature_maker.coat import pigment
+    lip, roll = np.ones(3), np.zeros(3); col = pigment.to_rgb(np.array([[40.0, -6, -14], [63, -3, -25], [80, -1, -18]]))      # (paler than this the film itself goes to white)
+    c, _, _ = maps.soft_lips(col, np.full(3, .5), np.full(3, .3), lip, roll, 0.0, plate=False, seen=True); q = np.array([gl.seen(v) for v in pigment.to_lab(c)])
+    assert np.abs(q[:, 1:] - gl.GREY).max() < 1.5, q
+    old = np.array([gl.seen(v) for v in pigment.to_lab(maps.soft_lips(col, np.full(3, .5), np.full(3, .3), lip, roll, 0.0, plate=False)[0])]); assert old[1:, 2].min() > 0      # (what it was: warm)
