@@ -19,7 +19,10 @@ float wet_sea_y(vec3 p) { float y = dot(wet_sea, vec3(p.xz, 1.0)); if (wash_at.w
 float wet_sea_y(vec3 p) { return dot(wet_sea, vec3(p.xz, 1.0)); }
 #endif
 #ifdef WET
-vec3 wet_lit(vec3 p) { return vec3(p.x, max(p.y, water_y + 0.02 - max(wet_sea_y(p) - p.y, 0.0)), p.z); }      // the sun falls on what a trough lays bare as on anything in the air, and lies under the water by as much as the water here is deep: so the net of light begins softly at the line
+vec3 wet_lit(vec3 p) {      // the sun falls on what a trough lays bare as on anything in the air, and lies under the water by as much as the water here is deep: so the net of light begins softly at the line
+	float y = p.y; vec3 q = p - ship_lens.xyz; float in_ = ship_lens.w * ship_lens.w - dot(q, q); if (ship_lens.w > 0.0 && in_ > 0.0) { float b = dot(q, water_sun_w); y += water_sun_w.y * (sqrt(b * b + in_) - b); }      // (inside the ship's ball is air: what counts is where the sun's ray came in through the glass, over the water or under it)
+	return vec3(p.x, max(y, water_y + 0.02 - max(wet_sea_y(p) - y, 0.0)), p.z);
+}
 #undef SUN_POS
 #define SUN_POS(p) wet_lit(p)
 #endif

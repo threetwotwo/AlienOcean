@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The wet film follows the water that climbs (2 Jan 2027, rain thread; goes in together with the white water solver, PR 1014, waits for Gary's card there)
+- What you will see: where the solver's water climbs a rock or the ship and pours back, the stone or paint under it is wet exactly as high as it came, and dries from the top. Bare wet stone shines; the dancing net of light lies only on what is under water, no longer on stone a trough lays bare nor on the seats in the ship's ball.
+- At the blue hour the floating ship and the girl are lit like the sea round them (they were nearly black).
+- Roots: the film reads the solver's own pictures (`WetBody.climbs`, wash_top and wash_flow); `wet_sea_y` asks the pool how high the sea stands at each spot of a rock, not one flat plane; the sun's ray into the ball is followed to the glass; the film's cells grow with the thing (half of a 7 m rock stayed dry).
+- Checks: RW8 in `test_rain_wet`; the wet programs are now in the Mac's slots check (`test_shader_slots`).
+- Rough: not timed on the Mac; no rock of the game stands out of the sea yet.
+
 ## A clear shrimp with golden eggs, and males and females in the shrimp maker (2 Jan 2027, crustacean thread)
 - What you will see: in the calm garden the clear shrimp that cleans fish has a calmer, whole body: one warm belly of golden eggs in clear glass, a tail that holds together, a wider tail fan (Gary's card, 2 Jan: "Yes, put her in"). Supersedes the body of 29 Dec.
 - The maker of crabs and shrimps builds a male and a female from one record now (after Gary's "Let's add sexual dimorphism as well. Without it something's missing."). No pair is in the game yet: they wait for their own cards.
