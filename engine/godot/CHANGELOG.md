@@ -29,6 +29,18 @@
 - `look/creature_light.gdshaderinc` `cl_small_thing`: water takes a small thing's colour as it takes a small thing's, not a wall's; on for every fish (`creature_school_mesh.gd` SMALL_THING). A fish 3 m off keeps about 96 % of its own light, one 5 m off 91 %.
 - Tests: `tests/run_far_belong.sh` (FAULT=1: four planted), `tests/test_far_mesh.gd`, `sandboxes/grey_far/PASS.md` L8 to L14; both far suites run nightly. Tools: `tools/far_fish_lab.gd`, `tools/far_fish_measure.py`.
 
+## 0.6.0-dev (2 Jan 2027, calm garden thread): small groups nobody can see think less often; G10 names who takes the time
+- Why: the nightly run read 1.07 ms for the garden's own work a tick (G10, aim .60, fails from .90). Nothing broke: since 28 Dec the crab and shrimps on the anemones, the foxfaces, the triggerfish, a second clownfish family and the cleaner shrimp's finer body came in.
+- `school_node.gd` `due`: a small group (family, snappers, grazers, those that keep to one place) behind her camera, or farther off than it is drawn, is ticked once a thought, not 60 times a second. Whoever is within 5 m of her is always ticked (`_by_her`). `_tiny`: farther off than a hundred of its lengths it thinks at half the pace and is drawn as smoothly as before. `blockout_perch.gd`: one out of her picture moves as seldom as one far away.
+- Measured on one machine, one after the other: 1.37 before, 1.20 after; 3.7 and 3.4 times what Atlas takes in the same run. The rest is honest work of about ten groups of animals.
+- G10 measures what its name says now: only what the level brings (`stats.lives_ms`, as the caves' N11). Her bubbles, the sand marks and the sound, which every place has, were in it: about .25 of those 1.20 to 1.37 ms. They are printed beside it. All numbers above are in the old count.
+- `tests/run_calm_garden.sh` prints, under G10, what each part takes and how many times Atlas's share the whole is (that number swings less with the machine). `game_root.gd` `plug_us`: counted only for that test.
+
+## The squirrelfish opens its gill covers wide for its cleaner again (2 Jan 2027, fish maker thread)
+- What you will see: while the cleaner shrimp works on the squirrelfish its gill covers stand as far open as before its rebuild (.78 of their reach; since this morning only .55).
+- Cause: a fish with the linked mouth damps what a breath asks of its covers, and the game counted covers held open on purpose as a breath. `fish/head_motion.gd` now takes those whole (`asks_cover` in `fish/acting.gd`). Found by the crustacean thread.
+- Tests: `test_cleaner.gd` all five runs pass, `test_eats`, `test_kept_work`, `test_head_pass` pass. `test_head_turn.py`: the low eye's planted fault is planted again (the redrawn eye had needed no holding, so the test proved nothing).
+
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): a clear shrimp with golden eggs (Gary's card "Put this clear shrimp with golden eggs in the calm garden?", 2 Jan 05:49Z: "Yes, put her in")
 - What you will see: in the calm garden the clear shrimp that cleans fish carries one warm belly of golden eggs in clear glass; her tail holds together, its fan is wider, her red and white marks go from large to fine. New above, before below: look/clear_shrimp_jan2/new_and_today.jpg in the project files.
 - Body `assets/creatures/glass_shrimp/` from store shell/r13 (was r9): 58,696 / 8,634 / 3,852 triangles. `fish/glass_shrimp.gd`: `rim_light` 2.2 (was 1.5), her outline against dark water.

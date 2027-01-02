@@ -431,6 +431,23 @@ func _behind_her() -> bool:
 	for p in also: if _near_picture(p - at, fw): return false
 	for q: Vector3 in sim.x: if _near_picture(q * sim.bl + sim.origin - at, fw): return false
 	return true
+## The one who ticks such a group asks this first: the seconds to work through now, or 0 = nobody can see it, its turn comes (once a thought, 15 times a second). `unseen`: she is too far off as well (its owner knows how far it is drawn).
+## WHY: between two thoughts there is nothing to work out but the way the picture takes from one to the next, and there is no picture. A group cost .05 ms a tick behind her back, the garden has ten (2 Jan 2027).
+var _due := 0.0; var _begun := false; var _gone := false
+func due(delta: float, unseen := false) -> float:
+	_due += delta; _gone = unseen
+	if _begun and _due < (4.0 if unseen else 2.0) * _beat_s - 0.5 * delta and (unseen or not _by_her() and _behind_her()): return 0.0
+	_begun = true; var all := _due; _due = 0.0; return all
+## Farther off than a hundred of its lengths (seven pixels of a screen 1920 wide, blockout_dwell.gd): it thinks at half the pace, and is drawn between two thoughts as smoothly as before
+func _tiny() -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null; if c == null: return false
+	var at: Vector3 = (c.global_position - sim.origin) / sim.bl
+	for i in sim.N: if at.distance_squared_to(sim.x[i]) < 1e4 * sim.L[i] * sim.L[i]: return false
+	return true
+## Someone is within a few steps of one of them, maybe with her back to it: it has to get out of the way at once (the snapper let a rushing visitor come to 9 cm instead of 21 when it was asked 15 times a second)
+func _by_her() -> bool:
+	for a in actors: for q: Vector3 in sim.x: if (q * sim.bl + sim.origin).distance_squared_to(a.pos) < 25.0: return true
+	return false
 func _near_picture(d: Vector3, fw: Vector3) -> bool: return d.length_squared() < 2.25 or fw.dot(d) > 0.34 * d.length()
 
 func advance(delta: float, draw := true) -> void:
@@ -465,7 +482,7 @@ func advance(delta: float, draw := true) -> void:
 		if draw: _draw(clampf(_acc / sim.dt, 0.0, 1.0))
 	else:
 		var guard := 0
-		if thinks != Sim and _acc >= _beat_s: sim.dt = _beat_s * (2.0 if _behind_her() else 1.0)
+		if thinks != Sim and _acc >= _beat_s: sim.dt = _beat_s * (4.0 if _gone else 2.0 if _tiny() or _behind_her() else 1.0)
 		while _acc >= sim.dt and guard < 4:
 			var t0 := Time.get_ticks_usec()
 			_hand_over()
