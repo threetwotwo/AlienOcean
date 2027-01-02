@@ -34940,50 +34940,50 @@
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0.glb",
-   "md5": "cd30c4f0af8b40ff2e958b3ab119c6ac",
-   "bytes": 4128464,
-   "store": "project files assets/vessel/r35/",
+   "md5": "d45f49baf4732cf6a3da1e8cc454d004",
+   "bytes": 4130144,
+   "store": "project files assets/vessel/r37/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1.glb",
-   "md5": "51a7565f6fe9953b7b6b880db9740abe",
-   "bytes": 1601592,
-   "store": "project files assets/vessel/r35/",
+   "md5": "f8333b23b4aab4764d3c3ada5fcfcb6a",
+   "bytes": 1602072,
+   "store": "project files assets/vessel/r37/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_2.glb",
-   "md5": "1ae7d0b31a96ce413a0b1e7e135cfbb2",
+   "md5": "87044bfbcca1a58c1ec85c7636b72d4b",
    "bytes": 545364,
-   "store": "project files assets/vessel/r35/",
+   "store": "project files assets/vessel/r37/",
    "built_by": "engine/godot/tools/small_sub/build.py (BALL: the hull of r25 kept)"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_m.png",
-   "md5": "811d104927a62ad45e37e5ebb1b31246",
-   "bytes": 1923185,
+   "md5": "5be7b311e36b78c0a680143b512e098d",
+   "bytes": 1928955,
    "store": "project files assets/vessel/r36/",
    "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_0_n.png",
-   "md5": "fd83a26b9c11bab3f6860c1010f141d8",
-   "bytes": 3775581,
+   "md5": "4c455f2eae27c11137ecac62cd4487bf",
+   "bytes": 3781351,
    "store": "project files assets/vessel/r36/",
    "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_m.png",
-   "md5": "c44d32acd3865f96b85d707d2a5a2d85",
-   "bytes": 663973,
+   "md5": "cca4d182f59e381ce148b82d50f1d018",
+   "bytes": 669743,
    "store": "project files assets/vessel/r36/",
    "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
   {
    "path": "engine/godot/assets/vessel/small_sub_1_n.png",
-   "md5": "89ef08af984a058cfc2d5447ea87bb8c",
-   "bytes": 1211631,
+   "md5": "86b209475d32e4bb7f6b816a3e33e977",
+   "bytes": 1217401,
    "store": "project files assets/vessel/r36/",
    "built_by": "engine/godot/tools/small_sub/repaint.py"
   },
