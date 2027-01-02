@@ -95,20 +95,25 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     pigment lies over pale flesh and is looked through at a slant there. On 11 photos of living snappers the skin just inside the outline is 8 to 21 L* darker than
 ##     8 % of the length further in along the back, and 7 (median) darker than 3 % further in along the belly; ours was 5 darker and 3 LIGHTER: as bright at its edge as
 ##     anywhere, a paper cut-out. Off on a small fish (cl_small): there the whole flank is one or two pixels' worth of edge.
+##   silver (2 Jan, Gary: "10/10 silver fish"): a mirror that only shows the water beside it is the camouflage it is in life, and read as cream paint. What the eye calls silver is the light from above thrown
+##     back by plates that lean: each scale by its own lean, the scales on one block of muscle by nearly the same one (maker coat/skin.py lean_together), a bare cheek as soft foil (silver_shine, shine_shape).
+##     silver 2 = twice the mirror the map holds; silver_gain, silver_grey: what the mirror shows is darker and greyer than the water, so that the bright plates stand on something.
+##     Some metres off the scales' own leans are gone from the map, and with them the dark between the flashes: the back stood 11 lighter there than at arm's length (L of Lab). So that fish's mirror is dimmer (silver_gain)
+##     and its shine as wide as the scales lean (shine_spread); the near level has its own values (_NEAR).
 const SKIN_DEEP := 0.2
 ##   SMALL_THING (1 Jan 2027, Gary: "fish looks pasted"): the water takes a fish's colour as it takes a small thing's, not a wall's (look/creature_light cl_small_thing). Comes in with distance; the first metres stay clear.
 const SMALL_THING := 2.0      # ART, by the same photo: 1 = what water's scattering alone takes
-const _NEMO_BODY := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
+const _NEMO_BODY := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "roughness": 0.6, "silver": 2.0, "silver_gain": 0.35, "silver_diffuse": 0.15, "silver_grey": 0.7, "silver_shine": 0.8, "shine_spread": 0.2, "platelet": 0.75, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
-	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.65, "mirror_lobe_small": 0.0, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0, "pale_fill": 1.0}
+	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.3, "mirror_lobe_small": 0.0, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0, "pale_fill": 1.0}
 const _NEMO_FINS := {"cl_small_thing": SMALL_THING, "cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "fin_edge": 0.16, "far_only": 1.0, "mirror_neutral": 1.0}
 ##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
-const _FOOT := ["skin_deep", "under_shade", "pale_fill", "silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
+const _FOOT := ["skin_deep", "under_shade", "pale_fill", "silver", "silver_gain", "silver_diffuse", "silver_grey", "silver_shine", "shine_spread", "platelet", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
 ##   At arm's length (22 Dec): the lift and the dark back were tuned on a fish of 30-60 px; they go as the fish fills the view (far_only). The silver's softness stays (2 Jan): platelets
 ##     scatter as widely near as far. As one sharp mirror each leaning scale showed either the sand or the open water, and where the two meet a trevally's side flaked like old paint. The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0, "scale_mirror": 1.0,
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0, "scale_mirror": 0.5, "silver_gain": 0.6, "silver_shine": 0.9, "shine_spread": 0.0,
 	# (24 Dec) the wet film's broad light on the shoulder (look/creature_light cl_sheen: a third as bright as white paper in the sun; none on the fins: each ray's own muscle in a fin's foot took it as a bead), and the whole of the sun's shadow: the breast fin
 	#   lifts off the flank by the shade it throws there. cl_shadow 0.25 is for a dense school, where the soft edge of fish over fish is noise.
 	"cl_sheen": 0.3, "cl_shadow": 1.0}
@@ -558,7 +563,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
 	sm.set_shader_parameter("fin_flesh", 1.0)
 	if not near: return
-	for k in ["relief_fill", "mucus", "cl_shadow"]: sm.set_shader_parameter(k, _NEAR[k])
+	for k in ["relief_fill", "mucus", "cl_shadow", "silver_gain", "silver_shine", "shine_spread"]: sm.set_shader_parameter(k, _NEAR[k])
 	sm.set_shader_parameter("mucus", _NEAR.mucus * wet(src))
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", _card(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
@@ -645,7 +650,7 @@ static func belly_sink(fins: Dictionary, body: Dictionary, bl: float, b: PackedV
 	var skin := _belly_skin(to * body.v, body.idx); if skin == null or c2.size() < 4 * fins.v.size(): return 0.0
 	for k in fins.v.size():
 		var w := (c2[4 * k + 2] + c2[4 * k + 3]) / 255.0; if w <= 0.0: continue
-		var q := belly_posed(to * fins.v[k], w, 0.0, flat); var y := _belly_y(skin, q.x, q.z); if y < INF: low = maxf(low, (y - q.y - BELLY_PEEK) / maxf(minf(BELLY_ROOT * w, 1.0), 0.3))      # (its foot goes along by less)
+		var q := belly_posed(to * fins.v[k], w, 0.0, flat); var y := _belly_y(skin, q.x, q.z); if y < INF: low = maxf(low, (y - q.y - BELLY_PEEK) / maxf(minf(BELLY_ROOT * w, 1.0), 0.2))      # (its foot goes along by less)
 	return low
 
 static func _belly_skin(v: PackedVector3Array, ix: PackedInt32Array) -> TriangleMesh:

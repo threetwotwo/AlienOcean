@@ -64,9 +64,21 @@ static func _skin(p: PackedVector3Array, w: PackedInt32Array, tris: int) -> Pack
 		var left := _size(p, less) / whole; if off > OFF: left.z += OFF      # (of a speck's width nobody sees much)
 		if left[left.min_axis_index()] > 1.0 - off: break
 		tris += maxi(8, tris / 2 if tris > 50 else 0)
+	_reach(p, w, less, off)
 	if turns: _turn(p, w, less)
 	_fill_out(p, w, less)
 	return less
+## What still comes out shorter or lower than the fish (a cowfish of 24 triangles: the horns took them all, its tail and keel were gone): on each side the corner nearest to the lost end goes there.
+static func _reach(p: PackedVector3Array, w: PackedInt32Array, less: PackedInt32Array, off: float) -> void:
+	for axis in 2:
+		if _size(p, less)[axis] > (1.0 - off) * _size(p, w)[axis]: continue
+		for way: float in [-1.0, 1.0]: for side: float in [-1.0, 1.0]:
+			var end := -1; var far := -1e9; var near := -1; var gap := 1e9
+			for q in w: if p[q].z * side >= -1e-4 and p[q][axis] * way > far: far = p[q][axis] * way; end = q
+			if end < 0 or less.has(end): continue
+			for q in less: if p[q].z * side >= -1e-4 and p[q].distance_squared_to(p[end]) < gap: gap = p[q].distance_squared_to(p[end]); near = q
+			if near < 0: continue
+			for k in less.size(): if less[k] == near: less[k] = end
 ## An edge may cut across a fold of the skin (under the belly: a thin face that hangs there and looks sideways, which the sun made a white line). Of the two ways to lay the edge between four corners
 ## the one stays whose faces look the way the whole skin looks at those corners.
 static func _turn(p: PackedVector3Array, w: PackedInt32Array, less: PackedInt32Array) -> int:

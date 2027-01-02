@@ -1006,6 +1006,12 @@ func _run() -> void:
 					if bare.call(FileAccess.get_file_as_string(d.path_join(f))) > 0: found.append(d.path_join(f))
 		var pl := [bare.call("float a = PROJECTION_MATRIX[1][1] * 0.5;"), bare.call("float a = abs(PROJECTION_MATRIX[1][1]);   // PROJECTION_MATRIX[1][1]")]
 		_add("S32", "no shader reads the projection's y scale without abs() (it is negative: every fish was drawn as a far speck); planted bare read caught", found.is_empty() and files > 10 and pl == [1, 0], {"shaders": files, "bare": found, "planted": pl})
+	# S61 (2 Jan 2027): a calm fish swims nearly level (the trevally's record had no limit of its own: a school stood on noses and tails), and what a school of thousands changes stands in the record
+	if _want("S61"):
+		var steep := []; for id: String in Species.records().species: if Species.records().species[id].has("asset") and float(Species.params(id).pitch_max_deg) > 30.0: steep.append(id)
+		var at := func(n: int, own := {}) -> Array: var p := Species.by_size(Species.params("trevally", 0.5, own), n, own); return [snappedf(p.d0, 0.01), snappedf(p.curious, 0.01)]
+		var few: Array = at.call(160); var some: Array = at.call(1500); var many: Array = at.call(6000); var place: Array = at.call(6000, {"d0": 1.1})
+		_add("S61", "every species keeps to 30 degrees of pitch at a cruise; a trevally school of thousands is looser and less curious, a small one keeps its record, a place's own word wins", steep.is_empty() and few == [1.45, 1.0] and many == [2.0, 0.15] and some[0] > 1.5 and some[0] < 1.95 and place == [1.1, 0.15], {"steep": steep, "160": few, "1500": some, "6000": many, "own": place})
 	# S20: school fish textures are clean at distance (export thread 11 Dec: the lagoon film at the game's half-res FSR1 showed
 	# speckle over the school). (a) every texture the school samples has mipmaps (the far LODs' shared atlas came in without);
 	# (b) no fin web is hashed (glTF BLEND fins are cut at BLEND_CUT). Planted: a no-mip texture and a hashed fin are caught.

@@ -367,8 +367,9 @@ func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 const BELLY_TURN := 0.55      # DEFAULT, ESTIMATE: so far out in a hard turn, as keels
 func belly(i: int, u: float, bend := 0.0) -> float:
 	var out := maxf(1.0 - smoothstep(OAR_U.x, OAR_U.y, u), BELLY_TURN * smoothstep(0.15, 0.6, absf(bend))); if gait == null or belly_fold < 0.05 or i >= gait.show.size() or gait.show[i] <= 0.0: return out
-	var deg: float = 16.0 * gait._stop[i] + 5.0 * gait._on[i] * gait._power[i] * sin(TAU * gait._oar[i] - 1.2)
-	if gait.drift.z > 0.0: var a: float = TAU * 2.0 * gait.drift.z * gait._t[i] + 1.7 * gait._own[i]; deg += 7.0 * (1.0 - smoothstep(0.6, 2.0, u)) * (0.6 * sin(a) + 0.4 * sin(2.3 * a + 1.0))
+	var far_ := rad_to_deg(belly_fold); var stir: float = minf(5.0, 0.12 * far_) * gait._on[i] * gait._power[i] * sin(TAU * gait._oar[i] - 1.2)      # (a share of how far it can fold: a batfish's folds by 21 degrees only, and 12 of stir threw it half shut at every stroke)
+	if gait.drift.z > 0.0: var a: float = TAU * 2.0 * gait.drift.z * gait._t[i] + 1.7 * gait._own[i]; stir += minf(7.0, 0.22 * far_) * (0.6 * sin(a) + 0.4 * sin(2.3 * a + 1.0))
+	var deg: float = 16.0 * gait._stop[i] + stir * minf(out, 1.0)      # (folded on the belly it lies still: at a cruise it poked out with every beat)
 	return clampf(out + gait.show[i] * deg_to_rad(deg) / belly_fold, 0.0, 1.6)
 
 ## wings: how high the two stand when they beat as wings (rad, + = up; fish/gait.gd): it rides with the pelvics' number.
