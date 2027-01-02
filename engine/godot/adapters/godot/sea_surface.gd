@@ -81,11 +81,20 @@ var white: WhiteWater; var parcels: SprayParcels
 func take(p: Dictionary) -> void:
 	fft.set_params(p); var storm: bool = p.get("breakers", false)
 	if storm == (white != null): return
+	_fine(false)
 	if storm:
 		white = WhiteWater.new(); white.fft = fft; add_child(white); parcels = SprayParcels.new(fft); add_child(parcels); white.join(self)
 	else:
 		white.leave(self); white.queue_free(); white = null; parcels.queue_free(); parcels = null
 	_side = 9      # (which side is drawn is picked anew)
+
+## Near a rock in the surf (adapters/godot/rock_wash.gd) a fair sea too has the storm's fine net: squares of half a metre stood up against the stone as white splinters
+var _is_fine := false; static var plain := false      # plain: a lab keeps the everyday net in the pictures nobody sees
+func _fine(want: bool) -> void:
+	if want == _is_fine or white != null: return
+	_is_fine = want; _side = 9
+	if want: WhiteWater.finer(self)
+	else: WhiteWater.coarser(self)
 
 static func globals() -> void:
 	## the eye's values the underside needs for its own water path (WorldRoot sets them, as on the underwater view):
@@ -97,6 +106,7 @@ static func globals() -> void:
 	RenderingServer.global_shader_parameter_add(&"sea_god", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(1.0, 0.0, 0.0, 0.0))
 
 func _process(_dt: float) -> void:
+	_fine(RockWash.now != null and not plain)
 	# the per-pixel waterline at the lens (WaterlineEffect) reads this sea's waves
 	WaterlineEffect.sea_on = visible and is_visible_in_tree()
 	if fft.disp_tex: WaterlineEffect.disp_rid = fft.disp_tex.texture_rd_rid

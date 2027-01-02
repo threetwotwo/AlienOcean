@@ -152,6 +152,7 @@ void fragment() {
 #ifdef WAKE_HERE
 	tsl += wake_slope(still, tfp);
 #endif
+	tsl += wash_slope(wi.xy, tfp);
 	S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
 #endif
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
@@ -174,7 +175,8 @@ void fragment() {
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #endif
 #ifdef SEA_TOUCH
-	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w);
+	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); wsh_ *= q.z; tal.w = max(tal.w, 0.9 * wsh_); }
+	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w, wsh_);
 #endif
 #if defined(WAKE_HERE) || defined(SEA_BOIL)
 	boil_foam(fo, still, length(wi - cam) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))), 5.5, far_);

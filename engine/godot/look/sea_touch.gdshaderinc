@@ -23,6 +23,18 @@ vec3 touch_top(vec2 x, float fp) { return touch_all(x, fp).xyz; }
 float touch_lift(vec2 x, vec2 still_, vec3 cam, float de) {      // for the mesh; at the lens itself the sea keeps its own height, the one the waterline on the lens is drawn by (look/waterline_post.glsl)
 	return touch_top(touch_xy(x, still_), de).x * smoothstep(0.35, 1.1, length(x - cam.xy));
 }
+// the water that climbs a rock in the surf and runs back (adapters/godot/rock_wash.gd): how much higher than the sea's own waves m, depth of the water there m, white 0..1, the height the net has there m over the still sea
+global uniform sampler2D wash_top : filter_linear, repeat_disable;
+global uniform vec4 wash_at;             // the middle, island x, y, its size m, 1 = there is one
+float wash_in(vec2 x) { vec2 d = abs(x - wash_at.xy) / max(wash_at.z, 1.0); return wash_at.w < 0.5 ? 0.0 : 1.0 - smoothstep(0.47, 0.495, max(d.x, d.y)); }
+vec4 wash_read(vec2 x) { return textureLod(wash_top, (x - wash_at.xy) / wash_at.z + 0.5, 0.0); }
+// the sea's net there, z = its height by the waves it carries: the pool's own height, and toward the rim only what the pool adds. (Added all the way in, every wave too short for the net but not for the pool stood on the ledge as a tower of water)
+float wash_z(vec2 x, float z) { float w = wash_in(x); if (w <= 0.0) return z; vec4 q = wash_read(x); vec2 d = abs(x - wash_at.xy) / wash_at.z; float e = wash_at.z / 100.0, n = 0.2 * (q.w + wash_read(x + vec2(e, 0.0)).w + wash_read(x - vec2(e, 0.0)).w + wash_read(x + vec2(0.0, e)).w + wash_read(x - vec2(0.0, e)).w);      // (rounded over two hands: a surge's brow was a sharp edge, like ice)
+	return mix(z + w * q.x, n, 1.0 - smoothstep(0.34, 0.46, max(d.x, d.y))); }
+vec2 wash_slope(vec2 x, float fp) {      // (only where there is water enough to be a sea: where the sheet goes under the stone its steps lit up as folds)
+	float w = wash_in(x); if (w <= 0.0) return vec2(0.0); float e = max(wash_at.z / 100.0, fp); vec4 a = wash_read(x + vec2(e, 0.0)), b = wash_read(x - vec2(e, 0.0)), c = wash_read(x + vec2(0.0, e)), d = wash_read(x - vec2(0.0, e));
+	w *= smoothstep(0.10, 0.45, min(min(a.y, b.y), min(c.y, d.y))); vec2 s = vec2(a.x - b.x, c.x - d.x) / (2.0 * e); return w * s / max(1.0, length(s) / 0.7);
+}
 // a ship's wake (adapters/godot/wake_water.gd): foam, air under the water, how hard it boils, how fresh; and how far the boil lifts the water, how it runs
 global uniform sampler2D wake_top : filter_linear_mipmap, repeat_disable;
 global uniform sampler2D wake_form : filter_linear, repeat_disable;

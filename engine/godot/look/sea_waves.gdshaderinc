@@ -136,13 +136,19 @@ vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
 	vec2 X = C + idx * dl;
 	float de = dl * (1.0 + m);
 	vec3 D = vec3(0.0);
+#ifdef SEA_TOUCH
+	float wash_ = 0.0, touch_ = 0.0;      // (between two rings of the net a corner must lie on the line of its neighbours, here as in the waves: else the sheet has cracks)
+#endif
 	if (sea_on > 0.5 && (sea_prof & 2) == 0) {
 		D = sea_disp_at(X, de);
 		if (m > 0.0 && odd.x + odd.y > 0.5) {
 			vec3 Dc = vec3(0.0);
 			for (int t = 1; t < 5; t++) {
 				vec2 sg = vec2(float((t - 1) & 1) * 2.0 - 1.0, float((t - 1) >> 1) * 2.0 - 1.0);
-				Dc += 0.25 * sea_disp_at(X + sg * odd * dl, de);
+				vec3 Dn = sea_disp_at(X + sg * odd * dl, de); Dc += 0.25 * Dn;
+#ifdef SEA_TOUCH
+				vec2 Xn = X + sg * odd * dl; wash_ += 0.25 * wash_z(Xn + Dn.xy, Dn.z); touch_ += 0.25 * touch_lift(Xn + Dn.xy, Xn, cam, de);
+#endif
 			}
 			D = mix(D, Dc, m);
 		}
@@ -153,7 +159,8 @@ vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
 #if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKE)
 	world.z += wake_lift(X, de);
 #endif
-	world.z += touch_lift(world.xy, X, cam, de);      // what bodies do to it (look/sea_touch.gdshaderinc)
+	{ float z_ = wash_z(world.xy, D.z); world.z += (m > 0.0 && odd.x + odd.y > 0.5 ? mix(z_, wash_, m) : z_) - D.z; }
+	float tl_ = touch_lift(world.xy, X, cam, de); world.z += m > 0.0 && odd.x + odd.y > 0.5 ? mix(tl_, touch_, m) : tl_;      // what bodies do to it (look/sea_touch.gdshaderinc)
 #endif
 	vec2 cv = world.xy - cam.xy;
 	// The sea bends down with distance for an eye over it. Under water it runs level: bent, its far side (past 550 m for an eye 0.75 m down) came down below

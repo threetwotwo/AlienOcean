@@ -23,11 +23,13 @@ layout(set = 0, binding = 4, std140) uniform Air {
 	vec4 Patch;
 	vec4 Thrown;      // how many rows, parcels they ask for, how many are free
 	vec4 Sheet;       // a ship's sheet of water (look/hull_wave.glsl): its newest row, how far into the next, bits looked at this step, s a row
+	vec4 Wash;        // the pool round a rock in the surf (look/rock_wash.glsl): its middle x, y, size m, spots looked at this step (0 = none)
 	vec4 Row[72];     // three each: place over the still level, ring m / speed m/s, throw m/s / rise, way it leans rad, how much, parcels
 } P;
 layout(rgba32f, set = 0, binding = 5) uniform restrict readonly image2D sheet_at;      // place, water in it m3
 layout(rgba32f, set = 0, binding = 6) uniform restrict readonly image2D sheet_v;       // speed, age (under 0: it has just struck the sea)
 layout(rgba16f, set = 0, binding = 7) uniform restrict writeonly image2D C;      // how high the sea lies under it m, how it slopes there x, y (the drawing lets a puff thin out where it meets the water)
+layout(rgba16f, set = 0, binding = 8) uniform restrict readonly image2D wash_flow;      // the water there: how high it reaches over the still sea m, how it runs x, y, how fast it shoots up m/s
 const float G = 9.81, N = 1024.0;
 
 uint pcg(uint h) { h = h * 747796405u + 2891336453u; h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u; return (h >> 22u) ^ h; }
@@ -85,6 +87,16 @@ void main() {
 		if (!fell && q.x < 192 && rnd(s) < 0.38 + 0.15 * rim) { imageStore(A, at, vec4(at_, 0.0)); imageStore(B, at, vec4(w, 12.0)); return; }      // (strings and drops still close together: torn in half a second, look above)
 		if (fell) { float h = rnd(s); w = vec3(1.2 * v.xy, 1.0 + 5.0 * h * h) + e * vec3(2.2, 2.2, 0.8); at_.z += 0.1; }
 		imageStore(A, at, vec4(at_, mist_ ? 0.30 * rnd(s) : 0.0)); imageStore(B, at, vec4(w, mist_ ? -mix(1.0, 3.0, rnd(s)) : (rnd(s) < (q.x >= 192 ? 0.3 : 0.6) ? 8.1 + 1.85 * pow(rnd(s), 2.0) : 1.0 + 6.0 * pow(rnd(s), 2.0)))); return;
+	}
+	// Is there a rock in the surf? Where the sea is stopped by the stone its water shoots up: that is where spray is born, as fast as the water itself comes up and somewhat faster (a jet up a wall outruns the wave that made it), leaning back to sea
+	if (P.Wash.w > 0.0 && rnd(s) * P.Thrown.z < P.Wash.w) {
+		ivec2 q = ivec2(0); vec4 c = vec4(0.0); float hard = 0.0; bool up_ = false;      // (eight looks: only one spot in fifty shoots up)
+		for (int k = 0; k < 8; k++) { ivec2 q_ = ivec2(rnd(s) * 256.0, rnd(s) * 256.0); vec4 c_ = imageLoad(wash_flow, q_); float h_ = smoothstep(1.0, 3.2, c_.w), luck = rnd(s); if (!up_ && luck < h_) { up_ = true; q = q_; c = c_; hard = h_; } }
+		if (!up_) return;
+		vec2 x = P.Wash.xy + ((vec2(q) + vec2(rnd(s), rnd(s))) / 256.0 - 0.5) * P.Wash.z; float u = min(c.w, 9.0), f = rnd(s); vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0;
+		uint w_ = pcg(uint(floor(P.Wind.w * 2.5)) * 31u + uint(int(floor(x.x / 0.7)) + 4096) * 977u + uint(int(floor(x.y / 0.7)) + 4096) * 7919u); float tongue = float(w_ & 255u) / 255.0;      // (a few tongues lead)
+		vec3 v = vec3(-0.25 * c.yz + e.xy * 0.22 * u, u * mix(0.45, 1.0 + 0.9 * tongue * tongue, f) ); float kd = rnd(s) < 0.65 * smoothstep(1.8, 4.5, u) ? 0.0 : 50.0, k = rnd(s);
+		imageStore(A, at, vec4(x, c.x + 0.05 + v.z * rnd(s) * dt, 0.0)); imageStore(B, at, vec4(v, k < 0.10 * smoothstep(0.5, 1.0, hard) ? 12.0 + kd : k < 0.72 ? -mix(0.35, 2.2, rnd(s)) - kd : 1.0 + 7.0 * pow(rnd(s), 2.0) + kd)); return;
 	}
 	// else look at one spot of the sea; is it breaking there, this one may go up
 	vec2 X; vec4 f = vec4(0.0);      // (three looks: only one spot in twenty-five is breaking)

@@ -62,6 +62,10 @@ static func finer(sea: SeaSurface) -> void:
 	if blocks: sea.net = SeaNet.new(n, levels, SeaSurface.D0); sea.mesh_instance.mesh = null; sea.add_child(sea.net); sea._dress_net()
 	else: sea.mesh_instance.mesh = SeaSurface.ring_mesh(n, levels, SeaSurface.D0)
 	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("nq", float(n))
+static func coarser(sea: SeaSurface) -> void:
+	if sea.net: sea.net.queue_free(); sea.net = null
+	sea.mesh_instance.mesh = SeaSurface.ring_mesh(SeaSurface.NQ, SeaSurface.LEVELS, SeaSurface.D0)
+	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("nq", float(SeaSurface.NQ))
 ## Which hand draws the foam: "foam_veil" (grown: folds the water stirs) or "foam_paint" (laid with a brush, as Sea of Thieves does it). Where foam lies and how it moves is the same with both
 static var tile := OS.get_environment("AO_FOAM_TILE") if OS.has_environment("AO_FOAM_TILE") else "foam_cloud"
 static func draw_with(sea: SeaSurface, which: String) -> void:
@@ -86,9 +90,7 @@ func leave(sea: SeaSurface) -> void:
 	if water: water.leave(); water = null
 	sea.top_mat.shader = SeaTouch.coat(load("res://look/sea_top.gdshader")); sea.under_mat.shader = SeaTouch.coat(SeaSurface.under_program(1, sea._open)); sea.under_map_mat.shader = SeaTouch.coat(SeaSurface.under_program(2, sea._open))
 	SeaMirror.rough = false
-	if sea.net: sea.net.queue_free(); sea.net = null
-	sea.mesh_instance.mesh = SeaSurface.ring_mesh(SeaSurface.NQ, SeaSurface.LEVELS, SeaSurface.D0)
-	for m: ShaderMaterial in [sea.top_mat, sea.under_mat, sea.under_map_mat]: m.set_shader_parameter("nq", float(SeaSurface.NQ))
+	coarser(sea)
 	for q in sea.get_children(): if q is SeaSpray: q.sea_hazes(null)
 	_wind_sprites(sea, true)
 ## the everyday sea's wind spray (SeaSpray's sprites) rests while the storm's own is flown

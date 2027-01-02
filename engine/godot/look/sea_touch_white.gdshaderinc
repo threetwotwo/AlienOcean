@@ -14,8 +14,8 @@ const float FILM_ = 0.14;      // (over a storm's dark water the film is grey, a
 #else
 const float FILM_ = 0.46;
 #endif
-void touch_foam(inout SeaFoam f, vec2 x, float fp, float air_) {      // air_: how much hangs under the surface there (touch_all)
-	vec4 w = touch_white(x); f.plume = max(f.plume, 0.90 * smoothstep(0.02, 0.85, air_));
+void touch_foam(inout SeaFoam f, vec2 x, float fp, float air_, float wash_) {      // air_: how much hangs under the surface there (touch_all)
+	vec4 w = touch_white(x); w.x = max(w.x, 1.05 * wash_); w.y = max(w.y, 0.8 * wash_); f.plume = max(f.plume, 0.90 * smoothstep(0.02, 0.85, air_));
 #if defined(SEA_WAKES) && (defined(WHITE_WATER) || defined(WHITE_HOLE))
 	f.milk = max(f.milk, 0.8 * smoothstep(0.02, 0.85, air_));      // (before the way out below: after it the air ended with a cut edge where the last foam ended)
 #endif
