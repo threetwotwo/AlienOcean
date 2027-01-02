@@ -215,6 +215,7 @@ const START_S := 2.6                              # until they are all under way
 const BERTH := Vector2(2.0, 2.6)                   # m they keep from her way as they cross it: from one who comes at 1.2 m/s or slower, from one at 1.6 m/s or faster (a slow body is no threat, and from close she reads their stripes)
 const CROSS_V := 2.8                             # m/s: faster than this she rushes
 const EASE := 0.5                                 # and so much of `ahead` they keep before the slow one
+const CROSS_SLOW := 0.6                          # and as little as this of their cruising pace, when she comes slower than she first did (1.0 until 2 Jan: they were over before she could see their stripes)
 static func _wide(v: float) -> float: return smoothstep(1.2, 1.6, v)      # 0 slow, 1 not
 func _cross() -> void:
 	var at: Vector3 = cross.at; var to_her := Vector2(at.x - _her.x, at.z - _her.z); var d := to_her.length(); var v := Vector2(_way.x, _way.z).dot(to_her / maxf(d, 0.01)); _near_v = lerpf(_near_v, v, 0.25); var ahead := float(cross.get("ahead", 2.0)) * lerpf(EASE, 1.0, _wide(_near_v)) * maxf(_near_v, 0.0)
@@ -224,7 +225,7 @@ func _cross() -> void:
 		if _her_v > CROSS_V:                      # she rushes after all: whoever is still on this side turns back, and there may be another time
 			for f: One in fish: if f.by_way.is_finite(): f.by_way = Vector3.INF; f.long_way = false; f.patch = f.from if f.from >= 0 else f.patch; f.t = 0.0
 			_say(-1, "back"); cross.on = false; return
-		_pace = lerpf(_pace, clampf(mid.distance_to(at) / float(p.cruise) / maxf((d - ahead) / maxf(_near_v, 0.1), 0.1), 1.0, CROSS_K), 0.3); return
+		_pace = lerpf(_pace, clampf(mid.distance_to(at) / float(p.cruise) / maxf((d - ahead) / maxf(_near_v, 0.1), 0.1), CROSS_SLOW, CROSS_K), 0.3); return
 	if d < ahead or d > 40.0 or _near_v < 0.4 or _her_v > CROSS_V or night > 0.4: return
 	var swim := mid.distance_to(at) / float(p.cruise); var left := (d - ahead) / _near_v - START_S
 	if left > swim: return

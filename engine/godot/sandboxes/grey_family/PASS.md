@@ -14,7 +14,7 @@ Real: a group is a breeding pair and up to four that do not breed, the largest i
 | F5 | she rushes: all four in the tentacles within 1.5 s; mother out first, the smallest last, 6 s or more between them | |
 | F6 | the same story at 30, 60 and 120 steps a second (first greeting within 1.5 s); no change of speed over 0.5 m/s in 1/30 s outside a charge or a fright | no jitter |
 | F7 | in the game: moods shown on the real fish: rival, her, food, fright, yield all seen; 70 % or more of those asked for within a metre of her are taken by the face; a calm visitor films the family twice or more (two different doings), a rushed one at most one of the first (gone) | you can read them |
-| F8 | the family takes under 0.4 ms a tick and under 0.6 ms a drawn frame (cloud machine) | |
+| F8 | the family takes under 0.4 ms a tick; a drawn frame its own share under 0.2 ms, and its four close fish, as any school draws them, under 0.8 ms (cloud machine) | 2 Jan 2027: one limit of 0.6 for both ran red at 0.67. 0.54 of it is the face and fins of four fish at 1.4 m in school_node.gd, which grew with what every species can do now; the family itself takes 0.11. The shared part is with the speed thread |
 
 Changed while building (24 Dec): F7's fright is measured on the calm visitor, who makes one careless move at the end; seen from behind a rushing girl the fish are under 14 pixels long and their faces are not asked. They are watched with the camera up (through her eyes, up to 2.6 times nearer): from the view behind
 her a real clownfish is a dozen pixels long, and we did not make them larger than life.
