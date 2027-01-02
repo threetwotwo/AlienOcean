@@ -12,14 +12,19 @@ uniform sampler3D wet_was : filter_linear, repeat_disable, hint_default_black; u
 uniform vec3 wet_org = vec3(0.0);      // the box's corner, m, in the thing's own axes
 uniform vec3 wet_inv = vec3(0.0);      // 1 / its size
 uniform vec3 wet_sea = vec3(0.0, 0.0, -1e4);      // the sea's face at this thing, as it lies now: how it rises to x and z, and its height where both are nought
+// where the sea stands at this place. Beside a rock that has its own pool (look/rock_sheet, WET_WASH) never over the pool's water there: a plane laid against a rock some metres wide stood a hand over the troughs, and the dancing light of under water lay on bare stone (2 Jan 2027)
+#ifdef WET_WASH
+float wet_sea_y(vec3 p) { float y = dot(wet_sea, vec3(p.xz, 1.0)); if (wash_at.w < 0.5) return y; vec2 u = (vec2(p.x, -p.z) - wash_at.xy) / wash_at.z, d = abs(u); return mix(min(y, textureLod(wash_top, u + 0.5, 0.0).a + wash_more.y), y, smoothstep(0.42, 0.48, max(d.x, d.y))); }
+#else
+float wet_sea_y(vec3 p) { return dot(wet_sea, vec3(p.xz, 1.0)); }
+#endif
 #ifdef WET
-vec3 wet_lit(vec3 p) { return p.y > dot(wet_sea, vec3(p.xz, 1.0)) ? vec3(p.x, max(p.y, water_y + 0.02), p.z) : p; }      // the sun falls on what a trough lays bare as on anything in the air
+vec3 wet_lit(vec3 p) { return vec3(p.x, max(p.y, water_y + 0.02 - max(wet_sea_y(p) - p.y, 0.0)), p.z); }      // the sun falls on what a trough lays bare as on anything in the air, and lies under the water by as much as the water here is deep: so the net of light begins softly at the line
 #undef SUN_POS
 #define SUN_POS(p) wet_lit(p)
 #endif
 uniform vec2 wet_wash = vec2(-1e4, 99.0);      // a thing without a box: how high the last wave washed over it (m, in the world), how long ago (s)
 float wet_wash_at(float y) { return wet_wash.x > y ? min(sqrt((wet_wash.x - y) / (1.26 * max(wet_wash.y, 0.02))), 1.0) * exp(-0.05 * wet_wash.y) : 0.0; }      // the sheet it left, thinning from its top (Jeffreys, as in look/wet_body.glsl)
-float wet_sea_y(vec3 p) { return dot(wet_sea, vec3(p.xz, 1.0)); }
 // is this place out of the water: 1, or under it: 0. The sea's face at a thing is known as a plane only, and a storm's short waves stand a hand's width over or under it. Looked at from the air it goes over slowly with the depth, so what a
 // trough lays bare is not cut off by a dark band; the drawn sea itself makes the sharp line. Looked at from below the line is the plane's
 float wet_over(vec3 p, vec3 eye) { float h = p.y - wet_sea_y(p); return mix(smoothstep(-0.02, 0.03, h), smoothstep(-0.34, -0.03, h), smoothstep(-0.05, 0.10, eye.y - wet_sea_y(p))); }

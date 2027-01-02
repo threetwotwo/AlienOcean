@@ -116,8 +116,9 @@ uniform float glow_nits = 0.0;    // the crust's own light at night, as of the c
 #endif
 #ifdef WET      // a rock that stands out of the sea (adapters/godot/wet_body.gd): each wave leaves a sheet of water on it that runs off, and the stone dries behind it
 #include "res://look/sky_dome.gdshaderinc"
-#include "res://look/wet.gdshaderinc"
 #include "res://look/rock_sheet.gdshaderinc"
+#define WET_WASH
+#include "res://look/wet.gdshaderinc"
 #endif
 varying vec3 wpos;
 varying vec3 wnorm;
