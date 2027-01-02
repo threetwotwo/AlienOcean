@@ -69,7 +69,7 @@ func _rock(p: Vector3) -> float:
 	var sp := g.get_world_3d().direct_space_state; var q := PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); q.shape = b; q.transform.origin = p; q.collision_mask = 1
 	for m_ in [1.0, 2.0, 4.0, 8.0]:
 		b.radius = m_
-		for h in sp.intersect_shape(q, 64): if (h.collider as Node).get_parent().has_meta("rock") and (g.level.beside as Array).has((h.collider as Node).get_parent().get_parent()): return m_
+		for h in sp.intersect_shape(q, 2048): if (h.collider as Node).get_parent().has_meta("rock") and (g.level.beside as Array).has((h.collider as Node).get_parent().get_parent()): return m_
 	return 1e9
 
 ## [m to the nearest coral or big rock, m to the nearest animal]

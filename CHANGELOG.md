@@ -8,6 +8,7 @@ day the milestone was reached.
 - What you will see: one wall with its end broken off. The layers run on across the gap, which is 3 m wide for her, and four fallen blocks lie at the broken end.
 - `v8_head_wall_c` replaces `v8_head_wall_a` (row 6 of sandboxes/calm_garden/way_out.json), sand `way_gap`, moss `gap_v306`, store rocks_wall_r2. Record: tools/rock_cast/cuts/wall_event.json (--cell .09) and wall_worn.json.
 - Bug: 57 of 404 loose stones hung over the sand, up to 1.7 m, since later rounds of drifts had taken the sand from under them. New tool `settle.py` lets them down; run it last of all. The same stone in the same coat is one row again (98 to 46).
+- Tests: `test_way_out.py` takes a part without ground, stones or rubble (way_corals.json). `test_calm_garden.gd` asked for at most 64 things near her and so missed big rocks where many stones lie: row G3 (10 s of open water on her way out) passed wrongly. Asked for all, it finds 7 s with the old wall, and fails. Open, for the garden's play thread.
 - `event_grow.py`: `joints_at` says the heights of the layers' joints outright. `worn_beds.py` 0.4.0: `pieces` keeps a rock's broken-off end.
 
 ## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
