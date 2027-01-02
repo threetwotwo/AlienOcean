@@ -3,11 +3,8 @@
  "level": "kit-level/1",
  "id": "cave_noon",
  "base": "res://sandboxes/canyons/profile.json",
- "note": "The First Cave at noon: the sun comes down the chimney and lies on the oldest of three sleeping sharks. The hour stands still (Gary, 28 Dec 2026): it moves to the shade, the others go after it, and there they live on for as long as she stays (core/m35_lives/heap.gd, by day). The place is the canyons'; its sharks are sandboxes/canyons/heap.json.",
- "hour": 12.6,
- "sun": {
-  "base": 4.6
- },
+ "note": "The First Cave by itself, to test its sleeping sharks: she starts at its mouth, at the Canyons' own hour (14.6 since the cave was built anew on 29 Dec 2026: the sun comes through the roof and lies on the oldest of three sharks). The hour stands still (Gary, 28 Dec 2026): it moves to the shade, the others go after it, and there they live on for as long as she stays (core/m35_lives/heap.gd, by day). The place is the canyons'; its sharks are sandboxes/canyons/heap.json.",
+ "hour": 14.6,
  "hours_per_second": 0,
  "spawn": {
   "at": [
