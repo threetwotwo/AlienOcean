@@ -56,7 +56,6 @@ All were cut into small pieces, filtered and set to one loudness.
 - **thecityrings**: "mySound_GPSUK_flag.wav " (freesound.org/s/152514)
 - **Vihaleipa**: "Water Splash _04.wav" (freesound.org/s/320266), "Water Splash _02.wav" (freesound.org/s/320268), "Water Splash _03.wav" (freesound.org/s/320269)
 - **wjoojoo**: "bolivar_waves_underwater.flac" (freesound.org/s/258376)
-- **xtrgamr**: "LEAVES.wav" (freesound.org/s/253612)
 - **yadronoff**: "Material Hits.wav" (freesound.org/s/320389)
 - **Z_er0**: "Grass Walking (S).wav" (freesound.org/s/413036)
 

@@ -151,24 +151,28 @@ func _push(id: String, p: Vector3, from: Vector3, dt: float, s, jet: float) -> v
 
 # ------------------------------------------------------------------ what she touches, and what she wears (Gary, 29 Dec: "What makes a good foley")
 ## Read off the drawn pose, whoever moved the hand: a palm or a sole that comes to lie on something, slides along it, goes in among the leaves; the folds of her suit as an arm or a leg bends; her pack as it swings on its straps.
-##   numbers   pull (m/s her faster arm goes past her body), rub_sand, rub_rock (m/s a hand or a foot slides along it), in_grass (0 to 1: how far she is in among the leaves), grass_go (m/s of her that goes through them), sand_blow (0 to 1: how hard her jets strike the sand)
+##   numbers   pull (m/s her faster arm goes past her body), rub_sand, rub_rock (m/s a hand or a foot slides along it), in_grass (0 to 1: how far she is in among the leaves), grass_go (m/s of her that goes through them)
 ##   happens   hand on sand, hand on rock, foot on sand, foot on rock {hard: m/s it comes down with}, hand in grass {fast}, suit moves {fold: how fast it bends, lengths a second; limb}, bag shifts {hard: rad/s}
-const PALM := 0.030; const SOLE := 0.050; const FEEL := 0.16      # m: skin that near lies on it; from there on it is looked for
+const TIP := 0.022; const SOLE := 0.050; const FEEL := 0.16      # m: skin that near lies on it; from there on it is looked for
 const LIFTED := 0.35           # s: so long off it, and it is a new touch
 const FOLDS := 0.55            # of its own length a second a limb bends before the cloth is heard
 const SWINGS := 0.24           # rad/s her pack swings before its straps are heard
 var grass = null; var marks = null      # the meadow (GrassField), the sand that can be marked (SandMarks): GameSound finds them
 var _skin := {}; var _folds := {}; var _bag := 0.0; var _bag_on := false; var _bag_top := 0.5; var _leaf := {}; var _nth_leaf := 0
+## where a hand feels: the tip of its middle finger. (Asked at her palm, a hand that trails through the sand on its fingertips, her palm a hand's breadth over it, was silent.)
+func _tip(id: String, o: Dictionary) -> Vector3:
+	var f = girl.brig.fingers if girl.get("brig") != null else null; var d: Dictionary = f.dbg.get(id, {}) if f != null else {}
+	return d.pts[1][3] if not d.is_empty() else (o["hand%sMat" % id] as Transform3D) * Vector3(0, 0.15, 0)
 func _touch(dt: float, s) -> void:
 	var o: Dictionary = girl.pose; var N := numbers; var rub := {"sand": 0.0, "rock": 0.0}; var c := 1.0 - exp(-dt / 0.06); N.in_grass = 0.0; var go := 0.0
 	if float(N.get("aboard", 0.0)) > 0.0 or not o.has("handLMat") or not o.has("legL"): N.rub_sand = 0.0; N.rub_rock = 0.0; N.grass_go = 0.0; _skin.clear(); _folds.clear(); return
-	var world = s.get("world"); var at := {"handL": (o.handLMat as Transform3D) * Vector3(0, 0.07, 0), "handR": (o.handRMat as Transform3D) * Vector3(0, 0.07, 0), "footL": o.legL.ik.eff + (o.legL.finDir as Vector3) * 0.07, "footR": o.legR.ik.eff + (o.legR.finDir as Vector3) * 0.07, "her": her.her}
+	var world = s.get("world"); var at := {"handL": _tip("L", o), "handR": _tip("R", o), "footL": o.legL.ik.eff + (o.legL.finDir as Vector3) * 0.07, "footR": o.legR.ik.eff + (o.legR.finDir as Vector3) * 0.07, "her": her.her}
 	for id: String in at:
 		var p: Vector3 = at[id]; var L: Dictionary = _skin.get_or_add(id, {"p": p, "v": Vector3.ZERO, "off": 0.0, "on": false, "of": "sand", "in": 0.0, "n": Vector3.UP}); var v := (p - (L.p as Vector3)) / dt; L.p = p
 		if v.length() > 12.0: v = Vector3.ZERO; L.on = true      # (she was set down elsewhere: that is no touch)
 		L.v = (L.v as Vector3).lerp(v, c); var u: float = (L.v as Vector3).length()
 		if id != "her" and world != null:
-			var h: Dictionary = world.nearest_surface(p, FEEL); var near: float = float(h.dist) if not h.is_empty() else INF; var skin := PALM if id.begins_with("hand") else SOLE
+			var h: Dictionary = world.nearest_surface(p, FEEL); var near: float = float(h.dist) if not h.is_empty() else INF; var skin := TIP if id.begins_with("hand") else SOLE
 			if near < skin or (L.on and near < skin * 1.5):
 				L.n = (h.normal as Vector3).normalized()
 				if not L.on:
@@ -187,10 +191,6 @@ func _touch(dt: float, s) -> void:
 		N.in_grass = maxf(N.in_grass, L["in"]); go = maxf(go, float(L["in"]) * u)
 	_nth_leaf += 1; N.grass_go = lerpf(float(N.get("grass_go", 0.0)), go, c); N.rub_sand = lerpf(float(N.get("rub_sand", 0.0)), rub.sand, c); N.rub_rock = lerpf(float(N.get("rub_rock", 0.0)), rub.rock, c)
 	_suit(dt, o)
-	# her jets on the sand under them
-	N.sand_blow = _blow * float(N.jet)
-	if _k % 6 == 2 and world != null and float(N.jet) > 0.1: var d: Dictionary = world.ray(her.her, (her.her as Vector3) + Vector3(0, -1.5, 0)); _blow = clampf(1.0 - (her.her as Vector3).distance_to(d.position) / 1.5, 0.0, 1.0) if not d.is_empty() and _sandy(d.position, d.normal) else 0.0
-var _blow := 0.0
 func _sandy(p: Vector3, n: Vector3) -> bool: return n.y > 0.7 and (marks == null or not is_instance_valid(marks) or marks.grounds.is_empty() or not marks.floor_at(p.x, p.z, p.y + 0.1, 0.3).is_empty())
 func _what(_p: Vector3, h: Dictionary, _s) -> String: return "sand" if _sandy(h.point, (h.normal as Vector3).normalized()) else "rock"
 func _suit(dt: float, o: Dictionary) -> void:
