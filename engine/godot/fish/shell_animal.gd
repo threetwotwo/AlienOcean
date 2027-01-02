@@ -83,6 +83,7 @@ func wear(folder: String) -> bool:
 			if says.has("dense"): _dense = float(says.dense)      # a clear body stands less in the light's way
 			if says.has("rough"): skin.set_shader_parameter("roughness", float(says.rough))      # .14 = glazed like china, .35 = bare shell
 			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
+			if eye.has("iris"): skin.set_shader_parameter("iris", Vector4(eye.iris[0], eye.iris[1], eye.iris[2], eye.iris[3]))
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
 			for k in ["pupil", "follow", "lash", "eye_deep", "eye_k", "glint", "glint_up", "glint_on", "eye_rough", "eye_rim"]: if eye.has(k): skin.set_shader_parameter(k, float(eye[k]))
 		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.set_surface_override_material(0, skin); mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(mi); mi.skeleton = NodePath("..")
@@ -141,6 +142,7 @@ func claws() -> PackedVector3Array: return PackedVector3Array()
 func feel(why: String, k := 1.0, at := Vector3.ZERO) -> void: reason = why if mood.has(why) else "calm"; strength = clampf(k, 0.0, 1.0); toward = at
 
 ## At its next pose all feet stand where they then belong, without a step: it has been put somewhere
+var _mood_owed := 0.0
 func again() -> void: _set = false
 
 func _floor(p: Vector3, up: Vector3) -> Vector3:
@@ -169,7 +171,10 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	var q := global_basis.orthonormalized().get_rotation_quaternion(); q = q.slerp(want.get_rotation_quaternion(), 1.0 - exp(-dt * 14.0)); global_transform = Transform3D(Basis(q).scaled(Vector3.ONE * size), pos)
 	if _was != Vector3.INF and dt > 0.0: _vel = _vel.lerp((pos - _was) / dt, 1.0 - exp(-dt * 12.0))
 	_was = pos; _walk = clampf(_vel.length() / top_speed(), 0.0, 1.0)
-	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
+	_mood_owed += dt
+	if _beat % 3 == 0 or reason == "fright" or not _set:      # (a mood takes a third of a second and more to come: three ticks at once are no step)
+		for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-_mood_owed * (9.0 if k == "fright" else 3.5)))
+		_mood_owed = 0.0
 	for l in legs: if not _set: l.at = _floor(global_transform * _home(l), up); l.from = l.at; l.to = l.at
 	_set = true
 	if afloat: _hang(up, dt)
@@ -188,8 +193,8 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 		if l.get("soft", 0.0) > 0.0 and l.has("was"):      # (a leg that has just become a hand, or a foot again, does not jump into its new bend)
 			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 13.0) if l.soft > 0.0 else 1.0))
 	_beat += 1
-	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M and not on_soft: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
-	if _beat % 4 == 0 or far < 1.2: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
+	if _beat % (4 if far >= 1.2 else 2 if _walk > 0.1 else 3) == 1 and far < STILL_M and not on_soft: _contact(up)      # every other tick when it goes, every third when it stands, every fourth from farther off: a soft shade
+	if _beat == 1 or _beat % (2 if far < 1.2 else 4) == 0: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
 ## Is it anywhere near what the camera shows? Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test, a tool) = yes
 var _blind := false
