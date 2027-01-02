@@ -233,7 +233,7 @@ void main() {
 	if (abs(en.y) > sin(u.h.w)) { vec2 hz = length(en.xz) < 1e-6 ? ei.xz : en.xz; hz = normalize(hz) * cos(u.h.w); en = vec3(hz.x, sign(en.y) * sin(u.h.w), hz.y); }
 	me.was = vec4(xi, atan(cross(ei, en).y, dot(ei, en)) / dt); me.ep.xyz = en;
 	float vt = burst ? u.g.y : max(v0i * (agit ? 1.35 : 1.0) * lk, flee_v), v;
-	if (own && !agit) { float jv = jo.x * u.p.w, tau = jo.x > vi ? (jo.y > 0.0 ? jo.y : u.q.x) : u.q.y; vt = mix(max(jv, 1.0), jv, ease) * v0i * lk; dvv += (vt - vi) / max(tau, dt); v = clamp(vi + dvv * dt, min(vt, u.g.w), u.g.y + 2.0); }
+	if (own && !agit) { float jv = jo.x * u.p.w, tau = jo.x > vi ? (jo.y > 0.0 ? jo.y : u.q.x) : u.q.y; vt = mix(max(jv, 1.0), jv, ease) * v0i * lk; dvv += (vt - vi) / max(tau, dt); float least = min(vt, u.g.w); if (vi < least) least = vi + (least - vi) * min(dt / max(vi < 0.0 ? min(tau, 0.1) : tau, dt), 1.0); v = clamp(vi + dvv * dt, least, u.g.y + 2.0); }      // (school_sim.gd: out of a hang or of backing it comes at its own pace; 0.1 is its HALT)
 	else { dvv += (vt - vi) / (burst ? 0.12 : flee_v <= v0i ? u.f.z : u.f.w); v = clamp(vi + dvv * dt, u.g.w, u.g.y + 2.0); }
 	me.pv.w = v; me.cs = vec4(cdir, s); me.ep.w = mod(me.ep.w + TAU * (4.0 * v / me.own.x + 4.0) / 3.0 * dt, TAU);
 	fish[i] = me; go_[i] = vec4(xi + (en * v + u.k.xyz * (1.0 - stays)) * dt + vec3(0.0, rises * dt, 0.0), 0.0);
