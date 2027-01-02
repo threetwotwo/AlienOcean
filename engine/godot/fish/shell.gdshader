@@ -35,6 +35,7 @@ uniform float eye_rough = 0.07;       // a wet ball; .3 = a dull one
 uniform float glint_up = 1.0;         // how far that window stands from the middle of the eye, as one looks at it
 uniform float glint = 0.968;          // how small the bright window in a wet eye is (cosine from its middle)
 uniform float eye_deep = 0.0004;      // m: how far under the clear cornea the colour lies
+uniform vec4 iris = vec4(0.0);          // a coloured ring round the dark spot: its colour, and how far out it reaches (rad from the middle; 0 = none). An eye all white with a black dot in it reads as a toy's
 uniform vec3 eye_glow : source_color = vec3(0.86, 0.52, 0.16);      // light that has been through the ball and comes out low on its far side
 uniform float wrap_k = 0.42;
 #define CL_WRAP wrap_k
@@ -89,6 +90,7 @@ void fragment() {
 	if (wet > 0.01) {      // the ball: a dark spot that goes with the viewer, soft where facets half see him, a darker lash of shade under the brow, and the light that went in above comes out low on the far side
 		float a = acos(clamp(dot(g, look), -1.0, 1.0)), up_ = dot(g, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), hole = smoothstep(pupil * (1.01 + pupil_soft), pupil * (1.01 - pupil_soft), a), low = smoothstep(0.45, -0.75, up_ + 0.25 * dot(g, look));
 		vec3 ball = cl_dalb * mix(eye_rim, 1.0, smoothstep(1.50, 0.70, a)) * (1.0 - lash * smoothstep(0.0, 0.9, up_)); ball += eye_glow * (0.10 + 0.75 * low) * smoothstep(pupil * 0.95, pupil * 1.25, a) * smoothstep(1.65, 0.7, a) * (0.35 + cl_dalb);
+		float ring = iris.w > 0.0 ? smoothstep(iris.w * 1.06, iris.w * 0.94, a) : 0.0, in_ = clamp((a - pupil) / max(iris.w - pupil, 0.01), 0.0, 1.0); ball = mix(ball, iris.rgb * (mix(0.50, 1.0, smoothstep(0.0, 0.55, in_)) * mix(1.0, 0.22, smoothstep(0.62, 1.0, in_)) + 0.9 * low * smoothstep(0.1, 0.5, in_)) * (1.0 - 0.6 * lash * smoothstep(0.0, 0.9, up_)), ring);
 		cl_dalb = mix(cl_dalb, mix(ball, vec3(0.004, 0.0035, 0.006) + eye_glow * 0.03 * low, hole), wet);
 	}
 	// A clear body is not a painted surface: the eye's ray goes in, bends at the shell, and gathers flesh and organs until it leaves on the far side. Short ways (the rim) let the water through.

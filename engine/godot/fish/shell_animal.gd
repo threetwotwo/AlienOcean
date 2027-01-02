@@ -83,6 +83,7 @@ func wear(folder: String) -> bool:
 			if says.has("dense"): _dense = float(says.dense)      # a clear body stands less in the light's way
 			if says.has("rough"): skin.set_shader_parameter("roughness", float(says.rough))      # .14 = glazed like china, .35 = bare shell
 			var open_: Dictionary = says.get("clearness", {}); for k in ["rod", "blade"]: if open_.has(k): skin.set_shader_parameter(k + "_k", float(open_[k]))
+			if eye.has("iris"): skin.set_shader_parameter("iris", Vector4(eye.iris[0], eye.iris[1], eye.iris[2], eye.iris[3]))
 			if eye.has("glow"): skin.set_shader_parameter("eye_glow", Color(eye.glow[0], eye.glow[1], eye.glow[2]))
 			for k in ["pupil", "follow", "lash", "eye_deep", "eye_k", "glint", "glint_up", "glint_on", "eye_rough", "eye_rim"]: if eye.has(k): skin.set_shader_parameter(k, float(eye[k]))
 		var mi := MeshInstance3D.new(); mi.name = "skin%d" % i; mi.mesh = src.mesh; mi.skin = src.skin; mi.set_surface_override_material(0, skin); mi.extra_cull_margin = 0.05; mi.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; skel.add_child(mi); mi.skeleton = NodePath("..")
@@ -141,6 +142,7 @@ func claws() -> PackedVector3Array: return PackedVector3Array()
 func feel(why: String, k := 1.0, at := Vector3.ZERO) -> void: reason = why if mood.has(why) else "calm"; strength = clampf(k, 0.0, 1.0); toward = at
 
 ## At its next pose all feet stand where they then belong, without a step: it has been put somewhere
+var _mood_owed := 0.0
 func again() -> void: _set = false
 
 func _floor(p: Vector3, up: Vector3) -> Vector3:
@@ -169,7 +171,10 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 	var q := global_basis.orthonormalized().get_rotation_quaternion(); q = q.slerp(want.get_rotation_quaternion(), 1.0 - exp(-dt * 14.0)); global_transform = Transform3D(Basis(q).scaled(Vector3.ONE * size), pos)
 	if _was != Vector3.INF and dt > 0.0: _vel = _vel.lerp((pos - _was) / dt, 1.0 - exp(-dt * 12.0))
 	_was = pos; _walk = clampf(_vel.length() / top_speed(), 0.0, 1.0)
-	for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-dt * (9.0 if k == "fright" else 3.5)))
+	_mood_owed += dt
+	if _beat % 3 == 0 or reason == "fright" or not _set:      # (a mood takes a third of a second and more to come: three ticks at once are no step)
+		for k in mood: mood[k] = lerpf(mood[k], (strength if k == reason else 0.0) if reason != "calm" else float(k == "calm"), 1.0 - exp(-_mood_owed * (9.0 if k == "fright" else 3.5)))
+		_mood_owed = 0.0
 	for l in legs: if not _set: l.at = _floor(global_transform * _home(l), up); l.from = l.at; l.to = l.at
 	_set = true
 	if afloat: _hang(up, dt)
@@ -182,14 +187,14 @@ func pose(pos: Vector3, face: Vector3, up: Vector3, dt: float) -> void:
 			for l in legs: if l.has("lent"): l["was"] = l.bones.map(func(n): return skel.get_bone_pose_rotation(id[n]))
 			ways.act(dt)
 		else: _act(dt)
-	_inv = global_transform.affine_inverse()
+	_inv = global_transform.affine_inverse(); _hip_of = -1      # (the piece all its legs hang on is asked once where it is, not once a leg: each asking after a turned leg works the whole skeleton through again)
 	for l in legs:
 		if not l.get("lent", false): _reach(l, up)
 		if l.get("soft", 0.0) > 0.0 and l.has("was"):      # (a leg that has just become a hand, or a foot again, does not jump into its new bend)
 			l.soft -= dt; for i in 4: skel.set_bone_pose_rotation(id[l.bones[i]], (l.was[i] as Quaternion).slerp(skel.get_bone_pose_rotation(id[l.bones[i]]), 1.0 - exp(-dt * 13.0) if l.soft > 0.0 else 1.0))
 	_beat += 1
-	if _beat % (2 if far < 1.2 else 4) == 1 and far < STILL_M and not on_soft: _contact(up)      # every other tick, or every fourth from farther off: a soft shade
-	if _beat % 4 == 0 or far < 1.2: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
+	if _beat % (4 if far >= 1.2 else 2 if _walk > 0.1 else 3) == 1 and far < STILL_M and not on_soft: _contact(up)      # every other tick when it goes, every third when it stands, every fourth from farther off: a soft shade
+	if _beat == 1 or _beat % (2 if far < 1.2 else 4) == 0: for h in _solids: h[0].transform = skel.get_bone_global_pose(h[1])
 
 ## Is it anywhere near what the camera shows? Wide: 70 degrees off its middle, the corner of the widest picture lies 55 off. No camera (a test, a tool) = yes
 var _blind := false
@@ -269,10 +274,13 @@ func _step(up: Vector3, dt: float) -> void:
 			var g := _floor(l.at, up); if (l.at - g).dot(up) < 0.0: l.at = g      # over a bump, not through it
 			if l.k >= 1.0: foot_landed.emit(l.at, up, clampf(0.35 + 0.65 * _walk, 0.0, 1.0), int(l.ix))
 
+var _hip_of := -1
+var _hip_at := Transform3D.IDENTITY
 ## Two hinges, solved exactly: hip to knee, knee to wrist (the ankle keeps its bend), and the toe comes down as it does at rest
 func _reach(l: Dictionary, _up: Vector3) -> void:
 	var p: Array = l.p; if not l.has("ids"): l["ids"] = l.bones.map(func(n): return id[n]); l["par"] = skel.get_bone_parent(l.ids[0]); l["hip"] = p[0] - rest[skel.get_bone_name(l.par)]; l["la"] = p[0].distance_to(p[1]); l["lb"] = p[1].distance_to(p[3]); l["f0"] = _frame(p[1] - p[0], (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized()).inverse(); l["f1"] = _frame(p[3] - p[1], (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized()).inverse(); l["f2"] = _frame(p[4] - p[3], (p[1] - p[0] as Vector3).cross(p[3] - p[0]).normalized()).inverse()
-	var body := skel.get_bone_global_pose(l.par); var hip: Vector3 = body * (l.hip as Vector3); var toe: Vector3 = _inv * (l.at as Vector3)
+	if int(l.par) != _hip_of: _hip_of = l.par; _hip_at = skel.get_bone_global_pose(_hip_of)
+	var body := _hip_at; var hip: Vector3 = body * (l.hip as Vector3); var toe: Vector3 = _inv * (l.at as Vector3)
 	var out0 := Vector3(p[4].x - p[0].x, 0, p[4].z - p[0].z).normalized(); var out: Vector3 = (Vector3(toe.x - hip.x, 0, toe.z - hip.z) + out0 * 0.15 * float(l.la + l.lb)).normalized()      # (its own side weighs in: a foot that passes under its hip does not spin the leg round)
 	var yaw := Basis(Quaternion(out0, out)) if out0.dot(out) > -0.95 else Basis.IDENTITY
 	var wrist: Vector3 = toe + yaw * (p[3] - p[4]); var la: float = l.la; var lb: float = l.lb; var d := wrist - hip; var len := clampf(d.length(), absf(la - lb) * 1.02, (la + lb) * 0.998); d = d.normalized()
