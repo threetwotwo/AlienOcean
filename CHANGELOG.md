@@ -37,6 +37,10 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF7 in `tests/test_her_foam.gd`, in the nightly run.
 - Rough: not timed on the Mac. New there: a step on the graphics chip whenever she is at the surface (98,304 rafts, a map of 2048 x 2048, about 50 MB).
 
+## The heap of stones past the rock arch is laid again (3 Jan 2027, rock thread; Gary's card 18:37Z: "Yes, put it in")
+- What you will see: four fallen blocks of layered stone lying in the sand slope at (107, 53), in place of one lump and many small equal stones. 391 loose stones on the way out, 408 before.
+- Only `rubble` of sandboxes/calm_garden/way_out.json changed. The blocks lie with the slope, 40 % of their height in the sand, then `settle.py`. No new pieces.
+
 ## The titan triggerfish has her own body (2 Jan 2027, fish maker thread; Gary 14:08Z: "Merge when front view is good")
 - What you will see: nothing yet on your own way; she is ready for her nest beyond the garden (animal stories thread), where she takes the place of the smaller Picasso triggerfish that stands in for her. Pictures: look/titan_jan2/ in the project files.
 - Balistoides viridescens, 72 cm with the tail: net of yellow scales, gold cheek with a ragged edge, dark band over thick grey lips, white eye cones that each look by themselves, golden spots on a brown crown, black teeth along the fins. Her back spine lies shut and locks upright when she warns (gait.raise).
