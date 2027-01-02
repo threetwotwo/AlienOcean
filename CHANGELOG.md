@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Nightly: run_all gets 4.5 h; a kill before the limit is named as one (2 Jan 2027, nightly tests thread)
+- run_all grew past the 3 h a suite gets (2 Jan: cut in M31 fish schools, no test hung). It now has AO_RUN_ALL_TIMEOUT, 16200 s by default.
+- A suite killed well before its limit (2 Jan: place_speed "Killed" after 255 s, out of memory) now reads "KILLED after N s (out of memory?)", not "TIMED OUT (hung)".
+
 ## Every mood has its own haze; deep places can be seen in a storm (2 Jan 2027, motes thread; Gary's card 2 Jan 03:46Z: "Yes, both")
 - What you will see: a sunny day is clearer and bluer. A storm is murky and green, the far reef sinks into it. After it the water is milky turquoise and clears from the near to the far. Rain coming, sunset, blue hour and moonlight are a little softer than day; the starry night is as it was. The coral trees and the Canyons, black in a storm until now, can be swum.
 - WHY: how far one sees was the place's number alone; no mood touched it. And only the garden opened the eye in a storm ("ev_dim").
