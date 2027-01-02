@@ -47,6 +47,13 @@ vec2 orbit_at(vec2 x) {      // m/s, between texels
 	vec2 q = ((x - at.xy) / at.z + 0.5) * float(N) - 0.5; ivec2 i = ivec2(floor(q)); vec2 f = q - vec2(i);
 	return mix(mix(imageLoad(orbit, in_(i)).zw, imageLoad(orbit, in_(i + ivec2(1, 0))).zw, f.x), mix(imageLoad(orbit, in_(i + ivec2(0, 1))).zw, imageLoad(orbit, in_(i + ivec2(1, 1))).zw, f.x), f.y);
 }
+// how unevenly water takes air: lumps some hands wide that come and go (gradient noise, two sizes; -1 .. 1)
+uvec3 pcg3(uvec3 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> 16u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; return v; }
+float lump(vec3 q) {
+	ivec3 i = ivec3(floor(q)); vec3 f = q - vec3(i), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); float v[8];
+	for (int k = 0; k < 8; k++) { ivec3 o = ivec3(k & 1, (k >> 1) & 1, k >> 2); v[k] = dot(vec3(pcg3(uvec3(i + o + 32768)) & 0xFFFFu) / 32767.5 - 1.0, f - vec3(o)); }
+	vec4 m = mix(vec4(v[0], v[1], v[2], v[3]), vec4(v[4], v[5], v[6], v[7]), u.z); vec2 a = mix(m.xz, m.yw, u.x); return mix(a.x, a.y, u.y);
+}
 void main() {
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy); const ivec2 X1 = ivec2(1, 0), Y1 = ivec2(0, 1); float dx = at.z / float(N), dt = k.x; bool fresh = k.z > 0.5;
 	bool rides = O.w > 0.5;
@@ -108,7 +115,8 @@ void main() {
 		float shut = -((a.y - l.y) + (a.z - d.z)) / dx, e = a.w + h; vec2 sl = vec2(B(in_(p + X1)) + imageLoad(now_, in_(p + X1)).x - B(in_(p - X1)) - l.x, B(in_(p + Y1)) + imageLoad(now_, in_(p + Y1)).x - B(in_(p - Y1)) - d.x) / (2.0 * dx);
 		float free_ = smoothstep(0.3, 0.8, imageLoad(bed, p).g), shal = smoothstep(1.6, 0.2, h);
 		float beat = 5.0 * smoothstep(1.5, 5.0, shut) * (0.3 + 0.7 * shal) + 2.6 * smoothstep(1.2, 3.2, sp) * smoothstep(0.35, 0.06, h) + 2.5 * smoothstep(0.45, 0.9, length(sl)) * smoothstep(0.5, 1.5, sp) * shal;
-		c += (1.0 - c) * (1.0 - exp(-T * beat * free_)); c *= exp(-T / mix(1.1, 1.5, smoothstep(0.1, 0.8, h))); if (h < EPS) c *= exp(-T * 3.0);
+		// (beaten evenly the white was one flat cloth with round holes. Water takes air in lumps, and as it runs on it draws them out into streaks along its way: so the source is uneven and the pool's own water does the drawing)
+		if (beat * free_ > 0.05) { float s_ = clamp(at.z / 34.0, 0.22, 1.3); vec2 X = place(p) - (O.w > 0.5 ? at.xy : vec2(0.0)); float n_ = lump(vec3(X / s_, k.w * 1.3)) + 0.55 * lump(vec3(X / (0.37 * s_) + 7.0, k.w * 2.6)), full = clamp(0.62 + 1.5 * n_, 0.0, 1.0); c += max(full - c, 0.0) * (1.0 - exp(-T * beat * free_ * (1.0 + n_))); } c *= exp(-T / mix(1.1, 1.5, smoothstep(0.1, 0.8, h))); if (h < EPS) c *= exp(-T * 3.0);
 		imageStore(next_, p, vec4(h, a.yz, fresh ? 0.0 : c)); return;
 	}
 	vec4 a = imageLoad(next_, p); float b = B(p), h = a.x, e = b + h; imageStore(now_, p, vec4(a.xyz, b)); vec4 T = imageLoad(sea, p); vec4 was = imageLoad(top, p); float hang = fresh ? -9.0 : imageLoad(flow, p).x;
