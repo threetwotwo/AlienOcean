@@ -4,7 +4,7 @@ class_name SoundEar
 extends RefCounted
 
 const NEAR_FISH := 4.0        # m: fish nearer than this are felt
-static var NEW := OS.get_environment("AO_SOUND_NEW") == "1"      # with the sounds that wait for Gary's yes (recipes.json, "not_yet")
+static var NEW := OS.get_environment("AO_SOUND_NEW") in ["1", "touch"]      # with the sounds that wait for Gary's yes (recipes.json, "not_yet")
 static var PULL := 0.62 if NEW else 0.85            # m/s a hand goes past her body when a stroke begins to be heard (0.85 is a fifth of a second after the arms have begun to close; 0.62 waits for his yes)
 const KICK := 0.75
 var numbers := {}
