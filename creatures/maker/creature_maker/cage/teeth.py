@@ -5,6 +5,7 @@ ported: its record fields, its places along and across the gum, its lean and hoo
 Record teeth.jaws.up / lo: rows [{n, tall, wid, lean, from, to, in}] (n teeth a side; tall = how far a grown tooth stands out of the gum, a share of the mouth's length from its tip to its corner,
 which a photo shows; or len, a share of the jaw's depth there; wid the base's width as a share of that; lean in degrees, + forward; from / to the shares of the jaw from tip to rictus; in = how far in from
 the lip, as a share of the jaw's depth; rise = [front, middle, back] sizes along the row; crown: 'incisor' = flat, square-ended teeth side by side (notch = the share of them with a notch in the edge);
+fill = a close-set row: the n teeth share from .. to between them and each is this share of its place wide (.87 at most, ROOM), whatever gum they stand on, in place of wid;
 'villiform' = a band of hundreds of minute teeth; not given: cones) and canines [{at, tall or len, wid, curve, lean}] (curve in degrees, + hooked back).
 A record with no rows (a beak, a toothless jaw) gets none. Rigid: every vertex of a tooth takes the skin weights of its root.
 """
@@ -87,7 +88,8 @@ def _slots(J, D, T, edge, long=None, side=1):
         # one size for the row: its jaw's mean depth. (By the depth at each tooth the lower jaw, thin at its tip, had its tallest teeth at the cheeks and stubs in front, 24 Dec)
         d = D(0.5 * (r['from'] + r['to'])) if LOCAL else mean_(r); size = tall(r, d); rise = r.get('rise') or RISE
         cut = EVEN if r.get('crown') == 'incisor' else 1.0; n = int(round(r.get('n', 0) * cK)); span = abs(r['to'] - r['from']); w = r.get('wid', 0.45) * wK * size * lK / edge      # a grown tooth's width, share of the gum
-        if not UNIFORM: n = min(n, int(span / ((PITCH if cut == 1 else CLOSED) * w)) + 1)
+        if r.get('fill'): cell = span / max(n, 1); r = dict(r, **{'from': min(r['from'], r['to']) + 0.5 * cell, 'to': max(r['from'], r['to']) - 0.5 * cell}); w = r['fill'] * cell      # (close-set: each fills its place on THIS gum. By its own length the near level's wider gum had gaps, triggerfish 2 Jan)
+        elif not UNIFORM: n = min(n, int(span / ((PITCH if cut == 1 else CLOSED) * w)) + 1)
         # a fish sheds and regrows its teeth all its life, each in its own turn: along a row the teeth stand at their own stages of growth
         # and never quite evenly, and the row runs down toward the corner. (All alike and evenly spaced they were a comb, 22 Dec)
         step = (r['to'] - r['from']) / max(n - 1, 1)
@@ -97,7 +99,7 @@ def _slots(J, D, T, edge, long=None, side=1):
             t = float(np.clip(t0 + np.sign(step) * STAGGER * (cut == 1) * max(abs(step) - w, 0) * (2 * place_ - 1), min(r['from'], r['to']), max(r['from'], r['to'])))
             if not r.get('in') and any(abs(t - c) < 0.02 for c in can): continue        # the canine stands there
             grown = 1.0 if UNIFORM else 1 + cut * ((YOUNG + (1 - YOUNG) * stage) * float(np.interp((t0 - r['from']) / max(r['to'] - r['from'], 1e-9), (0, 0.5, 1), rise)) - 1)
-            out.append((t, r.get('in', 0.0) * D(t), tall(r, D(t) if LOCAL else d) * lK * grown, r.get('wid', 0.45) * wK * grown ** -0.35, r.get('lean', 0.0) + cut * TILT * (2 * tilt - 1), 0.0, r.get('crown')))
+            out.append((t, r.get('in', 0.0) * D(t), tall(r, D(t) if LOCAL else d) * lK * grown, w * edge / (size * lK * grown) if r.get('fill') else r.get('wid', 0.45) * wK * grown ** -0.35, r.get('lean', 0.0) + cut * TILT * (2 * tilt - 1), 0.0, r.get('crown')))
     return out
 
 

@@ -1,6 +1,6 @@
 ## Does each fish eat in its own way, and is there something in its mouth when it bites? (feeding thread, 28 Dec 2026; pass numbers and sources: fish/EATS.md). One fish of each species with an `eats`
 ## record lives for a minute over a bare floor by the game's own school code; what its mouth, throat, gills and body do in every bite is written down.
-##   godot --headless --fixed-fps 60 --path . --script res://tests/test_eats.gd -- [--fault same|air]     same: all bite as the snapper does (E2 must fail); air: no fish swims down to its food (E1 must fail)
+##   godot --headless --fixed-fps 60 --path . --script res://tests/test_eats.gd -- [--fault same|air|pump]     pump: a trevally at speed goes on pumping (B3 must fail); same: all bite as the snapper does (E2 must fail); air: no fish swims down to its food (E1 must fail)
 extends SceneTree
 
 const School := preload("res://adapters/godot/school_node.gd")
@@ -118,13 +118,14 @@ func _judge() -> void:
 ## How each breathes at rest, read off what is drawn for ten seconds.
 func _breaths() -> void:
 	const FELT := [0.12, 0.05, 0.12, 0.08, 0.08]      # what an eye tells apart (ESTIMATE): pace as a share of itself, mouth, throat, covers, how much of a breath is stillness
-	var got := {}; var wide := 0.0; var shut := 9.0; var ram := []
+	var got := {}; var wide := 0.0; var shut := 9.0; var ram := {}; var rams := Journey._all.keys().filter(func(q): return Journey._all[q].has("breath") and Journey._all[q].breath.has("ram"))
 	for n in Journey._all:
 		if not Journey._all[n].has("breath"): continue
 		var id := ""; var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m31_school/school_species.json")); all = all.get("species", all)
 		for k in all: if all[k] is Dictionary and String(all[k].get("asset", "")).begins_with(n): id = k
 		var f = School.new(); f.species_id = id; f.count = 1; f.threaded = false; f.process_mode = Node.PROCESS_MODE_DISABLED; root.add_child(f); var h = f.head; h.hold_acts(); h._go[0] = 0.0; h._rate[0] = 1.0
 		if fault == "same": h.breathes(Journey._all.lutjanus_kasmira.breath)
+		if fault == "pump" and h.air.ram[0] < INF: h.air.ram = [8.0, 9.0]
 		var top := Color(0, 0, 0, 0); var still := 0; var ups := 0; var was := 0.0
 		for q in 480:
 			h.advance(DT); var c: Color = h.now(0); top = Color(maxf(top.r, c.r), maxf(top.g, c.g), maxf(top.b, c.b), 0); shut = minf(shut, c.r); still += int(c.g < 0.02); ups += int(c.g >= 0.02 and was < 0.02); was = c.g
@@ -132,7 +133,7 @@ func _breaths() -> void:
 		if h.air.ram[0] < INF:
 			h._go[0] = 1.4; var lo := 9.0; var hi := 0.0
 			for q in 96: h.advance(DT); lo = minf(lo, h.now(0).r); hi = maxf(hi, h.now(0).r)
-			ram.append([lo, hi])
+			ram[n] = [lo, hi, float(Journey._all[n].breath.ajar)]
 		f.free()
 	var least := 99; var pair := ""
 	for a in got: for b in got:
@@ -141,4 +142,5 @@ func _breaths() -> void:
 		if k < least: least = k; pair = "%s and %s" % [a, b]
 	ok("B1", got.size() == Journey._all.size() and least >= 1, "%d fish breathe, no two alike to the eye; the nearest pair, %s, differ in %d things" % [got.size(), pair, least])
 	ok("B2", wide < 0.5 and shut > 0.03, "gill covers of a calm fish stay under the opening at which the dark behind them shows (0.5): %.2f; no mouth is shut tight: %.2f" % [wide, shut])
-	ok("B3", ram.size() == 1 and ram[0][1] - ram[0][0] < 0.02 and ram[0][0] > 0.3, "at speed the trevally holds its mouth open and pumps no more: %s" % [ram])
+	# how far open is the species' own: the bluefin gapes (.34); a bigeye's lips stand a crack apart, as in Gary's photo of their school (28 Dec 2026)
+	ok("B3", rams.has("caranx_melampygus") and rams.all(func(q): return ram.has(q) and ram[q][1] - ram[q][0] < 0.02 and absf(ram[q][0] - ram[q][2]) < 0.02 and ram[q][0] > 0.03) and ram.caranx_melampygus[0] > 0.3, "at speed every fish that lets the water run through (`ram`) pumps no more and holds its mouth as far open as its record says, never shut tight, the bluefin trevally wide (0.3): %s" % [ram])

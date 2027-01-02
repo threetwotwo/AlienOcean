@@ -21,6 +21,8 @@ global uniform sampler2D water_depth_map : filter_linear, repeat_disable;
 
 // core/world/bathymetry.gd depth(), wall_m(), pass_w(), line for line (0.3.0: the stress-test sectors; keep the two the same)
 float sea_bathy_ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+// how much of the water is the open ocean's and not the lagoon's, over a floor h m down. A level that is one sea everywhere ("one_water") says it itself, or its water changes colour down every slope
+float sea_ocean_share(float h) { return water_one_water >= 0.0 ? water_one_water : sea_bathy_ss(20.0, 120.0, h); }
 float sea_bathy_wall_m(float th) {      // the sector's wall run (m): 86, 60, 30, 10 deg, 45 deg + the pass; water_bathy.w = sector 0's angle
 	const float WM[5] = float[5](3.0, 25.0, 75.0, 245.0, 43.0);
 	float a = mod((th - water_bathy.w) / 6.2831853 * 5.0, 5.0);

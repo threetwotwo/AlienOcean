@@ -32,6 +32,7 @@
 ##   vessels  [{kind: "small_sub", at: [x, y, z], yaw: compass degrees}]: a sub that waits there; it stops before the doors (adapters/godot/vessel_rig.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
 ##            "from": [x, y, turn]: they are another level's, whose zero lies at (x, y) here and whose east points turn degrees left of ours; "seen": m, past which they are not drawn; "closed": those of them that are seen from behind here, where they are open: they get a plain back
+##   crowds   [{species, at, count, r, seed, params}]     schools of thousands on the graphics chip, open water only (blockout_crowd.gd)
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
 ##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
@@ -215,6 +216,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n := FarLifeS.new(); n.setup(fl, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("passers", []):             # one large animal that crosses far out while she is on a long, empty way (blockout_passer.gd)
 		var n = load("res://blockout/blockout_passer.gd").new(); n.setup(q, surface_y); parent.add_child(n); out.plugs.append(n)
+	for q in rec.get("crowds", []):              # a school of thousands in open water, on the graphics chip (blockout_crowd.gd)
+		var n = load("res://blockout/blockout_crowd.gd").new(); n.setup(q, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	var start: Dictionary = PlaceDoorS.start_of(rec.spawn)      # the start, or where the door she came through lets her out
