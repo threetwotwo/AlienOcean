@@ -3,6 +3,7 @@
 ## CHANGED: Thalassa's scout roams 7.5 to 16.5 m away; this one stays by her shoulder, on the open side, and never comes between her and the camera or what she looks at.
 ## step(dt, her, env): her = {pos (her middle), vel, move (how her middle really moves, also when she only turns round; without it: vel), yaw, look (unit), cam (camera place or null), busy (she films or looks closely)}
 ##   her.hull = m, when she sits in a ship: then `her` is the ship (pos its middle, hull the ball round it) and he flies ahead of it, in her sight; her.others = [{pos, vel, r}]: ships that wait near, he goes round them
+##   her.night = 0 .. 1: in a dark sea he swims before her, and the glow he stirs up shows her the way; her.ways = [PackedVector3Array]: ways that lead through the place, he keeps to one that goes where she goes
 ##   env = WorldQuery (nearest_surface, floor_height, ray) or null; water_top = height of the surface there; now = the current's velocity
 extends RefCounted
 const Ears := preload("res://core/m39_companion/atlas_ears.gd")
@@ -34,7 +35,7 @@ var swap_t := 0.0; var bob := 0.0; var lost := false
 var look_at = null            # Vector3 it looks at, null = where she goes
 var errand = null             # Vector3 it goes to and waits at instead of its place beside her, null = none
 
-func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF; trail.clear(); by = Vector3.INF; wide = 0.0
+func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF; trail.clear(); by = Vector3.INF; wide = 0.0; guide = 0.0
 
 ## critically damped spring, exact for any dt -> [x, v]
 static func _spring(x: float, v: float, goal: float, half: float, dt: float) -> Array:
@@ -46,8 +47,28 @@ func seat(her: Dictionary, s: float, w := wide) -> Vector3:
 	var f := Vector3(-sin(her.yaw), 0, -cos(her.yaw)); var r := Vector3(-f.z, 0, f.x)
 	if her.has("hull"): return her.pos + r * s * SHIP_SIDE + f * (her.hull + SHIP_AHEAD) + Vector3.UP * SHIP_UP
 	if her.get("busy", false): return her.pos + r * s * BUSY_SIDE - f * BUSY_BACK + Vector3.UP * BUSY_UP
-	if s == 0.0: return her.pos + f * LEAD + Vector3.UP * LEAD_UP
-	return her.pos + r * s * lerpf(SIDE, WIDE.x, w) + f * lerpf(AHEAD, WIDE.z, w) + Vector3.UP * lerpf(UP, WIDE.y, w)
+	var at: Vector3 = her.pos + f * LEAD + Vector3.UP * LEAD_UP if s == 0.0 else her.pos + r * s * lerpf(SIDE, WIDE.x, w) + f * lerpf(AHEAD, WIDE.z, w) + Vector3.UP * lerpf(UP, WIDE.y, w)
+	return at.lerp(her.pos + r * s * GUIDE.x + to_lead * GUIDE.z + Vector3.UP * GUIDE.y, guide) if guide > 0.001 else at
+
+## By night: where he leads her. On a way of the place if one runs on from here the way she goes, else straight on; turned to softly, so that his place never leaps from one way to another.
+const GUIDE := Vector3(0.45, 0.50, 3.3)      # m aside, over and before her: over her head in her picture, his trail runs back toward her
+const WAY_NEAR := 6.0; const WAY_TURN := 0.45      # m she may be off a way; how much of her direction it must share (a cosine)
+var guide := 0.0; var to_lead := Vector3.FORWARD
+func _lead_to(dt: float, her: Dictionary) -> void:
+	var v: Vector3 = her.vel; var go := v.normalized() if v.length() > 0.3 else Vector3(-sin(her.yaw), 0, -cos(her.yaw)); var best := go; var near := WAY_NEAR
+	for W: PackedVector3Array in her.get("ways", []):
+		for i in W.size() - 1:
+			var q := Geometry3D.get_closest_point_to_segment(her.pos, W[i], W[i + 1]); var d := q.distance_to(her.pos); if d >= near: continue
+			var on := (W[i + 1] - W[i]).normalized(); var back := on.dot(go) < 0.0; var to: Vector3 = _along(W, i, q, back, GUIDE.z + d + 0.5 * v.length()) - her.pos
+			if to.length() > 0.5 and to.normalized().dot(go) > WAY_TURN: near = d; best = to.normalized()
+	var o := to_lead.lerp(best, 1.0 - exp(-dt / 0.5)); to_lead = o.normalized() if o.length() > 0.05 else best
+
+static func _along(W: PackedVector3Array, i: int, q: Vector3, back: bool, m: float) -> Vector3:
+	var k := i if back else i + 1
+	while k >= 0 and k < W.size():
+		var l := q.distance_to(W[k]); if l >= m: return q.lerp(W[k], m / l)
+		m -= l; q = W[k]; k += -1 if back else 1
+	return q
 
 ## how far out he may keep so that all of him stays in the picture (her.edge = how far its side edge lies from the middle, 1 m before the camera; without it: all the way)
 const IN_PICTURE := 0.94; const HALF_WIDE := 0.58
@@ -67,6 +88,9 @@ func _whole(her: Dictionary) -> float:
 func _widen(dt: float, her: Dictionary) -> void:
 	var to := 0.0
 	if errand == null and side != 0.0 and not her.get("busy", false) and not her.has("hull"): to = smoothstep(WIDE_FROM.x, WIDE_FROM.y, her.vel.length()) * float(room_at.get(side, 1.0)) * _whole(her)
+	var g: float = smoothstep(WIDE_FROM.x, WIDE_FROM.y, her.vel.length()) * her.get("night", 0.0) if errand == null and not her.get("busy", false) and not her.has("hull") else 0.0
+	if g > 0.0 or guide > 0.001: _lead_to(dt, her); guide = lerpf(g, guide, pow(0.5, dt / 0.8))
+	else: guide = 0.0
 	wide = lerpf(to, wide, pow(0.5, dt / (WIDE_IN if to > wide else WIDE_OUT)))
 
 ## how bad a side is: rock there now and in a moment (asked for in turns, see _ask_rock), and the line from the camera to her (every tick)
@@ -113,7 +137,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	var goal: Vector3 = (seat(her, side) if errand == null else errand) + Vector3(0.018 * Ears.wander(bob * 0.71, 21.0), 0.042 * Ears.wander(bob * 0.95, 22.0) + lift, 0.018 * Ears.wander(bob * 0.63, 23.0))      # (never twice the same: a plain wave was seen as a machine's)
 	# going to the other side it passes before her, never through her or the picture
 	var rel: Vector3 = pos - her.pos; var to: Vector3 = goal - her.pos
-	if errand == null and side != 0.0 and Vector2(rel.x, rel.z).dot(Vector2(to.x, to.z)) < 0.0 and rel.length() < 2.2 and not her.get("busy", false) and not her.has("hull"):
+	if errand == null and side != 0.0 and Vector2(rel.x, rel.z).dot(Vector2(to.x, to.z)) < 0.0 and rel.length() < 2.2 and guide < 0.5 and not her.get("busy", false) and not her.has("hull"):
 		goal = her.pos + Vector3(-sin(her.yaw), 0, -cos(her.yaw)) * LEAD + Vector3.UP * 0.35
 	var ships: Array = her.get("others", []).duplicate()
 	if her.has("hull") and not (lands and (pos - her.pos).normalized().y > OVER_LID): ships.append({"pos": her.pos, "vel": her.vel, "r": her.hull})
@@ -139,7 +163,7 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	var fast: float = SHIP_SPEED if her.has("hull") else MAX_SPEED; var most: float = SHIP_THRUST if her.has("hull") else THRUST
 	# over a lid, and when he has fallen behind, he stands against the water at her own speed, or he would hang half a metre behind it
 	var hold := hv * (DRAG_LIN + DRAG_QUAD * hv.length()) if lands else Vector3.ZERO
-	if not her.has("hull") and not lands: var late := smoothstep(LATE.x, LATE.y, pos.distance_to(her.pos)) if errand == null else 0.0; fast = lerpf(MAX_SPEED, LATE_SPEED, late); hold = hv * (DRAG_LIN + DRAG_QUAD * hv.length()) * late; most = THRUST * (1.0 + 0.6 * late)
+	if not her.has("hull") and not lands: var late := smoothstep(LATE.x, LATE.y, pos.distance_to(her.pos)) if errand == null else 0.0; late = maxf(late, guide * smoothstep(0.8, 2.0, pos.distance_to(goal))); fast = lerpf(MAX_SPEED, LATE_SPEED, late); hold = hv * (DRAG_LIN + DRAG_QUAD * hv.length()) * late; most = THRUST * (1.0 + 0.6 * late)
 	if lands: most = CALL_THRUST
 	var n := maxi(1, ceili(dt * 120.0 - 1e-6)); var h := dt / n; goal -= hv * dt
 	for i in n:

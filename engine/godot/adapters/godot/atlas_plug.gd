@@ -17,6 +17,14 @@ var begun := false
 func plug_ready(_services) -> void:
 	if atlas == null: atlas = Atlas.new(); atlas.visible = false; add_child(atlas)
 
+## the ways that lead through this place, from its record
+var _way_list = null
+func _ways() -> Array:
+	if _way_list == null:
+		_way_list = []; var rec = _game.get("kit_level")
+		if rec is Dictionary: for w: Array in rec.get("ways", {}).values(): var l := PackedVector3Array(); for p: Array in w: l.append(Vector3(float(p[0]), float(p[2]) + LagoonWaterField.SURFACE_Y, -float(p[1]))); _way_list.append(l)
+	return _way_list
+
 func _her(dt: float) -> Dictionary:
 	var v: Vector3 = _game.girl.velocity(); var c = _game.cam; var l: Vector3 = -c.global_basis.z if c != null else v.normalized()
 	if Vector2(v.x, v.z).length() > 0.3: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 0.05)
@@ -27,7 +35,8 @@ func _her(dt: float) -> Dictionary:
 		s.set("atlas", atlas)      # he is the ship's eyes
 		if a.kind == "aboard" and a.aboard.vessel == s: var y: float = s.frame().basis.get_euler().y; yaw = y; return {"pos": s.frame().origin, "vel": s.velocity, "yaw": y, "look": -s.frame().basis.z, "busy": true, "hull": HULL}
 		if s.frame().origin.distance_to(p) < 25.0: others.append({"pos": s.frame().origin, "vel": s.velocity, "r": HULL})
-	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "edge": tan(deg_to_rad(c.fov) * 0.5) * _game.get_viewport().get_visible_rect().size.aspect() if c != null else 0.0, "busy": kit != null and (kit.want_up or kit.holding != null)}
+	var night: float = smoothstep(Plankton.DARK, Plankton.DARK * 0.25, float(_game.world_root.state.get("total", 1e4))) if _game.get("world_root") != null else 0.0
+	return {"night": night, "ways": _ways() if night > 0.0 else [], "others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "edge": tan(deg_to_rad(c.fov) * 0.5) * _game.get_viewport().get_visible_rect().size.aspect() if c != null else 0.0, "busy": kit != null and (kit.want_up or kit.holding != null)}
 
 var slowest_us := 0; var used_us := 0                  # what he has cost so far, for the garden's test (G11)
 func plug_tick(dt: float, services) -> void:

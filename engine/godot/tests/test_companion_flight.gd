@@ -1,5 +1,5 @@
 ## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
-## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets|straight|front]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets|straight|front|blind]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 var bad := 0
@@ -74,6 +74,18 @@ func cruise(hz: int, v: float, s: float, fault: String) -> Array:
 		if i > 5 * hz and go: o[0] = minf(o[0], a)
 		if i == 16 * hz: o[1] = a
 	return o
+
+## By night she swims straight on, a way runs beside her and bends off 50 degrees at 20 m; she follows it when she reaches the bend. -> [share of the time he is before her, his angle off the way ahead at the bend, m from her at most, m/s2, by day before her]
+func leads(hz: int, v: float, fault: String, night := 1.0) -> Array:
+	var f = Flight.new(); var dt := 1.0 / hz; var W := PackedVector3Array([Vector3(0.5, -4, 5), Vector3(0.5, -4, -20), Vector3(0.5, -4, -20) + Vector3(sin(0.87), 0, -cos(0.87)) * 25.0]); var p := Vector3(0, -4, 0); var s := 0.0; var o := [0.0, 0.0, 0.0, 0.0]; var n := 0; var yaw := 0.0; f.place(f.seat({"pos": p, "yaw": 0.0}, 1.0)); var v0 := Vector3.ZERO
+	for i in int(34.0 / v * hz):
+		s += v * dt; var q := Vector3(0, -4, -minf(s, 19.0)) if s < 19.0 else Vector3(0, -4, -19) + Vector3(sin(0.87), 0, -cos(0.87)) * (s - 19.0); var vel := (q - p) / dt; p = q; yaw = lerp_angle(yaw, atan2(-vel.x, -vel.z), 1.0 - exp(-dt * 3.0)); var fw := Vector3(-sin(yaw), 0, -cos(yaw))
+		f.step(dt, {"pos": p, "vel": vel, "yaw": yaw, "look": fw, "cam": p - fw * 2.6 + Vector3.UP * 0.7, "busy": false, "night": 0.0 if fault == "blind" else night, "ways": [W]}); var d: Vector3 = f.pos - p
+		if s > 5.0 * maxf(1.0, v): n += 1; o[0] += float(d.dot(fw) > 2.0); o[2] = maxf(o[2], d.length())
+		if absf(s - 18.0) < v * dt: o[1] = f.pos.x      # she has not turned yet, he is round the bend already
+		if i > 2: o[3] = maxf(o[3], (f.vel - v0).length() / dt)
+		v0 = f.vel
+	o[0] /= n; return o
 
 ## A ship: she swims past it as it waits, climbs in at 10 s, drives off (5.6 m/s, two bends), stops at 30 s, climbs out at 34 s and swims away. He never enters its ball, and while it drives he is before it.
 func ship(hz: int, fault: String) -> Dictionary:
@@ -164,5 +176,7 @@ func _initialize() -> void:
 		for v in [0.8, 1.2, 2.0]: var q := shaft(hz, v, fault); ok("P9 rock between them: he comes round by the way she took, %d a second, %.1f m/s" % [hz, v], q[0] < 3.0 and q[1] > Flight.RADIUS - 0.01, "%.1f m from her at most, %.2f m from rock" % q)
 	for hz in [30, 60, 120]:
 		for v in [1.2, 3.0]: for s in [1.0, -1.0]: var q := cruise(hz, v, s, fault); ok("P10 she swims on: he keeps out at the edge of her picture, and is back by her shoulder when she stops, %d a second, %.1f m/s, side %d" % [hz, v, s], q[0] > 27.0 and q[1] < 20.0, "%.0f degrees aside, then %.0f" % q)
+	for hz in [30, 60, 120]:
+		for v in [1.2, 3.0]: var q := leads(hz, v, fault); ok("P11 by night he swims before her and turns where the way turns, %d a second, %.1f m/s" % [hz, v], q[0] > 0.95 and q[1] > 1.1 and q[2] < 5.0 and q[3] < Flight.THRUST * 1.8, "%.2f of the time, %.1f m round the bend before she turns, %.1f m from her at most, %.1f m/s2" % q)
 	var c := gap(fault); ok("P7 close to rock he asks little, and only as wide as the nearest stone", c[0] < 4.0 and c[1] < 0.05 and c[2] > Flight.RADIUS - 0.01, "%.1f questions a tick, %.2f of them wide, rock %.2f m" % c)
 	print("COMPANION FLIGHT ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))
