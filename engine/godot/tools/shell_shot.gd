@@ -22,7 +22,7 @@ func _cast() -> void:
 	var kind: GDScript = load("res://fish/%s.gd" % _env("KIND", "harlequin_shrimp"))
 	for i in (2 if _env("PAIR", "") == "1" or _env("MATE", "") != "" else 1):
 		var h: Node3D = kind.new(); root.add_child(h); if _env("LODM", "") != "": h.lod_m = [float(_env("LODM", "")), 2.6]
-		h.dress(_env("MATE", "") if i == 1 and _env("MATE", "") != "" else _env("WHO", ""), i + 1, 1.0 - 0.14 * i if _env("MATE", "") == "" else 1.0); h.ground = _slab; h.pose(_place(i)[0], _place(i)[1], Vector3.UP, 0.0); a.append(h)
+		h.dress(_env("MATE", "") if i == 1 and _env("MATE", "") != "" else _env("WHO", ""), i + 1, 1.0 - 0.14 * i if _env("MATE", "") == "" else (float(_env("MATE_SIZE", "1.0")) if i == 1 else 1.0)); h.ground = _slab; h.pose(_place(i)[0], _place(i)[1], Vector3.UP, 0.0); a.append(h)
 func _slab(p: Vector3, _up: Vector3) -> Vector3: return Vector3(p.x, y, p.z)
 func _place(i: int) -> Array:
 	if _env("WALK", "") == "side": var s_ := sin(t * 0.9 + i * PI) * 0.045; return [Vector3(s_ + 0.005, y, 0.02), Vector3(0.12 * sin(t * 0.6), 0, -1)]      # a crab goes sideways
