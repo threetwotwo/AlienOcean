@@ -53258,6 +53258,55 @@
    "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
   },
   {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_near.glb",
+   "md5": "8f485c8ce81bceb8b9dc3ef4d0b65396",
+   "bytes": 25779132,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish.glb",
+   "md5": "dcc38d781471fca40c8b2ca1d736555a",
+   "bytes": 3100820,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_LOD1.glb",
+   "md5": "6b787fb54c5e508baa84216174fc6ae8",
+   "bytes": 380752,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_LOD2.glb",
+   "md5": "b8946dad839f330a977f0f8c3f01122f",
+   "bytes": 303820,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_base.png",
+   "md5": "24450ce57b2d0d7ddee0aa0ee41bda7e",
+   "bytes": 544564,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_normal.png",
+   "md5": "bbe1a157f0d39f36de6fc928a53fbfbc",
+   "bytes": 154926,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/balistoides_viridescens_nemo/fish_far_orm.png",
+   "md5": "d04b91e614b6136cff4e1828a98e023f",
+   "bytes": 61506,
+   "store": "project files assets/creatures/balistoides_viridescens_nemo/r1_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
    "path": "engine/godot/assets/world/coral_trees_nest_r1/dish.glb",
    "md5": "886d784acf5180affa3023e25ab457dc",
    "bytes": 257948,

@@ -6,7 +6,7 @@ extends SceneTree
 
 const School := preload("res://adapters/godot/school_node.gd")
 const Journey := preload("res://core/m31_school/journey.gd"); const Gait := preload("res://fish/gait.gd")
-const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "moorish_idol", "flashlightfish", "glassysweeper", "batfish", "butterflyfish", "foxface", "boxfish", "cowfish"]
+const WHO := ["trevally", "wrasse", "clownfish", "snapper", "damsel", "surgeonfish", "hawkfish", "squirrelfish", "triggerfish", "titan_triggerfish", "moorish_idol", "flashlightfish", "glassysweeper", "batfish", "butterflyfish", "foxface", "boxfish", "cowfish"]
 const BODY := "acanthurus_triostegus_nemo"
 static var AO_OFF := OS.get_environment("AO_GAIT") == "0"
 const DT := 1.0 / 48.0; const CLIP := 12.0; const CLIPS := 5
