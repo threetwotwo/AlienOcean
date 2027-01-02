@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The mother triggerfish at her nest (3 Jan 2027, animal stories thread; in the game since 3 Jan, Gary's card "Put the mother triggerfish and her nest in the coral trees?": "Yes, put her in")
+
+- A titan triggerfish over her eggs in a sand hollow east of the coral trees. She rises, turns her side with the spine up, comes in short runs that end over a metre before the diver, follows upward and lets go to the side. Who hangs still outside and then comes slowly may watch her from under 4 m; haste takes that back. core/m35_lives/nester.gd 0.2.0, blockout_dwell.gd mind "nester", blockout_eggs.gd.
+- Her crater is laid on the place's drawn sand: tools/blockout/sand_patch.gd reads the sand as bodies meet it, nest_dish.py makes the mesh and the stones (assets/world/coral_trees_nest_r1). Places: sandboxes/grey_nest (numbers, PASS.md N1 to N10), sandboxes/grey_tree_nest (T1 to T6). Checks: tests/test_grey_nest_alone.gd, tests/test_nest.gd.
+- A level's ground may say how much one count is worth ("unit", m; .01 as before).
+- She stands in the coral trees' own record (sandboxes/coral_trees: nest_place.json, world_dress/coral_trees_nest.json) with the fish maker's finished body, 20 m deep at level (53.5, -21.5); grey_tree_nest is now only a start beside her, for the test.
+- Mended on the way: adapters/godot/foam_grains.gd gave a script error in every run without a graphics chip (--headless), since her foam went in.
+- Rough: small in the picture from where the diver hangs; not seen at night, not timed on the Mac.
 ## Three close fish with better faces: bluefin trevally, bigeye trevally, clownfish (3 Jan 2027, close fish thread; Gary 2 Jan 18:39Z, card "Put the three close fish with better faces in the game?": "All three")
 - What you will see: the bluefin's lower jaw is strong and round from its very tip on, where it thinned out under a pouting lip, and blue lines stand over its lip and round its eye, as on living ones. Both trevallies have skin for lips where they were polished metal, which read as a white wire, hooks at the corners and false teeth from the front; the jaw blade keeps its silver. The clownfish has a full soft upper lip whose fold runs down round the corner of its mouth, where it had a thin straight line. Nostrils are clean round dark holes, not drilled stars. The cheeks of all silver fish shine calmly, without cloudy patches.
 - Measured on living fish, looked at only: four bluefins (iNaturalist 307755714, 106477328, 20915360, 136780823), nine clownfish seen close up; creatures/tracer/living/trevally.json and clownfish.json.

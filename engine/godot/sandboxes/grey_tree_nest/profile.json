@@ -1,0 +1,16 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_tree_nest",
+ "base": "res://sandboxes/coral_trees/profile.json",
+ "note": "The coral trees as they are in the game, begun near the mother triggerfish's nest: for tests/test_nest.gd. She and her nest stand in the coral trees' own record since 2 Jan 2027.",
+ "spawn": {
+  "at": [
+   44,
+   -9,
+   -16.5
+  ],
+  "yaw": 130
+ },
+ "swimmer": "girl"
+}

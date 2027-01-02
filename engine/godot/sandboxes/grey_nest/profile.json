@@ -1,0 +1,59 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_nest",
+ "note": "A mother triggerfish and her eggs on open sand (core/m35_lives/nester.gd, PASS.md). Built by tools/blockout/nest_level.py; edit that, not this. Her body is the Picasso triggerfish's, a stand-in until the titan's is made.",
+ "hour": 14.6,
+ "light": "calm_garden",
+ "sun": {
+  "turn": 244
+ },
+ "water": {
+  "depth": 9.0,
+  "lee": 0.35
+ },
+ "stones": {
+  "sand": "f0fcd0",
+  "sand_shade": 0.3,
+  "paint": 0.85,
+  "deep": 1.7,
+  "floor": 0.12
+ },
+ "skins": {
+  "ground": "sand"
+ },
+ "swimmer": "girl",
+ "ground": {
+  "file": "ground.b64",
+  "nx": 300,
+  "ny": 300,
+  "x0": -37.5,
+  "y0": -37.5,
+  "cell": 0.25,
+  "unit": 0.001,
+  "even": true
+ },
+ "spawn": {
+  "at": [
+   -15,
+   0,
+   -12.0
+  ],
+  "yaw": 90
+ },
+ "place": "place.json",
+ "dwell": [
+  {
+   "mind": "nester",
+   "grain": [
+    0.88,
+    1.06,
+    1.04
+   ],
+   "species": "triggerfish",
+   "label": "Titan triggerfish",
+   "seed": 1,
+   "file": "res://sandboxes/grey_nest/nest.json"
+  }
+ ]
+}
