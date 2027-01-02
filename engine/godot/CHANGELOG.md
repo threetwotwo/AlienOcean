@@ -1,5 +1,19 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, ecosystem thread): seven batfish live by the two leaning trees (Gary's card "Put the seven batfish in the coral trees?", 2 Jan 04:08Z: "Yes, put them in")
+- What you will see: seven longfin batfish go their round together in the coral trees. If she hangs still in open water near them they come and circle before her, three come to her face one after another and look at her, then they lead off through the gate of the two trees, and if she follows they keep a little ahead. A rush sends them off. Film: look/batfish_jan2/batfish_round.mp4 in the project files.
+- `core/m35_lives/round.gd` 0.4.0: states RING and guests; free water for the whole ring is felt out first; they give her and the camera's line room; no push carries one out of the free water round their way; they lead where it is narrow. `blockout/blockout_round.gd`: sizes .82 to 1.16 of `long`.
+- Record word `round` in `sandboxes/coral_trees/profile.json` (written by `coral_trees_level.py`). Checks: `tests/test_tree_homes.gd -- --batfish --who calm|rushed` (T1 to T4, R1 to R6), `tests/run_grey_giants.sh` (G1 to G6).
+- Rough: today's body (the belly spot reads as a second eye, stiff fins; being rebuilt). Not seen or timed on the Mac. Atlas's scan with them not tried.
+
+## 0.6.0-dev (2 Jan 2027, grass thread): made against drawn knows the grass's new leaves (the game draws the same)
+- Red in the night of 2 Jan for the seagrass tiles (form .022 to .048, stroke 1.67). Root, in `tools/made_vs_drawn/booth.gd`: its own copy of a leaf had one width and the old twist, and "at rest" stopped the swell but not the meadow's slow waves (`life_u`, since 29 Dec). It now asks the grass's material for `twist` and `vary`, and stills those waves. 19 tiles green; planted faults still caught.
+- The far meadows' 342,183 leaves are not what the nightly runs out of memory on: 5.57 GB with them, 5.74 without (cloud, peak of the process).
+
+## 0.6.0-dev (2 Jan 2027, grass thread): a paddle carpet behind the garden's stone wave (OFF until Gary's yes)
+- `world_dress/garden_seagrass.json`: 3,319 small leaves in the sand pocket behind the wave, 0.50 m from the nearest rock (longest leaf 0.27 m); the patch at the way out is unchanged.
+- `tools/lagoon_dress/patch_ground.gd` measures what lies under a patch; `grow_kinds.py` 0.5.0 `--patch` keeps off rock and corals by it, and grows paddle alone with noodle radius 0.
+- Both patches lie in 7 full pieces instead of 35 squares (50 sets for the Mac instead of 245, same leaves). `handover_count` with them in passes whole (128 pictures): 46.6 KB at most, as without; 9 sets at rest. Work a tick: .88 ms with, .88 without (four runs in turn).
 ## 0.6.0-dev (2 Jan 2027, speed thread): the measuring tool says what the game holds in memory
 - `tools/perf_runner/place_time.gd` prints PLACE MEMORY when the place is built, when it is loaded and at each view. The calm garden, built, in the cloud: 3,951 MB on the card (pictures 3,267), 1,421 code and data. The 23 GB at which drawn runs of the whole garden are killed in the cloud are mostly the software renderer's programs. What a Mac takes for programs is not measured yet.
 

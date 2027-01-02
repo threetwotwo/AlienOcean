@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One film of the whole way, in pieces (tools only, 2 Jan 2027, whole-way thread)
+- `tools/rock_cast/way_film.gd` 0.2.0: `--draw` (only these seconds are drawn, the rest is swum unseen), `--also` and `--every` (one picture a second, for judging), `--mood` (under another sky), `--settle`. `tools/rock_cast/film_look.py`: sheets, and the places where one picture jumps.
+- Found with it: corals hanging in the water at the garden's end (PR 1070), the grey figure behind the door (PR 1075), the light in the First Cave stepping in one picture at four places (light thread).
+- Nothing in the game changes.
+
+## The red cleaner shrimp with eggs looks after them (2 Jan 2027, crab and shrimp movement thread; Gary's card, 10:57 Bangkok: "Yes, put it in")
+- What you will see: she calls less than her mate and keeps her tail high. Her swimming legs beat in slow waves, the eggs sway with them, and every few seconds she lifts the whole tail and lets it down. Now and then one slim claw after the other reaches back under her, feels along the eggs and comes out to her mouth. After a fright she looks to them first.
+- HOW: record `cleaner_shrimp_eggs` ("like" her mate's) in `fish/shell_ways.json`, `_do_brood` and `_do_tend` in `fish/shell_ways.gd`.
+- All crabs and shrimps: two or more close to her take turns with the heavy part of their work and glide in between; feelers cost a third less. The pair at the leaning trees: .45 ms a tick.
+- Rough: the beat (1.1 a second) is an estimate. Not timed on the Mac, not filmed at the leaning trees.
+## Far sand in the calm garden melts into the water's blue, no longer mint green (2 Jan 2027, garden picture thread; found in the film of the whole way) (Gary's card 2 Jan, 10:55 AM Bangkok, "Put the blue far sand in the calm garden?": "Yes, put it in")
+- What you will see: sand more than about 20 metres off turns the water's own blue. Before it stood mint green in nearly every open view and read as another ground. Sand near her keeps its cream.
+- Root: a level's "sand_far" took only the red out of the floor's paint with distance (`look/ground_surface.gdshader`), and cream without red is green. Now the yellow goes with it. Measured at 14:36: far dunes green/blue .96 before the water's .84; now .83 before .79. Only the calm garden uses the number (.07); every other place is drawn as before.
+- `tools/blockout/quick_stills.gd`: a view's fifth part may also try numbers of a level's water, {"water": {"sand_far": 0.07}}, its rooms of light, {"rooms": [...]}, and a sky, {"mood": "golden_hour"}, several in one run.
+
 ## The ship's scrapes are a few long rough gouges, with the layers of its coat in them (2 Jan 2027, ships thread; in the game on Gary's card, 11:01 Bangkok, "Yes, put it in")
 - What you will see: where the ship dragged along rock there are two to four long gouges that run one way, wide in one place and narrow in the next. Paint has broken off in flakes that show pale primer; the upper wall is dark undercoat, the bottom brushed metal, and the paint round it is worn deeper orange. Before, fine lines knotted like wood grain wherever two marks met.
 - WHY: lowest mark of the ship in the catalogue (54): "a jagged tangle, like a stamped picture". Gary on the first version: "Yes, but fainter", "Right direction. But may need layers and refinement"; on a thin, clean second one: "They look too perfect." "Last version was better". This is the first one's shape, narrower, with layers.

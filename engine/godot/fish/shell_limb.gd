@@ -32,10 +32,16 @@ func busy() -> float: return minf(_w, 1.0)
 func forget() -> void: _sum = Vector3.ZERO; _w = 0.0; _shift = false
 func snap() -> void: x = tip; v = Vector3.ZERO
 
+## Between two of its turns (ShellWays.between) a hand at work goes on to where it was last sent
+var _goal := Vector3.ZERO; var _done := 0.0
+func on(dt: float) -> void: _done += dt; _ease(_goal, dt)
 func solve(dt: float) -> void:
+	dt = maxf(dt - _done, 1e-4); _done = 0.0
 	var goal := tip * maxf(1.0 - _w, 0.0) + _sum * (1.0 / _w if _w > 1.0 else 1.0); var held := _w > 0.98; _sum = Vector3.ZERO; _w = 0.0; _shift = false
 	if held and not _last.is_zero_approx(): var go := goal; goal += ((goal - _last) * (2.0 / (omega * maxf(dt, 1e-3)))).limit_length(0.22 * long); _last = go      # (a hand that follows something moving does not trail behind it)
 	else: _last = goal if held else Vector3.ZERO
+	_goal = goal; _ease(goal, dt)
+func _ease(goal: Vector3, dt: float) -> void:
 	# (exact for a spring that just does not overshoot, so any length of tick is safe)
 	var e := exp(-omega * dt); var d := x - goal; var c := v + d * omega; x = goal + (d + c * dt) * e; v = (v - c * omega * dt) * e
 	_bend(x, dt)
