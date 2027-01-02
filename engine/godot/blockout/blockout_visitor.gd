@@ -1,7 +1,7 @@
-## Blockout visitor 0.1.0 (blockout kit, 22 Dec 2026): a rideable stand-in (blockout_rider.gd: its body, swim and grab slots,
+## Blockout visitor 0.2.0 (blockout kit, 2 Jan 2027: with its real skin, where it has one: fish/giant_swimmer.gd; else the stand-in of blockout_rider.gd, its body, swim and grab slots
 ## unchanged) that comes to a place and goes on its way instead of swimming a fixed loop: core/m08_wary/visitor.gd decides, this
 ## carries the body along. A GameRoot plug; a thing she can film; and while it knows her, a thing she can hold (holdable()).
-extends "res://blockout/blockout_rider.gd"
+extends "res://fish/giant_swimmer.gd"
 
 const Visitor := preload("res://core/m08_wary/visitor.gd")
 

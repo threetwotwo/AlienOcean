@@ -18,7 +18,7 @@ var family = Family.new(); var rec := {}; var school: FishSchool; var clutch; va
 var stir = preload("res://blockout/blockout_stir.gd").new()      # the light they and she stir up by night, as in every night of this place
 var heir = null; var keep := ""; var _saved := 0.0
 var asked := {}; var took := {}         # feelings near her, and those the faces had room for
-var draw_ms := 0.0; var drawn := 0; var tick_ms := 0.0; var ticks := 0      # what it costs
+var draw_ms := 0.0; var fish_ms := 0.0; var drawn := 0; var tick_ms := 0.0; var ticks := 0      # what it costs
 var _at := Vector3.ZERO; var _k := 1.1; var _game: Node = null; var _eye := Vector3(0, 1e6, 0); var _box := AABB()
 
 func setup(rec_: Dictionary, surface_y: float, height: Callable) -> void:
@@ -97,7 +97,7 @@ func _process(d: float) -> void:
 	var u := Time.get_ticks_usec(); var fr := Engine.get_physics_interpolation_fraction(); school.draw_now(fr / Engine.physics_ticks_per_second, d)
 	if _eye.distance_to(_at) < 12.0: movers.frame(d, fr, _eye, [_box], _box)
 	clutch.frame(fr)
-	draw_ms += (Time.get_ticks_usec() - u) / 1000.0; drawn += 1
+	draw_ms += (Time.get_ticks_usec() - u) / 1000.0; fish_ms += school.draw_ms; drawn += 1      # (fish_ms: of it, what any near fish of any school takes)
 
 ## The one nearest to where she looks; those gone in the tentacles are not to be had.
 ## where Atlas looks at their home from close by (adapters/godot/atlas_plug.gd)

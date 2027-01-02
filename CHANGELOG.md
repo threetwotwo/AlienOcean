@@ -12,6 +12,22 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF6 in `tests/test_her_foam.gd`, in the nightly run.
 - Rough: not timed on the Mac. New there: a step on the graphics chip whenever she is at the surface (98,304 rafts, a map of 2048 x 2048, about 50 MB).
 
+## The canyon wall on her way out is grown new, and no loose stone hangs in the water (2 Jan 2027, rock thread; Gary's card 14:24Z: "Yes, put it in")
+- What you will see: one wall with its end broken off. The layers run on across the gap, which is 3 m wide for her, and four fallen blocks lie at the broken end.
+- `v8_head_wall_c` replaces `v8_head_wall_a` (row 6 of sandboxes/calm_garden/way_out.json), sand `way_gap`, moss `gap_v306`, store rocks_wall_r2. Record: tools/rock_cast/cuts/wall_event.json (--cell .09) and wall_worn.json.
+- Bug: 57 of 404 loose stones hung over the sand, up to 1.7 m, since later rounds of drifts had taken the sand from under them. New tool `settle.py` lets them down; run it last of all. The same stone in the same coat is one row again (98 to 46).
+- Tests: `test_way_out.py` takes a part without ground, stones or rubble (way_corals.json). `test_calm_garden.gd` asked for at most 64 things near her and so missed big rocks where many stones lie: row G3 (10 s of open water on her way out) passed wrongly. Asked for all, it finds 7 s with the old wall, and fails. Open, for the garden's play thread.
+- `event_grow.py`: `joints_at` says the heights of the layers' joints outright. `worn_beds.py` 0.4.0: `pieces` keeps a rock's broken-off end.
+
+## The ship's scrapes run out thin and go deeper (2 Jan 2027, ships thread; in the game on Gary's card, 21:23 Bangkok, "Yes, put it in")
+- Scrapes stay rough, but end thin; the worst one is deeper and the sheet under it gives way, so the damage sits in the metal instead of on top of it. The pale reef dust beside a fresh scrape lies in straight streaks, no longer in swirls like wood grain.
+- Pictures: project files plans/ships/r42.
+
+## Her left hand really holds the ship's thrust lever (2 Jan 2027, ships thread; in the game on Gary's card, 21:22 Bangkok, "Yes, put it in")
+- The lever's yellow bar slants up to her thumb, as a resting hand lies: through her eyes one sees thumb, finger and bar, before only the back of her hand. Her hands are the same. Models assets/vessel/r37.
+- A plain mend with it: the map on the left display goes dark softly where nobody has been; it had ended in a hard wavy line with an amber rim.
+- Pictures: project files plans/ships/r41.
+
 ## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.
