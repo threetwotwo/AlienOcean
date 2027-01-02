@@ -18,7 +18,7 @@ const STIR := 32
 const UBO := 28 + (SRC + FOAM) * 4 + 8 + STIR * 8
 static var WAKE := OS.get_environment("AO_SWIM_WAKE") != "0"
 var wide := 0.6             # m: how wide a wake the body nearest the eye leaves (SeaTouch._follow): its domes, holes and widening are in this size
-var law := Vector4(0.32, 2.4, 2.6, 0.16)      # how hard it boils (x the speed; SeaTouch uses it), foam's life s, the air's life s, foam a second from the air below
+var law := Vector4(0.32, 1.7, 4.0, 0.10)      # how hard it boils (x the speed; SeaTouch uses it), foam's life s, the air's life s, foam a second from the air below
 var scale := 1.0            # how many times larger the squares are: a ship of 60 m makes waves and foam a swimmer's 72 m cannot hold (SeaTouch._follow; changed only with fresh = true)
 var depth := 8.0            # m of water under it
 var middle := [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]      # island x, y

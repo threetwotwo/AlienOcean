@@ -22,7 +22,8 @@ void touch_foam(inout SeaFoam f, vec2 x, float fp, float air_) {      // air_: h
 	if (w.x < 0.004) return;
 #ifdef SEA_WAKES
 	{
-		float sz_ = max(sea_touch_at2.z, 1.0), k_ = 2.3 / sz_, m_ = smoothstep(0.05, 1.15, w.x); vec2 hem_; vec4 l_ = foam_lace(x * k_, m_, fp * k_, hem_);
+		float sz_ = max(sea_touch_at2.z, 1.0), k_ = 2.3 / sz_, old_ = 1.0 - smoothstep(0.05, 0.55, w.y), m_ = smoothstep(0.05, 1.15, w.x) * mix(1.0, 0.74, old_);      // (old foam opens into lace and lets the water through: as thick and white to its end as where it was beaten, it was paint)
+		 vec2 hem_; vec4 l_ = foam_lace(x * k_, m_, fp * k_, hem_); l_.x *= mix(1.0, 0.45 + 0.55 * hem_.y, 0.9 * old_);
 		float far_ = smoothstep(0.02, 0.08, fp / sz_), foam_ = mix(0.97 * l_.x, m_ * mix(0.7, 0.95, m_), far_) * smoothstep(0.02, 0.10, w.x); 
 		foam_ = max(foam_, (1.0 - far_) * FILM_ * smoothstep(0.04, 0.60, w.x) * hem_.x * hem_.x * (0.55 + 0.9 * l_.y)); f.plume = max(f.plume, 0.95 * smoothstep(0.02, 0.60, air_) * smoothstep(0.004, 0.10, w.x) * mix(mix(0.50, 1.15, hem_.x * hem_.x), 0.8, far_));      // (round every patch a thin film of single bubbles, and most air under it there: cut straight from white to blue it was torn paper)
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)

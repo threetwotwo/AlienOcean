@@ -336,7 +336,7 @@ func _wake(on: bool) -> void:
 
 ## what goes along the top faster than its own waves can run throws the water apart: it leaves a furrow with a rim, and that runs off to both sides as the two arms of a wake. Left behind on every metre of its way, never taken back.
 ## (A thin body only makes room for itself, _load: each spot sees it for a few hundredths of a second, and at 5 m/s the water stood 2 cm high beside her. Real ones push, and throw)
-const FURROW := 1.2         # its depth and width, x those of what lies under water
+const FURROW := 0.85         # its depth and width, x those of what lies under water
 func _furrow(b: Dictionary) -> void:
 	var c := Vector3.ZERO; var under := 0.0; var up := 0.0
 	for i in b.p.size(): var q := _load(b, i); c += Vector3(q.x, 0.0, q.y) * q.w; under += q.w; up = maxf(up, 1.0 - maxf(absf(float(b.p[i].y) - float(b.y[i])) - float(b.r[i]), 0.0) / (0.6 * float(b.size)))
@@ -356,7 +356,7 @@ func _stirs(dt: float) -> void:
 			var p: Vector3 = _rests(b.p[i]); var q: Vector3 = b.from[i]; b.from[i] = p; var R: float = b.r[i]; var s: float = (p.y - b.y[i]) / R; mid += Vector2(p.x - q.x, q.z - p.z) / (n * dt)
 			if b.n < 2 or s > 0.9 or p.distance_to(q) > 3.0 * dt * (b.v[i] as Vector3).length() + 0.15: continue      # (it has just been woken, or set elsewhere)
 			var near := exp(-maxf(-s - 1.0, 0.0) * R / deep) * (1.0 - smoothstep(0.5, 0.9, s)); var v := Vector2(p.x - q.x, p.z - q.z).length() / dt; if near < 0.06 or v < 0.15: continue
-			var open := 1.0 - smoothstep(0.6, 2.2, (-s - 1.0) * R / deep); var aft := smoothstep(0.15, 0.75, (hi - p.x * way.x + p.z * way.y) / maxf(hi - lo, 0.3 * float(b.size))) if n > 2 else 1.0      # (0 at her head, 1 behind her hips: before that the water still clings to her, and white there hid her)
+			var open := 1.0 - smoothstep(0.6, 2.2, (-s - 1.0) * R / deep); var aft := smoothstep(0.42, 0.88, (hi - p.x * way.x + p.z * way.y) / maxf(hi - lo, 0.3 * float(b.size))) if n > 2 else 1.0      # (0 at her head, 1 behind her hips: before that the water still clings to her, and white there hid her)
 			pool.stir(q, p, R, near, pool.law.x * v * near * lerpf(0.5, 1.0, aft), smoothstep(BEATS.x, BEATS.y, v) * open * lerpf(0.15, 1.0, aft))
 		b.way += (mid - b.way) * minf(dt / 0.4, 1.0)
 
