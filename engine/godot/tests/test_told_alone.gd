@@ -45,9 +45,9 @@ func go() -> void:
 		var t := k * dt; her.vel = Vector3.ZERO
 		if t > 15.0 and t < 30.0: her.vel = Vector3(-0.8, 0, 0)      # she swims slowly through the cloud
 		elif t >= 45.0 and t < 48.0: her.vel = Vector3(3.2, 0, 0)     # and rushes back
-		her.pos += her.vel * dt; n.plug_tick(dt, desk); var m = n.mind
+		her.pos += her.vel * dt; var then: float = n.mind.t; n.plug_tick(dt, desk); var m = n.mind; var took := maxf(m.t - then, dt) / dt      # ticks this thought stands for: it thinks at 30 or 15 a second and the drawing glides between
 		for i in m.n:
-			var v: float = m.vel[i].length(); fastest = maxf(fastest, v); if k > 0: jerk = maxf(jerk, (m.vel[i] - was[i]).length())
+			var v: float = m.vel[i].length(); fastest = maxf(fastest, v); if k > 0: jerk = maxf(jerk, (m.vel[i] - was[i]).length() / took)
 			if t < 15.0: calm = maxf(calm, v); still += v / (900.0 * m.n)
 			elif t < 30.0: near = minf(near, m.pos[i].distance_to(her.pos))
 			if k == 600: for j in i: tight = minf(tight, m.pos[i].distance_to(m.pos[j]))
