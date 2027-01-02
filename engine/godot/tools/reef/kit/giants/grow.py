@@ -63,7 +63,7 @@ class Stone:
     Heights alone know no steep face: a root laid on them hung like a wax drip in front of the rock, and the crust that should have joined the two ended in a torn paper edge."""
     def __init__(s, path, stands, near=26., before=False):      # before: the stone as it was before her roots parted it (tools/rock_cast/root_cracks.py)
         q = np.load(path); x0, y0, z0, a = stands; c, t = math.cos(math.radians(a)), math.sin(math.radians(a)); P, N = [q[n + "0" if before and n + "0" in q else n].astype(float) for n in "PN"]; k = np.hypot(P[:, 0] - x0, P[:, 1] - y0) < near; P, N = P[k] - [x0, y0, z0], N[k]
-        turn = lambda A: np.c_[c * A[:, 0] + t * A[:, 1], A[:, 2], t * A[:, 0] - c * A[:, 1]]; s.P, s.N = turn(P), turn(N); s.shade = (q["shade"][k] if "shade" in q else np.ones(k.sum())).astype(float); s.tree = cKDTree(s.P)
+        turn = lambda A: np.c_[c * A[:, 0] + t * A[:, 1], A[:, 2], t * A[:, 0] - c * A[:, 1]]; s.P, s.N = turn(P), turn(N); sh = "shade0" if "shade0" in q else "shade"; s.shade = (q[sh][k] if sh in q else np.ones(k.sum())).astype(float); s.tree = cKDTree(s.P)
     def off(s, Q, far=.7, k=5):
         d, i = s.tree.query(Q, k=k, distance_upper_bound=far, workers=-1); ok = np.isfinite(d[:, 0]); out, n = np.full(len(Q), 9.), np.tile([0., 1., 0.], (len(Q), 1)); i = np.where(np.isfinite(d), i, 0)[ok]; e = d[ok]; w = np.where(np.isfinite(e), 1 / (e * e + .0009), 0.); w /= w.sum(1)[:, None]
         m = (w[..., None] * s.N[i]).sum(1); m /= np.linalg.norm(m, axis=1)[:, None] + 1e-9; out[ok] = (w * ((Q[ok][:, None] - s.P[i]) * s.N[i]).sum(2)).sum(1); n[ok] = m; return out, n, d[:, 0]
@@ -240,17 +240,21 @@ class Tree:
         side, top = s.frame(X); wide = np.ones(len(X)) if wide is None else wide; i = np.arange(i0, i1); n = len(i); v = (i - i0) / max(n - 1, 1); a = a + drift * v + .45 * wander(n, s.rng, 2.6, .12); a = np.clip(a, .36, math.pi - .36)      # (one that lay at the stone's height along the root's side was a flat hem)
        
         end = np.clip((i1 - 1 - i) / (1. * close), 0, 1); end = end * end * (3 - 2 * end); q = (r[i] if np.ndim(r) else r) * w[i] * (1 + .14 * wander(n, s.rng, 1.1, .12)) * (.45 + .55 * end); o = (w[i] * ((.92 + lift) * end + .10) - q * .30 * end)[:, None]; P = X[i] + o * ((np.cos(a) * wide[i])[:, None] * side[i] + (np.sin(a) * np.interp(wide[i], [1, 1.6, 2], [1, .76, .66]))[:, None] * top[i]); return soften(s.lay(P, X[i], w[i] * (np.sin(a) ** 2 + .24), w[i]), q), q
-    def creep(s, p, d, reach, r, tag=3, k=.3):
-        """a thin root that feels its way over the stone from p towards d and turns into the joints between the beds: of the ways before it it takes the one that lies deepest. It thins out and goes in"""
-        b = s.ground.body; rng = s.rng; st = .09; q = np.array(p, float); d = unit(np.array(d, float)); X, M = [], []; bias = .25 * wander(int(reach / st) + 1, rng, .9, st)
+    def creep(s, p, d, reach, r, tag=3, k=.3, shy=None, up=None):
+        """a thin root that feels its way over the stone from p towards d and turns into the joints between the beds: of the ways before it it takes the one that lies deepest. It thins out and goes in. shy: (tree of points of other roots, how near it may come, m, from which metre of its own on): it turns away from them, and ends before one it cannot pass. up(X): how far the rock will rise there (root_cracks.py shoulder). -> line, radius"""
+        b = s.ground.body; rng = s.rng; st = .09; q = np.array(p, float); d = d0 = unit(np.array(d, float)); X, M = [], []; bias = .25 * wander(int(reach / st) + 1, rng, .9, st)
         for i in range(int(reach / st)):
             h, n, far = b.off(q[None], 1.2)
             if not np.isfinite(far[0]): break
-            n = n[0]; q = q - n * h[0]; d = unit(d - n * (d @ n)); g = np.cross(n, d); X.append(q.copy()); M.append(n); a = np.array([-.75, -.5, -.25, 0, .25, .5, .75]); D = d * np.cos(a)[:, None] + g * np.sin(a)[:, None]; e, j = b.tree.query(q + D * .20, k=4); c = b.shade[np.minimum(j, len(b.P) - 1)].mean(1) + .30 * np.maximum(e.mean(1) - .12, 0) / .1 + .10 * (a - bias[i]) ** 2; d = unit(.62 * d + .38 * D[int(np.argmin(c))]); q = q + d * st
+            n = n[0]; q = q - n * h[0]; d = unit(d - n * (d @ n)); g = np.cross(n, d); X.append(q.copy()); M.append(n); a = np.array([-.75, -.5, -.25, 0, .25, .5, .75]); D = d * np.cos(a)[:, None] + g * np.sin(a)[:, None]; e, j = b.tree.query(q + D * .20, k=4); c = b.shade[np.minimum(j, len(b.P) - 1)].mean(1) + .30 * np.maximum(e.mean(1) - .12, 0) / .1 + .10 * (a - bias[i]) ** 2
+            if shy and i * st > shy[2]:
+                near = shy[0].query(q + D * .45)[0]; c = c + 1.6 * np.clip(1 - near / shy[1], 0, 1) + 1.5 * np.clip(.55 - D @ d0, 0, 1)      # (and keeps its course: turning away from all it met it curled up like a worm)
+                if near.max() < .35 * shy[1]: break
+            d = unit(.62 * d + .38 * D[int(np.argmin(c))]); q = q + d * st
         if len(X) < 7: return
-        X, M = np.array(X), np.array(M); u = np.linspace(0, 1, len(X)); w = np.maximum(r * (1 - .62 * u ** 1.2) * (1 + .14 * wander(len(X), rng, .7, st)), .028)
+        X, M = np.array(X), np.array(M); u = np.linspace(0, 1, len(X)); w = np.maximum(r * (1 - (.86 if shy else .62) * u ** (.8 if shy else 1.2)) * (1 + .14 * wander(len(X), rng, .7, st)), .042 if shy else .028)
         for _ in range(3): M[1:-1] = .5 * M[1:-1] + .25 * (M[:-2] + M[2:]); X[1:-1] = .5 * X[1:-1] + .25 * (X[:-2] + X[2:])
-        X = X + M * (.45 * w - np.clip(1 - (1 - u) * len(X) * st / .35, 0, 1) ** 1.6 * (1.5 * w + .12))[:, None]; X[0] = p; s.cord(X, w, k=k, tag=tag)
+        X = X + M * ((.28 if shy else .45) * w - np.clip(1 - (1 - u) * len(X) * st / .35, 0, 1) ** 1.6 * (1.5 * w + .12))[:, None] + (0 if up is None else M * (up(X) * np.clip(np.arange(len(X)) * st / .6, 0, 1))[:, None]); X[0] = p; s.cord(X, w, k=k, tag=tag); return X, w
     def press(s, X, w, sunk, hold):
         """a line X of a root (radii w) laid against the face of the carved stone: `sunk` (share of w) of it stands out of the stone, `hold` 0..1 how firmly each point is held to it"""
         body = getattr(s.ground, "body", None)

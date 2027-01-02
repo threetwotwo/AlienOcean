@@ -156,8 +156,27 @@ def reroot(T, rng_=31):
     for X, w, *_ in list(lines):      # before the rock takes it a root lets fingers go, each into a joint of its own: without them it was an arm laid in a gap
         side = rng.choice([-1, 1]); n = len(X)
         for f in (.52, .68): i = int((f + rng.uniform(-.04, .04)) * n); d = unit(X[min(i + 4, n - 1)] - X[i - 4]); e = side * rng.uniform(.45, .85); side = -side; T.creep(X[i], V(d[0] * math.cos(e) - d[2] * math.sin(e), d[1], d[0] * math.sin(e) + d[2] * math.cos(e)), rng.uniform(1.2, 2.1), max(w[i] * rng.uniform(.36, .52), .055), k=.14)
+    if FINE: fine(T, lines, rng)
     for q in T.C: q.hem = .004      # thick wood lies on the rock with a clean edge: a crust round it, however narrow, looked like melted wax (the stone's shader paints one: crust_map.py)
     T.kin(since); open_ways(T, T.homes, clear=.90, only=[T.C[i] for L in coming.values() for i, *_ in L] + T.C[since:]); gone |= seat_young(T, gone); T.C = [q for i, q in enumerate(T.C) if i not in gone]; T.rng = keep; T.mains = lines; print("main roots", len(MAINS), "with", {k: len(v) for k, v in coming.items()}, "strands; old roots taken away", len(gone)); return T
+
+FINE = True
+def fine(T, lines, rng):
+    """the finer web that grows out of the main roots (two judges, 2 Jan, on few thick ones alone: "isolated roots stand on the rock like legs"; "the dense web carries the weight"): each lets branches go to both sides, half as thick as itself and less, and these branch once more. They keep away from each other and never cross: crossing, they were a tangle of strings"""
+    from scipy.spatial import cKDTree
+    mx, mw, mb = np.vstack([X for X, *_ in lines]), np.concatenate([w for _, w, *_ in lines]), np.concatenate([w * ((b - .62) * .8 + .46) for _, w, _, b in lines]); t = cKDTree(mx); st = lambda x: x * x * (3 - 2 * x)
+    def up(Q): d, i = t.query(Q, k=6); return (np.minimum(.40 * mw[i], .31) * st(np.clip(1 - (d - mb[i] - .10) / (.22 + 1.28 * mw[i]), 0, 1))).max(1)
+    grown = [X for X, *_ in lines]; todo = []
+    for a, (X, w, i0, b) in enumerate(lines):
+        L = .12 * len(X); n = len(X); side = rng.choice([-1, 1]); F = np.linspace(.20, .66, 4 if L > 9 else 2)
+        for f in F: i = int((f + rng.uniform(-.03, .03)) * n); todo.append((1, a, i, side, np.clip(.66 * L * (1 - f) * rng.uniform(.8, 1.2), 2., 6.5), max(w[i] * rng.uniform(.30, .44), .10))); side = -side
+    while todo:      # the thickest first: they take the best places
+        todo.sort(key=lambda z: (z[0], -z[5])); order, a, i, side, reach, r = todo.pop(0); X = grown[a]; d = unit(X[min(i + 4, len(X) - 1)] - X[max(i - 4, 0)]); e = side * rng.uniform(.42, .75); far = cKDTree(np.vstack([Y if j != a else Y[:max(i - 12, 0)] if i > 12 else Y[-1:] for j, Y in enumerate(grown)]))
+        got = T.creep(X[i], V(d[0] * math.cos(e) - d[2] * math.sin(e), d[1], d[0] * math.sin(e) + d[2] * math.cos(e)), reach, r, k=.16, shy=(far, .75 if order == 1 else .5, .9 if order == 1 else .6), up=up)
+        if got is None: continue
+        x, v = got; grown.append(x); lines.append((x, v, len(x), np.full(len(x), 1.1)))
+        if order == 1 and len(x) > 22: i = int(rng.uniform(.34, .52) * len(x)); todo.append((2, len(grown) - 1, i, -side, reach * rng.uniform(.40, .60), max(v[i] * .66, .065)))
+    print("roots and their branches", len(lines))
 
 def ways_out(T, path):      # where the stone begins to hold each main root, for the cracks they go into (tools/rock_cast/root_cracks.py), in the level's metres
     c, s = math.cos(math.radians(STANDS[3])), math.sin(math.radians(STANDS[3])); lev = lambda V: np.c_[STANDS[0] + c * V[:, 0] + s * V[:, 2], STANDS[1] + s * V[:, 0] - c * V[:, 2], STANDS[2] + V[:, 1]]; M = T.mains; np.savez(path, X=np.vstack([lev(X)[i:] for X, w, i, _ in M]), r=np.concatenate([w[i:] for X, w, i, _ in M]), k=np.repeat(np.arange(len(M)), [len(X) - i for X, w, i, _ in M]), XA=np.vstack([lev(X) for X, *_ in M]), wa=np.concatenate([w for _, w, *_ in M]), ba=np.concatenate([w * ((b - .62) * .8 + .46) for _, w, _, b in M]), ma=np.concatenate([np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))] for X, *_ in M]))      # XA, wa, ba, ma: all of every root, its radius, half its breadth, metres along it, for the rock that rises round it
