@@ -50396,9 +50396,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
-   "md5": "f0ba998b7290914fe765beca90c86022",
-   "bytes": 2707724,
-   "store": "project files assets/world/new_first_cave_r4/new_first_cave_r4.tar",
+   "md5": "fc9d8084878a059b5c4445c290a87142",
+   "bytes": 2741168,
+   "store": "project files assets/world/new_first_cave_r6/new_first_cave_r6.tar",
    "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   },
   {
