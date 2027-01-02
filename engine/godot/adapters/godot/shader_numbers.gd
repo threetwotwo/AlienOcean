@@ -5,6 +5,8 @@
 ##   put    wherever a level sets one: the uniform, and the number. Another level's numbers build the programs that read that file anew, while it loads
 ##   settle WorldRoot, when a level's settings are in: writes them at once, before the level's things ask for programs. Else a change is written at the end of its frame
 ## A setting that changes in three frames of a second is no number: it is a uniform again from then on.
+##   moves  WorldRoot.set_rooms: what a cave or another room of a level says otherwise turns with her as she swims, so it is a uniform from the start. Until 2 Jan 2027 each step built every
+##          program anew: the calm garden stood still for minutes on a Mac when she swam out towards the Canyons
 ## Tools and tests (Godot started with --script) turn settings while they run, so there they stay uniforms; tools/perf_runner times the game as it is played, so not there.
 ## AO_SHADER_NUMBERS=1 = numbers in any tool, 0 = uniforms in the game.
 class_name ShaderNumbers
@@ -40,9 +42,16 @@ static func put(what: String, v: Variant) -> void:
 	if not ON or not _in.has(what) or _free.has(what) or _now[what] == v: return
 	var f := Engine.get_process_frames(); var s: Array = _seen.get(what, [-100, 0])
 	if f != s[0]: s = [f, s[1] + 1 if f - s[0] < 60 else 1]
+	if f > 600: print("SHADER NUMBERS: %s from %s to %s in picture %d: every program that reads it is built anew" % [what, _now[what], v, f])
 	_now[what] = v; _seen[what] = s
 	if s[1] >= 3: _free[what] = true; print("SHADER NUMBERS: %s moves, so it stays a uniform" % what)
 	_write_soon(_in[what])
+
+const ROOM_NAMES := {"sand": "water_sand_k", "own": "reef_ao_own"}      # level settings (WorldRoot.LEVEL_WATER) whose number is called otherwise than water_ or reef_ and the setting
+static func moves(setting: String, from: float, to: float) -> void:
+	if not ON or from == to or setting == "clear" and (from > 0.0) == (to > 0.0): return      # ("clear": the number only says whether there is any)
+	for what: String in [ROOM_NAMES.get(setting, ""), "water_" + setting, "reef_" + setting, "water_neutral_z" if setting == "neutral" else ""]:
+		if _in.has(what) and not _free.has(what): _free[what] = true; _write_soon(_in[what])
 
 static func settle() -> void:
 	var files := _due.keys(); _due.clear()

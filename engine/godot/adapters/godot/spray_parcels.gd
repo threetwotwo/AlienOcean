@@ -26,6 +26,7 @@ var _was := Vector3.INF      # where the eye was a picture ago
 ## Is this eye over the water? From below one sees a splash's white and its air, not what flies over the sea (as look/splash_drops.gdshader): 13 m down a ship's spray hung behind her like shreds of paper
 static func dry(c: Camera3D, fft: FftSea) -> bool: return c.global_position.y > LagoonWaterField.SURFACE_Y + fft.height_at(c.global_position.x, c.global_position.z) - 0.1
 func _process(d_: float) -> void:
+	visible = not SeaFreshEffect.under      # what flies over the sea is not seen by an eye under it, as for SeaSpray: it was drawn through the whole water, white streaks beside her in a storm (2 Jan 2027)
 	var c := get_viewport().get_camera_3d(); if c: eye = Vector2(c.global_position.x, -c.global_position.z); global_position = c.global_position
 	if c: visible = dry(c, fft)
 	if c and d_ > 0.0:      # (a drop's streak lies along the way the EYE sees it go: beside a ship under way, with the camera going along, streaks of the drops' own speed lay level while the drops fell)

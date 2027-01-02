@@ -143,6 +143,7 @@ void fragment() {
 #endif
 	vec3 nb = plane_k > 0.0 ? normalize(mix(nw, (INV_VIEW_MATRIX * vec4(normalize(v_n), 0.0)).xyz, big_n)) : nw;      // a painter sees the big form, not every dent
 	float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	base = w_paint_deep(base, z); ALBEDO = base;
 	vec3 lies = cross(dFdx(VERTEX), dFdy(VERTEX)); v_nv = clamp(max(nv, abs(dot(lies, VIEW)) / max(length(lies), 1e-14)), 0.0, 1.0); v_nv = mix(1.0, v_nv, smoothstep(0.30, 0.80, length(VERTEX)));      // the edge of light belongs where the cloth itself turns away: at a raised arm the bent normals alone put a grey patch on her back. Never over 1: a place that looked straight at the eye came out at 1.0000001, its rim was no number any more, and the picture's glow made a white ball of it. And none of it nearer to the lens than an arm's length: along her own sleeve, seen with her own eyes, all of the cloth turns away, and what lies behind it is her cabin, no lit water (her sleeves shone like glass at dusk)
 	float sa = mix(screen_ao(SCREEN_UV), 1.0, max(fold_soft, 0.35 * skin_v * step(0.001, skin_soft))); sa *= 1.0 - 0.9 * kind.b * skin_v;      // skin that lies against skin (tools/girl_light/suit_fine/folds.py): no edge light, no wet shine between her lips
 	vec3 rim = water_rim_k * pow(1.0 - v_nv, 3.0) * (1.0 - 0.7 * skin_v) * (1.0 - kind.b) * w_fill_at(z, 1.0);

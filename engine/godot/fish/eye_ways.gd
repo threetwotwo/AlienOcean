@@ -9,6 +9,7 @@ const COMMON := {"apart": 0.0, "far": 1.0, "often": 1.0}
 const FREER := 0.6      # DEFAULT, ESTIMATE: a turret carries its skin along by this much more
 const WAYS := {
 	"rhinecanthus": {"apart": 1.0, "far": 1.25, "often": 1.3},      # triggerfishes turn each eye by itself (Animal Diversity Web on this species, after Hoover 1993; Encyclopedia.com, Tetraodontiformes)
+	"balistoides": {"apart": 1.0, "far": 1.25, "often": 1.0},       # the titan triggerfish: the same family, its eyes on white cones (iNaturalist 501791880); ESTIMATE: a larger fish looks about less often
 	"paracirrhites": {"apart": 1.0, "far": 1.25, "often": 1.6},     # hawkfishes too, perched and looking about: keepers' reports only (topshelfaquatics.com), no study found
 	"ostracion": {"apart": 1.0, "far": 1.25, "often": 1.6},         # ESTIMATE: triggerfish kin, each eye by itself; it cannot bend to look, so its eyes do
 	"lactoria": {"apart": 1.0, "far": 1.25, "often": 1.3},          # ESTIMATE: the same

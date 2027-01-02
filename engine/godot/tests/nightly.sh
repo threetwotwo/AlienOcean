@@ -93,6 +93,8 @@ suite level_light "$G" --headless --path . --script res://tests/test_level_light
 suite look_film env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd
 suite look_film_cut bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL F5"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd -- --fault-cut
 suite grey_far env GODOT="$G" bash tests/run_grey_far.sh
+suite school_gpu env GODOT="$G" bash tests/run_school_gpu.sh
+suite school_gpu_fault env GODOT="$G" FAULT=1 bash tests/run_school_gpu.sh
 suite far_belong env GODOT="$G" bash tests/run_far_belong.sh
 suite far_belong_fault env GODOT="$G" FAULT=1 bash tests/run_far_belong.sh
 suite fish_in_water env GODOT="$G" bash tests/run_fish_in_water.sh

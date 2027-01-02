@@ -21,6 +21,48 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Checks: RW8 in `test_rain_wet`; the wet programs are now in the Mac's slots check (`test_shader_slots`).
 - Rough: not timed on the Mac; no rock of the game stands out of the sea yet.
 
+## The butterflyfish, hawkfish and silver sweeper are new (2 Jan 2027, fish maker thread; Gary's card of 12:02Z, "Yes, all three")
+- What you will see: the butterflyfish's two sets of stripes meet in one clean chevron; the hawkfish has a rosy tail and clear fins; the silver sweeper's fins are clear glass instead of violet. New above, before below: look/fish_mends_jan2/three_new_and_today.jpg in the project files.
+- Cause of the violet fins: a photo's colour of a clear fin is skin and rays averaged. Painted into the skin it is pink glass, which reads violet on blue water. The skin is now near clear and the colour sits in the rays (rule in creatures/maker/README.md, test_clear_web.py).
+- Packs: chaetodon_auriga_nemo r4_jan2, paracirrhites_forsteri_nemo r5_jan2, parapriacanthus_ransonneti_nemo r5_jan2.
+- Maker, for every fish at its next build: a fin's small marks keep their size (test_small_marks.py). Their outline was evened over the same length as a broad bar's, and a narrow black tooth lost up to nine tenths of itself. These three packs were built before that.
+- On the way, not in the game: the titan triggerfish's reading, her gait with a back spine that folds into its groove (gaits.json `spiny`) and eyes that each look by themselves. Her body waits for its own pictures and its own yes.
+- Rough: a dark speck at the sweeper's gill. Not seen in motion, not timed on the Mac.
+
+## Three new rocks on her way out: big cliff, first tall rock, the rock before the Canyons' door (2 Jan 2027, rock thread; in the game on Gary's three cards, 17:40 Bangkok, "Yes, put it in")
+
+- One old rock that her way cut in two: the big cliff (v8_head_cliff_e8 for e6) and the first tall rock across from it (v8_head_tall_e for v8_head_tall_c) have the same level layers. The last rock before the door (v8_head_door_a for v8_head_isle_p2_w2) has the Canyons' flat slabs in a stone between the two places' colours (coats "pale", "door", "slate" in dress_cell.gd).
+- ROOT CAUSE of the soft, dough-like look: layers cut into an old round body, and layers worn on a grid that left stairs. Now the rocks are grown new (event_grow.py: "base" = one thick bed under all, "least_bed" = no thin bed without a soft one between, which read as folds of cloth) and worn_beds.py 0.2.0 takes out the stairs only. Gary on the cliff's first try: "I see artifacts. Not clean." "Careful of too much noise."
+- Tool: rubble_out.py pushes the broken stones a wider rock swallowed out to its new foot (26 at the tall rock, 44 at the cliff, 2 at the door); moss.py: the tower's moss without small lone spots (v304). level_stills.gd: looks may switch off the sand's tiles and choose what casts a shadow.
+- Checked: test_way_out.py (rock 1.5 m from her way at least), both garden swims (all but G10), handover_count (32.6 of at most 48 KB), place_files (0 missing), stills in the new light. Not checked: the Mac.
+- Stores: assets/world/rocks_cliff_r3, rocks_pair_r1. No longer used by the garden: way_gate_sand, v8_head_cliff_e6, v8_head_tall_c, v8_head_isle_p2_w2, moss tower v301.
+
+## The plain wall before the First Cave is real rock (2 Jan 2027, caves + Canyons thread; Gary's card 10:51Z: "Yes, put it in")
+- What you will see: on the way through the Canyons the big smooth blue wall with a row of white teeth on top is layered rock.
+- Cause: the map's bare height grid climbed 11 m in one metre there and the canyon's rock walls stopped a metre short. sandboxes/canyons/way_wall.json stands the garden's wall stone v8_head_wall_a over it, its other side to her; tools/rock_cast/ground_under.py lowers the grid inside a cast stone (for any level).
+- Checked: run_canyons all pass (C8 1.00, on its limit), room beside her way 2 m or more, no coral loose, swim past it filmed. Not checked: the Mac.
+
+## The bigeye trevally has its own mouth (2 Jan 2027, close fish thread; Gary's card 10:33Z: "Yes, put it in")
+- What you will see: its mouth runs back to under the middle of its big eye and slants, the lower jaw is twice as deep and stands a little ahead, the lips are thinner and the upper jaw ends in a clear blade. It bites wide. It wore the bluefin trevally's mouth before: short, flat and a little sad.
+- Measured on seven living bigeye trevallies (ids in creatures/tracer/living/bigeye_trevally.json; looked at and measured only).
+- Shared maker, for any fish: a mouth that reaches behind the old jaw joint takes the whole jaw with it (living file `mouth.joint`, species_tracer/living.py move_joint); the lower jaw can stand ahead of the upper (record `mouth.lead`, pose.py jaw_lead), pushed along the mouth's own line, so no slit opens; the mouth's pink goes as far out on a lip near the corner as elsewhere (cage/near_mouth.py lip_in).
+- All close fish: a pink stain on the lower lip beside the corner, in a bite. The skin that the upper jaw's blade covers while the mouth is shut mirrored the mouth's pink as it opened; only the lip's rim does now (fish/creature_school.gdshader lip_sees).
+- Replaces caranx_sexfasciatus_nemo r1_jan2 by r2_mouth_jan2.
+
+## No spray seen through the water (2 Jan 2027, motes thread)
+- What you will see: under water in a storm over deep water there are no white streaks beside her any more.
+- Cause: the spray that a storm tears off the waves (adapters/godot/spray_parcels.gd) was drawn for an eye under the water too, in front of everything and without the water between. It is not drawn there now, as the other spray never was. Found by the light and fish school threads, who took it for specks. Test: test_storm_dress.gd SD8, SD9 (fails without the mend).
+
+## The calm garden's pink table coral and its 114 leaf corals are new (2 Jan 2027, big corals thread; placed by the garden picture thread)
+- Gary's card 3:43 PM Bangkok "Put the new pink table coral and new leaf corals in the garden?": "Yes, both".
+- What you will see: the pink table near her start has three shallow dishes with a pale rim instead of speckled flat plates. The pink and violet leaf corals are crowns of thick, round, wavy leaves instead of one pleated sheet with torn edges.
+- kf_tiers_e_rose_v313 stands in the seat of kf_tiers_t_softrose_v294, kf_plate_w1..3 v287 in those of kf_plate_a1..3, each leaning with its rock. Here 19 of them slid up their stone (.14 m in the middle, .39 at most), for their low leaves lay on the sand; two lavender fans that stood through leaves moved .33 and .80 m.
+- Still rough: in some places a tall neighbour still stands up through a leaf. Not checked: look and speed on the Mac.
+
+## Two large golden ringed corals for the hill, ready to place (27 Dec, big corals thread; not in the game yet)
+- What you will see once they are placed: the two big orange domes that look like heaps of balls become two different 2 m colonies in golden orange, covered in small ringed cups, their edge creeping over the rock.
+- kf_star_l1_golden_v282 and kf_star_l2_golden_v282 (kit/hero_star.py 0.3.2, pack golden_stars_v282, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
+
 ## The triggerfish opens its own mouth, and the batfish's belly spot is no second eye (2 Jan 2027, fish maker thread; Gary's cards of 08:00Z, "Yes, put it in" on both)
 - What you will see: the triggerfish's mouth opens to a wide almond, as on living ones, with eight short white teeth side by side in each jaw, where it had a slit full of long grey fangs. The batfish's belly spot is a ragged splash of ink, its yellow belly fins are broad blades, and its back is lighter and runs out into the back fin. New above, before below: look/triggerfish_mouth_jan2/ and look/batfish_jan2/ in the project files.
 - Records: triggerfish gape 34 (was 18, a guess for the family), no push of the lip borrowed from the snapper, teeth as close-set chisels; batfish spot traced off iNaturalist photo 333085771 (portioid, CC BY), belly fin measured where it lies open.

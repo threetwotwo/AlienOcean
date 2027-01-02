@@ -34,6 +34,7 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     tall: how tall a lip may be, x the mouth's length over the skin (a pout: a thick ring round a short slit, about 1); not given: a share of its length from the side
                                     loops: at least this many loops of the cage's skin between the lips and the head's first ring (a pout's tube needs about 8)
                                     roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
+                                    joint: [x, y] of the jaw's joint, where the mouth is longer than the specimen's: the whole jaw, its muscles and the mouth's floor grow to it (move_joint)
                                     fall: the power by which the line falls to its corner (FALL); maxilla_show, plate: how much of the upper jaw bone's edge shows, and whether it ends in a blade over the corner
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
   cover          {rear, apex, step} the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
@@ -116,6 +117,40 @@ def move_mouth(R, R0, corner, up, lip_up=None, fall=FALL, front=0.0):
             if part.get(k): part[k] = line(part[k], was[k], over, long_ and k in ('articular', 'mandibleLow', 'innerTop'))
 
 
+def move_joint(Rs, joint, up, fade=0.72):
+    """the jaw's joint where living fish have it (in: shares of the length; up: apply's own frame), for each record of Rs (the one being laid and the specimen it is measured against). A mouth that ends
+    behind the specimen's joint cannot be had by moving its lips alone (bigeye trevally, 2 Jan: its parts came from the bluefin's, whose mouth ends ahead of the eye and its own under the eye's middle):
+    the whole jaw grows to it. Every bone, muscle, lip and the mouth's own floor go with the joint, by their share of the way from the snout's tip; behind the joint the way runs out, `fade` of the
+    length from there to twice its place. What lies further out on a wider head goes out with it."""
+    x1, y1 = up([joint])[0]
+    for R in Rs:
+        x0, y0 = [float(v) for v in R['skeleton']['jawJoint'][:2]]; far = x0 + fade * x0; h = np.array([p[:2] for p in R['outline']['hw']], float); wide = lambda x: float(np.interp(x, h[:, 0], h[:, 1]))
+        if not abs(x1 - x0) < 0.6 * (far - x0): raise ValueError(f'mouth.joint {joint}: {x1} along, the specimen has {x0}: this carries a joint by less than {0.6 * (far - x0):.1f}')
+        w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((far - x) / (far - x0), 0, 1))
+        def go(p, size=False):
+            x = float(p[0]); k = w(x); n = x + (x1 - x0) * k
+            if size: return [r2(n)] + list(p[1:])                                      # (place along, size)
+            return [r2(n), round(float(p[1]) + (y1 - y0) * k ** 2, 3)] + [round(float(v) * wide(n) / max(wide(x), 1e-6), 3) for v in p[2:]]
+        def all_(o, size=False):
+            if isinstance(o, dict): return {k: v if k.startswith('_') or k in ('symphysis', 'premaxAsc', 'linkage', 'teeth') else all_(v, k in ('dentDepth', 'mandibleWidth', 'premaxDepth', 'maxDepth')) for k, v in o.items()}
+            if isinstance(o, list) and o and all(isinstance(v, (int, float)) for v in o): return go(o, size) if len(o) in (2, 3) else o
+            return [all_(v, size) for v in o] if isinstance(o, list) else o
+        for q in ('premaxDepth', 'maxDepth'): (R['jaw'].get(q) and R['jaw'].update({'_' + q: R['jaw'].pop(q)}))      # sizes by their share of the bone, not by a place along the fish
+        R['jaw'] = all_(R['jaw']); [R['jaw'].update({q: R['jaw'].pop('_' + q)}) for q in ('premaxDepth', 'maxDepth') if '_' + q in R['jaw']]
+        m = R['mouth']; m['seam'] = [go(p) for p in m['seam']]; m['rictus'] = m['seam'][-1][0]
+        if m.get('corner'): m['corner'] = go(m['corner'])
+        if (R.get('lips') or {}).get('upEdge'): R['lips']['upEdge'] = [go(p) for p in R['lips']['upEdge']]
+        g = R['skeleton'].get('gills') or {}
+        for k in ('hyoid', 'urohyal', 'hypohyal', 'interopercle'):
+            if g.get(k): g[k] = all_(g[k])
+        for k in ('floor', 'crease'):
+            if (R.get('cavity') or {}).get(k): R['cavity'][k] = all_(R['cavity'][k])
+        for k in ('ring', 'end'):
+            if (R.get('cavity') or {}).get(k): R['cavity'][k] = go([R['cavity'][k], 0.0])[0]
+        if (R.get('muscles') or {}).get('jaw'): R['muscles']['jaw'] = all_(R['muscles']['jaw'])
+        z = R['skeleton']['jawJoint']; R['skeleton']['jawJoint'] = go(z)
+
+
 def marks_with_eye(R, x0, h0, x1, h1, front=0.02, rear=0.26):
     """the marks of a face that were laid round its eye go with it when it moves: from (x0, h0) to (x1, h1), x in shares of the length, h in the marks' own height (-1 belly edge, 1 back edge). All of the
     way at the eye, none at the snout's tip, at the gill opening (rear) or at the body's own edges. A moon wrasse's bands all run to its eye: an eye moved alone left them pointing at bare cheek."""
@@ -183,8 +218,9 @@ def apply(D, LV):
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
     if LV.get('organ') and R.get('light_organ'): R['light_organ'].update(outline=[[r2(a), r2(b)] for a, b in up(LV['organ'])], _origin_living=LV.get('organ_from', src))     # a glowing pocket goes with the eye it lies under
+    if (LV.get('mouth') or {}).get('joint'): R0 = copy.deepcopy(R0); move_joint((R, R0), LV['mouth']['joint'], up); R['skeleton']['_origin_jawJoint_living'] = LV.get('mouth_from', src)
     if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up'), LV['mouth'].get('fall', FALL), LV['mouth'].get('front', 0.0)); R['mouth'].update(_origin_living=LV.get('mouth_from', src), _off_axis=round(float(LV['mouth'].get('front', 0.0)) * SL, 3))
-    for k in ('maxilla_show', 'plate'):
+    for k in ('maxilla_show', 'plate', 'lead'):
         if (LV.get('mouth') or {}).get(k) is not None: R['mouth'][k] = float(LV['mouth'][k])
     if (LV.get('mouth') or {}).get('roll'):
         for k, v in zip(('upRoll', 'lowRoll'), LV['mouth']['roll']): R['lips'][k] = dict(R['lips'].get(k) or {}, out=round(v * SL, 3))

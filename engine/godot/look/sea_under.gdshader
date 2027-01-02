@@ -117,8 +117,8 @@ void vertex() {
 	if (CAMERA_POSITION_WORLD.y - sea_eye_wave - water_y > 0.5) POSITION = vec4(0.0, 0.0, -2.0, 1.0);      // (an eye over the water sees the sea's underside nowhere but in the last few folds of its sheet, as grey slits in the foam: there the sheet's next layer shows instead)
 #endif
 	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0); float bath = sea_bathy_depth(eye.xz);
-	v_eye = vec4(water_y - eye.y, 0.0, sea_bathy_ss(20.0, 120.0, bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
-	WEye e = w_eye(v_eye.x, v_eye.z, sea_bathy_ss(20.0, 120.0, max(bath, v_eye.x)));
+	v_eye = vec4(water_y - eye.y, 0.0, sea_ocean_share(bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
+	WEye e = w_eye(v_eye.x, v_eye.z, sea_ocean_share(max(bath, v_eye.x)));
 	v_sun = e.sun; v_sky = e.sky; v_lobe = e.lobe; v_deep = e.deep; v_deep_u = e.deep_u; v_god = god_sun(v_eye.x);
 	v_sun0 = w_eye_sun(0.0); v_sky0 = w_eye_sky(0.0);
 }
@@ -157,7 +157,7 @@ void fragment() {
 		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
 		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
 		float reach = min(L, w_glow_reach()), there = sea_bathy_depth(eye.xz + d.xz * reach);      // the sea floor under the water that lights this ray
-		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, there));
+		float ocean = max(v_eye.z, sea_ocean_share(there));
 		e.deep = (ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep) * w_sky_side(d);
 		// (look thread, Gary 6 Dec: a faint bright line at the keyframe's horizon) which water lights a level or upward ray is the
 		// water its glow forms in: nearly all of it within w_glow_reach of the eye. The probe went to the ray's far end (1e5 m),
@@ -319,7 +319,7 @@ void fragment() {
 	float R = 1.0 - tr;
 	vec3 rg = sea_gdt(normalize(Rr));
 	float kdm = clamp((H - (water_y - water_floor_y)) / 10.0, 0.0, 1.0); vec3 u_deep = vec3(0.0);      // over the open sea: its own light instead (below)
-	if (kdm > 0.0) { WEye e0; e0.z0 = 0.0; e0.sun = v_sun0; e0.deep = w_eye_deep(0.0, sea_bathy_ss(20.0, 120.0, H)); u_deep = w_deep_from(e0, rg, 1e4, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(rg, water_sun_w))); }
+	if (kdm > 0.0) { WEye e0; e0.z0 = 0.0; e0.sun = v_sun0; e0.deep = w_eye_deep(0.0, sea_ocean_share(H)); u_deep = w_deep_from(e0, rg, 1e4, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(rg, water_sun_w))); }
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
 #ifndef SEA_FROM
 #define SEA_FROM 0
