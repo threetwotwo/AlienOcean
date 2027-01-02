@@ -113,17 +113,17 @@ class Shrimp:
         return f, [0.] + [float(np.interp(i, [q[3] for q in st if q[3]] , [g[j] for j, q in enumerate(st) if q[3]])) for i in range(6)]
 
     def eggs(s, w):
-        """a female's clutch (record: eggs = {from, to: along the plates; low, full: how far every plate's hem hangs lower and how much wider it stands for them, one number a knot of the tail; past: how far they bulge out between the hems; r: an egg's half width; colour: [where light gathers, yolk, deep between them]}).
+        """a female's clutch (record: eggs = {from, to: along the plates; low, full: how far every plate's hem hangs lower and how much wider it stands for them, one number a knot of the tail; past: how far they bulge out between the hems; r: an egg's half width; colour: [where light gathers, yolk, deep between them]; rise: how much they take the colour of her flesh at their top (1; 0 in a body of glass); bead: how clearly one egg parts from the next (1: a calm mass, 2: one can count them from near by); always: she is never without them}).
         One soft body that fills the cradle of her plates from wall to wall and up to the red of her back: seen through their clear flanks, bare between the hems. Single eggs are in its skin, not beads strung under her. Bones eggsa .. (one a plate) let it sway when she fans it"""
         a, b = w['from'], w['to']; past, fill, r = w.get('past', .05), w.get('fill', .93), w.get('r', .03)
         def f(u, v):      # v 0 = the left flank, .25 = under her, .75 = its top
-            k = lerp(a, b, A(u, float)); q = A(v, float) * 2 * np.pi; T, B = s.tT(k), s.tB(k); B = B + unit(B - T) * past * np.sin(np.pi * u)[..., None]; C = lerp(T, B, .56); end = np.sqrt(np.clip(1 - np.clip(1 - u / .10, 0, 1) ** 2, 0, 1)) * np.sqrt(np.clip(1 - np.clip((u - .66) / .34, 0, 1) ** 2.4, 0, 1)); dn = np.sin(q); z = C + np.where((dn > 0)[..., None], (B - C) * (dn * fill * end)[..., None], (T - C) * (-dn * .78 * end)[..., None]); c = np.cos(q); y = s.tW(k) * np.sign(c) * np.abs(c) ** .90 * fill * end; return np.stack([z[..., 0], y, z[..., 1]], -1)
+            k = lerp(a, b, A(u, float)); q = A(v, float) * 2 * np.pi; T, B = s.tT(k), s.tB(k); B = B + unit(B - T) * past * np.sin(np.pi * u)[..., None]; C = lerp(T, B, w.get('mid', .56)); end = np.sqrt(np.clip(1 - np.clip(1 - u / .10, 0, 1) ** 2, 0, 1)) * np.sqrt(np.clip(1 - np.clip((u - .66) / .34, 0, 1) ** 2.4, 0, 1)); dn = np.sin(q); z = C + np.where((dn > 0)[..., None], (B - C) * (dn * fill * end)[..., None], (T - C) * (-dn * w.get('high', .78) * end)[..., None]); c = np.cos(q); y = s.tW(k) * np.sign(c) * np.abs(c) ** .90 * fill * end; return np.stack([z[..., 0], y, z[..., 1]], -1)
         pl = list(range(int(a), int(np.ceil(b)))); nm = ['eggs' + 'abcdef'[i] for i in range(len(pl))]; kn = [0.] + [(i - a) / (b - a) for i in pl[1:]]
         for n_, i in zip(nm, pl): c = s.tC(max(i, a)); s.bone(n_, 'a%d' % (i + 1), [c[0], 0, c[1]])
         g = np.random.default_rng(s.seed + 77); Q = f(g.random(60000), g.random(60000)); from scipy.spatial import cKDTree; near = cKDTree(Q); free = np.ones(len(Q), bool); size_ = noise(Q * 9., s.seed + 78); at = []      # where each egg lies: side by side over the whole skin, none nearer to its neighbour than an egg is wide
         for i in range(len(Q)):
             if free[i]: at.append(i); free[near.query_ball_point(Q[i], r * 1.72 * np.exp(.20 * size_[i]))] = False
-        s.add('eggs', f, 30, 34, (nm, kn), 'egg', thin=.28, dens=2.2, info=dict()); o_ = dict(seed=s.seed, r=r, at=Q[at], colour=w['colour'], **({'flesh': w['flesh']} if 'flesh' in w else {})); s.S[-1].paint = (lambda P, u, v, g_=0.: coats.clutch(P, u, v, o_)) if s.coat else (lambda P, u, v: (np.full(P.shape, .5), 0 * u))
+        s.add('eggs', f, 30, 34, (nm, kn), 'egg', thin=.28, dens=2.2, info=dict()); o_ = dict(seed=s.seed, r=r, at=Q[at], colour=w['colour'], **{k: w[k] for k in ('flesh', 'rise', 'bead') if k in w}); s.S[-1].paint = (lambda P, u, v, g_=0.: coats.clutch(P, u, v, o_)) if s.coat else (lambda P, u, v: (np.full(P.shape, .5), 0 * u))
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
     def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, bend=.045, knot=1.20, plain=False, form=None, **k):
@@ -292,7 +292,7 @@ class Shrimp:
 
 def main(kind=None):
     ap = argparse.ArgumentParser(); ap.add_argument('record'); ap.add_argument('out'); ap.add_argument('--seed', type=int, default=3); ap.add_argument('--shape', action='store_true'); ap.add_argument('--eggs', action='store_true', help='a female with her clutch, where the record has the word'); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); rec = json.load(open(os.path.join(HERE, 'records', a.record + '.json')))
-    if not a.eggs: rec.pop('eggs', None)
+    if not a.eggs and not rec.get('eggs', {}).get('always'): rec.pop('eggs', None)
     s = (kind or Shrimp)(rec, a.seed).make(); W = H = 1024 if a.shape else 2048; pics = []
     if a.shape: R, q = pack(s.S, W, H)
     else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False);  pics = [a.out + '/albedo.png', a.out + '/normal.png']
