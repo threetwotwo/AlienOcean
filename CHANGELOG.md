@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One species, several lives: young, old, full of eggs, rare (2 Jan 2027, life stages thread; tools only, no fish of it in the game yet)
+
+- species_tracer/life.py writes a second record from a grown fish's; the maker builds it like any other. The first young fish is the longfin batfish, read off photos of young ones (tracer/living/batfish_young.json).
+- Maker: the distance to a flank (form.sd_flank) is a true distance, so the foot of a side fin no longer folds on a thin tall body. Acts at a fish's next build.
+- fish_close.gd: views `wings`, `wingsturn`, `wingsmeet` for fish much taller than they are long.
 ## The glow lights the place (2 Jan 2027, plankton thread)
 - Gary, 2 Jan 2027 05:57 Bangkok, on five pictures of a glowing bay: "These look prettty good"; 08:13, on the card: "Yes, but dimmer on the floor" (half the light on sand and stones).
 - What you will see on the moonless night: a swimmer's glow falls on stones, rock and sand under its wake. The glow is ragged patches with sparks in clusters, deep blue to cyan, white only in the hottest torn water. From over the sea the ripples break it up, and dolphins' backs stay dark.

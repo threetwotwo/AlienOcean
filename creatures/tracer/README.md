@@ -65,6 +65,8 @@ A young fish is no small grown one (a young longfin batfish stands three times a
 fins, colours, marks, iris and length (`life`), read off photos of young ones. What is missing is named and nothing is written. `old` and `full` bend the grown fish's own shape under `LIFE_LIMIT`; `old` also gets
 healed nicks in its fins (the same `--seed`, the same fish) and a duller coat. A fish in a hard shell (boxfish, cowfish) cannot swell: do not use `full` on one. In a living file's marks the word `dense` (0 to 1)
 keeps a mark's colour solid where it runs on over a clear fin.
+A sunken belly carries the lower fin with it, square to the belly's line (`hang`). On a fish with very long belly fins state `skeleton.pelvic.baseBand.w` (the fin's fleshy foot as a share of its length, .12 if
+unstated): on the young batfish the usual eighth stood out as a sleeve. Judge a life beside the grown fish of its kind: a change below about a quarter cannot be seen.
 
 ## From photos to a close fish, step by step (ready.py, read_living.py, read_coat.py)
 
