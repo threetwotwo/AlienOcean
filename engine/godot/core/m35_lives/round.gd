@@ -140,7 +140,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			elif still > float(p.stop_s): _to(GO); _say("goes on")
 			else:
 				var tight := 9.0; for k in 5: tight = minf(tight, _room(hs + k * 0.7))
-				var lead := lerpf(2.5, 1.3, clampf((tight - 0.9) / 0.6, 0.0, 1.0))      # where the way is narrow they go through before her, not beside her
+				var lead := lerpf(2.8, 2.2, clampf((tight - 0.9) / 0.6, 0.0, 1.0))      # where the way is narrow they go through before her, not beside her
 				goal = clampf((_gap(her_s, hs) / dt if her_s >= 0.0 and state_t > dt * 1.5 else 0.0) + (_gap(c, hs) + lead) * 0.6, 0.0, float(p.most) * 1.2); pull = 1.6
 		RING:                                # before her, as long as she hangs still; then on, and the gate is next
 			goal = 0.0

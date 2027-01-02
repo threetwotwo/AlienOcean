@@ -44,8 +44,9 @@ func _at_home(h: String) -> Vector3:
 func _pad(t: float):
 	if m.kit == null or not g.ready_done or done or i >= plan.size() or plan[i][0] not in ["look_home", "along"]: return super._pad(t)
 	var inp = Packet.new(); step_t += 1.0 / 60.0
-	if plan[i][0] == "along":            # as in test_grey_giants.gd: a little behind their middle, at their pace
-		var R = _plug("batfish").round_; var e := _aim(inp, R.at(R.c + 1.8) - Vector3.UP * 0.1, 0.7); var on: float = (R.at(R.c + 0.2) - g.girl.centre()).dot(R._dir(R.c)); inp.move = Vector2(0, clampf(0.17 + 0.25 * on, 0.0, 0.4) * (1.0 if e < 0.8 else 0.4))
+	if plan[i][0] == "along":            # behind them, at their pace
+		var R = _plug("batfish").round_; var e := _aim(inp, R.at(R.c + 0.4) - Vector3.UP * 0.1, 0.5); var on: float = (R.at(R.c - 1.8) - g.girl.centre()).dot(R._dir(R.c)); inp.move = Vector2(0, clampf(0.17 + 0.25 * on, 0.0, 0.4) * (1.0 if e < 0.8 else 0.4))
+		if not R._in.is_empty(): inp.move = Vector2.ZERO      # she lets them go first, and looks after them
 		if step_t > float(plan[i][1]): _next()
 		return inp
 	if _bats() and who == "calm" and _plug("batfish").round_.events.any(func(q): return q[1] == "leads on"): _next("they lead on"); return inp
