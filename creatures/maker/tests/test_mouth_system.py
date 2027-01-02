@@ -62,7 +62,7 @@ class Heads(unittest.TestCase):
 class Lead(unittest.TestCase):
     """a lower jaw longer than the upper one (record mouth.lead; 2 Jan 2027, the bigeye trevally): drawn out from its joint, and only it"""
     def test_the_lower_jaw_alone_stands_ahead(self):
-        m = mouth('caranx_melampygus'); O = m.C['openings']; r, jr = np.array(O['mouth_rows'][0]), O['jr']; self.assertEqual(float(np.abs(po.jaw_lead(m.C, m.V, m.rec)).max()), 0.0)      # (nobody asked: nothing moves)
+        m = mouth('caranx_melampygus'); m.rec['mouth'].pop('lead', None); O = m.C['openings']; r, jr = np.array(O['mouth_rows'][0]), O['jr']; self.assertEqual(float(np.abs(po.jaw_lead(m.C, m.V, m.rec)).max()), 0.0)      # (nobody asked: nothing moves)
         m.rec['mouth']['lead'] = .007; D = po.jaw_lead(m.C, m.V, m.rec); d = D[:, 0]; self.assertGreaterEqual(d.min(), -.0071); self.assertLess(d.min(), -.005); self.assertLessEqual(d.max(), 0); self.assertGreaterEqual(D[:, 1].min(), 0); self.assertEqual(float(np.abs(D[:, 2]).max()), 0.0)
         rim = d[r[m.n // 2]] if m.V[r[m.n // 2], 1] < m.V[r[0], 1] else d[r[0]]; self.assertLess(rim, -.001); self.assertGreater(rim, -.004)      # (the lip's own edge stays behind what lies under it: all of the lead there stood out as a sharp shelf)
         up = (m.V[:, 1] > m.V[r, 1].max() + .002) & (m.V[:, 0] < m.V[r[jr], 0]); self.assertEqual(float(np.abs(d[up]).max()), 0.0)

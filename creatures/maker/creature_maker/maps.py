@@ -46,6 +46,15 @@ def scale_step(rec, xend=1.0):
     n = rec['scales']['lateral_line']; return LINE_ARCH * (xend - rec['gill_u']) / n if n > 0 else float(rec['scales'].get('grain') or BARE_GRAIN)      # (record scales.grain, SL; a fish without scales, a boxfish in its shell of plates: what is measured in scales is measured in its skin's grain)
 
 
+def soft_lips(col, metal, rough, lip, roll, marked=0.0):
+    """a silver fish's lips, its jaw plate and the fold round that (`lip`, 0 to 1; face.on_lips 'fold') are soft skin, rough and hardly a mirror; the lips themselves (`roll`) are no paler than LIP_L. In chrome they were
+    a white wire between the jaws, hooks at the mouth's corners and, from the front, a bar like false teeth (blind judge, bluefin trevally, 2 Jan 2027). Where no mark gives them a colour of their own (`marked`) they
+    are plain grey, LIP_SKIN: the cool paint that lies under a mirror turned mint green there, bare in blue water. The plate stays as pale as the chin: part of the skin it lies on goes down with the lower jaw, and
+    any darker it was a stain under the corner of the open mouth (bigeye trevally biting, 2 Jan)."""
+    lab = skin.to_lab(col); own = lip * (1 - marked); L = lab[:, 0] + roll * (np.minimum(lab[:, 0], LIP_L) - lab[:, 0]); ab = lab[:, 1:] + own[:, None] * (np.array(LIP_SKIN) - lab[:, 1:])
+    return np.where((lip > 0)[:, None], skin.to_rgb(np.c_[L, ab]), col), metal * (1 - LIP_DULL * lip), rough + LIP_DULL * lip * np.maximum(LIP_ROUGH - rough, 0)
+
+
 def silver_share(face, mirror=1.0):
     """how much of its full mirror a silver fish's skin holds: `mirror` on the scaled flank, 1 - FACE_DULL on the bare face, never more on the face than on the flank"""
     return mirror * (1 - face) + min(mirror, 1 - FACE_DULL) * face
@@ -431,6 +440,7 @@ PALE_CLIMB = 0.22    # ESTIMATE from photos: ... and climbs a fin this share of 
 SOFT_LEAST = 0.07    # ESTIMATE from photos (living bluefin trevally, face): the back's colour gives way to the belly's over at least this much skin, however low the body is there (SL)
 FACE_DULL = 0.5      # ESTIMATE from photos (living bluefin trevally): the bare skin of a silver fish's face holds this much less mirror than its scaled flank: jaw and lips are drawn in their own pale
                      # skin. As good a mirror as the flank it gave back the water in front of it, and the face was gone (both blind judges, 25 Dec)
+LIP_DULL, LIP_ROUGH, LIP_L, LIP_SKIN = 0.75, 0.5, 76.0, (3.5, -12.0)      # DEFAULT, ESTIMATE from photos (four living bluefin trevallies): a silver fish's lips hold this much less mirror still, are this rough, and no paler than this (L*): a belly's white paint lies under its mirror, and bare it shone like lipstick; their skin where no mark colours it (a*, b*): plain grey as seen in blue water (the paint under the mirror, -3, -12, came out mint green; 6, 2 was tan, with lipstick; 3.5, -7 a shade too warm beside the cheek)
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
 
 
@@ -787,8 +797,8 @@ def bake_body(B, uvr, res, out, fins=None):
             for L, g in zip(PA['grown'], G):
                 if L.get('horn'): g['core'][:nb] = own_ * skin.smooth(*L['horn'], t_)
         for L, g in zip(PA['grown'], G):
-            if L.get('on') == 'lips':
-                on = Face(form).on_lips(P); g['core'] = np.r_[g['core'][:nb] * on, g['core'][nb:]]
+            if L.get('on') in ('lips', 'upper_lip', 'over_lips'):
+                on = Face(form).on_lips(P, L['on']); g['core'] = np.r_[g['core'][:nb] * on, g['core'][nb:]]
                 if g['ring'] is not None: g['ring'] = np.r_[g['ring'][:nb] * on, g['ring'][nb:]]
         for L, g in zip(PA['grown'], G):
             if L.get('clump'): g['core'] = np.r_[g['core'][:nb] * skin.clumps(P, float(L['clump'][0]), float(L['clump'][1]), int(L.get('seed', 0))), g['core'][nb:]]
@@ -878,6 +888,9 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK and PA.get('grown') and G: metal = ao_style.pigment_metal(metal, PA['grown'], G, nb)    # melanophores over the mirror
     JW = np.zeros(len(P))
     mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
+    if LK and PA.get('silvery'):
+        from .face import Face
+        F_ = Face(form); col, metal, rough = soft_lips(col, metal, rough, F_.on_lips(P, 'fold'), F_.on_lips(P, 'rolls'), 0 if mark_cover is None else np.clip(mark_cover, 0, 1))
     if LK and LK.get('skin'):
         SK = skin.of_species(LK['skin'], rec.get('style'), PA.get('silvery'))
         # (a mark is fullest in its middle; a tone the ground runs into, record airbrush or fade_SL, is ground and has no middle: a sergeant major's pearl throat was lit 12 L* over the belly it is one with, 26 Dec)

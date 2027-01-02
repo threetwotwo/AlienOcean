@@ -250,6 +250,15 @@ def test_silver_flank_and_cheek_are_one_skin():
     assert np.ptp(maps.silver_share(f, 0.5)) < 1e-9 and np.allclose(maps.silver_share(f, 0.3), 0.3)      # a face never holds more than its flank
 
 
+def test_a_silver_fishs_lips_are_skin_and_no_mirror():
+    """chrome lips read as a white wire, hooks and false teeth from the front (blind judge, bluefin trevally, 2 Jan 2027)."""
+    from creature_maker import maps
+    from creature_maker.coat import pigment
+    col = np.array([[0.85, 0.86, 0.88], [0.85, 0.86, 0.88], [0.1, 0.12, 0.08]]); m, r = np.full(3, 0.9), np.array([0.2, 0.2, 0.8]); c, M, R = maps.soft_lips(col, m, r, np.array([0.0, 1.0, 1.0]), np.array([0.0, 1.0, 1.0]), np.array([0.0, 0.0, 1.0])); plate = pigment.to_lab(maps.soft_lips(0.8 * col, m, r, np.ones(3), np.zeros(3))[0])
+    assert np.allclose(c[0], col[0]) and M[0] == 0.9 and R[0] == 0.2      # the cheek beside them as it was
+    L = pigment.to_lab(c)[:, 0]; assert abs(L[1] - maps.LIP_L) < 0.5 and abs(plate[1, 0] - pigment.to_lab(0.8 * col)[1, 0]) < 0.5 and np.allclose(plate[1, 1:], maps.LIP_SKIN, atol=0.5) and np.allclose(c[2], col[2], atol=2e-3); assert np.allclose(pigment.to_lab(c)[1, 1:], maps.LIP_SKIN, atol=0.5); assert M[1] < 0.3 and 0.35 < R[1] <= maps.LIP_ROUGH and R[2] == 0.8      # a marked lip keeps its colour, a rough one its roughness, a bare one is plain grey
+
+
 def test_a_foot_below_its_sheet_wears_the_skin_it_stands_on():
     """a back fin's foot reaches further down than the sheet it shares the map with: there a line of the coat stood on it a second time, from the sheet's place on the map (moorish idol, 27 Dec)."""
     fin, skin, fm, sm = scene(256); n = len(fm[0]); fm[0][..., :3] = np.array([20.0, 200.0, 20.0]); sm[0][:] = np.where((np.arange(n) + 0.5) / n * 0.4 < 0.12, 220.0, 30.0)[None, :, None]      # (the sheet's own map: green; the flank: pale up to x 0.12, dark behind)
