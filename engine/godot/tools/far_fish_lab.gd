@@ -65,11 +65,12 @@ func _schools(list: Array) -> void:
 			print("LAB school ", q.species, " ", s.sim.N, "  %.1f ms a step" % (float(Time.get_ticks_msec() - t0) / maxf(30.0 * float(q.get("secs", 30.0)), 1.0)), "  ", s.metrics())
 	for s in schools: s.paused = false; s.advance(1.0 / 30.0, true); s.paused = true
 
+static func _vec(v: Variant) -> Variant: return v if not v is Array else Vector2(v[0], v[1]) if v.size() == 2 else Vector3(v[0], v[1], v[2]) if v.size() == 3 else Vector4(v[0], v[1], v[2], v[3])
 func _skins(L: Dictionary) -> void:
 	for q in root.find_children("*", "MultiMeshInstance3D", true, false) if L.has("skins") or _was_skins else []:      # {"skins": {"cl_small_thing": 0.0}}: numbers of every fish's skin that has them, the schools' too; null puts them back
 		if q.multimesh == null or q.multimesh.mesh == null or (q.get_parent() == far and not L.get("far_skins", false)): continue
 		for i in q.multimesh.mesh.get_surface_count():
-			var sm = q.multimesh.mesh.surface_get_material(i); if sm is ShaderMaterial and sm.shader.code.contains("creature_light"): for k in L.get("skins", {"cl_small_thing": 1.0}): if sm.get_shader_parameter("cl_own_fill") == 1.0: sm.set_shader_parameter(k, L.get("skins", {"cl_small_thing": 1.0})[k])
+			var sm = q.multimesh.mesh.surface_get_material(i); if sm is ShaderMaterial and sm.shader.code.contains("creature_light"): for k in L.get("skins", {"cl_small_thing": 1.0}): if sm.get_shader_parameter("cl_own_fill") == 1.0: sm.set_shader_parameter(k, _vec(L.get("skins", {"cl_small_thing": 1.0})[k]))
 	_was_skins = L.has("skins")
 
 func _more() -> bool:
