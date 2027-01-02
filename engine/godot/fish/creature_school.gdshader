@@ -310,6 +310,7 @@ uniform vec2 wave_p2[18];
 uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
 #define CL_FLESH
+#define CL_KEPT
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
@@ -616,7 +617,8 @@ uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body
 
 const float BELLY_ROOT = 4.0;  // (the skin's weights give a belly fin's root a tenth of its own way, for the sway of a soft fin: here only its foot in the skin stays behind)
 const float BELLY_IN = 0.7;    // ... and the two come together under the middle of the belly (creature_school_mesh.gd BELLY_IN)
-const float FIN_SHADE = 0.8;   // DEFAULT, ESTIMATE: the share of the sun that the body takes from its own side and belly fins when it stands before it
+const float THIN_SMALL = 0.7;  // DEFAULT, by eye: how much of the sun a small fish's outline and the light through its fins' edges lose
+const float FIN_SHADE = 0.92;  // DEFAULT, ESTIMATE: the share of the sun that the body takes from its own side and belly fins when it stands before it
 const float BELLY_SHUT = 0.7;  // DEFAULT, ESTIMATE: a belly fin laid back is this much narrower than spread
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
 
@@ -840,11 +842,13 @@ void vertex() {
 	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
 	// A fish's own shade on its paired fins (2 Jan 2027): of the received shadow a fish keeps a quarter (cl_shadow), so a side fin on the dark side and the two under the belly stood in full sun, a white slash on every
-	// small fish turned from the light. The body stands before the sun for a side fin when the sun is on the other side of the fish, for a belly fin when it is over it; less toward the tips, but whole for a belly fin that
+	// small fish turned from the light. The body stands before the sun for a side fin when the sun is on the other side of the fish or right over its back (the fin sits under the widest part of the body), for a belly fin when it is over it; less toward the tips, but whole for a belly fin that
 	// lies folded (its edge was a white thread under a silver belly in full sun)
 	if (fan_on > 0.5) {
 		float fs = CUSTOM2.x + CUSTOM2.y, fb = CUSTOM2.z + CUSTOM2.w;
-		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - mix(FIN_SHADE * (1.0 - 0.4 * (fs + fb)), 0.97, fs > fb ? 0.0 : laid) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.15, -0.25, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
+		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - mix(FIN_SHADE * (1.0 - 0.25 * (fs + fb)), 0.97, fs > fb ? 0.0 : laid) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.1, -0.2, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z) - 0.25 * dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
+		// (and the fin under its hind body, which hangs in the same shade: in full sun a trevally's was the brightest thing on it. The tail stands clear of the body)
+		else cl_pl4.w *= 1.0 - 0.8 * FIN_SHADE * smoothstep(0.0, -0.06, rest.y) * smoothstep(-0.40, -0.26, rest.x) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w));
 	}
 	cl_small = small;
 	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
@@ -1044,7 +1048,7 @@ void fragment() {
 	BACKLIGHT = backlight_rgb;
 	// the membrane's thinness, not the outline's coverage (round A3: as fin_see_alpha_min for the see-through; the mipped cut edge,
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
-	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
+	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min))) * (1.0 - THIN_SMALL * cl_small);
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	vec3 lip_sees = vec3(enclosed > 0.0 ? LIP_SEES : 1.0);      // what an open mouth's rim mirrors, seen edge on: the gum and the dark behind it, not the open water (a turquoise thread along the sergeant major's lip, 28 Dec)
 	if (lip_rose.a > 0.0) {
@@ -1228,6 +1232,11 @@ void fragment() {
 #endif
 			);
 	}
+	// A rim thinner than a pixel counts as thin as it is: on a small fish with the sun behind it the last row of pixels along back, snout and fins took the sun of the far side whole, a white line drawn round every dark fish of a school (2 Jan 2027)
+	if (cl_small > 0.0) cl_dalb *= 1.0 - THIN_SMALL * cl_small * (1.0 - smoothstep(0.05, 0.4, abs(dot(skin_n, VIEW))));
+	// what the water takes of it and the water behind it: asked once for the web, the whole fish and the farther fin
+	vec3 eye_ = INV_VIEW_MATRIX[3].xyz, behind_ = vec3(0.0); float red_; vec3 kept_ = creature_kept(cl_wpos, eye_, red_); vec3 own_ = kept_ * vec3(red_, 1.0, 1.0); bool wet_ = kept_.g <= 0.995;
+	if (wet_ || fin_see > 0.0) behind_ = creature_behind(eye_);
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
 		float see = clamp(max(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), clear), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
@@ -1244,7 +1253,7 @@ void fragment() {
 #ifdef FIN_THROUGH
 		through_ = see * shows * over_; see *= 1.0 - over_;
 #endif
-		EMISSION += see * shows * creature_behind(INV_VIEW_MATRIX[3].xyz);
+		EMISSION += see * shows * behind_;
 	}
 #ifdef FIN_DIM
 	ALBEDO = 1.0 - cover * (1.0 - through_);      // (what is left of the picture behind; the fin's own light comes in the pass after this one)
@@ -1258,7 +1267,7 @@ void fragment() {
 	ALBEDO *= cl_fill;
 	// The skin that turns in round a lip leaves the sun with the lining it goes over into, which takes none: lit to the last, an open mouth had a salmon patch in it that ended in a hard edge on the gum (blind judge, five fish, 28 Dec)
 	if (lip_rose.a > 0.0) { float in_ = smoothstep(0.0, 1.0, 1.0 - COLOR.r); cl_dalb *= mix(vec3(1.0), LIP_ROSE_SUN * LIP_SUN, in_); cl_spec_here *= COLOR.r; }
-	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
+	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao * (1.0 - cl_small)));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles). None on a small fish: a body of a few points of that half-size picture shaded its own lower half, cut off at a line, and every fish seen from ahead was two-coloured (2 Jan 2027)
 	EMISSION += w_box_reflection(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, ALBEDO, METALLIC, AO);
 	if (belly_lift > 0.0) {
 		// round A4: the belly's soft share of the water's light around its facing, veiled by the water to the eye (see belly_lift).
@@ -1391,14 +1400,14 @@ void fragment() {
 		EMISSION += vec3(0.0, 0.11, 1.0) * water_alive * cl_wakes * mix(0.12, 1.0, turned * sqrt(turned)) / max(water_exposure, 1e-12); }
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)
 #ifndef FIN_THROUGH
-	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
+	if (wet_) { EMISSION = EMISSION * own_ + (1.0 - kept_) * behind_; cl_dalb *= own_; cl_spec_here *= own_.g; }      // (creature_in_water; light() finds its share taken: CL_KEPT)
 #else
-	EMISSION = mix(EMISSION, creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz), 1.0 - through_);      // (what shows through the web has its water already)
+	if (wet_) { EMISSION = mix(EMISSION, EMISSION * own_ + (1.0 - kept_) * behind_, 1.0 - through_); cl_dalb *= own_; cl_spec_here *= own_.g; }      // (what shows through the web has its water already)
 	{	// the water between the eye and the fin, which the full-screen water pass has laid over everything else already (as fish and sand get it there: look/underwater_view, over a few metres)
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);
 		ALPHA = 0.0; PREMUL_ALPHA_FACTOR = cover;      // (adds only)
-		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * w_silt_gain(L) * creature_behind(eye); }
+		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * w_silt_gain(L) * behind_; }
 	}
 #endif
 #endif
