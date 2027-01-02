@@ -13,6 +13,16 @@
 - `tools/school_wall.gd`: a school round her in open water, pictures and films; `tests/run_school_gpu.sh` (FAULT=1), nightly.
 - `blockout/blockout_crowd.gd`, level word `crowds`: a school of thousands in a level. First place: `sandboxes/grey_school_climb` (Gary 2 Jan, card "Put the trevally wall on the climb up to your Cathedral?": "Yes, there"). Open water only. It keeps to the height it was placed at (`band`): by its species' own heights it sank to 21 m over the ground, half a metre a second (`test_school_gpu.gd` SG6).
 
+## A film tool for the calm garden's best moments (2 Jan 2027, film thread; nothing in the game changes)
+- `tools/garden_best_film.gd` 0.1.0: one visit through the game's own input, seven shots in one loading: the way in, a camera that swims beside her, the snapper filmed and scanned, the clownfish, a glide before the lilac hill, the Moorish idols, the way on. Only what stands between "roll" and "cut" is drawn; `--every 24` gives one still a second first. Cameras beside the player's own exist only in the film.
+- Learnt: the game's start sets its own window size, so the asked size is set again in every picture (the first take came out at 960 x 540 with stepped edges); SMAA on. In the cloud: 7 minutes of loading, then 3 to 4 s a picture at 1280 x 720.
+
+## 0.6.0-dev (28 Dec 2026, big corals thread): new leaf corals (in the calm garden since 2 Jan 2027)
+- What you will see once they are placed: the pink and violet leaf corals (114 places in the calm garden) are crowns of overlapping leaves with thick, round, wavy rims and fine growth ridges, instead of one pleated sheet with torn edges.
+- Cause: the old plates were a disc on a post whose ribs ran over the rim as points, and the rim was thinner than the middle. `tools/reef/kit/hero_leaf.py` 0.3.0 grows them as the living one is built: scoops of even thickness with a round lip, one after the other. Shapes w1, w2, w3; files kf_plate_w1..3_pink / _violet v287 (64,000 triangles, only within 3.5 m; then 22,000 / 5,000 / 1,200 / 300). They take the place of kf_plate_a1..3 pink / violet.
+- `tools/blockout/root_on.py` 0.4.0: `--whole KIND` leans a leaf coral along its stone, so that the stone cuts no leaf into loose pieces (corals with loose pieces: 64 of 114 before, 1 after). All 2,130 corals stay on rock.
+- Checked: blind judges 40 and 41 of 60 against 21 and 21 for today's, then 39 against 31 for the ridges (a paint brighter than the coral skin's cap of .64 loses every ridge in the sun: the pink stays below it); rooted.py --seen 0. Not yet: the garden test and the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, fish schools thread): the eating test knows two trevallies
 - `tests/test_eats.gd` B3 failed since PR 1111: it allowed one fish that lets the water run through its mouth at speed, and asked every one of them to gape as the bluefin does (.34). The bigeye is right: in Gary's photo of their school every mouth is all but shut (`ajar` .06). B3 now holds each such fish to its own record, the bluefin still to over .3. Planted fault `--fault pump` fails it. Words in `gaits.json` and `fish/EATS.md` say the same.
 
