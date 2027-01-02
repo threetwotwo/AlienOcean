@@ -25,7 +25,7 @@ void touch_foam(inout SeaFoam f, vec2 x, vec2 world_, float fp, float air_, floa
 	float gi_ = grain_in(world_);
 	if (gi_ > 0.0) {
 		vec3 more_; vec4 g_ = grain_foam(world_, fp, more_); float foam_ = gi_ * 0.98 * g_.x * mix(0.72, 1.0, more_.y), own_; f.foam *= 1.0 - grain_core(world_); own_ = foam_ / max(max(foam_, f.foam), 0.10); w.x *= 1.0 - gi_;      // (near the stone there is one foam, this one: a cap of the open sea's own lay before it as a flat grey rag)
-		f.plume = max(f.plume, 0.95 * gi_ * smoothstep(0.02, 0.9, more_.z) * mix(0.55, 1.0, smoothstep(0.02, 0.60, air_)));
+		f.plume = max(f.plume, mix(0.5, 0.95, wash_in(world_)) * gi_ * smoothstep(0.02, 0.9, more_.z) * mix(0.55, 1.0, smoothstep(0.02, 0.60, air_)));
 #if defined(WHITE_WATER) || defined(WHITE_HOLE)
 		f.milk = max(f.milk, 0.55 * gi_ * smoothstep(0.02, 0.9, more_.z));
 #endif

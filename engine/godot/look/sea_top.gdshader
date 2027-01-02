@@ -521,6 +521,9 @@ void fragment() {
 #ifdef WHITE_VEIL
 	g_all = 0.20 * vec3(1.0, 0.95, 0.86) * g_mean + 6.0 * g_mean * tw * gate_ * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale * clear_);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
+#ifdef SEA_WAKES
+	g_all *= 1.0 - 0.9 * grain_film(wi.xy);
+#endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 #ifndef WHITE_VEIL      // (a storm's sky is closed: no moon)
 	// the other moon's own path, in the colour of its face (Gary, 30 Dec: "You mentioned the warm moon needs its own light too"). A bank of cloud before it takes its share: how much of the disc is free, at three heights
