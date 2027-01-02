@@ -42,7 +42,7 @@ func _made(n: int) -> String:
 	for i in n: d += "varying float a%d;\n" % i; w += "a%d = 1.0; " % i; r += "ALBEDO.r += a%d; " % i
 	return "shader_type spatial;\n%svoid vertex() { %s }\nvoid fragment() { %s }\n" % [d, w, r]
 
-const MADE := {"res://look/seabed_surface.gdshader": ["#define CORAL_FAR\n", "#define CORAL_KNOBS\n", "#define CORAL_KNOBS\n#define CORAL_FAR\n"], "res://look/underwater_view.gdshader": ["#define HAZE_BELOW\n#define HAZE_SHALLOW\n#define PLACE_OPEN\n#define HAZE_BALL\n"], "res://look/ground_surface.gdshader": ["#define WS_SAND_ONLY\n#define WS_IN_BAKE\n"], "res://look/rock_surface.gdshader": ["#define CRUST\n", "#define WIDE_HOLES\n", "#define MOSS\n"]}
+const MADE := {"res://look/soft_life.gdshader": ["#define CROWN\n", "#define CROWN\n#define SITS\n", "#define SITS\n", "#define CROWN\n#define CARPET\n", "#define CROWN\n#define CARPET\n#define SITS\n"], "res://look/seabed_surface.gdshader": ["#define CORAL_FAR\n", "#define CORAL_KNOBS\n", "#define CORAL_KNOBS\n#define CORAL_FAR\n"], "res://look/underwater_view.gdshader": ["#define HAZE_BELOW\n#define HAZE_SHALLOW\n#define PLACE_OPEN\n#define HAZE_BALL\n"], "res://look/ground_surface.gdshader": ["#define WS_SAND_ONLY\n#define WS_IN_BAKE\n"], "res://look/rock_surface.gdshader": ["#define CRUST\n", "#define WIDE_HOLES\n", "#define MOSS\n"]}
 func _run() -> void:
 	OS.add_logger(ear); box.mesh = BoxMesh.new(); root.add_child(box); var all := []; _list("res://", all); var n := 0; var over := []; var broken := []
 	var texts := []      # and what the game makes of them by a define

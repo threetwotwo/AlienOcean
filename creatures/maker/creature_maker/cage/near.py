@@ -330,7 +330,8 @@ def orbit_skin(C, V, on_skin, much=1.0, wall=None, brow=None, N=None):
         if not len(k): continue
         way = flat[k] / (rho[k, None] * r); a = way @ up; t = np.clip((a + 0.35) / 1.25, 0, 1); t = t * t * (3 - 2 * t); mix = lambda p: p[0] + (p[1] - p[0]) * t
         fwd = np.cross(up, n) if np.cross(up, n)[0] < 0 else np.cross(n, up); turn = np.arctan2(a, way @ fwd) + 0.35; notch = ORBIT_NOTCH[0] * np.exp(-(turn / ORBIT_NOTCH[1]) ** 2)
-        run = np.where(rho[k] > 1, 1 + np.hypot(rho[k] - 1, np.maximum(-h[k] / r - LEVEL, 0)), rho[k])      # how far off the rim along the skin: behind an eye on a turret the skin goes straight down, and all of its wall was drawn in and up as if it were the lip
+        down = np.maximum(-h[k] / r - LEVEL, 0) * (1 if wall is None else ~wall[k]); run = np.where(rho[k] > 1, 1 + np.hypot(rho[k] - 1, down), rho[k] + down)      # how far off the rim along the skin: behind an eye on a turret the skin goes straight down, and all of its wall was drawn in and up as if it were the lip (a row of the skin that runs in over the eye's circle goes on counting its depth there: left off at the circle, the brow had a step in it, two dark scratches over a longhorn cowfish's eye, 1 Jan)
+        # (the socket's own wall goes down too, but it hangs on the rim and goes where the rim goes: a hair outside the eye's circle it was taken for skin far off and stayed behind, folded under the brow, longhorn cowfish 1 Jan)
         s = lambda lo, hi: (lambda q: q * q * (3 - 2 * q))(np.clip((run - lo) / (hi - lo), 0, 1)); ball = e['shells'].get('dome'); rise = float((((np.asarray(ball['V'], float) - c) @ n).max()) / r) if ball else 0.0
         lean, crest, end = np.maximum(much * (mix(ORBIT_LEAN) - notch), 0.01), mix(ORBIT_CREST), mix(ORBIT_OUT); lip = much * mix(ORBIT_LIP)
         if brow:
@@ -547,13 +548,20 @@ FILM_TURN = 80.0      # (radians in a body length) = engine/godot/fish/creature_
 FILM_EVEN = 0.0015      # DEFAULT (SL): how evenly the turn is read: finer than a lip's edge, coarser than the small triangles round a nostril
 
 
-def film_tight(V, VN, faces, tags, per=1.0):
+FILM_PIT = (2.0, 0.15)   # DEFAULT (radii of a nostril, share): so far round a nostril the clean line is only this strong
+
+
+def film_tight(V, VN, faces, tags, per=1.0, pits=()):
     """how tightly the skin turns at each point, 0 = a flank .. 1 = an edge: where the wet film on it mirrors a clean line. The game read this off each triangle by itself, and round a nostril, where they are small and
-    uneven, one mirrored the lamp and the next did not: a torn white fringe (hawkfish and foxface from very near, 29 Dec). per: the fish's whole length (SL)"""
+    uneven, one mirrored the lamp and the next did not: a torn white fringe (hawkfish and foxface from very near, 29 Dec). per: the fish's whole length (SL).
+    pits: the nostrils (cage.json nostrils {side, x, y, r}). The game draws the lamp in the film as a line of one breadth; on a rim as fine as a hair that is a white crumb under every nostril, where a living one's glint is
+    too small to see (blind judge on trevally and moon wrasse, 1 Jan)"""
     F = [f for f, t in zip(faces, tags) if t in SKIN_TAGS]; i, j = np.array([(f[a], f[a - 1]) for f in F for a in range(len(f))]).T; n = len(V); dp, dn = np.linalg.norm(V[i] - V[j], axis=1), np.linalg.norm(VN[i] - VN[j], axis=1)
     way = np.bincount(np.r_[i, j], np.r_[dp, dp], n); k = np.nonzero(way > 0)[0]; turn = np.bincount(np.r_[i, j], np.r_[dn, dn], n)[k] / way[k]; big = (way[k] / np.bincount(np.r_[i, j], minlength=n)[k]) ** 2      # (each point counts by the skin it stands for)
     d, q = cKDTree(V[k]).query(V[k], k=min(64, len(k)), distance_upper_bound=3 * FILM_EVEN); on = np.isfinite(d); q = np.where(on, q, 0); w = np.exp(-(np.where(on, d, 0) / FILM_EVEN) ** 2) * on * big[q] * ((VN[k][:, None] * VN[k][q]).sum(2) > 0)
-    out = np.zeros(n); out[k] = (w * turn[q]).sum(1) / np.maximum(w.sum(1), 1e-30) * per; return 1 - 1 / (1 + (out / FILM_TURN) ** 4)
+    out = np.zeros(n); out[k] = (w * turn[q]).sum(1) / np.maximum(w.sum(1), 1e-30) * per; tight = 1 - 1 / (1 + (out / FILM_TURN) ** 4)
+    for p in pits: d = np.where(V[:, 2] * p['side'] > 0, np.hypot(V[:, 0] - p['x'], V[:, 1] - p['y']) / p['r'], np.inf); u = np.clip(d - FILM_PIT[0], 0, 1); tight = tight * (FILM_PIT[1] + (1 - FILM_PIT[1]) * u * u * (3 - 2 * u))
+    return tight
 
 
 def paint_stays(C, V0, V, faces, uv, tags, up, free):

@@ -60,7 +60,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     t_b = time.time()
     map_prov = bake_body(B, uvr, res, out, fins=fins)
     t_bake = time.time() - t_b
-    eyes = shells(B, B.V, ((LK or {}).get('eye') or {}).get('dome'))
+    eyes = shells(B, B.V, form.EY.get('dome') or ((LK or {}).get('eye') or {}).get('dome') if LK else None)      # (the record's own height, record.eye.dome, before the style's)
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
     made.write(out, now)
     eye_maps.bake(out, eye_res or res)       # stage 7b: the eye's maps (iris designer, pupil, the cornea's highlight and limbus), from what write() just wrote

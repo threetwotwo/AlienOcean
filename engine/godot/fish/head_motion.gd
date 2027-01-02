@@ -116,7 +116,7 @@ var hush := 0.0                       # 0 = calm: every fish shines and blinks; 
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
 var breath_hz := 1.2
-var air := {"jaw": BREATH_JAW, "throat": BREATH_THROAT, "cover": BREATH_COVER, "lag": BREATH_LAG, "work": 0.5, "ram": [INF, INF], "ajar": 0.0}      # how this species breathes (gaits.json `breath`, breathes())
+var air := {"jaw": BREATH_JAW, "throat": BREATH_THROAT, "cover": BREATH_COVER, "lag": BREATH_LAG, "work": 0.5, "ram": [INF, INF], "ajar": 0.0, "rest": JAW_REST}      # how this species breathes (gaits.json `breath`, breathes())
 var _img: Image
 var _buf := PackedFloat32Array()
 var _n := 0
@@ -168,6 +168,7 @@ var _ways := PackedVector3Array()     # the mouth's middle (x, y, mesh frame) an
 var _slit := Vector3.ZERO             # where the water leaves, under the +z cover (mesh frame)
 var _neck := []                       # the head lifts on the neck: two joints, two angles
 var linked := {}                      # the export's mouth_shapes; {} = none: jaw, throat and covers go by their own tracks
+var farther := false                  # ... and its level 0 carries them too (packed since 2 Jan 2027)
 var _tab := [PackedVector4Array(), PackedVector4Array()]      # its table: a row a term, shapes 0 .. 3 and 4 .. 7
 var _lag := PackedFloat32Array()      # for the five that follow: drawn, let go (shares of the time the jaw takes to open), and what brings each to its whole
 var _kin := PackedFloat32Array()      # each fish's five, two steps each
@@ -195,7 +196,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 		_slit = Vector3(0.5 - w.gill_m[0] / bl, w.gill_m[1] / bl, absf(w.gill_m[2]) / bl)
 		var nk: Dictionary = data.neck; var up := deg_to_rad(float(data.reach_deg.skull))
 		for k in 2: _neck.append([Vector2(0.5 - nk.pivots_m[k][0] / bl, nk.pivots_m[k][1] / bl), up * (float(nk.share[0]) - float(nk.share[1]) if k == 0 else float(nk.share[1]))])
-	linked = swim.get("mouth_shapes", {})
+	linked = swim.get("mouth_shapes", {}); farther = linked.get("level0", false)
 	if not linked.is_empty():
 		for r: Array in linked.table: _tab[0].append(Vector4(r[0], r[1], r[2], r[3])); _tab[1].append(Vector4(r[4], r[5], r[6], r[7]))
 		for q in 5: var l: Array = linked.lags[PARTS[q + 1]]; _lag.append_array([l[1], l[2], linked.gains[PARTS[q + 1]]])
@@ -207,7 +208,8 @@ static func ease_(t: float) -> float:
 	t = clampf(t, 0.0, 1.0); return t * t * t * (10.0 - 15.0 * t + 6.0 * t * t)
 
 ## This species' own breath in place of the one all share: hz; jaw, throat, cover = shares of its reach; lag = how far the covers follow the mouth, breaths; work = the share of a breath that is
-## movement, the rest is stillness; ram = [from, whole] body lengths a second: so fast it no longer pumps, it swims with its mouth `ajar` and the water runs through (a trevally).
+## movement, the rest is stillness; ram = [from, whole] body lengths a second: so fast it no longer pumps, it swims with its mouth `ajar` and the water runs through (a trevally); rest = how far
+## open the mouth stands between breaths (unsaid JAW_REST; a cowfish's small round mouth is hardly ever shut).
 func breathes(r: Dictionary) -> void:
 	if data.is_empty() or r.is_empty(): return
 	breath_hz = float(r.get("hz", breath_hz)); air = air.merged(r, true)
@@ -516,7 +518,7 @@ func wish(i: int) -> Color:
 	var c := Color(air.jaw * a, air.throat * m, air.cover * b, 0.0) * (clampf(pow(mood.ch(i, Acting.BREATH), -0.6), 0.7, 1.3) if mood.feels(i) != "" else 1.0)      # (slow breaths are deep, quick ones shallow)
 	_own = Color(0, 0, 0, 0)
 	if air.ram[0] < INF: var run := smoothstep(air.ram[0], air.ram[1], _go[i]); c = c.lerp(Color(air.ajar, 0.25 * air.throat, 0.5 * air.cover, 0.0), run)
-	c.r = maxf(c.r, JAW_REST * (1.0 + REST_OWN * (2.0 * fposmod(i * 0.618, 1.0) - 1.0)))
+	c.r = maxf(c.r, air.rest * (1.0 + REST_OWN * (2.0 * fposmod(i * 0.618, 1.0) - 1.0)))
 	if _clip[i] != "":
 		var d := drives(_clip[i], _t[i])
 		for j in 4: _own[j] = c[j] * (1.0 - ease_(d[j] * 3.0)); c[j] = _own[j] + d[j] * _far[i]       # the act takes the breath's place

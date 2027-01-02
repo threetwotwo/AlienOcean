@@ -1,5 +1,5 @@
 ## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
-## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets|blind|airy]     exit 0 = pass
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump|asleep|ship|forgets|blind|airy|straight|front]     exit 0 = pass
 extends SceneTree
 const Flight := preload("res://core/m39_companion/companion_flight.gd")
 var bad := 0
@@ -19,6 +19,9 @@ class Rock:
 				if o.length() < 1e-9: n = Vector3(s.x, 0, 0) if q.x >= q.y and q.x >= q.z else (Vector3(0, s.y, 0) if q.y >= q.z else Vector3(0, 0, s.z))
 				best = {"dist": d, "normal": n.normalized()}
 		best.point = p - best.normal * best.dist; return best if best.dist <= r else {}
+	func ray(a: Vector3, b: Vector3) -> Dictionary:
+		for x: AABB in boxes: if x.intersects_segment(a, b): return {"hit": true}
+		return {}
 
 ## her swims: name -> [seconds, func(t) -> [pos, busy]]
 func swims() -> Dictionary:
@@ -60,6 +63,17 @@ func run(k: String, hz: int, fault: String) -> Dictionary:
 ## how far p lies from where the 60 Hz one was within a tick of the slowest rate: a choice (which side) falls on a tick, up to 1/30 s apart
 static func _off(p: Vector3, at: Array) -> float:
 	var v: Vector3 = at[1] / 30.0; var u := clampf((p - at[0]).dot(v) / maxf(v.length_squared(), 1e-9), -1.0, 1.0); return p.distance_to(at[0] + v * u)
+
+## She swims on for 12 s, then stops: how far aside he stands as her camera sees him (degrees), while she swims and 4 s after.
+func cruise(hz: int, v: float, s: float, fault: String) -> Array:
+	var f = Flight.new(); var dt := 1.0 / hz; var p := Vector3(0, -4, 0); var o := [90.0, 0.0]; f.place(f.seat({"pos": p, "yaw": 0.0}, s)); f.side = s
+	for i in int(18 * hz):
+		var go := i < 12 * hz; var vel := Vector3(0, 0, -v) if go else Vector3.ZERO; p += vel * dt; var cam := p + Vector3(0, 0.7, 2.6)
+		if fault == "front": f.wide = 0.0
+		f.step(dt, {"pos": p, "vel": vel, "yaw": 0.0, "look": Vector3.FORWARD, "cam": cam, "busy": false}); var d: Vector3 = f.pos - cam; var a := rad_to_deg(atan2(absf(d.x), -d.z))
+		if i > 5 * hz and go: o[0] = minf(o[0], a)
+		if i == 16 * hz: o[1] = a
+	return o
 
 ## A ship: she swims past it as it waits, climbs in at 10 s, drives off (5.6 m/s, two bends), stops at 30 s, climbs out at 34 s and swims away. He never enters its ball, and while it drives he is before it.
 func ship(hz: int, fault: String) -> Dictionary:
@@ -125,6 +139,20 @@ func gap(fault: String) -> Array:
 		if i >= 240: var a := rock.asked; var w := rock.wide; least = minf(least, rock.nearest_surface(f.pos, 9.0).dist); rock.asked = a; rock.wide = w
 	return [rock.asked / 360.0, rock.wide / 360.0, least]
 
+## She swims under a thick roof, up through a shaft in it and on over the roof, at v m/s. He was before her, past the shaft: between her and him is rock. -> [farthest from her, nearest to rock]
+func shaft(hz: int, v: float, fault: String) -> Array:
+	var rock := Rock.new(); rock.boxes = [AABB(Vector3(-9, -3.4, -6), Vector3(18, 1.6, 30)), AABB(Vector3(-9, -3.4, -40), Vector3(18, 1.6, 32.2)), AABB(Vector3(-9, -9, -40), Vector3(18, 3, 70))]      # the shaft: 1.8 m
+	var f = Flight.new(); var way := [Vector3(0, -4.7, 6), Vector3(0, -4.7, -6.9), Vector3(0, -0.7, -6.9), Vector3(0, -0.7, -28)]; var p: Vector3 = way.pop_front(); var dt := 1.0 / hz; var yaw := 0.0; var o := [0.0, INF]
+	f.place(f.seat({"pos": p, "yaw": 0.0}, 1.0) + Vector3.DOWN * 0.6)
+	while not way.is_empty():
+		var q := p.move_toward(way[0], v * dt); var u := (q - p) / dt; p = q
+		if p.distance_to(way[0]) < 0.01: way.pop_front()
+		if Vector2(u.x, u.z).length() > 0.2: yaw = lerp_angle(yaw, atan2(-u.x, -u.z), 1.0 - exp(-dt * 3.0))
+		if fault == "straight": f.way_t = -9.0
+		f.step(dt, {"pos": p, "vel": u, "yaw": yaw, "look": Vector3(-sin(yaw), 0, -cos(yaw)), "cam": null, "busy": false}, rock)
+		o[0] = maxf(o[0], f.pos.distance_to(p)); o[1] = minf(o[1], rock.nearest_surface(f.pos, 9.0).get("dist", 9.0))
+	return o
+
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
 	for hz in [30, 60, 120]:
@@ -148,5 +176,9 @@ func _initialize() -> void:
 		for w: float in [1.5, -1.5, 3.0, -3.0, 5.0, -5.0]: var q := swings(hz, w, fault); ok("P8 the camera swings round her, %d a second, %.1f rad/s: he is over or under its line" % [hz, w], q[0] == 0 and q[2] < Flight.THRUST * 1.6, "%d of %d ticks before her, %.1f m/s2, %.2f m from the line" % q)
 	for hz in [30, 60, 120]:
 		for w: float in [1.5, -1.5, 3.0, -3.0, 5.0, -5.0]: var q := swings(hz, w, fault, -3.1); ok("P8 the same with the surface .9 m over her, %d a second, %.1f rad/s" % [hz, w], q[0] == 0 and q[2] < Flight.THRUST * 1.6, "%d of %d ticks before her, %.1f m/s2, %.2f m from the line" % q)
+	for hz in [30, 60, 120]:
+		for v in [0.8, 1.2, 2.0]: var q := shaft(hz, v, fault); ok("P9 rock between them: he comes round by the way she took, %d a second, %.1f m/s" % [hz, v], q[0] < 3.0 and q[1] > Flight.RADIUS - 0.01, "%.1f m from her at most, %.2f m from rock" % q)
+	for hz in [30, 60, 120]:
+		for v in [1.2, 3.0]: for s in [1.0, -1.0]: var q := cruise(hz, v, s, fault); ok("P10 she swims on: he keeps out at the edge of her picture, and is back by her shoulder when she stops, %d a second, %.1f m/s, side %d" % [hz, v, s], q[0] > 27.0 and q[1] < 20.0, "%.0f degrees aside, then %.0f" % q)
 	var c := gap(fault); ok("P7 close to rock he asks little, and only as wide as the nearest stone", c[0] < 4.0 and c[1] < 0.05 and c[2] > Flight.RADIUS - 0.01, "%.1f questions a tick, %.2f of them wide, rock %.2f m" % c)
 	print("COMPANION FLIGHT ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))

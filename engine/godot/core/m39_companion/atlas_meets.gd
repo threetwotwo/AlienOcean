@@ -81,7 +81,7 @@ func _begin(f, mind, her: Dictionary, fish: Dictionary, world) -> bool:
 		if not _open(j, BODY, world): j = q + Vector3.UP * 0.30
 		if not _open(j, BODY, world): j = q + d * 0.25
 		if not _open(j, BODY, world): continue
-		var w = _way(f.pos, q, fish.pos, world)
+		var w = _way(f.pos, q, fish.pos, world, her.pos)
 		if w == null: continue
 		if her.get("busy", false): cost += _across(f.pos, q, w, her.pos, fish.pos)
 		if cost >= best: continue
@@ -91,14 +91,16 @@ func _begin(f, mind, her: Dictionary, fish: Dictionary, world) -> bool:
 	find = Find.new(); find.joy_at = up; find.bow = bow; find.scan_s = clampf(3.4 + 2.0 * fish.long, 3.4, 5.5)
 	find.start(f.pos, -f.basis().z, fish, her.pos, at, up, mind.blade.duplicate()); find.from(f, mind); mind._to(mind.WITH); f.errand = null; events.append(["began", species]); return true
 
-## how far the way swings out so that it stays clear of rock and of the animal; null = no such way
-func _way(a: Vector3, b: Vector3, fish: Vector3, world):
+## how far the way swings out so that it stays clear of rock, of the animal and of her; null = no such way
+const PAST_HER := 0.85      # m (2 Jan 2027: with her between him and the animal he shot right through her)
+func _way(a: Vector3, b: Vector3, fish: Vector3, world, her := Vector3.INF):
+	var near := minf(PAST_HER, a.distance_to(her) - 0.05)
 	var side := (b - a).cross(Vector3.UP).normalized() * clampf(a.distance_to(b) * 0.16, 0.05, 0.4)
-	for o: Vector3 in [side + Vector3.UP * 0.18, -side + Vector3.UP * 0.18, Vector3.UP * 0.45, side * 2.5 + Vector3.UP * 0.2, -side * 2.5 + Vector3.UP * 0.2]:
+	for o: Vector3 in [side + Vector3.UP * 0.18, -side + Vector3.UP * 0.18, Vector3.UP * 0.45, side * 2.5 + Vector3.UP * 0.2, -side * 2.5 + Vector3.UP * 0.2, Vector3.UP * 1.4, side * 5.0 + Vector3.UP * 0.3, -side * 5.0 + Vector3.UP * 0.3, Vector3.UP * 2.4, side * 7.0, -side * 7.0]:
 		var mid := (a + b) * 0.5 + o; var free := true
 		for i in range(1, 8):
 			var k := i / 8.0; var q := a.lerp(mid, k).lerp(mid.lerp(b, k), k)
-			if q.distance_to(fish) < 0.55 or i > 1 and not _open(q, PASSES, world): free = false; break
+			if q.distance_to(fish) < 0.55 or q.distance_to(her) < near or i > 1 and not _open(q, PASSES, world): free = false; break
 		if free: return o
 	return null
 

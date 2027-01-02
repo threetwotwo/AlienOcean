@@ -452,6 +452,30 @@ def dome_mesh(e, loop, rise):
     return dict(V=np.array(V).tolist(), F=F, UV=np.array(UV).tolist(), N=np.array(N).tolist(), rings=[m] * DOME_RINGS)
 
 
+def redome(e, rise):
+    """the same eye with its clear ball `rise` high (eye radii), for an export of a body that stands: the foot stays under the skin's edge."""
+    m = e['shells']['dome']; n = np.asarray(e['n'], float); n = n / np.linalg.norm(n); X = np.asarray(m['V'], float); N = np.asarray(m['N'], float); t = np.minimum(2 * np.hypot(*(np.asarray(m['UV'], float) - 0.5).T), 1.0) * IRIS_OVER
+    old = float((X[-1] - np.asarray(e['c'], float)) @ n - e['optics']['iris_seat']) / e['r']      # (its top)
+    if abs(old - rise) < 1e-6: return
+    (z0, _), (z1, out) = cap(t, old), cap(t, rise); X = X + np.outer(e['r'] * (z1 - z0), n); out = np.minimum(out, 1.0)[:, None]; side = N - np.outer(N @ n, n); side /= np.maximum(np.linalg.norm(side, axis=1, keepdims=True), 1e-9)
+    N = n * np.sqrt(1 - out ** 2) + side * out; m['V'], m['N'] = X.tolist(), (N / np.linalg.norm(N, axis=1, keepdims=True)).tolist()
+
+
+PLAIN_SEG, PLAIN_RINGS = 24, (0, 3)     # DEFAULT: level 0's dome: points a ring, and which of the near dome's rings (its foot and half its turn): with its top 72 triangles, as many as the flat iris and its cornea had (checks EX8)
+
+
+def plain_dome(m, seg=PLAIN_SEG, rings=PLAIN_RINGS):
+    """the same dome with few points, for level 0. The engine draws every eye of a style with a clear ball as seen through that ball: the iris lies below the surface by the ball's height there. On level 0 that surface was the
+    flat iris shell until 1 Jan 2027: head-on the pupil slid to the front edge and half under it, on every fish, the more the higher its ball (a cowfish's .62)."""
+    k = m['rings'][0]; at = np.arange(seg) * k / seg; i = at.astype(int); w = (at - i)[:, None]; o = {}
+    for q in ('V', 'UV', 'N'): X = np.asarray(m[q], float); o[q] = np.concatenate([(1 - w) * X[r * k + i] + w * X[r * k + (i + 1) % k] for r in rings] + [X[-1:]])
+    o['N'] /= np.linalg.norm(o['N'], axis=1, keepdims=True); F = []; L = len(rings) * seg
+    for a in range(len(rings)):
+        for b in range(seg): c = (b + 1) % seg; F += [[a * seg + b, a * seg + c, L]] if a == len(rings) - 1 else [[a * seg + b, a * seg + c, (a + 1) * seg + c], [a * seg + b, (a + 1) * seg + c, (a + 1) * seg + b]]
+    if np.cross(*(np.asarray(m['V'], float)[m['F'][0][j]] - np.asarray(m['V'], float)[m['F'][0][0]] for j in (1, 2))) @ o['N'][0] * (np.cross(*(o['V'][F[0][j]] - o['V'][F[0][0]] for j in (1, 2))) @ o['N'][0]) < 0: F = [f[::-1] for f in F]
+    return dict({q: X.tolist() for q, X in o.items()}, F=F, rings=[seg] * len(rings))
+
+
 def eye_row(V, rim, outer, n, side, EY, dome=None):
     """one eye from its rim ring as built (outer = the patch ring outside it): placement, optics, shells and map radii."""
     c, r, r_side = opening(V, rim, n)

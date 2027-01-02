@@ -14,7 +14,8 @@
 ##   S13 touch: a hand that comes down on sand is heard once, not while it rests there or trembles; it is heard as long as it slides; a steep face is rock; a hand down among the leaves is heard as it goes in; a hanging girl touches nothing
 ##   S14 the ship: its start-up is heard name by name, once each, in the clock's order; a lever pushed on clicks once a notch and is silent while it rests; its screws beat at 7.2 blades a second at full; a ship that hovers unmanned says nothing
 ##   S15 a sound that waits for Gary's yes (recipes.json, "not_yet") is not in the game, and what he approved keeps its lines; the ship's start-up is in
-## Planted faults (-- --fault NAME, must FAIL): eager (what waits is played all the same), flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), rush (every cue twelve times)
+##   S16 rain: none falls, none is heard; it grows with how hard it rains, in every layer; over the sea drops and her crown, under it plinks and the rain from below, never both; the glass only from the seat and only when it stands out of the sea; deeper is softer
+## Planted faults (-- --fault NAME, must FAIL): eager (what waits is played all the same), flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), drip (rain where none falls), rush (every cue twelve times)
 ## Run: godot --headless --path . --script res://tests/test_sound.gd
 extends SceneTree
 var bad := 0; var told := 0; var fault := ""; var book: Dictionary; var bank: Dictionary
@@ -40,11 +41,11 @@ func run(m: SoundMind, secs: float, rate: float) -> Dictionary:
 func _initialize() -> void:
 	var A := OS.get_cmdline_user_args(); if A.has("--fault"): fault = A[A.find("--fault") + 1]
 	say("S8", GameSound.wanted("", false) and not GameSound.wanted("0", false) and not GameSound.wanted("", true) and GameSound.wanted("1", true), "in the game, silent with AO_SOUND=0 and in a run without a window")
-	SoundEar.NEW = true; SoundEar.PULL = 0.62; var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameSound.RECIPES)); book = SoundMind.agreed(raw.duplicate(true), true)      # (S1 to S14 try all there is, S15 what the game plays)
+	SoundEar.NEW = true; SoundEar.PULL = 0.62; var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GameSound.RECIPES)); book = SoundMind.agreed(raw.duplicate(true), true)      # (all but S15 try all there is, S15 what the game plays)
 	if not GameSound.there(): print("FAIL S0  assets/sound is not there: run tools/fetch_assets.py"); quit(1); return
 	bank = JSON.parse_string(FileAccess.get_file_as_string(GameSound.DIR + "grains.json"))
 	if fault == "curve": book.beds["reef body"].db = [-10, ["deep", [[3, 0], [1, -4]]]]
-	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); _waits(raw); bad += absi(15 - told); print("SOUND ", "ok" if bad == 0 else "%d wrong, %d of 15 told" % [bad, told]); quit(1 if bad > 0 else 0)      # (a check that broke off says nothing: that is a fault too)
+	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); _waits(raw); _rainy(); bad += absi(16 - told); print("SOUND ", "ok" if bad == 0 else "%d wrong, %d of 16 told" % [bad, told]); quit(1 if bad > 0 else 0)      # (a check that broke off says nothing: that is a fault too)
 
 func _curves(v, at: String, wrong: Array) -> void:
 	if v is Dictionary: for k in v: _curves(v[k], at + " " + str(k), wrong)
@@ -52,6 +53,11 @@ func _curves(v, at: String, wrong: Array) -> void:
 		if v.size() == 2 and v[0] is String and v[1] is Array:
 			for i in range(1, v[1].size()): if float(v[1][i][0]) <= float(v[1][i - 1][0]): wrong.append(at)
 		else: for q in v: _curves(q, at, wrong)
+## a line with waiting parts is played without them
+func _as_it_was(line: Dictionary, whole: Dictionary) -> bool:
+	if line.has("not_yet"): return false
+	if whole.get("not_yet") is Dictionary: for k: String in whole.not_yet: if str(line.get(k)) != str(whole.get(k)): return false
+	return true
 ## S15: what Gary has not said yes to stays out of the game
 func _waits(raw: Dictionary) -> void:
 	var mine := SoundMind.agreed(raw.duplicate(true), fault == "eager"); var m := SoundMind.new(mine.duplicate(true), bank, 29); var P := SoundMind.packs(mine); var heard := []; var mute := []; var held := 0; var odd := []
@@ -60,10 +66,16 @@ func _waits(raw: Dictionary) -> void:
 		var back: bool = raw.cues[c].get("not_yet") is bool; held += int(back)
 		if back and got: heard.append(c)
 		if not back and not got and c.begins_with("ship "): mute.append(c)
-	for b: String in raw.beds: if raw.beds[b].get("not_yet") is bool: held += 1; if mine.beds.has(b): heard.append(b)
-	for k: String in ["cues", "buses"]: for c: String in mine[k]: if mine[k][c].has("not_yet") or (raw[k][c].get("not_yet") is Dictionary and mine[k][c].db_by != raw[k][c].db_by if k == "buses" else raw[k][c].get("not_yet") is Dictionary and mine[k][c].db != raw[k][c].db): odd.append(c)
+	for part: String in ["beds", "rains"]:
+		for b: String in raw[part]:
+			if raw[part][b].get("not_yet") is bool:
+				held += 1; if mine[part].has(b): heard.append(b)
+			elif not _as_it_was(mine[part][b], raw[part][b]): odd.append(b)
+	for k: String in ["cues", "buses"]: for c: String in mine[k]: if not _as_it_was(mine[k][c], raw[k][c]): odd.append(c)
 	for f: String in P: if not bank.grains.has(f): odd.append(f)
 	var few := bank.duplicate(); few.beds = bank.beds.duplicate(); few.beds.erase("ship_engine"); few.grains = bank.grains.duplicate(); few.grains.erase("ship_bell"); var old := mine.duplicate(true); var gone := SoundMind.known(old, few); if not gone.has("ship engine left") or not gone.has("ship ready") or gone.has("ship relay") or gone.has("breath in") or not SoundMind.known(mine.duplicate(true), bank).is_empty(): odd.append("older files: %s" % [gone])
+	var lot := SoundMind.agreed(raw.duplicate(true), false, "touch"); for b: String in raw.beds: if raw.beds[b].get("not_yet") is bool and lot.beds.has(b) != (raw.beds[b].get("lot", "") == "touch"): odd.append("lot " + b)
+	if not mine.rains.has("rain drops") or not mine.beds.has("rain on the sea"): odd.append("the rain he said yes to")
 	say("S15", heard.is_empty() and mute.is_empty() and odd.is_empty() and held > 0, "%d sounds wait for Gary's yes and are not in the game %s; silent though they should be heard: %s" % [held, heard + odd, mute])
 
 func _book() -> void:
@@ -189,6 +201,18 @@ func _picture() -> void:
 	m.n = B; var sea_b := m.value(book.buses.sea.db_by); var breath_b := m.value(book.cues["breath in"].layers[0].db); m.n = A; var sea_a := m.value(book.buses.sea.db_by); var breath_a := m.value(book.cues["breath in"].layers[0].db)
 	say("S12", R[0].atlas_seen > 0.8 and R[1].atlas_seen < 0.35 and R[2].atlas_seen < 0.01 and sea_a - sea_b > 2.5 and breath_a - breath_b > 3.0 and SoundEar.inside(Transform3D.IDENTITY, Vector3(9, 0, -2), 74.0) == 0.0,
 		"Atlas near %.2f, far %.2f, behind %.2f; the sea steps back %.1f dB while he shows her something; her breath %.1f dB when she is half as large" % [R[0].atlas_seen, R[1].atlas_seen, R[2].atlas_seen, sea_a - sea_b, breath_a - breath_b])
+func _rainy() -> void:
+	var at := {"dry": {"rain": 0.0, "deep": -0.4}, "light": {"rain": 0.25, "deep": -0.4}, "hard": {"rain": 1.0, "deep": -0.4}, "under": {"rain": 1.0, "deep": 1.0}, "down": {"rain": 1.0, "deep": 10.0}, "seat": {"rain": 1.0, "deep": 0.4, "inside": 1.0, "ship": 1.0, "ship_up": -0.6}, "seat under": {"rain": 1.0, "deep": 4.0, "inside": 1.0, "ship": 1.0, "ship_up": -4.5}}; var R := {}
+	for k: String in at:
+		var m := mind(); var N := story(0.0); N.merge({"speed": 0.0, "jet": 0.0, "jet_want": 0.0, "inside": 0.0, "ship": 0.0, "ship_up": -9.0, "her_deep": at[k].deep, "her_up": 0.1 if at[k].deep < 0.0 else 0.0, "at_head": Vector3(0, 0, -2)}, true); N.merge(at[k], true); var many := {}; var sum := 0.0
+		for i in 1200: m.tick(1.0 / 60.0, N, i / 60.0); for e: Dictionary in m.take(): if String(e.cue).begins_with("rain "): many[e.cue] = int(many.get(e.cue, 0)) + 1
+		var loud := {}; for b: String in m.beds: if b.begins_with("rain "): var d := float(m.beds[b].db) + m.value(m.book.buses[m.book.beds[b].bus].get("db_by", 0.0)); if d > -48.0: loud[b] = d; sum += db_to_linear(d) ** 2
+		R[k] = {"many": many, "loud": loud, "db": 10.0 * log(maxf(sum, 1e-9)) / log(10.0)}
+	if fault == "drip": R.dry.many["rain drops"] = 1
+	var ok: bool = R.dry.many.is_empty() and R.dry.loud.is_empty(); var step: float = R.hard.db - R.light.db; var in_: float = R.under.db - R.down.db
+	var above: bool = R.hard.many.has("rain drops") and R.hard.many.has("rain on her") and not R.hard.many.has("rain plinks") and not R.hard.loud.has("rain from below"); var below: bool = R.under.many.has("rain plinks") and not R.under.many.has("rain drops") and not R.under.many.has("rain on her") and R.under.loud.keys() == ["rain from below"]
+	var seat: bool = R.seat.loud.has("rain on the glass") and R.seat.many.has("rain taps") and not R["seat under"].loud.has("rain on the glass") and not R["seat under"].many.has("rain taps") and not R.hard.many.has("rain taps")
+	say("S16", ok and above and below and seat and step > 6.0 and step < 16.0 and in_ > 10.0, "no rain: %s %s; hard is %.1f dB over light, above %s, below %s, %.1f dB softer 9 m further down; from the seat %s, dived %s" % [R.dry.many, R.dry.loud, step, R.hard.many, R.under.many, in_, R.seat.many, R["seat under"].loud])
 class Ground: # flat sand at 0, a steep rock face at x = 5
 	func nearest_surface(p: Vector3, reach: float) -> Dictionary:
 		if absf(p.x - 5.0) < reach: return {"dist": absf(p.x - 5.0), "point": Vector3(5, p.y, p.z), "normal": Vector3.LEFT}

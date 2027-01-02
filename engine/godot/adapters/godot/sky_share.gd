@@ -57,6 +57,7 @@ func plug_tick(dt: float, services) -> void:
 	var soft := 1.0 - exp(-3.0 * dt)
 	seen = lerpf(seen, (_sum[0] * SEE[0] + _sum[1] * SEE[1] + _sum[2] * SEE[2]) / RAYS, soft)
 	var wr = g.world_root
+	wr.sky_seen = seen
 	var left := dark
 	for q in (pools if wr.place_light == null else []):      # (a place with its own light grid does not ask)
 		if q.has("fill"):
@@ -71,12 +72,13 @@ func plug_tick(dt: float, services) -> void:
 	# Under a roof the shadow's camera backs off as far as the roof can be. At the open reef's 1 m (WorldRoot, 22 Dec: dots under thin corals) the sun
 	# came through 20 m of rock as bright bands on the walls next to her. No thin corals grow in the dark, so nothing is lost here.
 	wr.light.directional_shadow_pancake_size = lerpf(ROOF_PANCAKE_M, wr.SUN_PANCAKE_M, smoothstep(NONE, FULL, seen))
-	if _open_scat < 0.0: _open_scat = wr.scat_k
-	var open := WorldRoot.of_level("silt", _open_scat)      # (a level may change its water while she is in it)
+	if _open_scat < 0.0: _open_scat = wr.scat_k if wr._lw_own.is_empty() else wr._lw_own[2]
+	var open: float = wr.of_water("silt", _open_scat)      # (a level may change its water while she is in it)
 	# The lagoon's silt stays outside the mouth: clear as soon as part of the sky is roof. A place with its own light grid already has the dark of each spot in its water, so there only a
 	# real roof counts: under a big coral tree or between canyon walls (24 Dec: 0.3 to 0.5 of the sky) the open water went as clear and black as in a cave.
 	# "clear" is a guess for caves that say nothing: a room with a haze of its own ("rooms": "silt") keeps it (24 Dec: the First Cave asked for 4 and was left with 0.55, no sunbeam stood in it).
 	wr.scat_k = lerpf(lerpf(minf(clear, open), open, WorldRoot.room_says("silt")), open, smoothstep(0.08, 0.30, seen) if wr.place_light != null else smoothstep(0.55, FULL, seen))
+	wr.silt_left = wr.scat_k / maxf(open, 1e-6)      # (a room that changes the level's silt keeps this share of it)
 	for k in pools.size() if wr.place_light == null else 0:
 		var q: Dictionary = pools[k]
 		if k >= _lamps.size():
