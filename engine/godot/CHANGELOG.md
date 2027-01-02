@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; NOT in the main game until Gary's yes)
+- What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
+- WHY: both judges of the catalogue, 2 Jan, glass ball 66: "Towards the bottom the glass fades into a blurry dark edge"; "A crisp, thick rim".
+- ROOT CAUSE: a ball of air under water mirrors what lies round it, and low down that is pale sand. The mirror came in softly over a tenth of the ball's radius; over white it passed for glass, over the black desk for a blur.
+- HOW (`look/ship_ball.gdshader`): `from_low` .86 to .935 (the ring begins at .96), `mirror_low` .60 to .35, `line` .30 to .45, and what counts as low begins higher, at her elbows. No new work for the graphics chip.
+- TESTS: test_sub_model 34, test_ship_body 13, test_shader_slots 2, test_rain_wet 7 (it reads this glass; 3 minutes).
+- Seen: near, front, three-quarter, side, by day; three-quarter by moonlight. NOT checked: the blue hour; time on the Mac (nothing was added).
+
 ## The dark desk in the ball has edges toward the sea (2 Jan, ships thread; in the main game on Gary's card of 12:46 Bangkok, "Yes, but pure black")
 - What you will see: from outside, the black desk before her is no longer one slab. The base and the two display cases come apart, yellow seams run where a case grows out of the base and along the front under its upper edge. The leather keeps its darkest black. From her seat it looks as before. Shape and place of everything are the same.
 - WHY: both judges of the catalogue, 2 Jan, on ship and ball in most views: "The dark desk lies across the glass ball as one flat, near-black shape and hides her."
