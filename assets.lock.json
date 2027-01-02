@@ -906,16 +906,16 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_color.png",
-   "md5": "d8c7cbc09bc2aba05882e3ef4a326439",
-   "bytes": 6502984,
-   "store": "project files assets/girl/light_r23.tar",
+   "md5": "9e9ba8b112f7b54c3fc1aad8baa21bea",
+   "bytes": 6522897,
+   "store": "project files assets/girl/light_r28.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_suit_fine_relief.png",
-   "md5": "a5b9a87553bf81697041b92db3920a95",
-   "bytes": 10266262,
-   "store": "project files assets/girl/light_r23.tar",
+   "md5": "675490da44bcbbf9a15290d103eb85c5",
+   "bytes": 10278188,
+   "store": "project files assets/girl/light_r28.tar",
    "built_by": "engine/godot/tools/girl_light/suit_fine (README.md \"Her finer suit\")"
   },
   {
@@ -4252,23 +4252,23 @@
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft.glb",
-   "md5": "dd161869a885bce39e40dc73e381b608",
-   "bytes": 2564328,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "844e801b66ce8fa194f1f1ac18414b74",
+   "bytes": 2397860,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD1.glb",
-   "md5": "b02eda5aa76e2c87d959215ba54d368f",
-   "bytes": 412608,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "717a4bb359f56b511e120337cd2a7802",
+   "bytes": 408496,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD2.glb",
-   "md5": "0f0a9c18614fd8edfdb68c912957bbb5",
-   "bytes": 74324,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "c1dbc2ed287e01a2830d42b09c0add62",
+   "bytes": 62548,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
@@ -7101,9 +7101,37 @@
   },
   {
    "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_close.glb",
-   "md5": "e22583544d20e62602dd1be386f328b8",
-   "bytes": 5461424,
-   "store": "project files assets/life/soft/anemone_magnifica/soft_v4_dec23/",
+   "md5": "86a765f703dd09a1542c06c753bc06b0",
+   "bytes": 6159372,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v5_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft.glb",
+   "md5": "2b89ec156f0d596dc7aeb4a596b4aa45",
+   "bytes": 7673228,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_LOD1.glb",
+   "md5": "c0284947fc2115de0949bf9293ac1c28",
+   "bytes": 1404372,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_LOD2.glb",
+   "md5": "54bd4b07e753b77302486bf9f7b2dc80",
+   "bytes": 457212,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_close.glb",
+   "md5": "0fbba19bd937de40c8585a3c3b65198a",
+   "bytes": 12591408,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
@@ -34401,10 +34429,10 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "80431f7952fb1b76868f8bb961e9e97c",
-   "bytes": 16982216,
-   "store": "project files assets/girl/light_r25.tar",
-   "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py, last suit_fine/shut_in.py (README.md)"
+   "md5": "1dfe60abad9e128b6682bbd58afc433e",
+   "bytes": 16917648,
+   "store": "project files assets/girl/light_r28.tar",
+   "built_by": "engine/godot/tools/girl_light/suit_fine, then hands.py, suit_fine/shut_in.py, last suit_fine/trims.py (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_hands_color.png",
@@ -34681,30 +34709,30 @@
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
-   "md5": "4b934a77a57351b3b8f14ab502d13109",
-   "bytes": 994999,
-   "store": "project files assets/girl/hair_r9.tar",
+   "md5": "5a7a0985b7709ee13397066a463a0db6",
+   "bytes": 993012,
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
-   "md5": "4fd4bb3859412271c65c9433d58c667d",
-   "bytes": 322836,
-   "store": "project files assets/girl/hair_r9.tar",
+   "md5": "55fc4a4b6600cadbaa0ec00cefb4b5f4",
+   "bytes": 312767,
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
-   "md5": "165bbaa96bdfcd1a040ac360049e987d",
-   "bytes": 158543,
-   "store": "project files assets/girl/hair_r9.tar",
+   "md5": "ffb3ffa6ea1df61c9c7ade6c2cc3fd42",
+   "bytes": 155521,
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_touch.bin",
    "md5": "0c38dafc9ef28162d4e47b50e421666a",
    "bytes": 3116664,
-   "store": "project files assets/girl/hair_r9.tar",
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/touch.py + tools/girl_hair_build.gd"
   },
   {
@@ -40358,51 +40386,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "0abfbe8f7afbf8db4beca2b284e878a5",
-   "bytes": 28294624,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "4c747b697bcd6d91b15815956e34ac03",
+   "bytes": 28336344,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "00a195fcf9d790f3e3deccd6d1dcef64",
-   "bytes": 2499096,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "aa356819ef162977970736560022b691",
+   "bytes": 2504456,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "f049676f24bcffc61082a1c83bdc7c0f",
+   "md5": "bf65dcefb96680291e52193ee3dda60a",
    "bytes": 518472,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "157401debf07f9a2e2808cc36d0bef1e",
+   "md5": "51a6d4ebd3d9537824ae6207950b9764",
    "bytes": 410012,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "4918298281fef90f514484af90fdbcfe",
-   "bytes": 250148,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "2fb0e7942ab1c45c85a1ccc1c72e6222",
+   "bytes": 251544,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
    "md5": "6ee2ed221c62ed10f86bd56f9fcea2e6",
    "bytes": 106246,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "6250dfc46e68d697a192857336099d3b",
-   "bytes": 43004,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "ac2701117e5ed405f580adb6c837104a",
+   "bytes": 43896,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -40456,51 +40484,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_near.glb",
-   "md5": "c33d40c9a524b1137bac24442a5dcaf4",
-   "bytes": 19535388,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "7ab62854da0a87a1a10020e9e2e69375",
+   "bytes": 19531488,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish.glb",
-   "md5": "9db81ba27d8f1ce08e8d9c30ac00445a",
-   "bytes": 2608468,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "d362f8ca6545b7715ac47f61f2840266",
+   "bytes": 2606240,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD1.glb",
-   "md5": "ecd4c6c9b41a77153e912236883eeac4",
-   "bytes": 491404,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "9f11b52da250f020ca57bdd88017f4be",
+   "bytes": 491408,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD2.glb",
-   "md5": "f825dfbcca065569267ba909eefe0741",
+   "md5": "15f024db27f1497a472566fdd0e24e20",
    "bytes": 391580,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_base.png",
-   "md5": "bd6b394323c3e26ed0e0fc26dfa19a1b",
-   "bytes": 67722,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "d20ee870812a6913a8db67548b0734f4",
+   "bytes": 67232,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_normal.png",
    "md5": "403155aa639f1989b434791a5ed7d3eb",
    "bytes": 20755,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_orm.png",
-   "md5": "a1c555560c5bb7c26d3223b9ce1351da",
-   "bytes": 21004,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "d605e2758c0b427801a0d67c4337f750",
+   "bytes": 21023,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -44690,6 +44718,27 @@
    "built_by": "creatures/shell/shrimp.py lysmata_amboinensis"
   },
   {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/eggs/body.glb",
+   "md5": "b393e597c9a65b802425a2ac1eb70ef1",
+   "bytes": 10721000,
+   "store": "project files assets/creatures/shell/r12/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis --eggs"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/eggs/body_LOD1.glb",
+   "md5": "400f72e71eec38f7da93ca0dba6e6b9d",
+   "bytes": 625444,
+   "store": "project files assets/creatures/shell/r12/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis --eggs"
+  },
+  {
+   "path": "engine/godot/assets/creatures/cleaner_shrimp/eggs/body_LOD2.glb",
+   "md5": "5117fa02281dc387fed4376fa9ae1e59",
+   "bytes": 330044,
+   "store": "project files assets/creatures/shell/r12/cleaner_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py lysmata_amboinensis --eggs"
+  },
+  {
    "path": "engine/godot/assets/creatures/harlequin_shrimp/body.glb",
    "md5": "5872e3eae944d39a75b7c2068c089e4a",
    "bytes": 10344152,
@@ -44751,6 +44800,27 @@
    "bytes": 315924,
    "store": "project files assets/creatures/shell/r9/banded_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body.glb",
+   "md5": "ea176752373f11ecf235a0c1e082eb01",
+   "bytes": 7957884,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body_LOD1.glb",
+   "md5": "8728dfcc6139ec8ea35ddc3096843308",
+   "bytes": 603984,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body_LOD2.glb",
+   "md5": "2a6274da8440bcb8351757a5f52ce8fa",
+   "bytes": 316240,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
   },
   {
    "path": "engine/godot/assets/creatures/porcelain_crab/body.glb",
@@ -46819,51 +46889,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_near.glb",
-   "md5": "521f2ec1d06530d50eefa6dba19e2fda",
-   "bytes": 17481384,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r3_jan1/",
+   "md5": "f2066712cfb7abaa76ba58f1f47d01ef",
+   "bytes": 17126460,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish.glb",
-   "md5": "9a9d862740f540d29018dd115cb3f1b3",
-   "bytes": 3245248,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r3_jan1/",
+   "md5": "1ac1baf30dc3996a9c52819e84d18213",
+   "bytes": 3617680,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_LOD1.glb",
-   "md5": "252b1a126a51a4c28adfb9fa225c70dc",
-   "bytes": 282800,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r3_jan1/",
+   "md5": "23a00c3626b086d7b8d0c84b61ce8359",
+   "bytes": 283504,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_LOD2.glb",
-   "md5": "8fb0e17c9cdabdf2af7b0ee008d9fd69",
-   "bytes": 191072,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r3_jan1/",
+   "md5": "f18f24214cc21c73bc86961afdecd4ba",
+   "bytes": 191068,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_base.png",
-   "md5": "d4cc0aa46b353f9d38048b606cebcb39",
-   "bytes": 188519,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r3_jan1/",
+   "md5": "c2b344b890263747e7bad0daf3b40b07",
+   "bytes": 188730,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_normal.png",
-   "md5": "622a96c0312894031a5e6e423313ace0",
-   "bytes": 89733,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r3_jan1/",
+   "md5": "a5216efc3646a62215de53dc10fefa7a",
+   "bytes": 89977,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/lactoria_cornuta_nemo/fish_far_orm.png",
-   "md5": "c766e1d5076c8d0a34f5e1cf7badf33a",
-   "bytes": 45057,
-   "store": "project files assets/creatures/lactoria_cornuta_nemo/r3_jan1/",
+   "md5": "11d7292a0dcfb39223eb93daf9fe2a53",
+   "bytes": 45191,
+   "store": "project files assets/creatures/lactoria_cornuta_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -49450,13 +49520,6 @@
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
-   "path": "engine/godot/assets/sound/grains.json",
-   "md5": "6b187fab8e16dcd274814b3a41437e72",
-   "bytes": 82091,
-   "store": "project files assets/sound/sound_r7.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
-  },
-  {
    "path": "engine/godot/assets/sound/gulp.wav",
    "md5": "b25d4c2687bcc1e4078e49eda6735b88",
    "bytes": 978924,
@@ -49875,6 +49938,118 @@
    "bytes": 37083,
    "store": "project files assets/sound/sound_r7.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/grains.json",
+   "md5": "d5fbfd0b6e0acef742c2e1f23409c318",
+   "bytes": 99663,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_drop.wav",
+   "md5": "6ff00c4439646ec63c7b9ee4dc05f08f",
+   "bytes": 466988,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_glass_0.ogg",
+   "md5": "9a452e03bfc699dbb3400bb536dc646e",
+   "bytes": 70671,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_glass_1.ogg",
+   "md5": "86d8e4c0cf31374a530ac17126794610",
+   "bytes": 123018,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_pat.wav",
+   "md5": "b057d113aab561a171138a1f652e2885",
+   "bytes": 167084,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_plink.wav",
+   "md5": "bd6c90ace0ba577dfa5f67d280a5a13f",
+   "bytes": 511754,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_roar_0.ogg",
+   "md5": "90e382a4336dd2855758119dac7964a3",
+   "bytes": 56769,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_roar_1.ogg",
+   "md5": "6cb48d5f408db8626611a9ad03c65967",
+   "bytes": 57210,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_roar_2.ogg",
+   "md5": "46022b5d6dab503325383dff6c11adff",
+   "bytes": 209174,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_0.ogg",
+   "md5": "5e4418c591aa2efce5cd697c6199a85d",
+   "bytes": 345468,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_1.ogg",
+   "md5": "99895608f4b86cb2beb78ec5af662c40",
+   "bytes": 365252,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_2.ogg",
+   "md5": "19661a5014f48ccb6bc43df58655893b",
+   "bytes": 284936,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_3.ogg",
+   "md5": "a2781271d230a2dcd5f8bd1a31db9004",
+   "bytes": 359235,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_tap.wav",
+   "md5": "71adc5cb6e3a2db3e2f39f2b7d95c9a6",
+   "bytes": 442412,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_under_0.ogg",
+   "md5": "6d58cda842a845aa5be6a5d381159a81",
+   "bytes": 198303,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_under_1.ogg",
+   "md5": "3693631d5129b4c5d00f49d6cd92ca5a",
+   "bytes": 186635,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e6.glb",
@@ -50718,9 +50893,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
-   "md5": "108c01922c6283c5263497bbac6634b5",
-   "bytes": 2618476,
-   "store": "project files assets/world/new_first_cave_r3/new_first_cave_r3.tar",
+   "md5": "f0ba998b7290914fe765beca90c86022",
+   "bytes": 2707724,
+   "store": "project files assets/world/new_first_cave_r4/new_first_cave_r4.tar",
    "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   },
   {
@@ -50967,6 +51142,811 @@
    "bytes": 11640,
    "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
    "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_gate/way_gate_sand.glb",
+   "md5": "1b284f17f450fead000e86946ab3d1da",
+   "bytes": 4381528,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_gate/way_gate_sand.sand",
+   "md5": "b86d2601f0d8d4ff0f754bee8b2dfec5",
+   "bytes": 766100,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_d.glb",
+   "md5": "4308594e7ff1509afc6476723f66f3b9",
+   "bytes": 8119388,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_d.sdf",
+   "md5": "dd7d73f53ae7e0b184580fbb1a6e5724",
+   "bytes": 1328480,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_d.glb",
+   "md5": "4308594e7ff1509afc6476723f66f3b9",
+   "bytes": 8119388,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_d.sdf",
+   "md5": "dd7d73f53ae7e0b184580fbb1a6e5724",
+   "bytes": 1328480,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_RC5.png",
+   "md5": "352a5406055c2205d8187088037ad4b3",
+   "bytes": 16941420,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_N5.png",
+   "md5": "4ea01482b61323f21a3bd1e393fd3d7b",
+   "bytes": 22672441,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_ORM5.png",
+   "md5": "35218fd324282ef046b4f3811578acb4",
+   "bytes": 8851127,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_1_v303.png",
+   "md5": "9e6f1c323b8e9928c8f2c2c52c53cc89",
+   "bytes": 24512,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303.glb",
+   "md5": "e89c731fd4fb94558736d7ee0aade004",
+   "bytes": 941024,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l1.glb",
+   "md5": "87aa7e6f5581a500406ff201e72c2818",
+   "bytes": 325712,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l2.glb",
+   "md5": "def844e854c80324c465a263f9fa0fc2",
+   "bytes": 117432,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l3.glb",
+   "md5": "910c1e64f110ab1e24226cc886b826e2",
+   "bytes": 82104,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l4.glb",
+   "md5": "55cf19c32430f6575b8d81aa7e5c988f",
+   "bytes": 82104,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r9/grandmother_col.res",
+   "md5": "077a205eb8e64bd60669816ab3e5397e",
+   "bytes": 310999,
+   "store": "project files assets/world/giants/giants_r9.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r9/grandmother_parts.res",
+   "md5": "eeca188625c2300c9e3a171fc2ca7bdd",
+   "bytes": 17655750,
+   "store": "project files assets/world/giants/giants_r9.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r9/grandmother_polyps.res",
+   "md5": "17300965b60cef44563df1faa087c2e3",
+   "bytes": 34181693,
+   "store": "project files assets/world/giants/giants_r9.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/giants_r9/grandmother_shade.res",
+   "md5": "76a4306372569d3d2802474f654f0884",
+   "bytes": 1878731,
+   "store": "project files assets/world/giants/giants_r9.tar",
+   "built_by": "engine/godot/tools/reef/kit/giants/grandmother.py, finish.py, tools/blockout/coral_trees_bake.gd, place_light.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_00.res",
+   "md5": "e3d5cedc3ca9769e981e799d01a3da16",
+   "bytes": 130200,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_00_col.res",
+   "md5": "871bfd866821a4c10c2d7904dc3d0508",
+   "bytes": 18664,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_00_shade.res",
+   "md5": "35178a0feb63296f7ff37cd19b0c2d72",
+   "bytes": 20932,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_01.res",
+   "md5": "50680712841e3de8e6415d3778bf837c",
+   "bytes": 131035,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_01_col.res",
+   "md5": "91832261f829041e0fc50350bf01337d",
+   "bytes": 21399,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_01_shade.res",
+   "md5": "6bf1486c2236a36b26884b6e5936f1fc",
+   "bytes": 22634,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_02.res",
+   "md5": "0b9d246ed09479d79c0ebb54dd9d80c3",
+   "bytes": 131375,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_02_col.res",
+   "md5": "a0e3c08b1a2d0c80bde81b9910efe261",
+   "bytes": 19402,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_02_shade.res",
+   "md5": "12c80d09291dc13d492b96ea2bd00563",
+   "bytes": 21025,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_03.res",
+   "md5": "53da56ff8b788dfbb804de1e3f31c33a",
+   "bytes": 133735,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_03_col.res",
+   "md5": "f08ac7f563c2c0670d2c2b3664d4cfc0",
+   "bytes": 18305,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_03_shade.res",
+   "md5": "e32bb243f22f2b991990426ab35c0d9a",
+   "bytes": 19799,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_04.res",
+   "md5": "35bb26c800508d6a893614b3a5c45207",
+   "bytes": 272173,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_04_col.res",
+   "md5": "d3f3415bf1b5cfd8077ebf431a646742",
+   "bytes": 38276,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_04_shade.res",
+   "md5": "962c3f0aec244e9220fa8fa203e411c0",
+   "bytes": 40034,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_05.res",
+   "md5": "a19cb6c06420293c3d66fcfd5524306c",
+   "bytes": 259484,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_05_col.res",
+   "md5": "df1f7d5e9a3d4d0b3a9cd303bdb83e50",
+   "bytes": 39056,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_05_shade.res",
+   "md5": "d780d19681b63a1c805e45e2aecf12e0",
+   "bytes": 41608,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_06.res",
+   "md5": "1934069d566607ce05d975cb7c8f8923",
+   "bytes": 127558,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_06_col.res",
+   "md5": "f08b03d98500b3d2a2da4678ad916140",
+   "bytes": 19370,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_06_shade.res",
+   "md5": "56ab76a8e970ae4328d726cad566f6d8",
+   "bytes": 22789,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_07.res",
+   "md5": "e5c28763b3b36a3350b9e903a45067fa",
+   "bytes": 135812,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_07_col.res",
+   "md5": "220cd6d0c14ec4d3c6e92105f1df2a0f",
+   "bytes": 20987,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_07_shade.res",
+   "md5": "f82f1735e1c31bb475114a621c93d971",
+   "bytes": 22549,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_08.res",
+   "md5": "9ebcd3a9e013e0552a8f4a7280311373",
+   "bytes": 266382,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_08_col.res",
+   "md5": "aa2e7afabcd947851a71f6b6e39a588b",
+   "bytes": 42989,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_08_shade.res",
+   "md5": "65e9d341d5fe846d25f87acde10a2733",
+   "bytes": 45045,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_09.res",
+   "md5": "4237bb39b895876e3182f0af4c0afc00",
+   "bytes": 66683,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_09_col.res",
+   "md5": "0bd7d953c159b8f8a7cc67dda8d430c3",
+   "bytes": 8741,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_09_shade.res",
+   "md5": "136e704b49bd25b263f80c7860cd796a",
+   "bytes": 10709,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_10.res",
+   "md5": "ce5441a3a5be33872f2dfcc5328b982f",
+   "bytes": 64554,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_10_col.res",
+   "md5": "54aefad791db8808f21010dc11922459",
+   "bytes": 9527,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_10_shade.res",
+   "md5": "3b54fcfcbedc8d690fa1a46a8b3506e3",
+   "bytes": 10976,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_11.res",
+   "md5": "220f17c2e3d2cca085a77630a423e9e6",
+   "bytes": 129577,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_11_col.res",
+   "md5": "abcb907b5c6e397e9fe1ba6caaa73469",
+   "bytes": 18354,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_11_shade.res",
+   "md5": "3e080f38111a99bf28022f645650c30f",
+   "bytes": 22415,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_12.res",
+   "md5": "2fa019f36c6d1de33d942c85ed62fa38",
+   "bytes": 135380,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_12_col.res",
+   "md5": "4a70d0b992ad03eb5139aa989d9ac15c",
+   "bytes": 18408,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_12_shade.res",
+   "md5": "1248f544921248bb7db98de8fd4d6531",
+   "bytes": 22322,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_13.res",
+   "md5": "12346aa19e924b0a1ad9ff5e4ace2f9a",
+   "bytes": 137520,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_13_col.res",
+   "md5": "f34fdbe64fffb8410067a890af11db1d",
+   "bytes": 17593,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_13_shade.res",
+   "md5": "5a503ba650a0b1698b4eb489ed4af599",
+   "bytes": 20322,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_14.res",
+   "md5": "b1ecf335b8082a34a68df5aa67f80eda",
+   "bytes": 260192,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_14_col.res",
+   "md5": "8e7697462159c20ee7085401ad3070e3",
+   "bytes": 40741,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_14_shade.res",
+   "md5": "e798d7fa63845ad80f0f6b697c75655c",
+   "bytes": 43324,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_15.res",
+   "md5": "1aa9d9384322dc878ec46b6e787c656a",
+   "bytes": 256854,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_15_col.res",
+   "md5": "40de6d050bbbaf0a7249bb3261b3f86a",
+   "bytes": 38978,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_15_shade.res",
+   "md5": "c00befc06897e325d2ab054644ec431c",
+   "bytes": 42902,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_16.res",
+   "md5": "a0b9c5173489dd58cc4c5d415ddc9954",
+   "bytes": 66641,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_16_col.res",
+   "md5": "3e690dd5cd5d9aecb817ad0ae8cee6c2",
+   "bytes": 8627,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_16_shade.res",
+   "md5": "09a402cb50c489d81ad02205585f1c06",
+   "bytes": 9690,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_17.res",
+   "md5": "9e88d4fa5959966aed5569acc30b44b4",
+   "bytes": 68823,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_17_col.res",
+   "md5": "6648c01a902f9568c8c25355b1de0f86",
+   "bytes": 10217,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_17_shade.res",
+   "md5": "19c1a8b0816d7e15ea914ca7e2fdd251",
+   "bytes": 11311,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_18.res",
+   "md5": "a06fe54125d83d68645bed2dc94f9ac8",
+   "bytes": 31730,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_18_col.res",
+   "md5": "004dc9beeb9a17f121637e3cd85f8804",
+   "bytes": 5152,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_18_shade.res",
+   "md5": "7b6a3033f95c8973a752deebc1e6376d",
+   "bytes": 5607,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_19.res",
+   "md5": "c09f5cefb9e22dc11ae962fb7be6eea5",
+   "bytes": 29725,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_19_col.res",
+   "md5": "c19ce47c460c3ccb61b04ddd99c9c742",
+   "bytes": 4240,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_19_shade.res",
+   "md5": "e534d10b8dfab96b29a3134c6a2ba0c3",
+   "bytes": 5396,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_20.res",
+   "md5": "74a8e9ddfa3aea9ccaddf3fea66d2dd0",
+   "bytes": 65761,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_20_col.res",
+   "md5": "fba9f7727b862e3a57d7cbe24b89a514",
+   "bytes": 8457,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_20_shade.res",
+   "md5": "556fa4575f0cd18fad8e144b82741d93",
+   "bytes": 10469,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_21.res",
+   "md5": "ae8b9b0e09f9e60ba78bd82dc3376cc1",
+   "bytes": 128779,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_21_col.res",
+   "md5": "4005f3ad9fe03e15f4d1d13feaf6b509",
+   "bytes": 18472,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_21_shade.res",
+   "md5": "caf8b56228112816219bc6ee5c3badb7",
+   "bytes": 20451,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_22.res",
+   "md5": "8933198591a5191209ab2f9af18de47a",
+   "bytes": 130834,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_22_col.res",
+   "md5": "20052d1043c1376b34d0ecd4d6b4d5a6",
+   "bytes": 18791,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_22_shade.res",
+   "md5": "213e9f9cd3a67f7cec809e881d0e4f01",
+   "bytes": 21586,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_23.res",
+   "md5": "4cebd645fe37d271089aecbafe1233aa",
+   "bytes": 260739,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_23_col.res",
+   "md5": "428a83d39d7a64a97bdcf43b677cfa8a",
+   "bytes": 42949,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_23_shade.res",
+   "md5": "0a9eda396023b6cd27a4de2c73a54d48",
+   "bytes": 47131,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_24.res",
+   "md5": "e53fd34b692761bfd8a605a570df069b",
+   "bytes": 131091,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_24_col.res",
+   "md5": "bcdd06aa9990841fc5946687bd15d3f4",
+   "bytes": 18460,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_24_shade.res",
+   "md5": "14542381e8e4d412b358fbc17d6d14d2",
+   "bytes": 22480,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_25.res",
+   "md5": "f677eae541b0a664a984526a7f31c2f5",
+   "bytes": 126636,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_25_col.res",
+   "md5": "6645efbf1131c98ee9eae6f8b624555a",
+   "bytes": 19707,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_25_shade.res",
+   "md5": "8c376daa4655c149483e1c1ecc680695",
+   "bytes": 22036,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_26.res",
+   "md5": "811d1f3d78b941bc1de1542e94ec48bc",
+   "bytes": 133617,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_26_col.res",
+   "md5": "c5383c0b96484b907260d5827da78244",
+   "bytes": 22611,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_26_shade.res",
+   "md5": "54ea97f529c11e23b11715503e0919e9",
+   "bytes": 24861,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_27.res",
+   "md5": "d68434c90e7c34dda1acc180b412d87f",
+   "bytes": 132652,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_27_col.res",
+   "md5": "ac1c445f3e27f79120051b9f9ccdf012",
+   "bytes": 18712,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_27_shade.res",
+   "md5": "0799f766feb07420a61d66bb47f81e72",
+   "bytes": 22638,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_28.res",
+   "md5": "b97c643021a1d4d05545e5526571bfd1",
+   "bytes": 66046,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_28_col.res",
+   "md5": "ab8bcf4c2865e022d357941b4acdb836",
+   "bytes": 8893,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_28_shade.res",
+   "md5": "fb9facaf75bf9b116123303a1df93930",
+   "bytes": 11272,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_29.res",
+   "md5": "586f15340d4c2615fac01fd7c1370cec",
+   "bytes": 64733,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_29_col.res",
+   "md5": "55ae8214dce74296ab80a449e0c7218d",
+   "bytes": 8630,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_29_shade.res",
+   "md5": "fb2f32e0c0a12a5ed8ab425f73dea760",
+   "bytes": 10815,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_30.res",
+   "md5": "dbb047903263edad5117ed7f17ae88d5",
+   "bytes": 129476,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_30_col.res",
+   "md5": "f0e7abe1477cb9feb208a6fa6aa87ae8",
+   "bytes": 18560,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/bed_30_shade.res",
+   "md5": "bb4e7ff5ba094ff706de2d394ce9c01e",
+   "bytes": 22497,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_bed_r5/light.res",
+   "md5": "b2fb0eafdd9098be208ef7da5c02e35a",
+   "bytes": 16129901,
+   "store": "project files assets/world/coral_trees_bed_r5.tar",
+   "built_by": "engine/godot/tools/rock_cast/root_cracks.py, bed_skin.py, tools/blockout/coral_trees_bake.gd, place_light.py; tools/reef/kit/bed_moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_crust_r3/coral_c.png",
+   "md5": "8bed4620f753f352bf44eaf829e58717",
+   "bytes": 650190,
+   "store": "project files assets/world/coral_trees_crust_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/crust_map.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_crust_r3/coral_y.png",
+   "md5": "c92667dc8521ba4881cd389df924269d",
+   "bytes": 469781,
+   "store": "project files assets/world/coral_trees_crust_r3.tar",
+   "built_by": "engine/godot/tools/rock_cast/crust_map.py"
   }
  ]
 }

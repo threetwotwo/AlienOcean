@@ -363,7 +363,12 @@ func _watch(dt: float) -> void:
 	var her = game.actors.get_actor("girl") if game != null else null
 	if her != null and girl_aboard(): her.guise = "observer" if sub.silent else ""; her.ring_m = 5.5
 	elif her != null and _watched: her.guise = ""
-	_watched = sub.silent; var wide_ := maxf(1.0 if watch >= 1.0 else 0.0, smoothstep(0.0, 1.0, _cam_w)); _dark = move_toward(_dark, wide_, dt / (DARK_S if wide_ > _dark else 1.2)); var opens := smoothstep(0.0, 1.0, _dark); if game != null and game.world_root != null and (opens > 0.0 or _was_dark): game.world_root.dark_eye = opens; _was_dark = opens > 0.0
+	_watched = sub.silent; var wide_ := maxf(1.0 if watch >= 1.0 else 0.0, smoothstep(0.0, 1.0, _cam_w)); _dark = move_toward(_dark, wide_, dt / (DARK_S if wide_ > _dark else 1.2)); var opens := smoothstep(0.0, 1.0, _dark); if game != null and game.world_root != null and (opens > 0.0 or _was_dark):
+		game.world_root.dark_eye = opens; _was_dark = opens > 0.0
+		game.world_root.dark_most = eye_most(-global_position.y, game.sky_share.seen if game.sky_share != null else 1.0, smoothstep(0.0, 1.0, watch))
+## how many stops her eye may open in the ship. In shallow water none: moon, sky and lamps show the way, and the night from the ship is the night she swims in. It opened 1.5 stops there by moonlight and 2.6 in the garden at dusk, and night looked like a grey day (Gary, 2 Jan 2027: "Why is night so bright"). The deep, a roof of rock and the quiet watch keep the wide eye
+const OPEN_SHALLOW := 0.0
+static func eye_most(deep: float, sky: float, quiet: float) -> float: return lerpf(OPEN_SHALLOW, WorldRoot.DARK_MOST, maxf(blind(deep, sky), quiet))
 var _watched := false; var _dark := 0.0; var _was_dark := false
 
 ## The dish on the crown is Atlas's place (Gary, 26 Dec 2026: "Atlas is its eyes if you read thalassa"). As in Thalassa he never comes by himself: she calls him with his key on the console, and sends him up again.
@@ -410,7 +415,7 @@ func hang(mesh: Mesh, skin: Material = null, hole := Vector3.ZERO, grams := 20.0
 ## The two lamps (core/m09_vessel/ship_lamps.gd): each a bright core in a soft round of warmer light, the glow they draw in the water, and the specks that cross them.
 var optics = Lamps.new(); var _beam := ShaderMaterial.new(); var _specks: MultiMeshInstance3D; var _ahead := 12.0; var _ahead_t := 0.0
 const CORE_K := 1.92      # of LAMP_SEEN: the core at its widest. In the blue hour pale sand in it stands at 55 to 61 % of white, unlit at 20 to 38 (agreed with the light thread: lit under about 60); twice as much gave 64 to 70, four times 75 to 83, which no longer looks like a lamp
-## (her eye: while she sits in the ship it is as open as the dark round it asks for, lamps lit or not (world_root.gd dark_eye), so that the sea itself shows her the way and is deep blue, never black. The lamps only add colour)
+## (her eye: while she sits in the ship it is as open as the dark round it asks for, lamps lit or not (world_root.gd dark_eye), so that the sea itself shows her the way and is deep blue, never black; not in shallow water, eye_most)
 const LIT_COLOUR := 0.4      # and so much of an eye used to lamps (world_root lamp_eye): what they do not reach keeps the evening's own quiet colours
 ## The picture both lamps throw (ship_lamps.gd disc). Godot throws a light's picture only if that light also keeps a map of shadows (it finds the place in the picture with the map's own matrix), so the lamps have one that nothing is drawn into:
 ## no layer casts in it and it darkens nothing. A viewport whose lamps shall shine needs room for such a map (positional_shadow_atlas_size over 0): without it they give no light at all there.
@@ -450,6 +455,8 @@ func _shine() -> void:
 	if same: return
 	_shone = by
 	if mats.has("glass"): ((mats.glass as ShaderMaterial).next_pass as ShaderMaterial).set_shader_parameter("made", 0.55 * lerpf(1.0, 0.35, dark) * lerpf(1.0, 0.4, watch))      # from her seat the joint of the ball's halves is all but gone by day; before a dark sea the same light would draw a pale bow through the middle of her view
+	if cockpit != null: cockpit.night = lerpf(1.0, SubCockpit.NIGHT, dark)
+	for k: String in COATS: if mats.has(k): (mats[k] as ShaderMaterial).set_shader_parameter("hue_k", own_hue(dark))      # by day the paint is as it was
 	if mats.has("lamp"): for q in [["lit", _lit], ["heat", optics.heat], ["focus", optics.focus]]: (mats.lamp as ShaderMaterial).set_shader_parameter(q[0], q[1])
 	var used := maxf(LIT_COLOUR * _lit, watch) * smoothstep(0.0, 1.0, _cam_w)      # her eye is used to the ship's lamps while she sits in it, and the quiet watch's low warm light keeps its colour
 	if game != null and game.world_root != null and (used > 0.0 or _used > 0.0): game.world_root.lamp_eye = used
@@ -669,6 +676,7 @@ func _show_scars() -> void:
 			for m: ShaderMaterial in hulls: m.set_shader_parameter("scar_box", _box); m.set_shader_parameter("scar_side", _sides); m.set_shader_parameter("scar_grain", _grain()); m.set_shader_parameter("scar_k", 1.0)
 		else: _box.update(scars.sheets); _sides.update(scars.sides)
 		var dents := scars.dents(); for m: ShaderMaterial in hulls: m.set_shader_parameter("dent_at", dents[0]); m.set_shader_parameter("dent_way", dents[1]); m.set_shader_parameter("dent_out", dents[2]); m.set_shader_parameter("dents_n", dents[0].size())
+		var torn := scars.gouges(); for m: ShaderMaterial in hulls: m.set_shader_parameter("gouge_at", torn[0]); m.set_shader_parameter("gouge_way", torn[1]); m.set_shader_parameter("gouge_out", torn[2]); m.set_shader_parameter("gouge_ends", torn[3]); m.set_shader_parameter("gouges_n", torn[0].size())
 		var pane := scars.pane(); for m: ShaderMaterial in [mats.glass, mats.glass.next_pass]:
 			if pane[0].size() > 0: m.set_shader_parameter("pane_grain", _grain()); m.set_shader_parameter("pane_at", pane[0]); m.set_shader_parameter("pane_way", pane[1])
 			m.set_shader_parameter("pane_n", pane[0].size())
@@ -692,6 +700,9 @@ static func _grain() -> ImageTexture:      # the lacquer's own grain, without a 
 
 ## her coat: lacquer that mirrors the sky's round window, and on the two nearer weights the skin painted from the exact forms (tools/small_sub/paint.py)
 const SHINE := {"window_k": 1.0, "sun_k": 4.0, "turn_k": 1.0, "lac_k": 1.6}
+## her orange from dusk on: in the sea's blue light alone it was grey brown (look/painted_shell.gdshader hue_k)
+const HUE := 0.95; const COATS := ["hull", "hull1", "hull2", "shell", "way"]
+static func own_hue(dark: float) -> float: return HUE * dark
 static func _skin(m: ShaderMaterial, lod: int) -> void:
 	for k: String in SHINE: m.set_shader_parameter(k, SHINE[k])
 	var p := (DIR % lod).get_basename()
@@ -725,8 +736,10 @@ func _draw_model() -> bool:
 	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); body.add_child(c); _cones.append(c)      # (beside the lamp, not in it: it glows in the water by day too, when the lamp itself is off)
 	_make_specks()
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
+	var mid: Node3D = null
 	for lod in 3:
 		var n: Node3D = first if lod == 0 else _scene(lod)
+		if lod == 1: mid = n
 		if n == null: return true
 		body.add_child(n); var room := Node3D.new(); room.name = "Room"; body.add_child(room); _rooms.append(room)
 		if lod == 0: _dash = glow.call(DASH_AT, Color(0.90, 1.0, 0.94), 1.2); room.add_child(_dash)      # it turns with the ball, as the dash does
@@ -749,6 +762,8 @@ func _draw_model() -> bool:
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name).begins_with("key_"): _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 			if lod == 0 and String(mi.name) == "on_end": _part.on_end = mi      # the light in the lever's end goes with it
+	var light: Array = mid.find_children("*", "MeshInstance3D", true, false) + _rooms[1].find_children("*", "MeshInstance3D", true, false)
+	WetBody.of(body, [mats.hull, mats.hull1, mats.hull2, mats.shell], 0.11, light).drops(); WetBody.ball(_rooms[0], [mats.glass, mats.glass.next_pass], 0.10, WINDOW)      # rain and sea water on hull and glass when she lies at the surface; costs nothing under water
 	for lod in [1, 2]: _join(lod)
 	if _lived.has(rec.id): scars.retold(_lived[rec.id])      # the same ship in the next place
 	if scars.changed: _show_scars()

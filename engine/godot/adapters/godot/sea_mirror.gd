@@ -91,6 +91,11 @@ func set_sun(l: DirectionalLight3D) -> void:
 	_own.light_bake_mode = Light3D.BAKE_DISABLED; _own.layers = 1 << (MIRROR_LAYER - 1); add_child(_own)
 	sun.layers = 1 << (SUN_LAYER - 1)
 
+static func _size(vp: Viewport) -> Vector2i:
+	var win := vp.get_visible_rect().size; return Vector2i(maxi(int(win.x * RES_K), 32), maxi(int(win.y * RES_K), 32))
+## Its pictures before the place is there (GameRoot._take_level)
+func prepare(vp: Viewport) -> void: _vp.size = _size(vp); _fx.prepare(_vp.size)
+
 func _process(_dt: float) -> void:
 	var vp := get_viewport()
 	var cam := vp.get_camera_3d() if vp else null
@@ -106,8 +111,7 @@ func _process(_dt: float) -> void:
 		return
 	_n += 1
 	if (_n - 1) % EVERY != 0: _vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; return
-	var win := vp.get_visible_rect().size
-	var sz := Vector2i(maxi(int(win.x * RES_K), 32), maxi(int(win.y * RES_K), 32))
+	var sz := _size(vp)
 	if _vp.size != sz: _vp.size = sz
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; _drew = Engine.get_process_frames()
 	_vp.mesh_lod_threshold = LOD_PX if LIGHT else 1.0; _cam.far = FAR_M if LIGHT else 400.0
