@@ -7,7 +7,9 @@ All were cut into small pieces, filtered and set to one loudness.
 
 - **Ben Williams and others, Coral Reef Soundscapes, French Polynesia**: 5 recordings (doi.org/10.5281/zenodo.10539938)
 - **Ben Williams and others, Coral Reef Soundscapes, Lizard Island**: 2 recordings (doi.org/10.5281/zenodo.10533066)
+- **klankbeeld and freesound.org**: "rain campshedding 5cm under water contactmic 140709_0294.wav" (freesound.org/s/242204)
 - **Luftrum**: "Ocean waves" (freesound.org/s/48412, as cut by the Blanket app (github.com/rafaelmardojai/blanket))
+- **YleArkisto (Finnish Broadcasting Company)**: "Kevyt sade veden pintaan / Light rain on surface of a lake, water" (freesound.org/s/248282)
 
 ## CC BY 3.0
 
@@ -23,6 +25,7 @@ All were cut into small pieces, filtered and set to one loudness.
 - **DrZoom**: "Water Shaker 3" (freesound.org/s/186757), "Water Shaker 4" (freesound.org/s/186764)
 - **estlacksensory**: "Estlack_liftB_1.aif" (freesound.org/s/118715), "Estlack_liftB_2.aif" (freesound.org/s/118716), "Estlack_liftB_3.aif" (freesound.org/s/118717)
 - **eyenorth**: "Breathing in through nose" (freesound.org/s/411663)
+- **fastson**: "rainyday3_window1cut.WAV" (freesound.org/s/102684)
 - **FreqMan**: "Minolta_600si_focusing.wav" (freesound.org/s/21200), "breathe in (1).wav" (freesound.org/s/42918), "breathe out (2).wav" (freesound.org/s/42921), "breathe out (3).wav" (freesound.org/s/42922), "breathe out (4).wav" (freesound.org/s/42923), "breathe out (7).wav" (freesound.org/s/42926), "breathe out (8).wav" (freesound.org/s/42927)
 - **Hampusnoren**: "Under Water Splash 7" (freesound.org/s/147182)
 - **HerbertBoland**: "SingGlas3.wav" (freesound.org/s/30164)
@@ -30,8 +33,9 @@ All were cut into small pieces, filtered and set to one loudness.
 - **InspectorJ**: 11 recordings (freesound 271334, freesound 393492, freesound 394412, freesound 394413, freesound 394415, freesound 394416, freesound 394440, freesound 394443, freesound 394444, freesound 394445, freesound 394448)
 - **jjhouse4**: "River Sound.wav" (freesound.org/s/203043)
 - **junggle**: "water05.wav" (freesound.org/s/30339), "waterdrop24.wav" (freesound.org/s/30341), "waterdrop25.wav" (freesound.org/s/30342)
-- **juskiddink**: "Stream5.wav" (freesound.org/s/71522)
+- **juskiddink**: "Rainfall on hat.wav" (freesound.org/s/114503), "Stream5.wav" (freesound.org/s/71522)
 - **Kayyy**: "Splash.wav" (freesound.org/s/61015)
+- **kijjaz**: "water drop-01.aif" (freesound.org/s/16746)
 - **klankbeeld**: "water sand moving 001 140811_0365.wav" (freesound.org/s/259173), "water sand moving 002 140811_0365.wav" (freesound.org/s/259217), "water sand moving 003 140811_0365.wav" (freesound.org/s/262754), "wave hydrophone 001.wav" (freesound.org/s/267245)
 - **kMoon**: "Footsteps_Grass.wav" (freesound.org/s/167157), "Water_Bubbles_Bassy.wav" (freesound.org/s/90794)
 - **kwahmah_02**: 10 recordings (freesound 251305, freesound 264103, freesound 268845, freesound 268847, freesound 268848, freesound 268849, freesound 268851, freesound 268852, freesound 268854, freesound 274254)
@@ -58,6 +62,7 @@ All were cut into small pieces, filtered and set to one loudness.
 
 ## US government work
 
+- **National Park Service, Glacier Bay**: 2 recordings (nps.gov/glba/learn/nature/soundclips.htm)
 - **NOAA Office of National Marine Sanctuaries and U.S. Navy, SanctSound**: 5 recordings (sanctsound.ioos.us)
 
 ## CC0
@@ -73,18 +78,21 @@ All were cut into small pieces, filtered and set to one loudness.
 - **carroll27**: "Sitting down in chair.aif" (freesound.org/s/151892)
 - **Chippy569**: "50DriversWindowNT1a.wav" (freesound.org/s/162537)
 - **cognito perceptu**: "rushing creek with gurgles.wav" (freesound.org/s/83157)
+- **crazyadamos**: "Rain knocking on the window sill - downpour .wav" (freesound.org/s/427549)
 - **Daen23**: "Water, Gentle Movement.wav" (freesound.org/s/431627)
 - **davilcol**: "abanico on.wav" (freesound.org/s/404071)
 - **dragdark**: "breathing" (freesound.org/s/202271)
 - **Drkvixn91**: "Sigh_2_Femal" (freesound.org/s/318082), "Sigh_1_Female" (freesound.org/s/318084)
 - **DSOADigital**: "leaves.mp3" (freesound.org/s/362253)
+- **eaglechopper**: "rain 4" (freesound.org/s/238016)
 - **eardeer**: "metallic thumps.wav" (freesound.org/s/400866)
 - **edhutschek**: "Operate a Mixer" (freesound.org/s/215636)
 - **EpicWizard**: 19 recordings (freesound 316568, freesound 316570, freesound 316571, freesound 316574, freesound 316575, freesound 316576, freesound 316577, freesound 316580, freesound 316581, freesound 316582, freesound 316584, freesound 316585, freesound 316586, freesound 316589, freesound 316593, freesound 316594, freesound 316595, freesound 316596, freesound 316598)
 - **Equality_X12**: "Calm Wind" (freesound.org/s/350578)
 - **Faulkin**: "Boom_01.wav" (freesound.org/s/336487)
+- **ftpalad**: "Water Dripping on Water.aif" (freesound.org/s/119938)
 - **FunWithSound**: "Person Rub Hands Together 1.MP3" (freesound.org/s/361673)
-- **giddster**: "Water + glass bottle, sloshing 2" (freesound.org/s/386426)
+- **giddster**: "Water + glass bottle, sloshing 2" (freesound.org/s/386426), "Raindrops on window sill 3 (close)" (freesound.org/s/394934), "Raindrops on window sill 1 (short)" (freesound.org/s/394936)
 - **gurek**: "bushes-03.mp3" (freesound.org/s/168423)
 - **Iamgiorgio**: "F4_clothes in the wind.mp3" (freesound.org/s/371717)
 - **Insestanyricarda**: "So de les plantes en moviment" (freesound.org/s/208862)
@@ -94,6 +102,7 @@ All were cut into small pieces, filtered and set to one loudness.
 - **jodybruchon**: "Appliance - refrigerator running.wav" (freesound.org/s/433860)
 - **jokallset**: "Ventilation shut down.wav" (freesound.org/s/395881)
 - **jordir**: "Lagoon Bath.wav" (freesound.org/s/360449), "Lagoon Bath 2.wav" (freesound.org/s/360450)
+- **joseph.larralde**: "skylight_rain.aif" (freesound.org/s/352419)
 - **jpkweli**: "Car Seat Movement.wav" (freesound.org/s/154757)
 - **juanj105**: "46. Exhalaciones.wav" (freesound.org/s/430675)
 - **Kinoton**: "Rustling leaves" (freesound.org/s/347557)
@@ -118,12 +127,14 @@ All were cut into small pieces, filtered and set to one loudness.
 - **RoofDog**: "Bike Flag.wav" (freesound.org/s/78966)
 - **Ryding**: "Skinnjacka.wav" (freesound.org/s/97167), "Vårjacka.wav" (freesound.org/s/97171)
 - **s-cheremisinov**: "Simple Swoosh_04.wav" (freesound.org/s/402238)
+- **sandome**: "w_c_oo_08.wav" (freesound.org/s/68328)
 - **suonidigenova**: "boat_on_the_dock.wav" (freesound.org/s/55041), "ferry_boat_engine_loop.wav" (freesound.org/s/55050)
 - **SwampCommand**: "sink_washbasin_faucet_hydrophone04.wav" (freesound.org/s/190916)
 - **swiftoid**: "Emptying the Bath Gurgle" (freesound.org/s/184304)
 - **TheDCHeck**: "Dry Ocarina in C.wav" (freesound.org/s/379378)
 - **timgormly**: "Water 9.aif" (freesound.org/s/151281), "Water 10.aif" (freesound.org/s/151282), "Water 7.aif" (freesound.org/s/151283), "Water 3.aif" (freesound.org/s/151284), "Water 8.aif" (freesound.org/s/151285), "Water 5.aif" (freesound.org/s/151286), "Water 6.aif" (freesound.org/s/151287)
 - **tlcolbe**: "Head dunk into bathtub_deeper water splash.wav" (freesound.org/s/406664), "Head dunk into bathtub_big water splash.wav" (freesound.org/s/406665), "Head dunk into bathtub_medium water splash.wav" (freesound.org/s/406668)
+- **TRP**: "180723 Rain, on water lake, modulating light to med, cottage ONTARIO.flac" (freesound.org/s/572429)
 - **Unstoppable0**: "breathing.wav" (freesound.org/s/361869)
 - **vancer**: "drop into lake.wav" (freesound.org/s/162208)
 - **Versilian Studios (VCSL)**: 10 recordings (github.com/sgossner/VCSL)

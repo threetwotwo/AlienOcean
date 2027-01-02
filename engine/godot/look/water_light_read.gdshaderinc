@@ -8,8 +8,8 @@ vec3 wl_glow(vec3 r, float v) {
 	return wl_at(u, v, 0.0) + wl_at(u, v, 1.0) * wl_at(sqrt(clamp(0.5 - 0.5 * dot(r, water_sun_w), 0.0, 1.0)), v, 2.0);
 }
 // what one sees along r (down) from depth z: the sunlit sand through the water between, and that water's glow
-vec3 wl_seen_floor(vec3 r, float z, float v) {
-	vec3 T = exp(-w_c_obj() * max(w_floor_dist(r, z), 0.0));
+vec3 wl_seen_floor(vec3 r, float z, float v, vec3 c) {
+	vec3 T = exp(-c * max(w_floor_dist(r, z), 0.0));
 	return mix(wl_glow(r, v), wl_col(WL_SAND, 0.5), T);
 }
 // the water's light on a surface facing up = 0.5 + 0.5 n.y; veil: the bounce from below through the water between (its own share where one surface is of two kinds, a fin's web and the skin on its foot)
@@ -26,11 +26,11 @@ vec3 creature_water_env_open(vec3 wpos, vec3 r, float env_tir) {
 	if (bx.x >= 0.0) return bx;
 	if (wpos.y >= water_y) return vec3(0.0);
 	float z = water_y - wpos.y, v = wl_v(z); vec3 c;
-	if (r.y < -0.02) c = wl_seen_floor(r, z, v) * water_roof;
+	if (r.y < -0.02) c = wl_seen_floor(r, z, v, w_c_eye()) * water_roof;      // (sand is a thing, so a silver side shows it as the eye sees it beside the fish, its red given back (w_c_eye, 22 Dec). With the true loss every silver belly over pale warm sand was mint green, 2 Jan)
 	else {
 		float win = smoothstep(0.62, 0.70, r.y);      // Snell's window: in it the sky, outside it the surface's mirror
 		c = wl_glow(vec3(r.x, max(r.y, 0.0), r.z), v) + win / 0.5625 * wl_col(WL_FILL1, v);
-		if (env_tir > 0.0 && r.y > 1e-3 && win < 1.0) c += env_tir * (1.0 - win) * wl_seen_floor(vec3(r.x, -r.y, r.z), 0.0, 0.0) * exp(-w_c_obj() * z / r.y);
+		if (env_tir > 0.0 && r.y > 1e-3 && win < 1.0) c += env_tir * (1.0 - win) * wl_seen_floor(vec3(r.x, -r.y, r.z), 0.0, 0.0, w_c_obj()) * exp(-w_c_obj() * z / r.y);
 	}
 	return c / max(water_exposure, 1e-12);      // (the table keeps light in the camera's units)
 }

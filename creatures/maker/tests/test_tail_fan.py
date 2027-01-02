@@ -99,3 +99,10 @@ def test_a_fin_without_a_dense_front_edge(tmp_path):
     """record paint.fins.<fin>.wedge 0: a boxfish's back fin is clear from edge to edge. With the wedge half of a cowfish's stood as solid skin beside the other half's glass, a hard line down the middle (28 Dec)."""
     _, edge, _, high, _, _ = fan(tmp_path, film=0.36, ray_film=0.36); mid, clear, mid8, clear8, _, _ = fan(tmp_path, film=0.36, ray_film=0.36, wedge=0)
     assert clear < edge - 0.05 and clear8 < high - 0.05 and abs(clear - mid) < 0.12 and abs(clear8 - mid8) < 0.12, (edge, clear, mid, high, clear8, mid8)
+
+
+def test_a_tongue_of_another_pigment_grows_along_the_rays(tmp_path):
+    """record paint.fins.<fin>.heart: the yellow in the hollow of a moon wrasse's tail, the red in its blue side fin: inside it the tongue's colour, before, beside and past it the fin's."""
+    at, nr, _ = paint(tmp_path, dict(lab=[50, 60, 30], translucent=True, film=0.7, ray_film=0.97, heart=dict(lab=[88, -8, 76], rays=[0.3, 0.7], over=[0.3, 0.9])))
+    green = lambda s, t: (lambda c: c[1] / max(c[0], 1e-6))(np.median([at(np.linspace(s - 0.03, s + 0.03, 60) * (nr - 1), t + d)[:, :3].mean(0) for d in (-0.01, 0.0, 0.01)], 0))
+    tongue, others = green(0.5, 0.7), [green(0.5, 0.1), green(0.1, 0.6), green(0.9, 0.6), green(0.5, 0.97)]; assert tongue > 0.8 and max(others) < 0.5, (tongue, others)
