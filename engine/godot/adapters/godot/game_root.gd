@@ -96,6 +96,7 @@ var _applied_hours := -INF
 var _applied_under := false
 var plankton: Plankton = null
 var _plugs: Array = []                         # [[node, mount]] in registration order
+var plug_us := {}                              # what each plug has taken so far; counted only when something is in it at the start (tests/test_calm_garden.gd, G10)
 var stats := {"tick_ms": 0.0, "max_tick_ms": 0.0, "phase_ms": {}}
 
 func _init() -> void:
@@ -268,8 +269,10 @@ func _physics_process(_delta: float) -> void:
 	_mark("fauna", tp)
 	# plugs
 	tp = Time.get_ticks_usec()
-	for pm in _plugs:
-		if pm[1] == "" or mounts.is_mounted(pm[1]): pm[0].plug_tick(dt, services)
+	if plug_us.is_empty():
+		for pm in _plugs:
+			if pm[1] == "" or mounts.is_mounted(pm[1]): pm[0].plug_tick(dt, services)
+	else: _time_plugs(dt)
 	_mark("plugs", tp)
 	# camera, then the girl drawn with the camera's head / alpha choice
 	tp = Time.get_ticks_usec()
@@ -330,6 +333,13 @@ func _process(delta: float) -> void:
 func _mark(phase: String, since: int) -> void:
 	trace.append(phase)
 	stats.phase_ms[phase] = (Time.get_ticks_usec() - since) / 1000.0
+
+func _time_plugs(dt: float) -> void:
+	for pm in _plugs:
+		if pm[1] != "" and not mounts.is_mounted(pm[1]): continue
+		var u := Time.get_ticks_usec(); pm[0].plug_tick(dt, services); u = Time.get_ticks_usec() - u
+		var r = pm[0].get("rec"); var k: String = pm[0].get_script().resource_path.get_file().get_basename() + (" " + String(r.get("species", r.get("label", ""))) if r is Dictionary else "")
+		plug_us[k] = plug_us.get(k, 0) + u
 
 ## Add a plug to the tick (after GameRoot is ready). Returns false when refused (unknown mount, no plug_tick).
 func register_plug(node: Node, mount := "") -> bool:

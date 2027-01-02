@@ -93,6 +93,7 @@ func plug_tick(dt: float, services) -> void:
 		_look()
 		if school == null: return
 		u = Time.get_ticks_usec()      # (making the place ready is no tick's work: start_ms)
+	dt = school.due(dt, far()); if dt == 0.0: return
 	var s = school.sim
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if far(): return

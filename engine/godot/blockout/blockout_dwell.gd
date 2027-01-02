@@ -61,6 +61,7 @@ func plug_tick(dt: float, services) -> void:
 		while n != null and n.get("girl") == null: n = n.get_parent()
 		_game = n; if _game != null and rec.mind == "digger": _sand = _game.find_child("SandPlug", true, false)
 	if school == null or school.sim == null: return
+	dt = school.due(dt, far()); if dt == 0.0: return
 	var s = school.sim
 	if not _live:
 		_live = true; s.brain = mind

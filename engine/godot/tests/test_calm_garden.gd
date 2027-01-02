@@ -75,7 +75,7 @@ func _rock(p: Vector3) -> float:
 ## [m to the nearest coral or big rock, m to the nearest animal]
 func _row() -> Array:
 	if solid.is_empty():
-		solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
+		g.plug_us = {"all": 0}; solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
 		var b2 := _borrowed(); marks.append([0.0, "borrowed %d %d %s" % [b2[0], b2[1], JSON.stringify(where_bare)]])
 		for b in g.level.beside: marks.append([0.0, "beside %s" % JSON.stringify(b.stats)])
 		for q in g.level.plugs: if q.has_signal("passed"): q.passed.connect(func(to: String) -> void: marks.append([snappedf(g.clock.t, 0.1), "through the door to " + to]))
@@ -101,4 +101,5 @@ func _finish() -> void:
 	var ms := tick_ms / maxf(tick_n, 1); super._finish()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.plugs_ms = ms; d.atlas_ms = 0.0
 	for q in g.level.plugs: if q.get("used_us") != null: d.atlas_ms = q.used_us / 1000.0 / maxf(q.ticks, 1)
+	d.parts = {}; for k: String in g.plug_us: if k != "all": d.parts[k] = g.plug_us[k] / 1000.0 / maxf(tick_n, 1)
 	d.place_ms = ms - d.atlas_ms; d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
