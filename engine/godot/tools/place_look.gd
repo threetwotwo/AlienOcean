@@ -4,6 +4,7 @@
 ## FLOOR=x,y,z: how high the firm ground lies round that spot, cm over it, every 5 cm (rows: farther away first), to seat something that grows
 ## SEAT=x,y,z SEAT_OUT=file.json [SEAT_R=metres]: the rock round that spot as something that grows flat on it needs it (creatures/soft/carpet.py `ground`): its frame (y out of the rock, z downhill) and heights every 2.5 cm. Needs no picture: --headless
 ## FRESH=dir KIND=anemone_magnifica: that soft animal's bodies and skin read anew there with every order (tools/soft_fresh.gd)
+## FRESH_SHELL=anemone_shrimp: the shell animals of that kind get their bodies anew with the order (import the new .glb first)
 ## The calm garden needs about 33 GB in the cloud: nothing beside it.
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/place_look.gd
 extends SceneTree
@@ -23,10 +24,21 @@ func _read() -> void:
 	if cam != null and _env("FRESH", "") != "":
 		for l in g.find_children("*", "Node3D", true, false):
 			if l is SoftLife: print("FRESH ", Fresh.into(l, _env("KIND", "anemone_magnifica"), _env("FRESH", "")))
+	if cam != null and _env("FRESH_SHELL", "") != "": _shells(_env("FRESH_SHELL", ""))
 	if cam != null and _env("HER", "") != "": _her = _at(_env("HER", "").split_floats(","), 0); g.girl.body.started = false      # (a level puts her where its record says: she is moved once it stands, and kept there)
 	if cam != null and _env("SHUT", "") != "":
 		for q in g.level.plugs: if is_instance_valid(q) and q.name == "Family": var o: Dictionary = q.soft.animals[0]; o.shut = float(_env("SHUT", "0")); o.was = o.shut; o.vel = 0.0; o.wait = 1e6 if o.shut > 0.0 else 0.0; q.soft._folded.append(0)
 	eyes = Array(_env("EYES", "").split(";", false)); i = -1; wait = 0; idle = false
+
+## The shell animals of one kind get their bodies anew (after the import of the new .glb): everyone stands on its own spot again
+func _shells(kind: String) -> void:
+	for p in ["res://fish/shell.gdshader", "res://fish/shell_hair.gdshader"] + ["body.glb", "body_LOD1.glb", "body_LOD2.glb"].map(func(f: String) -> String: return "res://assets/creatures/%s/%s" % [kind, f]): ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
+	for l in g.find_children("Shells*", "Node3D", true, false):
+		for o in l.ones:
+			if o.d.body != kind: continue
+			var b: Node3D = o.body.get_script().new(); o.body.queue_free(); o.body = b; l.add_child(b); b.top_level = true; b.dress("", int(o.d.seed), float(o.d.get("size", 1.0))); b.ground = func(p: Vector3, _up: Vector3) -> Vector3: return o.relief.at(p).p
+			b.eye_at = func() -> Vector3: return l._eye
+			o.own_way(kind); print("FRESH ", o.d.label)
 
 func _physics_process(dt: float) -> bool:
 	if g.ready_done: t += dt

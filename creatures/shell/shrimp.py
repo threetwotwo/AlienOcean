@@ -8,7 +8,7 @@ Frame and files: see kit.py. Bones: leg1..3 a-d (walking), clawa-e, picka-e, jaw
 import argparse, json, os
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
-from kit import A, HERE, Hairs, Surface, Thorns, bristle, build, curve, cushion, glb, leaf, lerp, marks, mix, noise, open_sky, outward, paint_all, pack, png, rim_of, sheet, solids, ss, tube, unit, _fn
+from kit import A, Eggs, HERE, Hairs, Surface, Thorns, bristle, build, curve, cushion, glb, leaf, lerp, marks, mix, noise, open_sky, outward, paint_all, pack, png, rim_of, sheet, solids, ss, tube, unit, _fn
 import coats
 
 def rim(n, a=.40, sides=(-1, 1)):
@@ -77,8 +77,15 @@ class Shrimp:
             if 'fold' in c: d = q - (.60 - .10 * np.sin(np.pi * np.clip((x - .05) / .95, 0, 1))); groove = groove + c['fold'] * (np.exp(-(d / .028) ** 2) - .8 * np.exp(-((d + .060) / .040) ** 2)) * ss(x, .02, .15) * ss(u, .02, .12)      # the fold over the gills: a soft ledge from the feeler's root back along the flank, a furrow under it
             return s.egg(x, z(t), z(m), z(h), W(x), b, c['round'], 1 + .012 * np.exp(-(u / .035) ** 2) - groove, wedge=1 + (c.get('wedge', 1.) - 1) * ss(x, .12, .62))
         s.T, s.H, s.W, s.front = T, H, W, front; return mid
+    @staticmethod
+    def carried(T, B, arch=None):
+        """a tail carried otherwise than on its photograph: arch = degrees it is bent up at each place where two plates meet (the first at the back shell)"""
+        if not arch: return T, B
+        C = (T + B) / 2; out = [C[0]]; a = np.deg2rad(arch[0]); R = lambda a: A([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]]); t, h = [C[0] + R(a) @ (T[0] - C[0])], [C[0] + R(a) @ (B[0] - C[0])]
+        for i in range(1, len(C)): out.append(out[-1] + R(a) @ (C[i] - C[i - 1])); a += np.deg2rad(arch[i] if i < len(arch) else 0.); t.append(out[-1] + R(a) @ (T[i] - C[i])); h.append(out[-1] + R(a) @ (B[i] - C[i]))
+        return A(t), A(h)
     def ring(s, i):
-        d = s.r['tail']; g = d['rings'][i]; k = np.arange(len(d['top'])); T, B, W = CubicSpline(k, s.at(d['top'])), CubicSpline(k, s.at(d['hem'])), PchipInterpolator(k, d['w']); C = lambda x: lerp(T(x), B(x), .50); s.tT, s.tB, s.tC, s.tW = T, B, C, W; a, e = g['at']
+        d = s.r['tail']; g = d['rings'][i]; k = np.arange(len(d['top'])); T, B, W = *(CubicSpline(k, q) for q in s.carried(s.at(d['top']), s.at(d['hem']), d.get('arch'))), PchipInterpolator(k, d['w']); C = lambda x: lerp(T(x), B(x), .50); s.tT, s.tB, s.tC, s.tW = T, B, C, W; a, e = g['at']
         def mid(u, b):
             q = np.clip((np.abs(b) - .55) / .45, 0, 1); m = (a + e) / 2; x = np.clip(m + (lerp(a, e, u) - m) * (1 + g['fan'] * q ** 1.5) + g.get('back', 0) * q ** 2, -.4, 6.35); lobe = 1 - .66 * (1 - np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** np.where(u > .5, g.get('corner', 2.6), 2.6), 0, 1))) * q ** 1.6 + g.get('point', 0.) * ss(u, .45, .97) * q ** 2 if i < 5 else 1.      # the flap ends in a round, of some with a drawn-out hind corner
             return s.egg(x, T(x), C(x), B(x), W(x), b, g['round'], g['grow'] * (1 + (g.get('step', .055) if i else -.02) * (u - .45)) * (1 - .22 * ss(u, .72, 1.) ** 2 * (i == 5) - .045 * ss(u, .84, 1.) * (i == 0)), g['drop'] * lobe)
@@ -89,7 +96,8 @@ class Shrimp:
         k = w['fill']; kw = k * w.get('wide', 1.); a = np.deg2rad(s.r['carapace']['round']); wid = s.r['carapace'].get('widest', .52); st = []
         for x, z, wide, roof in w['front']: t = float(s.T(min(x, 1.04))) - roof; st.append(((x, t), (x, z), wide if wide else float(s.W(x)) * kw, 0))
         for x in (.50, .34, .18, .04): t, h = float(s.T(x)), float(s.H(x)); st.append(((x, t - (t - h) * (1 - k) * .6), (x, h + (t - h) * (1 - k) * w.get('low', .6)), float(s.W(x)) * kw, 0))
-        for i in w.get('tail', (.35, 1, 1.6, 2.2, 3, 4, 5, 5.7)): t, h = s.tT(i), s.tB(i); st.append((tuple(t + (h - t) * (1 - k) * .6), tuple(h + (t - h) * (1 - k) * w.get('low', .6) * (1 + .5 * (i > 4))), float(s.tW(i)) * kw, i))
+        wall = lambda i: min([g['grow'] * (1 + (g.get('step', .055) if n else -.02) * ((i - g['at'][0]) / (g['at'][1] - g['at'][0]) - .45)) for n, g in enumerate(s.r['tail']['rings']) if g['at'][0] <= i <= g['at'][1]] or [1.]) - .025      # (never through its own plates: as wide as the narrowest one that lies over it there)
+        for i in w.get('tail', (.35, 1, 1.6, 2.2, 3, 4, 5, 5.7)): t, h = s.tT(i), s.tB(i); k_ = min(k, wall(i)); st.append((tuple(t + (h - t) * (1 - k_) * .6), tuple(h + (t - h) * (1 - k_) * w.get('low', .6) * (1 + .5 * (i > 4))), float(s.tW(i)) * kw * k_ / k, i))
         T, B, W = (A([q[j] for q in st], float) for j in range(3)); g = np.concatenate([[0], np.cumsum(np.maximum(np.linalg.norm(np.diff((T + B) / 2, axis=0), axis=1), .06))]); g /= g[-1]; fT, fB, fW = PchipInterpolator(g, T), PchipInterpolator(g, B), PchipInterpolator(g, W)
         def f(u, v):
             e = lerp(w.get('blunt', 2.9), 2.15, ss(u, .10, .34)); q = v * 2 * np.pi; c, n = np.cos(q), np.sin(q); r_ = (np.abs(c) ** e + np.abs(n) ** e) ** (-1 / e); c, n = c * r_, n * r_; end = np.sqrt(np.clip(1 - (1 - np.clip(u / .05, 0, 1)) ** 2, 0, 1)) * np.sqrt(np.clip(1 - (1 - np.clip((1 - u) / .06, 0, 1)) ** 2, 0, 1)); T, B = fT(u), fB(u); C = lerp(T, B, .5)
@@ -97,9 +105,28 @@ class Shrimp:
             if (X > 0).any():      # never through its own shell: at every height a little narrower than the wall there
                 xx = np.clip(X, 0, 1.04); th, hh = s.T(xx), s.H(xx); mm = lerp(th, hh, wid); cs = np.where(Z > mm, (Z - mm) / (th - mm), (mm - Z) / (mm - hh) * np.cos(a)); sn = np.sqrt(np.clip(1 - np.clip(cs, -1, 1) ** 2, 1e-4, 1)); most = s.W(xx) * sn * np.where(Z > mm, sn ** ((s.r['carapace'].get('wedge', 1.) - 1) * ss(xx, .12, .62)), 1.) * kw; most = lerp(9., most, ss(X, .0, .06)); Y = Y * most / (np.abs(Y) ** 8 + most ** 8) ** .125
             if w.get('face'):      # what a face has: a ridge down its middle under the feelers, a full cheek (the jaw) on either side, a fold round each
-                y_ = np.abs(Y); on = ss(u, .30, .16) * ss(X, .62, .74); X = X + w['face'] * on * (.55 * np.exp(-(Y / .020) ** 2) * ss(Z, 1.36, 1.44) * ss(Z, 1.70, 1.62) + np.exp(-((y_ - .088) / .042) ** 2 - ((Z - 1.36) / .11) ** 2) - .8 * np.exp(-((y_ - .040 - .16 * np.clip(1.58 - Z, 0, .3)) / .012) ** 2) * ss(Z, 1.18, 1.26) * ss(Z, 1.60, 1.54) - .7 * np.exp(-((y_ - .150 - .10 * np.clip(Z - 1.36, 0, .3)) / .016) ** 2) * ss(Z, 1.10, 1.2) * ss(Z, 1.66, 1.56))
+                y_ = np.abs(Y); Z_, Z = Z, Z - w.get('lift', 0.); on = ss(u, .30, .16) * ss(X, .62, .74); X = X + w['face'] * on * (.55 * np.exp(-(Y / .020) ** 2) * ss(Z, 1.36, 1.44) * ss(Z, 1.70, 1.62) + np.exp(-((y_ - .088) / .042) ** 2 - ((Z - 1.36) / .11) ** 2) - .8 * np.exp(-((y_ - .040 - .16 * np.clip(1.58 - Z, 0, .3)) / .012) ** 2) * ss(Z, 1.18, 1.26) * ss(Z, 1.60, 1.54) - .7 * np.exp(-((y_ - .150 - .10 * np.clip(Z - 1.36, 0, .3)) / .016) ** 2) * ss(Z, 1.10, 1.2) * ss(Z, 1.66, 1.56)); Z = Z_      # (lift = how much higher this animal carries its face than the red cleaner)
             return np.stack([X, Y, Z], -1)
         return f, [0.] + [float(np.interp(i, [q[3] for q in st if q[3]] , [g[j] for j, q in enumerate(st) if q[3]])) for i in range(6)]
+
+    def eggs(s, w):
+        """a female's clutch under her tail (record: eggs = {from, to: along the plates; deep: how far it bulges past their hems; r: an egg's half width; colour: [shell, yolk, eye]}): a bed between the flaps, packed with single eggs; bones eggsa .. (one a plate) let it sway when she fans it"""
+        a, b = w.get('from', 1.15), w.get('to', 4.75); r = w.get('r', .040); D = w.get('deep', .30); side_ = w.get('wide', .92); at = lambda t: a + (b - a) * t
+        p0, p1 = s.tB(a), s.tB(b); way = unit(p1 - p0); down = A([way[1], -way[0]]); down = down * np.sign(down @ (p0 - s.tT(a))); h0, h1 = p0 + down * D * 1.75 + way * D * .15, p1 + down * D * .95 - way * np.linalg.norm(p1 - p0) * .34      # her belly from the side: one full curve, deepest in its front half, that runs out to nothing under the last plates
+        belly = lambda t: (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * h0 + 3 * (1 - t) * t ** 2 * h1 + t ** 3 * p1
+        def bed(u, v, grow=0.):      # v 0 .. 1 from the left flap under her to the right one and back inside; its upper edge lies behind the plates' hanging flaps
+            t = A(u, float); k = at(t); q = (A(v, float) * 2 - .5) * np.pi; T, B = s.tT(k), s.tB(k); C = B - unit(B - T) * (.16 * np.linalg.norm(B - T, axis=-1))[..., None]; n = belly(t[..., None]) - C; deep = np.linalg.norm(n, axis=-1); n = n / np.maximum(deep, 1e-6)[..., None]; end = np.sin(np.pi * np.clip(t, .0, 1.)) ** .25; deep = deep * np.where(np.cos(q - np.pi / 2) > 0, 1., .12) * end + grow; wide = s.tW(k) * side_ * end * (1 - .10 * t) + grow
+            z = C + n * (np.cos(q - np.pi / 2) * deep)[..., None]; return np.stack([z[..., 0], np.sin(q - np.pi / 2) * wide, z[..., 1]], -1)
+        pl = list(range(int(a), int(np.ceil(b)))); nm = ['eggs' + 'abcdef'[i] for i in range(len(pl))]; kn = [0.] + [(i - a) / (b - a) for i in pl[1:]]
+        for n_, i in zip(nm, pl): c = s.tC(max(i, a)); s.bone(n_, 'a%d' % (i + 1), [c[0], 0, c[1]])
+        s.add('eggbed', bed, 22, 22, (nm, kn), 'egg', thin=.25, dens=.8, info=dict()); skin_ = lambda bed_: lambda P_, u, v, g_=0.: coats.clutch(P_, u, v, dict(seed=s.seed, bed=bed_, colour=w['colour'])) if s.coat else (np.full(P_.shape, .5), 0 * u); s.S[-1].paint = skin_(True)
+        g = np.random.default_rng(s.seed + 77); uu = np.linspace(0, 1, 200); line = bed(uu, np.full(200, .5)); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]); rows = int(L[-1] / (r * 1.50)); P, O, own = [], [], []
+        for j in range(rows):
+            u = float(np.interp((j + .5) / rows * L[-1], L, uu)); vv = np.linspace(.02, .98, 120); c = bed(np.full(120, u), vv); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); m = int(l[-1] / (r * 1.74))
+            if m < 2: continue
+            v = np.interp((np.arange(m) + .5 * (j % 2) + .25) / m * l[-1] + g.normal(0, r * .26, m), l, vv); u_ = np.clip(u + g.normal(0, r * .26, m) / L[-1], .004, .996); p, o = outward(bed, u_, v); m_ = A([bed(x, A([0., .5])).mean(0) for x in u_]); o = o * np.sign((o * (p - m_)).sum(1))[:, None]
+            P.append(p + o * r * (.15 + g.uniform(-.30, .30, m))[:, None]); O.append(unit(o + g.normal(0, .25, (m, 3)))); own += [nm[int(np.searchsorted(kn, x, 'right')) - 1] for x in u_]
+        P, O = np.concatenate(P), np.concatenate(O); s.S.append(Eggs('egg', P, O, r * np.exp(g.normal(0, .09, len(P))), own, skin_(False), seed=s.seed))
 
     # ---- limbs: rows of stiff pieces, each slim at its root and widest just before the next joint, sliding into one another
     def limb(s, key, sd, names, pts, radii, part, first='thorax', seg=9, m=12, gap=None, high=1.12, stout=False, square=2., knee=False, bend=.045, knot=1.20, plain=False, form=None, **k):
@@ -148,12 +175,13 @@ class Shrimp:
         o = r['rostrum']; ln = s.at(o['line']); saw = lambda t, at: sum(np.clip((t - c + .055) / .055, 0, 1) * (t <= c) + np.clip(1 - (t - c) / .012, 0, 1) * (t > c) for c in at) * o['tooth'] * (1.1 - .6 * t); up, low = _fn(o['high']), _fn(o['low'])
         add('rostrum', sheet(leaf(curve([P3(p) for p in ln]), (0, 0, 1), lambda t: low(t) + saw(t, o['teeth_low']), lambda t: up(t) + saw(t, o['teeth_up'])), lambda u, b: .020 * (1 - .55 * u) * (1 - .5 * np.abs(b)), 10, 5), 84, 8, 'thorax', 'rostrum', thin=.6, least=(14, 4), clear='plate', soft=gl)
         # tail fan: telson and two blades a side
-        ax = unit(s.tC(6.) - s.tC(5.35)); dr = np.deg2rad(r['fan']['droop']); ax = A([ax[0] * np.cos(dr) + ax[1] * np.sin(dr), 0, ax[1] * np.cos(dr) - ax[0] * -np.sin(dr) * -1]); ax = unit(ax); e3 = P3(end); nrm = unit(A([-ax[2], 0, ax[0]])); nrm = nrm if nrm[2] > 0 else -nrm; L_, w_ = r['fan']['telson']; p0 = e3 - ax * .06 + nrm * .055
+        ax = unit(s.tC(6.) - s.tC(5.35)); dr = np.deg2rad(r['fan']['droop']); ax = A([ax[0] * np.cos(dr) + ax[1] * np.sin(dr), 0, ax[1] * np.cos(dr) - ax[0] * -np.sin(dr) * -1]); ax = unit(ax); e3 = P3(end); nrm = unit(A([-ax[2], 0, ax[0]])); nrm = nrm if nrm @ P3(s.tT(6.) - s.tC(6.)) > 0 else -nrm; L_, w_ = r['fan']['telson']; p0 = e3 - ax * .06 + nrm * .055
         add('telson', sheet(leaf([p0, p0 + ax * L_ * .5 + nrm * .02, p0 + ax * L_ - nrm * .012], (0, 1, 0), [w_ * 1.05, w_ * 1.1, w_ * .85, w_ * .62, w_ * .30], [w_ * 1.05, w_ * 1.1, w_ * .85, w_ * .62, w_ * .30], camber=.02), lambda u, b: .026 * (1 - .6 * u) * (1 - .4 * b * b), 8, 5), 26, 16, 'tail', 'telson', thin=.4, clear='plate', soft=gl)
         for sd, q in ((1, '_l'), (-1, '_r')):
             sh = (lambda n: None) if sd > 0 else (lambda n: n + '_l')
             for n, lift in (('inner', .012), ('outer', -.022)):
-                L_, w_, yaw = r['fan'][n]; y = np.deg2rad(yaw); d = ax * np.cos(y) + A([0, sd, 0]) * np.sin(y); acr = -ax * np.sin(y) * 1. + A([0, sd, 0]) * np.cos(y) - nrm * r['fan'].get('tilt', {'inner': .16, 'outer': .50})[n]; p0 = e3 + ax * .0 + A([0, sd * .075, 0]) + nrm * lift; bone('fan' + n + q, 'tail', p0); wo = _fn(A([(0, .30), (.2, .72), (.45, .98), (.70, 1.06), (.88, .90), (1, .45)]) * [1, w_]); wi = _fn(A([(0, .30), (.2, .66), (.45, .95), (.72, 1.12), (.90, .98), (1, .45)]) * [1, w_]); lo, hi = (wi, wo)
+                L_, w_, yaw = r['fan'][n]; y = np.deg2rad(yaw); d = ax * np.cos(y) + A([0, sd, 0]) * np.sin(y); acr = -ax * np.sin(y) * 1. + A([0, sd, 0]) * np.cos(y) - nrm * r['fan'].get('tilt', {'inner': .16, 'outer': .50})[n]; p0 = e3 - ax * r['fan'].get('sink', 0.) + A([0, sd * r['fan'].get('out', {}).get(n, .075), 0]) + nrm * lift; bone('fan' + n + q, 'tail', p0); bs_ = r['fan'].get('base', .30); wo = _fn(A([(0, bs_), (.2, max(.72, .5 + .5 * bs_)), (.45, .98), (.70, 1.06), (.88, .90), (1, .45)]) * [1, w_]); wi = _fn(A([(0, bs_), (.2, max(.66, .5 + .5 * bs_)), (.45, .95), (.72, 1.12), (.90, .98), (1, .45)]) * [1, w_]); lo, hi = (wi, wo)
+                if 'shut' in r['fan']: wo = wi = _fn(A([(0, bs_), (.18, .98), (.45, 1.), (.68, .84), (.86, .52), (1, .14)]) * [1, w_]); lo, hi = wi, wo      # (a fan carried shut: lancets that lie round one another like a bud)
                 bl = leaf([p0, p0 + d * L_ * .5 + nrm * .025, p0 + d * L_ - nrm * .01], acr, lo, hi, camber=.018); s.fringe('hairfan' + n + q, 'fan' + n + q, bl, *rim(int(84 * hairy), .42), r['fan'].get('hair', .050), lean=d)
                 add('fan' + n + q, sheet(bl, lambda u, b: .011 * (1 - .5 * u), 10, 8, face=nrm), 24, 16, 'fan' + n + q, 'fan', thin=lambda u, v, P: .35 + .5 * ss(u, .8, 1.), share=sh('fan' + n), dens=1.2, clear='plate', soft=gl, info=dict(outer=n == 'outer', sd=1))
             pr = e3 + A([0, sd * .085, 0]) - nrm * .03; add('fanroot' + q, tube([pr - ax * .10, pr + ax * .02, pr + ax * .12 + A([0, sd * .035, 0])], [.055, .068, .052], [.04, .05, .034], nrm, 2., (.3, .4)), 9, 12, 'tail', 'fan', share=sh('fanroot'), dens=.7, info=dict(root=True))
@@ -205,7 +233,8 @@ class Shrimp:
                 x, y = side(pts[-2], sd), side(pts[-1], sd); d = unit(y - x); m = int(12 * hairy); t = np.linspace(.15, .8, m); w = A([[np.cos(k * 2.4), np.sin(k * 2.4), 0] for k in range(m)]).reshape(-1, 3); s.hairs('hairtip%s%s' % (key, q), nm[len(l['r']) - 1] + q, x + d * (t * np.linalg.norm(y - x))[:, None] + w * l['r'][-1][0] * .6, w + d * 1.4, l.get('tuft', .034))
             # swimmerets, folded back under the plates
             for i, L_ in enumerate(r['swim']['long']):
-                b0, c0 = s.tB(i + .55), s.tC(i + .55); p0 = side([lerp(c0[0], b0[0], r['swim'].get('at', .62)), float(s.tW(i + .55)) * .52, lerp(c0[1], b0[1], r['swim'].get('at', .62))], sd); ln = r['swim'].get('lean', [-.62, -.60]); d = unit(A([ln[0], .02 * sd, ln[1]])); n = 'swim%d' % (i + 1); bone(n + q, 'a%d' % (i + 1), p0); w = r['swim']['w']; bl = leaf([p0, p0 + d * L_ * .5 + [.02, 0, 0], p0 + d * L_], (.25, .85 * sd, -.4), [w * .5, w, w * .9, .01], [w * .5, w, w * .9, .01], camber=.012 * sd); s.fringe('hair' + n + q, n + q, bl, *rim(int(34 * hairy), .30), r['swim'].get('hair', .055), lean=d) if r['swim'].get('hair', .055) else None; add(n + q, sheet(bl, .008, 8, 6), 12, 8, n + q, 'swim', thin=.6, share=sh(n), dens=.6, clear='plate', soft=gl)
+                b0, c0 = s.tB(i + .55), s.tC(i + .55); p0 = side([lerp(c0[0], b0[0], r['swim'].get('at', .62)), float(s.tW(i + .55)) * .52, lerp(c0[1], b0[1], r['swim'].get('at', .62))], sd); ln = r['swim'].get('lean', [-.62, -.60]); lo_ = r['swim'].get('local'); ln = ln if not lo_ else unit(s.tC(i + .8) - s.tC(i + .3)) * lo_[0] + unit(b0 - c0) * lo_[1]; d = unit(A([ln[0], .02 * sd, ln[1]])); n = 'swim%d' % (i + 1); bone(n + q, 'a%d' % (i + 1), p0); w = r['swim']['w']; bl = leaf([p0, p0 + d * L_ * .5 + [.02, 0, 0], p0 + d * L_], (.25, .85 * sd, -.4), [w * .5, w, w * .9, .01], [w * .5, w, w * .9, .01], camber=.012 * sd); s.fringe('hair' + n + q, n + q, bl, *rim(int(34 * hairy), .30), r['swim'].get('hair', .055), lean=d) if r['swim'].get('hair', .055) else None; add(n + q, sheet(bl, .008, 8, 6), 12, 8, n + q, 'swim', thin=.6, share=sh(n), dens=.6, clear='plate', soft=gl)
+        if 'eggs' in r: s.eggs(r['eggs'])
         return s
     def comb(s, name, rows, step, way, us=(.06, .95), r=.16):
         """rows of hooked thorns that run along a piece like the teeth of a saw: rows = [(v, how long at its root end, at its far end)], step = from thorn to thorn, way = where they all point. The same row on every arm, and no two thorns of one height"""
@@ -264,7 +293,8 @@ class Shrimp:
     SOLIDS = {'thorax': ['thorax'], 'a2': ['a1', 'a2'], 'a4': ['a3', 'a4'], 'a6': ['a5', 'a6'], 'tail': ['tail', 'faninner_l', 'faninner_r', 'fanouter_l', 'fanouter_r']}
 
 def main(kind=None):
-    ap = argparse.ArgumentParser(); ap.add_argument('record'); ap.add_argument('out'); ap.add_argument('--seed', type=int, default=3); ap.add_argument('--shape', action='store_true'); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); rec = json.load(open(os.path.join(HERE, 'records', a.record + '.json')))
+    ap = argparse.ArgumentParser(); ap.add_argument('record'); ap.add_argument('out'); ap.add_argument('--seed', type=int, default=3); ap.add_argument('--shape', action='store_true'); ap.add_argument('--eggs', action='store_true', help='a female with her clutch, where the record has the word'); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); rec = json.load(open(os.path.join(HERE, 'records', a.record + '.json')))
+    if not a.eggs: rec.pop('eggs', None)
     s = (kind or Shrimp)(rec, a.seed).make(); W = H = 1024 if a.shape else 2048; pics = []
     if a.shape: R, q = pack(s.S, W, H)
     else: C, N, R, q = paint_all(s.S, W, H, 1.); png(a.out + '/albedo.png', C, True); png(a.out + '/normal.png', N * .5 + .5, False);  pics = [a.out + '/albedo.png', a.out + '/normal.png']
