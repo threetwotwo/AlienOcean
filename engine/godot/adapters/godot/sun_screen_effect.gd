@@ -55,7 +55,7 @@ static func source() -> String:
 	var body := RegEx.create_from_string("(?m)^float w_direct_share\\(.*$").search(FileAccess.get_file_as_string("res://look/water_physics.gdshaderinc")).get_string() + "\n"
 	for f in ["caustic_waves", "caus_deep", "caustics", "mover_shade", "kept_shade"]:
 		body += RegEx.create_from_string("(?m)^(global uniform|#include).*$").sub(FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % f), "", true) + "\n"
-	body += FileAccess.get_file_as_string("res://look/port_view.gdshaderinc").get_slice("#ifdef AO_WATER_BOX", 0).replace("global uniform float sea_view;", "").replace("global uniform vec4 sea_here;", "").replace("global uniform vec4 sea_here_tilt;", "") + "\n"
+	body += FileAccess.get_file_as_string("res://look/port_view.gdshaderinc").get_slice("#ifdef AO_WATER_BOX", 0).replace("global uniform float sea_view;", "").replace("global uniform vec4 sea_bend;", "") + "\n"
 	return FileAccess.get_file_as_string("res://look/sun_screen.glsl").replace("//@SUN", body)
 
 func _init_compute() -> void:
@@ -122,7 +122,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	if fault == "shift": inv = inv * Projection(Transform3D(Basis.IDENTITY, Vector3(12.0 / sz.x, 0.0, 0.0)))
 	GodRaysEffect._pack_mat(inv, f); GodRaysEffect._pack_mat(Projection(at), f); GodRaysEffect._pack_mat(shade_vp, f)
 	for v: Vector4 in [Vector4(water_y, sun_w.x, sun_w.y, sun_w.z), scatter, caus_k if _ok(deep_tex) else Vector4(minf(caus_k.x, 1.0), caus_k.y, caus_k.z, caus_k.w), sun_org if _ok(sun_tex) else Vector4.ZERO, shade_o if _ok(shade_tex) else Vector4.ZERO, shade_t, shade_a,
-			Vector4(net_hue, frame8, 0.0, 0.0), Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 1.0 if bent and fault != "straight" else 0.0)] + (kept.now if kept != null and kept.now.size() == 8 else KEPT_NONE) + [SeaTouch.here, SeaTouch.tilt]: f.append_array([v.x, v.y, v.z, v.w])
+			Vector4(net_hue, frame8, 0.0, 0.0), Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 1.0 if bent and fault != "straight" else 0.0)] + (kept.now if kept != null and kept.now.size() == 8 else KEPT_NONE) + [WorldRoot.sea_bend]: f.append_array([v.x, v.y, v.z, v.w])
 	rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 	var o := RDUniform.new(); o.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; o.binding = 4; o.add_id(out_rid)
 	var k := RDUniform.new(); k.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; k.binding = 9; k.add_id(_kept_out)

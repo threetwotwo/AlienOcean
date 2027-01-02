@@ -39,7 +39,10 @@ vec3 w_Tu_ratio(float z1, float z0) {
 global uniform vec3 water_sun_w;
 global uniform float water_es0;
 global uniform vec3 water_sun_in;    // the colour of the sun's light in the water, unit luminance, seen from the picked afternoon ((1,1,1) there; gold when it stands low): goes with every water_es0
+#ifndef WATER_EK0
+#define WATER_EK0
 global uniform float water_ek0;
+#endif
 global uniform vec3 water_sky_hue;   // lever AO_SKY_HUE: the sky light's colour with unit luminance ((1,1,1) = white, as before); every water_ek0 x w_Tu carries it
 global uniform float water_exposure;
 global uniform float water_glow_k;

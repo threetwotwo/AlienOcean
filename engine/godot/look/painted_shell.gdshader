@@ -135,7 +135,12 @@ void fragment() {
 void light() { float sun_att = SUN_ATT(wpos);
 	float z = max(water_y - wpos.y, 0.0); vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+#ifdef WET
+	float deep_ = water_y - wet_lit(wpos).y;      // (none of it on what stands out of the sea)
+#else
+	float deep_ = water_y - wpos.y;
+#endif
+	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, deep_, water_sun_w, px, TIME, caustic_strength);
 	// A lamp inside the ball throws no shadow, so it shone right through the arch: into the handholds on its back, and along its lips as a row of orange teeth, wherever a triangle happened to lean its way (1 Jan 2027)
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos) * (1.0 - v_core.w * smoothstep(0.15, 0.45, dot(LIGHT, v_core.xyz))); caus = 1.0; }
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);

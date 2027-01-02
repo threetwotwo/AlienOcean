@@ -56,6 +56,7 @@ var _foam_n := Vector2i.ZERO      # the same in whole texels of the map: run = n
 const FOAM_LAP := 40960      # texels, 16 km (then it starts anew, or the numbers grow too coarse for a bubble)
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
+var _hn := [PackedByteArray(), PackedByteArray(), PackedByteArray()]; var _ha := [PackedByteArray(), PackedByteArray()]; var _ha_t := -1.0; var _h0 := []; var _h0_t := -1.0; var _hb_at := 0.0; var _ease := Vector2.ZERO      # on their way in; the ones before these, and their moment
 ## true: the heights are fetched on the spot, at the price of a stall. For pictures that must come out the same every time (tools/waterline_shots.gd with AO_LC): fetched without a stall they
 ## land a frame sooner or later as the machine pleases, her bubbles meet the surface at another height, and a ring beside her head opens at another moment (LC1 up to 6.6 apart, 28 Dec 2026)
 static var wait := false
@@ -223,7 +224,7 @@ func _process(dt: float) -> void:
 	if ready_ok:
 		if _frame < 8 or (_prof & 32) == 0:   # profiling: AO_SEA_PROF 32 = the waves frozen after 8 frames (the FFT's cost)
 			RenderingServer.call_on_render_thread(_run.bind(time_s))
-		if _frame % maxi(readback_frames, 1) == 0 or _hb_t < 0.0:
+		if _frame % maxi(readback_frames, 1) == 0 or _hb_t < 0.0 or params.get("breakers", false):      # (a storm: as often as they come back)
 			RenderingServer.call_on_render_thread(_readback.bind(time_s))
 
 func step_now() -> void:
@@ -280,37 +281,57 @@ func _readback(t: float) -> void:
 	## still pending let them pile up behind a slow frame (a 1.1 s hitch, or ~10 fps full screen) and Godot 4.7 on Metal then
 	## aborted inside texture_get_data_async ("FATAL: Index p_index = 4610 is out of bounds (count = 27)", twice, perf runner
 	## 28 Nov 04:13Z). The CPU heights are a few frames behind by design, so a skipped request costs nothing.
+	var many := 3 if params.get("breakers", false) else 2      # (a storm's third set, waves of 3 to 21 m, lifts a swimmer by half a metre; the lagoon's by millimetres)
 	if wait:
-		for c in 2: _got(rd.texture_get_data(_disp, c), c, t)
+		for c in many: _got(rd.texture_get_data(_disp, c), c, t, many)
 		return
 	if _rb_pending > 0: return
-	_rb_pending = 2
-	for c in 2:
-		rd.texture_get_data_async(_disp, c, _got.bind(c, t))
+	_rb_pending = many
+	for c in many:
+		rd.texture_get_data_async(_disp, c, _got.bind(c, t, many))
 
-func _got(data: PackedByteArray, c: int, t: float) -> void:
+func _got(data: PackedByteArray, c: int, t: float, many := 2) -> void:
 	_hb_mutex.lock()
 	_rb_pending = maxi(_rb_pending - 1, 0)
-	_hb[c] = data
-	if c == 1: _hb_t = t
+	_hn[c] = data
+	if c == many - 1: _h0 = _ha; _h0_t = _ha_t; _ha = _hb; _ha_t = _hb_t; _hb = _hn.slice(0, many); _hb_t = t; _hb_at = time_s
 	_hb_mutex.unlock()
+
+## A storm's water rises and falls 5 m a second and more, and what comes back is a tenth to a third of a second old: whoever swam in it stood up to a metre beside the drawn sea (1 Jan 2027: the girl knelt on the foam). So there the two last
+## ones are drawn on to this moment: how many times their distance. (2 Jan: in every sea. What comes back comes every third or fourth picture, and in a calm swell too all that floats went up in steps. And what the last two say of this moment is never quite what the two before them said: from the one to the other it goes over softly, _ease = those two's own distance, their share.) Call it with the lock held
+func _on_to_now() -> float:
+	_ease = Vector2.ZERO
+	if _ha_t < 0.0 or _ha.size() != _hb.size() or _ha[1].size() != _hb[1].size() or _ha[0].size() != _hb[0].size(): return 0.0
+	var d := _hb_t - _ha_t; if d <= 0.01 or d >= 0.4: return 0.0
+	var d0 := _ha_t - _h0_t; if _h0_t >= 0.0 and d0 > 0.01 and d0 < 0.4 and _h0.size() == _hb.size() and _h0[1].size() == _hb[1].size() and _h0[0].size() == _hb[0].size(): _ease = Vector2(clampf(time_s - _ha_t, 0.0, 0.35) / d0, 1.0 - clampf((time_s - _hb_at) / (0.95 * d), 0.0, 1.0))
+	return clampf(time_s - _hb_t, 0.0, 0.35) / d
 
 func has_height() -> bool:
 	return _hb_t >= 0.0
 
-func _disp_tap(c: int, X: Vector2) -> Vector3:
+func _disp_tap(c: int, X: Vector2, on := 0.0) -> Vector3:
 	## cascade c's (Dx, Dy, Dz) at island point X, bilinear with wrap (the GPU's own sampling of mip 0)
-	var L: float = patch.x if c == 0 else patch.y
+	var L: float = patch[c]
 	var u := X / L * NS - Vector2(0.5, 0.5)
 	var i0 := Vector2i(floori(u.x), floori(u.y)); var f := u - Vector2(i0)
-	var b: PackedByteArray = _hb[c]
+	var b: PackedByteArray = _hb[c]; var was: PackedByteArray = _ha[c] if on > 0.0 else b; var old: PackedByteArray = _h0[c] if on > 0.0 and _ease.y > 0.0 else b
 	var out := Vector3.ZERO
 	for k in 4:
 		var ix := posmod(i0.x + (k & 1), NS); var iy := posmod(i0.y + (k >> 1), NS)
 		var w := (f.x if k & 1 else 1.0 - f.x) * (f.y if k >> 1 else 1.0 - f.y)
 		var o := (iy * NS + ix) * 8
-		out += w * Vector3(b.decode_half(o), b.decode_half(o + 2), b.decode_half(o + 4))
+		var v := Vector3(b.decode_half(o), b.decode_half(o + 2), b.decode_half(o + 4))
+		if on > 0.0:
+			var q := Vector3(was.decode_half(o), was.decode_half(o + 2), was.decode_half(o + 4)); v += on * (v - q)
+			if _ease.y > 0.0: v = v.lerp(q + _ease.x * (q - Vector3(old.decode_half(o), old.decode_half(o + 2), old.decode_half(o + 4))), _ease.y)
+		out += w * v
 	return out
+
+func lift_at(X: Vector2) -> Vector3:
+	## where the waves carry the water that rests at island point X: sideways x, y and up (m), the two long cascades as last read back; 0 before the first
+	_hb_mutex.lock(); var o := Vector3.ZERO
+	if _hb_t >= 0.0 and _hb[0].size() >= NS * NS * 8 and _hb[1].size() >= NS * NS * 8: var on := _on_to_now(); o = _disp_tap(0, X, on) + _disp_tap(1, X, on)
+	_hb_mutex.unlock(); return o
 
 func height_at(gx: float, gz: float) -> float:
 	## the sea's height (m, about the still level) at Godot (x, z): the crest or trough that is drawn there, found by
@@ -320,14 +341,47 @@ func height_at(gx: float, gz: float) -> float:
 	if _hb_t < 0.0 or _hb[0].size() < NS * NS * 8 or _hb[1].size() < NS * NS * 8:
 		_hb_mutex.unlock(); return 0.0
 	var x := Vector2(gx, -gz)              # island xy
+	if _hb.size() > 2: var h := _storm_height(x); _hb_mutex.unlock(); return h
 	var X := x
-	var D := Vector3.ZERO
+	var D := Vector3.ZERO; var on := _on_to_now()
 	for it in 3:
-		D = _disp_tap(0, X) + _disp_tap(1, X)
+		D = _disp_tap(0, X, on) + _disp_tap(1, X, on)
 		X = x - Vector2(D.x, D.y)
-	D = _disp_tap(0, X) + _disp_tap(1, X)
+	D = _disp_tap(0, X, on) + _disp_tap(1, X, on)
 	_hb_mutex.unlock()
 	return D.z
+
+## The same where waves break: three sets of waves, and the long ones pushed sideways only as far as the drawn ones are (look/sea_waves.gdshaderinc sea_disp_at: a crest gathers no more water than there is; held, most, SEA_PUSH). Called with the lock held
+func _storm_height(x: Vector2) -> float:
+	var on := _on_to_now(); var q := _storm_rest(x, on); var X := Vector2(q.x, q.y)
+	return _disp_tap(0, X, on).z + _disp_tap(1, X, on).z + _disp_tap(2, X, on).z
+## the place at rest (xy) of the water that is drawn at island point x, and how much of the two long sets' sideways push is drawn there (zw)
+func _storm_rest(x: Vector2, on: float) -> Vector4:
+	var a := _disp_tap(0, x, on); var b := _disp_tap(1, x, on); var c := _disp_tap(2, x, on); var X := x - Vector2(a.x + b.x, a.y + b.y) - 0.40 * Vector2(c.x, c.y)
+	var held := 0.0; var f := [1.0, 1.0]
+	for k in 2:
+		var e: float = patch[k] / NS; var o := _disp_tap(k, X, on); var u := (_disp_tap(k, X + Vector2(e, 0), on) - o) / e; var v := (_disp_tap(k, X + Vector2(0, e), on) - o) / e; var z := 0.5 * (u.y + v.x)
+		var sq := -0.5 * (u.x + v.y) + sqrt(0.25 * (u.x - v.y) * (u.x - v.y) + z * z); var room := maxf(0.80 - held, 0.04); f[k] = room * (1.0 - exp(-sq / room)) / sq if sq > 1e-3 else 1.0; held += maxf(sq, 0.0) * float(f[k])
+	for it in 2:
+		a = _disp_tap(0, X, on); b = _disp_tap(1, X, on); c = _disp_tap(2, X, on)
+		X = x - Vector2(a.x, a.y) * float(f[0]) - Vector2(b.x, b.y) * float(f[1]) - 0.40 * Vector2(c.x, c.y)
+	return Vector4(X.x, X.y, f[0], f[1])
+## how fast the water at the surface itself goes at Godot (x, z) where waves break: round in its wave, up the back and down the front, metres a second. What floats goes with it, and only what goes otherwise is washed
+## or throws water. 0 where no waves break (a hand a second in the lagoon) and before two pictures of the sea are back
+func drift_at(gx: float, gz: float) -> Vector3:
+	if not params.get("breakers", false): return Vector3.ZERO
+	_hb_mutex.lock(); var o := Vector3.ZERO; var d := _hb_t - _ha_t
+	if _hb_t >= 0.0 and _ha_t >= 0.0 and d > 0.01 and d < 0.4 and _hb.size() > 2 and _ha.size() == _hb.size() and _hb[2].size() >= NS * NS * 8 and _ha[2].size() == _hb[2].size() and _ha[1].size() == _hb[1].size() and _ha[0].size() == _hb[0].size():
+		var q := _storm_rest(Vector2(gx, -gz), _on_to_now()); var X := Vector2(q.x, q.y); var w := [q.z, q.w, 0.40]; _ease = Vector2.ZERO      # (how fast: from the last two alone. With a share of the two before them the difference below came out too small after every reading)
+		for k in 3: var r := (_disp_tap(k, X, 2.0) - _disp_tap(k, X, 1.0)) / d; o += Vector3(r.x * float(w[k]), r.z, -r.y * float(w[k]))
+	_hb_mutex.unlock(); return o
+
+## how far the waves have pushed the water that is drawn at Godot (x, z) from where it rests, island m: a wake laid down at rest is carried by the waves like the open sea's own foam (SeaTouch). 0 where no waves break
+func push_at(gx: float, gz: float) -> Vector2:
+	if not params.get("breakers", false): return Vector2.ZERO
+	_hb_mutex.lock(); var o := Vector2.ZERO
+	if _hb_t >= 0.0 and _hb.size() > 2 and _hb[2].size() >= NS * NS * 8 and _hb[1].size() >= NS * NS * 8 and _hb[0].size() >= NS * NS * 8: var q := _storm_rest(Vector2(gx, -gz), _on_to_now()); o = Vector2(gx - q.x, -gz - q.y)
+	_hb_mutex.unlock(); return o
 
 func _run(t: float) -> void:
 	var v := PackedFloat32Array()

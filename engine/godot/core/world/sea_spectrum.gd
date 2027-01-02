@@ -133,7 +133,7 @@ static func breaking_storm(deg := 40.0) -> Dictionary:
 ## The Unreal tank's own storm (29 Dec 2026; Gary on the ship's film: "Does not look like water. I preferred unreal era storm water. At least its shape. FFT waves."): the whole grown sea of the wind, every length from 400 m down to a hand in its measured share, over
 ## a low old swell from the side (openocean_tank v374: its Sea knob at a Beaufort force, Swell 1 m 12 s from 40 degrees off), its crests drawn a third sharper as v33 did (chop 1.35 from force 10 on). The two storms above were a few steep waves of one length instead: that read
 ## as folded cloth. deg: where the wind comes from
-const MARKS := [[15.5, 0.275], [18.9, 0.265], [26.4, 0.235], [30.5, 0.205]]      # at which gathering of the water a crest breaks, by the wind (m/s): so that as much of the sea is white as measured at sea (Monahan 1980)
+const MARKS := [[15.5, 0.295], [18.9, 0.285], [26.4, 0.250], [30.5, 0.215]]      # (1 Jan 2027: .02 up, for a great crest now breaks as one and leaves more) at which gathering of the water a crest breaks, by the wind (m/s): so that as much of the sea is white as measured at sea (Monahan 1980)
 static func tank_storm(force := 10, deg := 40.0) -> Dictionary:
 	var p := beaufort(force); p.wind_deg = deg; p.swell_deg = deg + 40.0; var up := clampf((float(p.U10) - 15.5) / 10.9, 0.0, 1.0)
 	# from force 10 to 11 the sea turns white (WMO: "completely covered with long white patches of foam lying along the direction of the wind", "the edges of the wave crests are blown into froth"): crests break sooner, foam lies longer, the air is full of spray
