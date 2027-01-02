@@ -38,5 +38,5 @@ void fragment() {
 	float lip = 1.0 - smoothstep(0.0, 0.10, left), white = clamp(0.75 * lip + 0.55 * smoothstep(0.35 - 0.30 * v_n.y, 0.9 - 0.45 * v_n.y, thin) + 0.35 * smoothstep(0.55, 0.8, holes), 0.0, 1.0);      // its torn edges are thick and full of air
 	vec3 r = reflect(to, n); vec3 sky = sky_dome_nits(vec3(r.x, abs(r.y), r.z)); float sun = pow(max(dot(r, normalize(water_sun_air)), 0.0), 220.0) * water_sun_lux * 0.6 * step(0.0, water_sun_air.y);
 	vec3 clear = sky * fr * 2.0 + vec3(sun) * fr + v_l.rgb * vec3(0.30, 0.72, 0.74) * 0.45; float ac = clamp(0.20 + 1.2 * fr, 0.0, 0.8);
-	ALBEDO = mix(clear, v_l.rgb * (0.68 + 0.5 * beads), white) * water_exposure; ALPHA = a * v_l.a * mix(ac, 0.90, white) * (1.0 - smoothstep(1.0, 1.55, thin)) * smoothstep(0.0, 0.02, v_s.z + 0.01);
+	ALBEDO = mix(clear, v_l.rgb * (0.68 + 0.5 * beads), white) * water_exposure; ALPHA = a * v_l.a * mix(0.55 * ac, 0.90, white) * (1.0 - smoothstep(1.0, 1.55, thin)) * smoothstep(0.0, 0.02, v_s.z + 0.01);
 }

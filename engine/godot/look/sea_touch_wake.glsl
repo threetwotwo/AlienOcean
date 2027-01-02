@@ -13,6 +13,7 @@ layout(rgba16f, set = 0, binding = 3) uniform restrict writeonly image2DArray fo
 layout(set = 0, binding = 5) uniform sampler2DArray a_was;
 layout(rgba16f, set = 0, binding = 6) uniform restrict writeonly image2DArray a_now;
 layout(rgba16f, set = 0, binding = 7) uniform restrict image2DArray dome;
+layout(rgba16f, set = 0, binding = 8) uniform restrict writeonly image2DArray way;      // for the foam that the water carries (look/foam_grains.glsl): how this water goes x, y m/s, what is beaten white here now 0..1, a body's own place 0..1 (no foam on her back)
 layout(set = 1, binding = 0) uniform sampler2D wash_top;      // higher than the sea m, depth m, white, the net's height
 layout(set = 1, binding = 1) uniform sampler2D wash_flow;     // run-off, how it runs x, y m/s, how fast it shoots up
 const int SRC = 96, FOAM = 96, STIR = 32;
@@ -21,7 +22,7 @@ layout(set = 0, binding = 4, std140) uniform Params {
 	vec4 w;              // stirs, how wide a wake the body leaves m, a clock s
 	vec4 law;            // how hard it boils (x the speed), foam's life s, the air's life s, foam a second from the air below
 	vec4 stir[STIR * 2]; // from x, y to x, y (island m); radius m, how near the top 0..1 (below 0: no body, the water that washes along a thing's edge; its way is where the water runs), how hard it boils m/s, how much air it beats in 0..1
-	vec4 wash;           // the white water solver's pool (look/rock_wash.glsl): its middle x, y, its size m, 1 = take its white and its way
+	vec4 wash;           // the white water solver's pool (look/rock_wash.glsl): its middle x, y, its size m, 1 = take its white and its way, -1 = there is one, but another map takes it
 };
 const int N = 256;
 const float SIZE[3] = float[](5.0, 20.0, 72.0);
@@ -101,16 +102,17 @@ void carrying(ivec3 id) {
 		o.x = max(o.x, wk * clamp(0.85 + 1.0 * n + 0.6 * n2, 0.0, 1.3)); o.y = max(o.y, wk * clamp(0.9 + 0.6 * n, 0.0, 1.0)); a.z = max(a.z, wk * (0.7 + 0.6 * n)); a.w = max(a.w, wk * clamp(0.85 + 0.5 * n, 0.0, 1.0));
 	}
 	// what the bodies stir, all along their way since the last picture
-	float n1 = 9.0, n2 = 0.0;
+	float n1 = 9.0, n2 = 0.0, fresh = smoothstep(0.04, 0.70, 0.45 * add / max(dt, 1e-3));      // (what falls in, over the time its white takes to spread)
+	
 	for (int i = 0; i < int(w.x); i++) {
 		vec4 s = stir[i * 2], e = stir[i * 2 + 1]; vec2 v = s.zw - s.xy, r = x - s.xy; vec2 o_ = r - v * clamp(dot(r, v) / max(dot(v, v), 1e-8), 0.0, 1.0); float d = length(o_), R = max(e.y < 0.0 ? e.x : 1.5 * e.x + 0.10 * W, 1.3 * dx); if (d > 1.6 * R) continue;
 		if (n1 > 8.0) { n1 = lump(vec3(x / (0.30 * W), w.z * 2.1)).x; n2 = lump(vec3(x / (0.12 * W) + 9.0, w.z * 3.4)).x; }
 		float c = smoothstep(1.15, 0.65, d / R + 0.55 * n1 + 0.25 * n2) * abs(e.y); a.xy = mix(a.xy, (e.y < 0.0 ? v : 0.12 * v + 0.20 * length(v) * o_ / R) / max(dt, 1e-3), 0.5 * c);      // (along with the body, and out to both sides: the hole it leaves is filled from below. Without that all foam ran together into one white line behind a slow swimmer)
 		 a.z = max(a.z, e.z * c * (0.85 + 0.5 * n1));
-		float f = c * e.w; a.w = max(a.w, min(1.05 * f, 1.0)); o.x = max(o.x, clamp(f * (1.0 + 0.9 * n1 + 0.5 * n2), 0.0, 1.3)); o.y = max(o.y, f);
+		float f = c * e.w; a.w = max(a.w, min(1.05 * f, 1.0)); o.x = max(o.x, clamp(f * (1.0 + 0.9 * n1 + 0.5 * n2), 0.0, 1.3)); o.y = max(o.y, f); if (e.y > 0.0 || abs(wash.w) < 0.5) fresh = max(fresh, smoothstep(0.52, 1.12, f * (1.0 + 0.9 * n1 + 0.5 * n2)));      // (along the edge of a thing with a pool of its own, that one tells the white)
 	}
 	o.x *= exp(-14.0 * dt * own);      // (where the body itself goes through the top no foam lies: it lay on her back and hid her)
 	o.zw = (o.zw + go * dt) * exp(-dt / 9.0) * (keep > 0.0 ? 1.0 : 0.0);      // (how far this water was carried: what is drawn on it rides along. Everywhere, not only under foam: the open sea's own foam parts round her too)
-	imageStore(foam_now, id, o); imageStore(a_now, id, a);
+	imageStore(foam_now, id, o); imageStore(a_now, id, a); imageStore(way, id, vec4(go, fresh * (1.0 - own) * keep, own));
 }
 void main() { ivec3 id = ivec3(gl_GlobalInvocationID); if (Q.stage == 0) domes(id); else carrying(id); }
