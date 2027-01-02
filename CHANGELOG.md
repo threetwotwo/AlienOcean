@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Three anemone shrimps at the foot of the big anemones in the calm garden (2 Jan 2027, crustacean thread; Gary's card "Put these new anemone shrimps in the calm garden?", 07:48 Bangkok: "Yes, put them in")
+
+- What you will see: on the flat rock in front of the big anemones on the sand, three small honey-brown shrimps with round pearl shields, tails straight up, swaying them from side to side. They turn to her when she stops, and draw back from a rush.
+- A living one is about 1.5 cm long; here the largest is 9 cm, so that she finds them from a metre.
+- HOW: the shrimp maker learned a tail held straight up (`creatures/shell/README.md` 1.8); body `thor_amboinensis`, stored as shell/r11; places `world_dress/calm_garden_shells.json`, `"shells"` in the garden's profile.
+- All crabs and shrimps now cost less of the game's time (three near her: .64 before, .38 ms now).
+- Rough: the dance is a stand-in until the movement thread makes their own. Not timed on the Mac, not looked at by night.
+
 ## No more corals hanging in open water at the end of the calm garden (2 Jan 2027, rock thread; found by the whole-way thread)
 
 - What you will see: on her way out, from about (78, 37) to (105, 59), the corals that hung in the water or lay on bare sand are gone.

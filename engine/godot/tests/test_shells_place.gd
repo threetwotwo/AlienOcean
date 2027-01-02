@@ -47,6 +47,9 @@ func _run() -> void:
 		_res("P4 draws back", t0 >= 0.0 and t0 < 0.3 and (d1 > d0 + 0.008 or side and gone > 0.03 and d1 > d0 - 0.01) and calm >= 0.0 and calm < 12.0, "after %.2f s, %.0f mm farther from her, %.0f mm from where it was, calm again after %.1f s" % [t0, (d1 - d0) * 1e3, gone * 1e3, calm])
 	var cost := []; var mid: Vector3 = n.ones[0].home
 	for q in [0.8, 6.0, 14.0]:
-		w.pos = mid + Vector3(0, 0.3, q); n.tick_ms = 0.0; n.ticks = 0; for i in 600: n.plug_tick(dt, s)
-		cost.append(n.tick_ms / n.ticks)
+		var three := []      # (the middle one of three rounds of ten seconds: one hiccup of the machine is not the animal's cost)
+		for r in 3:
+			w.pos = mid + Vector3(0, 0.3, q); n.tick_ms = 0.0; n.ticks = 0; for i in 600: n.plug_tick(dt, s)
+			three.append(n.tick_ms / n.ticks)
+		three.sort(); cost.append(three[1])
 	_res("P5 cost", cost[0] < 0.4 and cost[1] < 0.15 and cost[2] < 0.02, "%.3f, %.3f, %.3f ms a tick" % cost); print("%d failed" % bad); quit(int(bad > 0))

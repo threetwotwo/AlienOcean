@@ -44753,6 +44753,27 @@
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body.glb",
+   "md5": "ea176752373f11ecf235a0c1e082eb01",
+   "bytes": 7957884,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body_LOD1.glb",
+   "md5": "8728dfcc6139ec8ea35ddc3096843308",
+   "bytes": 603984,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body_LOD2.glb",
+   "md5": "2a6274da8440bcb8351757a5f52ce8fa",
+   "bytes": 316240,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
    "path": "engine/godot/assets/creatures/porcelain_crab/body.glb",
    "md5": "21622cf5c36ea10491c537e0484374aa",
    "bytes": 10211028,
