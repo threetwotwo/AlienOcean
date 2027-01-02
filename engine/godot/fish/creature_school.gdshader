@@ -840,11 +840,11 @@ void vertex() {
 	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
 	// A fish's own shade on its paired fins (2 Jan 2027): of the received shadow a fish keeps a quarter (cl_shadow), so a side fin on the dark side and the two under the belly stood in full sun, a white slash on every
-	// small fish turned from the light. The body stands before the sun for a side fin when the sun is on the other side of the fish, for a belly fin when it is over it; less toward the tips, but whole for a belly fin that
+	// small fish turned from the light. The body stands before the sun for a side fin when the sun is on the other side of the fish or right over its back (the fin sits under the widest part of the body), for a belly fin when it is over it; less toward the tips, but whole for a belly fin that
 	// lies folded (its edge was a white thread under a silver belly in full sun)
 	if (fan_on > 0.5) {
 		float fs = CUSTOM2.x + CUSTOM2.y, fb = CUSTOM2.z + CUSTOM2.w;
-		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - mix(FIN_SHADE * (1.0 - 0.25 * (fs + fb)), 0.97, fs > fb ? 0.0 : laid) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.15, -0.25, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
+		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - mix(FIN_SHADE * (1.0 - 0.25 * (fs + fb)), 0.97, fs > fb ? 0.0 : laid) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.1, -0.2, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z) - 0.25 * dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
 		// (and the fin under its hind body, which hangs in the same shade: in full sun a trevally's was the brightest thing on it. The tail stands clear of the body)
 		else cl_pl4.w *= 1.0 - 0.8 * FIN_SHADE * smoothstep(0.0, -0.06, rest.y) * smoothstep(-0.40, -0.26, rest.x) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w));
 	}
