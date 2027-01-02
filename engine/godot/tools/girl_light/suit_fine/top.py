@@ -1,8 +1,11 @@
 """Jacket, chest and sleeves: their sewn lines in the same hand as the trousers', and clean piping round the white patches."""
 import json
 import numpy as np
-from scipy.ndimage import binary_fill_holes, binary_opening, distance_transform_edt as edt, gaussian_filter, label, map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components as components
 from scipy.spatial import cKDTree
+from scipy.special import ndtri
 from sheet import *
 from grow import grow, soft
 from legs import SMALL, BIG, DYE
@@ -28,14 +31,24 @@ def cloth(m, where, mm_round, long, lines, seed, calm=None, big=None, amp=1.0, g
     for l in lines: new = mix(new, np.where((full < .5)[:, None], CRM * .62, THREAD), .7 * k * ~teal * thread((v - l) * 1000, run))
     col[mm] = new
 
-def patch(cen, way, rad, need, depth, calm=None):      # its edge is read from the paint and smoothed; way: straight out of it
-    w = np.array(way, float); w /= np.linalg.norm(w); e1 = np.cross([0, 1., 0], w); e1 /= np.linalg.norm(e1); e2 = np.cross(w, e1); cen = np.array(cen, float); S_ = int(rad * 2000) + 40; xy = lambda Q: np.stack([(Q - cen) @ e1, (Q - cen) @ e2], 1) * 1000
-    m = (pid == SUIT) & (np.linalg.norm(p - cen, axis=1) < rad) & (n @ w > need) & (np.abs((p - cen) @ w) < depth); v, s = hsv(c0[m]); x, y = np.meshgrid(np.arange(S_) - S_ / 2 + .5, np.arange(S_) - S_ / 2 + .5); d, i = cKDTree(xy(p[m])).query(np.c_[x.ravel(), y.ravel()], workers=-1)
-    A = binary_opening(binary_fill_holes((((s < .5) & (v > .45))[i] & (d < 3)).reshape(S_, S_)), iterations=3); lb = label(A)[0]; c = lb[S_ // 2 - 25:S_ // 2 + 25, S_ // 2 - 25:S_ // 2 + 25]; A = gaussian_filter((lb == np.bincount(c[c > 0]).argmax()).astype(float), 4.) > .5; D = gaussian_filter(edt(~A) - edt(A), 1.2) - 2.
-    f = lambda Q: map_coordinates(D, [np.clip(xy(Q)[:, 1] + S_ / 2 - .5, 0, S_ - 1), np.clip(xy(Q)[:, 0] + S_ / 2 - .5, 0, S_ - 1)], order=1); near = np.abs(f(p[m])) < 16; mm = np.zeros(len(p), bool); mm[np.nonzero(m)[0][near]] = True; k = np.ones(near.sum()) if calm is None else calm(p[mm])
-    G3[mm] += slope(lambda Q: (lambda a: cord(a, 2.5) * .8 + dip(np.abs(a) - 4., 1.8, 1.3) + ss(2, -6, a) * 1.2)(f(Q)) * 1e-3, mm) * k[:, None]; keep[mm] *= .6
-    a = f(p[mm]); cc = col[mm]; v, s = hsv(cc); teal = cc[:, 2] > cc[:, 0] * 1.02; ins = a < 0; bad = np.where(ins, (s > .4) | (v < .6) | teal, (s < .6) | (v < .3) | teal) & (np.abs(a) < 11); cc = np.where(bad[:, None], np.where(ins[:, None], CRM, YEL), cc)
-    cc = mix(cc * (1 - .16 * np.exp(-(np.maximum(np.abs(a) - 2., 0) / 3.) ** 2))[:, None], TEAL, aa(np.abs(a) - 2.)); q = xy(p[mm]); cc = mix(cc, TEAL * 1.6, .5 * thread(a + 6.8, np.arctan2(q[:, 1], q[:, 0]) * np.median(np.hypot(q[:, 0], q[:, 1])))); col[mm] = mix(col[mm], cc, k)
+class Edge:
+    """The edge of a patch, read from the paint and smoothed ON the cloth: f(places) = mm outside it, 14 at most. Measured flat, straight from the front, the piping got three times as broad and ragged wherever her shoulder turns away (2 Jan 2027)."""
+    def __init__(s, m, ins, skip, seed, first=3., then=5.):      # mm: how much is smoothed, in two goes; skip: the old line's ink says nothing; seed: a place inside
+        P = p[m]; s.lo = P.min(0) - .03; s.n = np.ceil((P.max(0) + .03 - s.lo) * 1000).astype(int) + 1; s.s = then; k, i = np.unique(np.ravel_multi_index(np.floor((P - s.lo) * 1000 + .5).astype(int).T, s.n), return_index=True); s.at = P[i]
+        def fld(val, wt, sg): A, B = np.zeros((2, s.n.prod()), np.float32); A[k] = val * wt; B[k] = wt; return [gaussian_filter(q.reshape(s.n), sg, truncate=3.5) for q in (A, B)]
+        A, B = fld(ins[i].astype(float), (~skip[i]).astype(float), first); b = s.read(B, s.at); w = np.where(b < 1e-7, ins[i], s.read(A, s.at) / np.maximum(b, 1e-9)) > .5; j = np.nonzero(w)[0]; t = cKDTree(s.at[j]).query_pairs(.0025, output_type="ndarray"); l = components(coo_matrix((np.ones(len(t)), (t[:, 0], t[:, 1])), (len(j),) * 2), False)[1]
+        s.w = np.zeros(len(w), bool); s.w[j[l == np.bincount(l[np.linalg.norm(s.at[j] - seed, axis=1) < .025]).argmax()]] = True; s.A, s.B = fld(s.w.astype(float), 1., then)
+    def read(s, F, Q): return map_coordinates(F, ((Q - s.lo) * 1000).T, order=1, mode="nearest")
+    def __call__(s, Q): return -s.s * ndtri(np.clip(s.read(s.A, Q) / np.maximum(s.read(s.B, Q), 1e-9), 2e-4, 1 - 2e-4))
+    def round(s, Q, B=240):      # mm once round it, for the stitches
+        c = s.at[np.abs(s(s.at)) < .8]; o = s.at[s.w].mean(0); e = np.linalg.svd(c - c.mean(0), full_matrices=False)[2]; b = ((np.arctan2((c - o) @ e[1], (c - o) @ e[0]) / (2 * np.pi) + .5) * B).astype(int) % B; n_ = np.bincount(b, minlength=B); h = n_ > 0; q = np.arange(B)
+        ring = gaussian_filter(np.stack([np.interp(q, q[h], np.bincount(b, c[:, j], B)[h] / n_[h], period=B) for j in range(3)], 1), (2, 0), mode="wrap"); ring = np.stack([np.interp(np.arange(8 * B) / 8, np.arange(B + 1), np.r_[r, r[:1]]) for r in ring.T], 1); return (np.r_[0, np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))] * 1000)[cKDTree(ring).query(Q, workers=-1)[1]]
+
+def patch(cen, rad, calm=None, W=2.):      # cen, rad: a ball with the patch in it; W: half the piping, mm
+    m = (pid == SUIT) & (np.linalg.norm(p - cen, axis=1) < rad); cc = c0[m]; v, s = hsv(cc); white = (s < .5) & (v > .45); q = p[m][white]; f = Edge(m, white, cc[:, 2] > cc[:, 0] * 1.02, q[np.argmin(np.linalg.norm(q - cen, axis=1))]); mm = np.zeros(len(p), bool); mm[np.nonzero(m)[0][np.abs(f(p[m])) < 14]] = True; a = f(p[mm]); k = np.ones(len(a)) if calm is None else calm(p[mm])
+    G3[mm] += slope(lambda Q: (lambda a: cord(a, W + .5) * .8 + dip(np.abs(a) - W - 2., 1.8, 1.3) + ss(2, -6, a) * 1.2)(f(Q)) * 1e-3, mm) * k[:, None]; keep[mm] *= .6
+    cc = col[mm]; v, s = hsv(cc); teal = cc[:, 2] > cc[:, 0] * 1.02; ins = a < 0; green = cc[:, 1] / np.maximum(cc[:, 0], 1e-4); bad = np.where(ins, (s > .4) | (v < .6) | teal | (green > .98), (s < .6) | (v < .3) | teal | (green > .54) | (cc[:, 2] > .03 * cc[:, 0])) & (np.abs(a) < 13.5); cc = np.where(bad[:, None], np.where(ins[:, None], CRM, YEL), cc)
+    cc = mix(cc * (1 - .16 * np.exp(-(np.maximum(np.abs(a) - W, 0) / 3.) ** 2))[:, None], TEAL, aa(np.abs(a) - W, .6)); cc = mix(cc, TEAL * 1.6, .5 * thread(a + 6.8, f.round(p[mm]))); col[mm] = mix(col[mm], cc, k)
 
 KNIT = np.median(c0[pid == 9], 0) * 1.06      # her collar's colour
 DEEP, RIM, ROLL, FADE = 5., .9, 10., 28.      # mm: how deep the panel's seam lies, how far the padding beside it stands up, how far from the seam it has risen, where it is level again
@@ -69,6 +82,6 @@ def all_():
     for i, sd in enumerate("lr"):
         L = [np.array(BONES[b + "_" + sd]["o"], float) for b in ARM]; f = lambda Q, L=L, s=(-1 if sd == "l" else 1): (lambda t: (t[1] * s, t[0]))(along(Q, L)); cloth((pid == SUIT) & (g[:, i] > .55), f, 350, .392, ARM_LINES, 231 + i * 10, calm=lambda P, f=f: ss(.02, .05, f(P)[1]), amp=.95, gathers=(15, 10), lift=evened(i, f(P0)[1]))
     v, s = hsv(c0); white = (pid == SUIT) & (s < .5) & (v > .45)
-    for sd in (-1, 1): k = white & (p[:, 0] * sd > .12) & (p[:, 0] * sd < .25) & (p[:, 1] > 1.09) & (p[:, 1] < 1.21); patch(p[k].mean(0), n[k].mean(0), .10, .2, .04)
-    k = white & (np.abs(p[:, 0]) < .05) & (p[:, 1] > .94) & (p[:, 1] < 1.16) & (p[:, 2] < -.03); patch((0, (p[k][:, 1].min() + p[k][:, 1].max()) / 2, p[k][:, 2].mean()), (0, 0, -1), .17, .1, .08, calm=off_strap)
+    for sd in (-1, 1): k = white & (p[:, 0] * sd > .12) & (p[:, 0] * sd < .25) & (p[:, 1] > 1.09) & (p[:, 1] < 1.21); patch(p[k].mean(0), .13)
+    k = white & (np.abs(p[:, 0]) < .05) & (p[:, 1] > .94) & (p[:, 1] < 1.16) & (p[:, 2] < -.03); patch((0, (p[k][:, 1].min() + p[k][:, 1].max()) / 2, p[k][:, 2].mean()), .17, calm=off_strap)
     for i, side in enumerate(("_l", "_r")): gusset(i, side)
