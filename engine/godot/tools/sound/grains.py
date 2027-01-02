@@ -90,7 +90,7 @@ for fam, c in CUT['grains'].items():
             e = np.sqrt(S.sosfiltfilt(S.butter(1, 400, fs=SR, output='sos'), x ** 2).clip(0) + 1e-16); q, h = S.find_peaks(e, height=10 ** (c['snaps'] / 20) * np.median(e), distance=int(0.045 * SR)); w = h['peak_heights']
             P = [x[k - int(0.002 * SR):k + int(0.034 * SR)] for k in sorted(q[np.argsort(-w)[:c['each']]]) if 100 < k < len(x) - 0.05 * SR]; i, o = 0.0008, -0.85
         elif 'peaks' in c:
-            e = env(x, 3); q = S.find_peaks(e, height=e.max() * 0.25, distance=int(c['peaks'] * SR))[0]; P = [x[max(0, k - int(0.012 * SR)):k + int(c['peaks'] * SR)] for k in q]; i, o = c['in'], c['out']
+            e = env(x, 3); q = S.find_peaks(e, height=e.max() * 0.25, distance=int(c['peaks'] * SR))[0]; q = np.sort(q[np.argsort(-e[q])[:c.get('each', 999)]]); P = [x[max(0, k - int(0.012 * SR)):k + int(c['peaks'] * SR)] for k in q]; i, o = c['in'], c['out']
         else: P = [x]; i, o = c['in'], c['out']
         if 'soft' in c: i = c['soft']      # (seconds to its full level: a click becomes a tap)
         if 'crop' in c: P = [y[max(0, int(env(y, 60)[:int(len(y) * c['crop'])].argmax()) - int(0.05 * SR)):] for y in P]      # it begins where it is at its strongest
