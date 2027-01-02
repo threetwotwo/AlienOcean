@@ -85,13 +85,17 @@ func _school() -> void:
 	if a["--card"] == "1": _card()
 	elif card != null: card.queue_free(); card = null
 	if not old:      # (numbers of the fish's coat for this picture alone, every level alike: what a fault in the skin comes from)
-		var k: Dictionary = JSON.parse_string(a["--skin"]); var body := load("res://fish/creature_school_mesh.gd")
-		for m in s.asset.meshes: for q in body.materials(m): for w in k: q.set_shader_parameter(w, k[w] if not k[w] is Array else Vector4(k[w][0], k[w][1], k[w][2], k[w][3]))
+		_coat()
+
+func _coat() -> void:
+	var k: Dictionary = JSON.parse_string(a["--skin"]); var body := load("res://fish/creature_school_mesh.gd")
+	for m in s.asset.meshes: for q in body.materials(m): for w in k: q.set_shader_parameter(w, k[w] if not k[w] is Array else Vector4(k[w][0], k[w][1], k[w][2], k[w][3]))
 
 ## --water '{"silt": 3}': numbers of the water for this picture alone
 ## --off x y z: the school's home so far from her (0 = all round her); --sun '{"turn": 90}': numbers of the sun; --stops a b 0: how much of the sun and of the soft light a fish takes (adapters/godot/school_shade.gd)
 ## --skin '{"irid": 0}': numbers of the fish's coat for this picture alone
 ## --past 1: the ring goes through her place (toward +z there), so the school streams past her on both sides
+## --live words may hold "--same": 1 = nothing moves, only the coat (--skin) changes: before and after on the very same fish
 ## --live N: after the pictures it waits N s for DIR/next.json, {"--n": "5000", ...}: the same words again, other values, without starting anew (the first picture takes a minute of building programs, the next seconds)
 func _more() -> bool:
 	var f: String = a["--out"] + "/next.json"; var t0 := Time.get_ticks_msec()
@@ -103,6 +107,7 @@ func _more() -> bool:
 		if v3.has(k): v3[k] = Vector3(got[k][0], got[k][1], got[k][2])
 		elif k == "--old": old = got[k]
 		else: a[k] = JSON.stringify(got[k]) if got[k] is Dictionary else str(got[k])
+	if got.has("--same"): _coat(); at = [t]; shots = 0; held = 1; return true      # (the same fish in the same pose in another coat: needs --hold 1)
 	c = Vector3(0, wr.water.level - float(a["--down"]), 0); _sky(); if rig != null and got.has("--down"): rig.free(); rig = null; clock = 0.0; _her()
 	_light(); s.free(); cam.fov = float(a["--fov"]); cam.look_at_from_position(c + v3["--eye"], c + v3["--eye"] + v3["--to"]); at = Array(a["--at"].split(",")).map(func(q): return float(q)); held = -1; shots = 0; go = false; t = 0.0; _school(); return true
 

@@ -45,8 +45,8 @@ void fragment() {
 	vec4 col = albedo; if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV);
 	if (alpha_mode == 1 && col.a < alpha_cut) discard;
 	float see = alpha_mode == 1 ? clamp(fin_see * (1.0 + px_small_see) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) : 0.0;      // (the water shows through a fin)
-	float sv = 0.0, dye = 0.0, tint = 0.0; vec3 base = col.rgb;
-	if (silver > 0.0) { dye = plate_dye(base); tint = plate_tint(base); sv = plate_share(metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV).b : 1.0), silver, dye, base); base = plate_scatter(base, sv, dye, tint, silver_diffuse); }
+	float sv = 0.0, dye = 0.0, tint = 0.0, seen_ = 1.0; vec3 base = col.rgb;
+	if (silver > 0.0) { dye = plate_dye(base); tint = plate_tint(base); sv = plate_share(metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV).b : 1.0), silver, dye, base); if (silver_shine > 0.0) { vec3 to_ = normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos); seen_ = plate_seen(wn, plate_face(wn, to_, shine_shape.z), to_); } base = plate_scatter(base, sv, dye, tint, silver_diffuse); }
 	vec3 coat = base * (1.0 - see) * (1.0 - cs_back_dark * smoothstep(-0.1, 0.6, wn.y));
 	cl_dalb = coat; cl_n = NORMAL; cl_fill = vec3(1.0); cl_bl = 0.0; cl_mir = vec4(0.0);
 	ALBEDO = vec3(0.0); SPECULAR = 0.0; METALLIC = 0.0; ROUGHNESS = 0.8;
@@ -55,8 +55,10 @@ void fragment() {
 		vec3 to = normalize(cl_wpos - INV_VIEW_MATRIX[3].xyz), pn = normalize(vec3(wn.x, 0.0, wn.z) + vec3(1e-4, 0.0, 0.0)), r = reflect(to, pn), env = vec3(0.0); vec2 h = normalize(r.xz + vec2(1e-5, 0.0)); float el = asin(clamp(r.y, -1.0, 1.0));
 		for (int i = -1; i <= 1; i++) { float e = clamp(el + 0.8 * float(i) * (mirror_lobe + mirror_lobe_small), -1.55, 1.55); env += (2.0 - abs(float(i))) * 0.25 * creature_water_env_by(cl_wpos, vec3(h.x * cos(e), sin(e), h.y * cos(e)), 1.0); }
 		vec3 mir = plate_mirror(col.rgb, dye, tint, mirror_neutral), face = plate_face(wn, -to, shine_shape.z);
-		EMISSION += (1.0 - see) * sv * silver_gain * mir * plate_grey(env, silver_grey, r.y);
-		if (silver_shine > 0.0) EMISSION += (1.0 - see) * silver_shine * plate_throw(face, face, -to, shine_shape.x, shine_spread, shine_wide, plate_open(col.rgb)) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w);
+		vec3 back = silver_gain * mir * plate_grey(env, silver_grey, r.y);
+		if (seen_ < 1.0) back = mix(plate_edge(mir, creature_water_env_by(cl_wpos, reflect(to, wn), 1.0), cl_wpos.y < water_y ? creature_fill_veiled(water_y - cl_wpos.y, 0.5 + 0.5 * wn.y) : water_amb_ref), back, seen_);
+		EMISSION += (1.0 - see) * sv * back;
+		if (silver_shine > 0.0) EMISSION += (1.0 - see) * silver_shine * seen_ * plate_throw(face, face, -to, shine_shape.x, shine_spread, shine_wide, plate_open(col.rgb)) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w);
 	}
 	if (see > 0.0) EMISSION += see * creature_behind(INV_VIEW_MATRIX[3].xyz);
 	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);

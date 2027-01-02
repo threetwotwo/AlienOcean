@@ -19,6 +19,10 @@ vec3 shade_eye(vec3 fr, float z) {
 	float r = dot(fr * amb, Y) / dot(down, Y);
 	return max(mix(fr, r * down / amb, reef_shade_white) * (reef_light_k.w > 0.0 ? 1.0 : pow(clamp(r, 0.02, 1.0), -reef_shade_lift)), vec3(2e-4));
 }
+// Over its top layer the live grid (8 layers of 0.35 m on the seabed) has nothing to say: there it lets go to open water, as at its rim. Until 2 Jan 2027 whoever swam higher got the light of that top
+// layer: trevallies 9 m down over a floor at 45 m stood in the light of 42 m, their silver gone and their backs black. a: the points' share; under 0.3 the top layer has climbed onto high ground and stays
+float reef_over(float y) { return reef_light_k.w < 0.0 ? smoothstep(0.2, 3.0, y - reef_light_lay.x - (reef_light_lay.z - 1.0) * reef_light_lay.y) : 0.0; }
+float reef_free(float a) { return smoothstep(0.3, 0.9, a); }
 // the ratio ALBEDO carries (light() divides the same number back out: keep it in a varying). p, n: world position and normal
 vec3 w_fill_open(vec3 p, vec3 n, float z, float up) {
 	vec3 fr = w_ratio_at(z, up);
@@ -30,15 +34,15 @@ vec3 w_fill_open(vec3 p, vec3 n, float z, float up) {
 	float k = smoothstep(1.5, 6.0, min(e.x, e.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 	if (k <= 0.0) return shade_eye(fr, z);
 	g.z = clamp(g.z, 0.5, nl - 0.5);
-	vec3 w = n * n, El = vec3(0.0), dark = reef_light_k.w < 0.0 ? 0.35 * w_fill_at(z, up) : vec3(0.0);   // dark: no open point near (a crack narrower than the grid)
+	float over = reef_over(q.y), free = 0.0; vec3 w = n * n, El = vec3(0.0), dark = reef_light_k.w < 0.0 ? 0.35 * w_fill_at(z, up) : vec3(0.0);   // dark: no open point near (a crack narrower than the grid)
 	for (int a = 0; a < 3; a++) {
 		float f = float(a * 2) + (n[a] < 0.0 ? 1.0 : 0.0);
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (g.z + f * nl) / (6.0 * nl)), 0.0);
-		El += w[a] * mix(dark, t.rgb / max(t.a, 1e-3), smoothstep(0.0, 0.08, t.a));
+		free += w[a] * reef_free(t.a); El += w[a] * mix(dark, t.rgb / max(t.a, 1e-3), smoothstep(0.0, 0.08, t.a));
 	}
 	El *= reef_light_k.rgb / max(water_amb_ref, vec3(1e-9));
 	if (reef_light_k.w > 0.0) El *= place_lift(place_here(q), 1.0);
-	return shade_eye(max(mix(fr, El, k), vec3(2e-4)), z);
+	return shade_eye(max(mix(fr, El, k * (1.0 - over * free)), vec3(2e-4)), z);
 }
 vec3 w_fill_here(vec3 p, vec3 n, float z, float up) { return w_fill_open(p, n, z, up) * (school_at.w > 0.5 ? school_hue(school_sky(school_left(p), n.y)) : vec3(1.0)); }      // and what a school of thousands leaves of it
 // In a place with its own grid: the light that comes from side n to the point p, as a share of open water's there; for what a material takes from the water beside its
@@ -66,7 +70,7 @@ void place_sides(vec3 p, out vec3 e[6]) {
 		vec3 q = p + n * step_m; vec3 g = vec3((q.xz - reef_light_org.xy) / reef_light_org.z + 0.5 * nx, (q.y - reef_light_lay.x) / reef_light_lay.y + 0.5); vec2 m = min(g.xy - reef_light_rim.xy, nx - reef_light_rim.zw - g.xy);
 		float k = smoothstep(1.5, 6.0, min(m.x, m.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (clamp(g.z, 0.5, nl - 0.5) + float(i) * nl) / (6.0 * nl)), 0.0);
-		vec3 fo = w_fill_at(z, 0.5 + 0.5 * n.y); e[i] = mix(fo, mix(reef_light_k.w < 0.0 ? 0.35 * fo : vec3(0.0), t.rgb / max(t.a, 1e-3) * now, smoothstep(0.0, 0.08, t.a)), k);
+		vec3 fo = w_fill_at(z, 0.5 + 0.5 * n.y); e[i] = mix(fo, mix(reef_light_k.w < 0.0 ? 0.35 * fo : vec3(0.0), t.rgb / max(t.a, 1e-3) * now, smoothstep(0.0, 0.08, t.a)), k * (1.0 - reef_over(q.y) * reef_free(t.a)));
 		e[i] = shade_eye(e[i] / max(water_amb_ref, vec3(1e-9)), z) * max(water_amb_ref, vec3(1e-9));      // the same eye as on the rock beside it
 		n = n.x + n.y + n.z > 0.0 ? -n : -n.zxy;
 	}

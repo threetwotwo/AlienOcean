@@ -99,6 +99,7 @@ uniform float platelet = 0.92;
 //   shine_wide: the share of the clear band of light on the form itself, where the whole side turns up to the window: the one bright stripe along every trevally on the photos (2 Jan). shine_spread (rad): the lean of scales too fine for this fish's map: the same light, spread as wide as they lean.
 // silver_grey: how far the mirror greys what it takes (0 = as the water is). Over pale sand a true mirror is cream, and cream is paint to the eye.
 uniform float silver_shine = 0.0;
+uniform float shine_edge = 1.0;      // (checks: 0 = plates thrown back whole even where they stand edge-on to the eye, until 2 Jan 2027)
 uniform vec4 shine_shape = vec4(0.26, 2.2, 0.75, 0.3);
 uniform float shine_wide = 0.15;
 uniform float shine_spread = 0.3;
@@ -1126,7 +1127,7 @@ void fragment() {
 		ROUGHNESS = sqrt(sqrt(r0 * r0 * r0 * r0 + aa_a2));
 	}
 	if (cl_small > 0.0) ROUGHNESS = max(ROUGHNESS, px_small_rough * cl_small);
-	float sv = 0.0, dye = 0.0, open_ = 0.0; vec3 mir = vec3(0.0);
+	float sv = 0.0, dye = 0.0, open_ = 0.0, seen_ = 1.0; vec3 mir = vec3(0.0);
 	if (silver > 0.0) {
 		// melanophores lie over the reflectors (the dark specks and the dark back block the mirror): the share falls with the
 		// coat's luminance (round 3 close-up: dark specks mirrored the water through the film tint and read brown)
@@ -1139,6 +1140,7 @@ void fragment() {
 		open_ = plate_open(ALBEDO); float tint_ = plate_tint(ALBEDO);
 		mir = plate_mirror(ALBEDO, dye, tint_, mirror_neutral);   // round A12: a broadband mirror
 		// (what light the plates scatter is as plain as what they mirror: a pale coat's faint lavender goes out of it. Green, blue and yellow coats keep their colour)
+		if (silver_shine > 0.0 && shine_edge > 0.0) { vec3 wn_ = (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz, to_ = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); seen_ = mix(1.0, plate_seen(wn_, plate_face(wn_, to_, shine_shape.z), to_), shine_edge); }
 		ALBEDO = plate_scatter(ALBEDO, sv, dye, tint_, silver_diffuse);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
@@ -1206,13 +1208,15 @@ void fragment() {
 			env += fl;
 		}
 		env = plate_grey(env, silver_grey, rr.y);
-		EMISSION = sv * f * env * lip_sees;
+		vec3 shine_ = f * env;
+		if (seen_ < 1.0) { vec3 so_ = normalize((INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz); if (dot(so_, vw) < 0.0) so_ = -so_; shine_ = mix(plate_edge(mir, creature_water_env_by(cl_wpos, reflect(-vw, so_), tir), cl_wpos.y < water_y ? creature_fill_veiled(zw, 0.5 + 0.5 * so_.y) : water_amb_ref), shine_, seen_); }
+		EMISSION = sv * shine_ * lip_sees;
 		if (silver_shine > 0.0) {
 			vec3 sn = plate_face((INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz, vw, shine_shape.z);
 			vec3 lean = shine_shape.y * calm_ * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;
 			if (foil_ > 0.0) { vec2 c = texture(normal_tex, skin_uv, FOIL_BIAS).rg * 2.0 - 1.0; lean = mix(lean, shine_head * (TANGENT * c.x + BINORMAL * c.y) + 0.2 * (NORMAL - skin_n), foil_); }
 			vec3 tn = normalize(sn + (INV_VIEW_MATRIX * vec4(lean, 0.0)).xyz);
-			EMISSION += silver_shine * skin * plate_throw(tn, sn, vw, shine_shape.x, shine_spread, shine_wide, open_) * (1.0 - 0.6 * foot) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w) * lip_sees;
+			EMISSION += silver_shine * skin * seen_ * plate_throw(tn, sn, vw, shine_shape.x, shine_spread, shine_wide, open_) * (1.0 - 0.6 * foot) * plate_lit(cl_wpos) * plate_back(mir, sv, dye, shine_shape.w) * lip_sees;
 		}
 	}
 	float clear = fin_clear > 0.0 ? fin_clear * 0.9 * smoothstep(0.62, 0.3, col.a) : 0.0;

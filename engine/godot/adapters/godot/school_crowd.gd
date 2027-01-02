@@ -102,6 +102,8 @@ func _process(delta: float) -> void:
 	while _acc >= sim.dt: _acc -= sim.dt; steps += 1
 	sim.light = light; sim.water_c = water_c; sim.floor_y = floor_y; sim.surf_y = surf_y; sim.actors = actors.duplicate(true)
 	if lens_m > 0.0: sim.actors.append({"id": "lens", "pos": cam.global_position, "vel": Vector3.ZERO, "radius": lens_m, "kind": "player"})
+	if lens_m > 0.0:      # the line from the eye to her is kept clear too: a fish that passed between them seemed to grow out of her hair (2 Jan 2027)
+		var line := sight(actors, cam.global_position); if not line.is_empty(): sim.actors.append(line)
 	_clock += dt; _frame += 1
 	var stamp := float(1000000 + _frame % 1000000); var mark := Transform3D(Basis(Vector3(stamp, 0, 0), Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 	for q in _mm: RenderingServer.multimesh_instance_set_transform(q, 0, mark)      # (tells Godot the list moves, so that it keeps two halves, today's and the last picture's; the mark says which is which)
@@ -144,6 +146,15 @@ func _now(cam: Camera3D, dt: float) -> PackedByteArray:
 		g._share.x, g._share.y, g._at.x, g._at.y, g._hz, g._amp, g._most, g._rest, g._rest_hz, g._f_rec, g._c, g._u_rec, g._u_min, near_px, far_px.x, far_px.y, lod_px.x, lod_px.y, lod_dist.x, lod_dist.y])
 	var b := PackedInt32Array([count, mini(count, BUILDS), 0, 0]).to_byte_array(); b.append_array(f.to_byte_array()); b.append_array(PackedInt32Array([_cap[0], _cap[1], _cap[2], _cap[3], _cap[4], _cap[5], 1000000 + _frame % 1000000, CASTERS]).to_byte_array()); b.append_array(PackedFloat32Array([_her.x, _her.y, _her.z, _her.w, ReefCell.sun_way.x, ReefCell.sun_way.y, ReefCell.sun_way.z, cast_m.y]).to_byte_array()); if b.size() != NOW: push_error("SchoolCrowd: %d bytes told, %d asked" % [b.size(), NOW])
 	return b
+
+## the clear line between the eye and the player it follows: {} where she is farther off than SIGHT_M or is the eye herself
+const SIGHT_M := 7.0; const SIGHT_R := 0.3      # m: how far off she may be; how thick the line is (half her head and a hand), a fish's own keep_out comes on top
+static func sight(who: Array, eye: Vector3) -> Dictionary:
+	for w: Dictionary in who:
+		if w.get("kind", "") != "player" or w.get("id", "") == "lens": continue
+		var d: Vector3 = w.pos + (w.get("axis", Vector3.UP) as Vector3) * (float(w.get("half_len", 0.0)) + float(w.get("radius", 0.0))) - eye; var l := d.length()      # to the top of her head (to her middle, one still swam over her hair)
+		if l > 0.6 and l < SIGHT_M: return {"id": "sight", "pos": eye + 0.5 * d, "vel": Vector3.ZERO, "radius": SIGHT_R, "axis": d / l, "half_len": 0.5 * l, "kind": "clear"}
+	return {}
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree(): for k in _inst.size(): RenderingServer.instance_set_visible(_inst[k], is_visible_in_tree() and _cap[k] > 0 and _on)

@@ -10,7 +10,7 @@ const Journey := preload("res://core/m31_school/journey.gd")
 const FILE := "res://core/m31_school/school_step.glsl"
 const FISH := 112; const NOW := 352; const ACTOR := 80; const ACTORS := 8; const CLOSE := 12
 const PLACES := 64             # DEFAULT: so many clocks the school's journey has; fish i goes by clock i mod this
-const KINDS := {"player": 0, "predator": 1, "observer": 2, "ride": 3}
+const KINDS := {"player": 0, "predator": 1, "observer": 2, "ride": 3, "clear": 4}
 # which buffers each pass names: 0 now, 1 state before, 2 after, 3 grid, 4 sorted, 5 on its way, 6 close, 7 sums, 8 actors, 9 journey, 10 test numbers
 const NEEDS := {"COUNT": [0, 1, 3], "SUM": [0, 3], "SUM2": [0, 3, 5], "SUM3": [0, 3, 5], "SORT": [0, 1, 3, 4], "THINK": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "PUSH": [0, 2, 5, 6, 8], "DONE": [0, 2, 7]}
 
