@@ -1,9 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## Kelp maze (test place only): the batfish's garden at the dead end (2 Jan 2027, kelp thread; Gary on the fish: "Yes looks Pretty good")
-- One low stone in the sun with a great anemone, tube sponges and two finger corals; the batfish goes round it. Its own light (`rooms` in the profile): inside, the colours come back out of the green.
+## Kelp maze (test place only): the batfish's clearing at the dead end (2 Jan 2027, kelp thread; Gary on the fish: "Yes looks Pretty good")
+- First a boulder with an anemone, tubes and corals; Gary: "Nope." "Looks out of place". Now a clearing of what a kelp forest has: sunlit sand, low stones, young kelp; the batfish goes round it. Its own light (`rooms` in the profile): inside, the colours come back out of the green.
 - `tools/kelp/kelp_lay.gd`: where every stem hangs and lies once solved; `grow_maze.py --lay` cuts a window along the sun's way from it. `scene_place.gd`: a place "beside" may hold live anemones ("soft").
-- Rough: the rose coral is small; the fish casts a hard dark shade close to the stone. Not timed on the Mac.
+- Rough: the young kelp hardly stands out from the wall behind it. Not timed on the Mac.
 ## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
 - `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
 - `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.

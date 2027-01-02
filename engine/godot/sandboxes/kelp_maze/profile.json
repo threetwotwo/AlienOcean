@@ -24,7 +24,8 @@
     "silt": 3.5,
     "clear": 7.0,
     "net": 0.5,
-    "sand_red": 1.3,
+    "sand": 0.72,
+    "sand_red": 1.25,
     "glow_beams": 16.0,
     "film_contrast": 1.55
    }
