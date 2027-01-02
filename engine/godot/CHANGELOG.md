@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The ship's scrapes run out thin and go deeper; the reef's dust lies in straight streaks (2 Jan 2027, ships thread; in the main game on Gary's card of 21:23 Bangkok, "Yes, put it in")
+- Why: the catalogue's judges, 2 Jan, scrapes 64: "torn foil stuck onto the paint". Every gouge was as wide and as bare at its ends as in its middle, and the sheet round it stayed flat. Damage stays rough and uneven (Gary: "They look too perfect." to a thin clean version).
+- `look/ship_scars.gdshaderinc`, scar_gouges: how deep a gouge goes along its way (`run`): in over a fifth of it, out over more than half; metal shows only where it is deep, then primer, then paint worn thin; the smaller ones beside the worst one seldom reach the metal; under the worst one the sheet gives way in a broad shallow furrow (bends the light only, moves no points); torn flakes only where it is deep, primer darker, so that it no longer looks like metal.
+- FAULT MENDED: the pale reef dust beside a fresh scrape was drawn in swirls like wood grain. Its streaks took one of their directions from the hull's own curve, which turns from point to point. Each patch now carries the side the hull looks to where the rock pressed (`lime_out`; core/m09_vessel/ship_scars.gd `side`), and there is less of it after a scrape.
+- Weight of the hull's paint: 20,647 instructions after 20,515 (+0.6 %). Tests: ship_scars 23, sub_model 34, ship_body 13, ship_thrift 8, still_programs 3, shader_slots 2. Seen near and from the side by day, near by moonlight, the whole ship. NOT timed on the Mac.
+
 ## Her hand lies round the thrust lever as a resting hand does (2 Jan 2027, ships thread; in the main game on Gary's card of 21:22 Bangkok, "Yes, put it in")
 - Through her eyes only the back of her left hand showed on the lever: no thumb, no fingers, hardly the bar. Cause: the bar lay flat across (5 degrees), so the hand lay on it palm down.
 - The bar now rises 28 degrees to its inner end and comes 6 degrees nearer to her (`RAKE` in tools/small_sub/sub_b.py), and is 17 mm longer there for her thumb (`UPPER`). Record: grips L in core/m09_vessel/small_sub.json; the solver (core/m04_body/hand_grip.gd) finds the hold by itself. Her hands themselves are untouched.

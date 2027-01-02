@@ -25,6 +25,7 @@ uniform vec4 gouge_out[8];        // xyz = which way the hull looks there; w = i
 uniform vec2 gouge_ends[8];       // m: from and to, along the way
 uniform vec4 lime_at[4];          // xyz, m: where the reef's lime sits; w = its radius
 uniform vec4 lime_way[4];         // xyz = the way it was rubbed on, w = how much is left
+uniform vec4 lime_out[4];         // xyz = which way the hull looks there; 0 = not known
 uniform vec3 scar_primer = vec3(0.66, 0.62, 0.52);      // linear, all three: the pale primer
 uniform vec3 scar_coat = vec3(0.040, 0.050, 0.060);      // the dark undercoat that holds on the metal
 uniform vec3 scar_metal = vec3(0.50, 0.46, 0.40);      // aluminium of the sea; a little warm, as the water makes everything it mirrors blue
@@ -70,12 +71,15 @@ void scar_gouges(vec3 at, vec3 n, vec3 up, float hurt, float px, out vec4 lay, o
 		if (u < e.x || u > e.y || abs(v) > r || abs(dot(d, s)) > 0.6) continue;
 		float on = smoothstep(0.10, 0.50, dot(n, s)) * smoothstep(0.01, 0.12, hurt); if (on <= 0.0) continue;      // a side that the rock never saw keeps its paint
 		v += 0.10 * r * sin(u * 2.3 + own * 6.28);      // they swing a little, all together
-		float j = clamp(floor((v / r + 0.84) / 0.42), 0.0, 3.0), first = step(abs(j - 1.0 - floor(own * 1.99)), 0.5); vec3 k = fract(sin((own * 7.0 + j + 1.0) * vec3(12.99, 78.23, 37.72)) * 437.58);
+		float j = clamp(floor((v / r + 0.84) / 0.42), 0.0, 3.0), j1 = 1.0 + floor(own * 1.99), first = step(abs(j - j1), 0.5), t1 = (u - e.x) / (e.y - e.x);
+		float sx = (v + (0.63 - 0.42 * j1 - 0.12 * (fract(sin((own * 7.0 + j1 + 1.0) * 37.72) * 437.58) - 0.5)) * r) / 0.070; lean += b * 1.5 * sx * exp(-sx * sx) * smoothstep(1.0, 0.6, abs(v) / r) * smoothstep(0.30, 0.80, a) * smoothstep(0.0, 0.22, t1) * sqrt(1.0 - t1) * on;      // under the worst one the sheet itself has given way: a broad shallow furrow, which bends the light a hand's width to both sides
+		vec3 k = fract(sin((own * 7.0 + j + 1.0) * vec3(12.99, 78.23, 37.72)) * 437.58);
 		float len = e.y - e.x, from = e.x + len * mix(0.06 + 0.34 * k.x, 0.0, first), to = e.y - len * mix(0.10 + 0.40 * k.y, 0.0, first), t = (u - from) / (to - from);
 		vec4 g = texture(scar_grain, vec2(u / 0.62 + k.z, 0.23 * j + own)), f = texture(scar_grain, vec2(u * 2.3 - abs(v) * 1.1, v * 4.0 + own)), h = texture(scar_grain, vec2(u * 1.5 + own, v * 2.2 + k.x)); float x = v - (-0.63 + 0.42 * j + 0.12 * (k.z - 0.5)) * r - 0.003 * (g.b - 0.5), side = sign(x);      // g: how the groove swells and wanders along its way, f: how the lacquer holds beside it, h: how the primer and the undercoat hold
-		float wide = mix(0.30 + 0.30 * k.z, 1.0, first) * mix(0.0042, 0.0130, smoothstep(0.28, 0.72, a)) * step(0.28 + 0.10 * (1.0 - first) * (1.0 + j), a) * smoothstep(0.0, 0.10, t) * sqrt(clamp(1.5 - 1.5 * t, 0.0, 1.0)) * on * (0.70 + 0.6 * g.g);      // the rock jumps and bites: nowhere the same width
-		float flake = wide * (0.22 + 2.3 * smoothstep(0.50, 0.80, f.r) * smoothstep(0.35, 0.65, g.r)), q = abs(x) - wide, p = q - flake, soft = max(px * 0.6, 0.0007), seen = clamp(wide / max(0.45 * px, 1e-5), 0.0, 1.0) * step(0.0005, wide), ew = max(0.0032, px), over = side * dot(b, up), far = 1.0 - smoothstep(0.005, 0.014, px);
-		float roof = 0.5 - 0.5 * over, held = (0.12 + 0.38 * smoothstep(0.50, 0.66, h.r)) * (0.35 + 0.65 * roof), left = smoothstep(0.54, 0.66, h.b);      // here the undercoat still covers the metal's edge; here even the groove's bottom keeps some primer
+		float run = smoothstep(0.0, 0.22, t) * pow(clamp(1.0 - t, 0.0, 1.0), 0.80);      // how deep it goes along its way: in, then out over more than half of it
+		float wide = mix(0.30 + 0.30 * k.z, 1.0, first) * mix(0.0042, 0.0130, smoothstep(0.28, 0.72, a)) * step(0.28 + 0.10 * (1.0 - first) * (1.0 + j), a) * (1.30 * run + 0.10 * smoothstep(0.0, 0.10, run)) * on * (0.70 + 0.6 * g.g);      // the rock jumps and bites: nowhere the same width
+		float flake = wide * (0.22 + 2.0 * smoothstep(0.25, 0.75, run) * smoothstep(0.50, 0.80, f.r) * smoothstep(0.35, 0.65, g.r)), q = abs(x) - wide, p = q - flake, soft = max(px * 0.6, 0.0007), seen = clamp(wide / max(0.45 * px, 1e-5), 0.0, 1.0) * step(0.0005, wide), ew = max(0.0032, px), over = side * dot(b, up), far = 1.0 - smoothstep(0.005, 0.014, px);
+		float roof = 0.5 - 0.5 * over, held = (0.12 + 0.38 * smoothstep(0.50, 0.66, h.r)) * (0.35 + 0.65 * roof) + 1.3 * smoothstep(0.62, 0.12, run) + 0.55 * (1.0 - first), left = smoothstep(0.54, 0.66, h.b);      // here the undercoat still covers the metal's edge; here even the groove's bottom keeps some primer
 		vec4 c = vec4(smoothstep(wide * (0.3 + 2.6 * f.g) + 0.002, 0.0, p), clamp(0.5 - 0.5 * vec3(p, q, q + wide * (held + 1.7 * left * (1.0 - 0.6 * first))) / soft, 0.0, 1.0)) * seen; c.z *= c.y; c.w *= c.z;
 		float e1 = (p + 0.6 * ew) / ew, e2 = (q + 0.6 * ew) / ew, o1 = (p - 0.7 * ew) / ew, in1 = exp(-e1 * e1) * seen, in2 = exp(-e2 * e2) * c.y, out1 = exp(-o1 * o1) * seen;      // just inside the two steps, and on the lacquer just outside
 		float bowl = clamp(x / max(wide, 1e-4), -1.0, 1.0); lean += b * (1.05 * bowl * c.z + side * (0.45 * in1 + 0.30 * in2 - 0.60 * out1) * far); wall = mix(wall, -bowl * dot(b, up), c.y); edge = mix(edge, -over * min(in1 + 0.6 * in2, 1.0), max(in1, in2) * far); curl = max(curl, out1); lay = max(lay, c);
@@ -119,7 +123,7 @@ void ship_scars(vec3 at, vec3 n, inout float open, float kind, mat3 to_eye, vec3
 		base = mix(base, base * 1.2 + 0.06, smoothstep(0.1, 0.8, -over) * fall * edge * 0.8);      // the lower edge is lit: cut paint is pale
 		// 4 the gouges, layer by layer: paint worn thin and deep in colour, pale primer, the dark undercoat as a thin uneven seam, metal brushed the way it was dragged; the groove's upper wall in the shade, its lower one in the light, a thin shadow under every edge that looks down
 		base = mix(base, base * base * 0.62 + base * 0.10, lay.x * 0.65 * lacquer); rough = mix(rough, 0.62, lay.x * 0.8);
-		base = mix(base, pale * 0.80 * (1.0 + 0.16 * wall), lay.y * mix(1.0, 0.5, gum)); rough = mix(rough, 0.82, lay.y); base = mix(base, low_, lay.z); rough = mix(rough, 0.6, lay.z);
+		base = mix(base, pale * 0.58 * (1.0 + 0.16 * wall), lay.y * mix(1.0, 0.5, gum)); rough = mix(rough, 0.82, lay.y); base = mix(base, low_, lay.z); rough = mix(rough, 0.6, lay.z);
 		base = mix(base, mix(scar_metal, base * 0.70 + 0.22, gum) * (0.80 + 0.22 * wall) * (0.66 + 0.68 * fine), lay.w); rough = mix(rough, mix(0.40, 0.8, gum), lay.w); metal = mix(metal, 0.42, lay.w * (1.0 - gum));
 		base = mix(base, edge2 > 0.0 ? base * 1.20 + 0.03 : base * 0.55, abs(edge2) * 0.55 * (1.0 - gum)); base = mix(base, base * 1.22 + 0.07, curl * lacquer * 0.65);
 		n = normalize(n - tilt - lean * (1.0 - 0.6 * gum)); face = normalize(to_eye * n);
@@ -127,7 +131,7 @@ void ship_scars(vec3 at, vec3 n, inout float open, float kind, mat3 to_eye, vec3
 	if (dot(slope, slope) > 0.0) { face = normalize(to_eye * (n - slope)); float k = smoothstep(0.0, 0.7, low); open *= 1.0 - 0.6 * k; base *= 1.0 - 0.22 * k; }
 	for (int i = 0; i < 4; i++) if (lime_way[i].w > 0.01) {
 		vec3 d = at - lime_at[i].xyz; float u = dot(d, lime_way[i].xyz); float l2 = dot(lime_way[i].xyz, lime_way[i].xyz); float k = sqrt(max(dot(d, d) - u * u, 0.0) + u * u / (1.0 + 11.0 * l2)) / lime_at[i].w; if (k >= 1.0) continue;
-		float g = mix(scar_chip(at, n, 0.40).w, scar_line(at, normalize(lime_way[i].xyz + vec3(0.0, 0.0, 1e-3)), normalize(n + vec3(1e-3)), 2.2, 0.30).w, smoothstep(0.1, 0.6, l2)); float m = smoothstep(0.35, 0.65, g + 0.22 - 0.40 * k * k) * lime_way[i].w * (1.0 - k * k) * smoothstep(0.30, 0.62, open);
-		base = mix(base, vec3(0.66, 0.65, 0.58), m * 0.8); rough = mix(rough, 0.9, m); metal *= 1.0 - m;
+		float g = mix(scar_chip(at, n, 0.40).w, scar_line(at, normalize(lime_way[i].xyz + vec3(0.0, 0.0, 1e-3)), dot(lime_out[i].xyz, lime_out[i].xyz) > 0.5 ? lime_out[i].xyz : n, 2.2, 0.30).w, smoothstep(0.1, 0.6, l2)); float m = smoothstep(mix(0.35, 0.44, l2), mix(0.65, 0.70, l2), g + 0.22 - 0.40 * k * k) * lime_way[i].w * (1.0 - k * k) * smoothstep(0.30, 0.62, open);
+		base = mix(base, vec3(0.66, 0.65, 0.58), m * mix(0.8, 0.6, l2)); rough = mix(rough, 0.9, m); metal *= 1.0 - m;
 	}
 }

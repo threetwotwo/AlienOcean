@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship's scrapes run out thin and go deeper (2 Jan 2027, ships thread; in the game on Gary's card, 21:23 Bangkok, "Yes, put it in")
+- Scrapes stay rough, but end thin; the worst one is deeper and the sheet under it gives way, so the damage sits in the metal instead of on top of it. The pale reef dust beside a fresh scrape lies in straight streaks, no longer in swirls like wood grain.
+- Pictures: project files plans/ships/r42.
+
 ## Her left hand really holds the ship's thrust lever (2 Jan 2027, ships thread; in the game on Gary's card, 21:22 Bangkok, "Yes, put it in")
 - The lever's yellow bar slants up to her thumb, as a resting hand lies: through her eyes one sees thumb, finger and bar, before only the back of her hand. Her hands are the same. Models assets/vessel/r37.
 - A plain mend with it: the map on the left display goes dark softly where nobody has been; it had ended in a hard wavy line with an amber rim.
