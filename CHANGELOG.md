@@ -4,7 +4,7 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Her foam lies in airy water, and no dashes round it in the evening (3 Jan 2027, splash thread; waits for Gary's card)
+## Her foam lies in airy water, and no dashes round it in the evening (3 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
 Gary, 2 Jan: "Right direction. Improve white water."
 - What you will see: round the white of a leap the sea is pale with sunken bubbles; the foam is white where it lies thick, lets the water through where it is thin, and ends in a veil of single bubbles. Before: one flat white with a cut edge, like a sticker. In the evening the row of little white dashes along every edge of foam is gone (it is in the game today as well, round whatever makes foam).
 - No water string of a splash is thicker than a finger; a few hung there three centimetres thick and smooth, like tusks (`look/splash_drops` 0.3.1).
@@ -14,13 +14,13 @@ Gary, 2 Jan: "Right direction. Improve white water."
 - Checks: SL4 in `tests/test_splash_look.gd`; by picture 1,527 flashing dots before, 268 now. The sea's program grew by 1 % (11,174 instructions, 75 reads).
 - Rough: her foam keeps one outline while the crown stands. Not timed on the Mac.
 
-## No thin dark line beside a body in clear water (3 Jan 2027, splash thread; waits for the same card)
+## No thin dark line beside a body in clear water (3 Jan 2027, splash thread; in the game since 3 Jan, the same card)
 Gary, 29 Dec: "i see faint black thin hairlines too."
 - What you will see: looking down through the water at the girl, a fish or a stone, the thin dotted outline a hand away from it is gone, and with it stray dots of her suit's colour and a doubled edge.
 - Root: the sea finds what a bent ray meets in three steps, each from how far off the last spot lay. Where the last step came down on something clearly nearer, or half on its edge, that thing's colour was taken, though its own bend puts it elsewhere. Now the spot before stays (`look/sea_top` 0.15.1; one look at the depth picture more).
 - Check: V9 in `tests/test_sea_view.gd`: 40 stray dots a picture before, none now.
 
-## What flies above a splash: strokes of light, white strings, fine drops (2 Jan 2027, splash thread; waits for Gary's card)
+## What flies above a splash: strokes of light, white strings, fine drops (2 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
 Gary, 2 Jan: "Right direction. Improve white water." His words before: "Use real life references for all effects", "the sprays especially the ones in direct contact is still rough. Like ai coded."
 - What you will see: where the girl (or a dolphin, or the small ship) breaks the surface, white water stands up in frayed strings that are dark at the foot and bright at the tips, and round them flies a fan of very many fine drops and a few large ones. Before: glass rings, wires with an outline, and soft puffs of mauve smoke.
 - Root: every drop was drawn as a still ball of glass and every puff as torn noise on a card. Now a drop is what a film camera has of it, a soft stroke over half a picture's time (`look/splash_drops` 0.3.0), and a puff is the drops it is made of, each with its own size in metres, in a fan that points away from where it was thrown (`look/splash_mist` 0.5.0, `swarm`). When, where and how hard water is thrown is as before.
@@ -28,7 +28,7 @@ Gary, 2 Jan: "Right direction. Improve white water." His words before: "Use real
 - Checks: SL1 to SL3 in `tests/test_splash_look.gd`, in the nightly run; the old splash fails both of the first two.
 - Rough: her foam keeps one outline while the crown stands. Not timed on the Mac.
 
-## Her own foam, carried by her own water (2 Jan 2027, splash thread; waits for Gary's card)
+## Her own foam, carried by her own water (2 Jan 2027, splash thread; in the game since 3 Jan, Gary's card "Yes, put it all in")
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the girl leaps, falls in or swims fast, the white spreads with the water, opens into a net, goes to lace and dies away over pale water. Before, a leap left one flat white patch that faded where it lay. Close to her eye the single bubbles show.
 - Root: her white was a map drawn through a tile; now the same small rafts of bubbles that a rock's surf has (`FoamGrains` 0.2.0) ride on her own wake's water (`TouchPool` tells how it runs). One set for both: beside the ship or a rock there is one foam, no seam. In a storm the sea's own map takes her white, as before.
