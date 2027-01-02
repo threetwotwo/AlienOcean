@@ -85,7 +85,7 @@ func plug_tick(dt: float, services) -> void:
 		var o: One = ones[i]; var off := _eye.distance_to(o.home); o.body.visible = off < FAR
 		if not o.body.visible or o.body.skel == null: continue
 		if o.mind != null:
-			o.owed += dt; if off > HALF and (ticks + i) % 2: continue
+			o.owed += dt; if off > HALF and (ticks + i) % (4 if o.body.seen_from > ShellAnimal.STILL_M and o.mind.vel.length_squared() < 1e-8 and o.mind.flip_t < 0.0 and o.body.on_soft == false else 2): continue      # (one that stands that far off keeps still: it is asked half as often)
 			o.body.turns = maxi(many, 1) if off < 1.8 else 1; o.live(o.owed, _eye, a.pace if a != null else 0.0, off < 1.8 and many > 1 and (ticks + o.turn_) % (2 if many == 2 and o == first else 4) != 0); o.owed = 0.0; continue      # (those close to her take turns with the whole of it)
 		o.think(dt, _eye, a.pace if a != null else 0.0); o.body.pose(o.pos, o.way(o.face), o.lean, dt)
 	tick_ms += (Time.get_ticks_usec() - t0) / 1000.0; ticks += 1

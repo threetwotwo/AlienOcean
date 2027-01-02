@@ -80,7 +80,7 @@ func act(dt: float) -> void:
 	shift = Vector3.ZERO; tilt = Vector3.ZERO; curl = 0.0; fan = 0.0; row = 0.0; churn = 0.0; lash = 0.0; brood = 0.0; flap = 0.0; wag = 0.0; stalk = [Vector3.ZERO, Vector3.ZERO]; feel_ = [Vector3.ZERO, Vector3.ZERO]; fold = 0.0; net_on = 0.0; pinch = {}
 	for L in limb.values(): L.there = false
 	_carriage(dt)
-	_owe += dt; _beat += 1; var every := 1 if b.seen_from < 1.2 else (2 if b.seen_from < 1.8 else 4)      # (from 2 m its limbs may cut 2 mm into each other within one dot of the picture)
+	_owe += dt; _beat += 1; var every := (1 if b._walk > 0.1 or curl_now > 0.0 else 2) if b.seen_from < 1.2 else (2 if b.seen_from < 1.8 else 4)      # (from 2 m its limbs may cut 2 mm into each other within one dot of the picture)
 	if b.turns > 1: every = maxi(every, 4)
 	if keep_apart and _beat % every == 0: _apart(_owe); _owe = 0.0
 	for w in k_of: call("_do_" + w, k_of[w], since[w], dt)
@@ -99,7 +99,7 @@ func _carriage(_dt: float) -> void:
 		var s: String = ["_l", "_r"][j]; var m := 1.0 - 2.0 * j
 		for role: String in ["arm", "hand", "jaw", "rear"]:
 			var w: String = role + s; if not limb.has(w) or limb[w].leg != null: continue
-			if b.seen_from < 1.2 or _beat % 4 == 0 or not _sway.has(w): var q_ := role.length(); _sway[w] = Vector3(0.03 * drift(20 + 3 * j + q_, 0.16), 0.035 * drift(21 + 5 * j + q_, 0.13), 0.03 * drift(23 + 7 * j + q_, 0.15)) * u
+			if _beat % 4 == 0 or not _sway.has(w): var q_ := role.length(); _sway[w] = Vector3(0.03 * drift(20 + 3 * j + q_, 0.16), 0.035 * drift(21 + 5 * j + q_, 0.13), 0.03 * drift(23 + 7 * j + q_, 0.15)) * u
 			limb[w].by((_sway[w] as Vector3) * life)
 		if limb.has("arm" + s) and body.has("arms"): var a: Array = body.arms; limb["arm" + s].by(Vector3(-m * float(a[0]), float(a[1]), float(a[2])) * u * (1.0 - k("probe")))      # (a hand that works goes to its place, not beside it)
 	if body.has("run_arms") and has("arm"): var ra: Array = body.run_arms; for j in 2: _arm(j, Vector3(-(1.0 - 2.0 * j) * float(ra[0]), float(ra[1]), float(ra[2])) * b._walk)      # (as it runs its body dips between them: they are carried higher and wider, the face stays free)
