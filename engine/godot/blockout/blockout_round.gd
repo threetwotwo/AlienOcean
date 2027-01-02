@@ -1,4 +1,4 @@
-## Blockout round 0.2.0 (blockout kit, ecosystem thread, 28 Dec 2026): draws core/m35_lives/round.gd in plain shapes: a small group of tall, flat fish (longfin batfish) that goes one round all day as one.
+## Blockout round 0.3.0 (blockout kit, ecosystem thread, 28 Dec 2026): draws core/m35_lives/round.gd in plain shapes: a small group of tall, flat fish (longfin batfish) that goes one round all day as one.
 ## A GameRoot plug, and a thing she can film. How much free water there is along the round is felt once, with balls.
 ## With "body" (a school species, core/m31_school/school_species.json) the game's own fish swims the round instead (FishSchool, moved by round.gd).
 ## Record "round": {seed, species, label, body, long: m from nose to tail, way: [[x, y, z], ...] closed, gate: which of them, params}
@@ -19,7 +19,9 @@ func room_at(q: Vector3) -> float:            # the largest ball of free water r
 		if sp.intersect_shape(par, 1).is_empty(): lo = s.radius
 		else: hi = s.radius
 	return lo
-func feel() -> void: _set = true; round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
+func _free(a: Vector3, b: Vector3, wide: float) -> bool:      # a way so wide (a ball of that radius) without rock or wood
+	var s := SphereShape3D.new(); s.radius = wide; var par := PhysicsShapeQueryParameters3D.new(); par.shape = s; par.collision_mask = 1; par.transform.origin = a; par.motion = b - a; return get_world_3d().direct_space_state.cast_motion(par)[0] >= 1.0
+func feel() -> void: _set = true; round_.free = _free; round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
 
 func _ready() -> void:
 	name = "Round"; add_to_group("observe_subjects")
@@ -34,7 +36,7 @@ func _body() -> void:
 	school.process_mode = Node.PROCESS_MODE_DISABLED; add_child(school)
 func _feed() -> void:
 	var s = school.sim; s.brain = round_; _fed = true
-	for i in round_.fish.size(): var f = round_.fish[i]; s.L[i] = float(rec.get("long", 0.45)) * (0.9 + 0.2 * f.bold) / (s.bl * school._p_size[i]); s.x[i] = (f.pos - s.origin) / s.bl
+	for i in round_.fish.size(): var f = round_.fish[i]; s.L[i] = float(rec.get("long", 0.45)) * lerpf(0.82, 1.16, float(i * 3 % 7) / 6.0) / (s.bl * school._p_size[i]); s.x[i] = (f.pos - s.origin) / s.bl
 
 ## A longfin batfish, 0.45 m from nose to tail: a disc of a body with two dark bars, a long swept fin over and under it. The nose is -z.
 static func _mesh() -> Mesh:
@@ -60,6 +62,7 @@ static func _mesh() -> Mesh:
 func plug_tick(dt: float, services) -> void:
 	if not _set: feel()
 	var u := Time.get_ticks_usec(); var a = services.actors.player(); if a != null: _eye = a.pos
+	var cam := get_viewport().get_camera_3d(); if cam != null: round_.gaze = -cam.global_basis.z
 	if school != null and school.sim != null and round_.mid().distance_to(_eye) < FAR + 2.0:
 		if not _fed: _feed()
 		school.sim.her = _eye; school.sim.her_v = a.pace if a != null else 0.0
