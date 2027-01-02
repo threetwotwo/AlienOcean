@@ -24,7 +24,8 @@ def test_before_a_snout_the_distance_is_the_true_one(head):
     N = np.stack([form.sd_body(P + e * d) - form.sd_body(P - e * d) for d in np.eye(3)], -1); N /= np.linalg.norm(N, axis=1, keepdims=True); raw, own = [], []
     for t in (0.003, 0.005): q = P + t * N; d = form.sd_body(q); raw.append(np.abs(d - t).max() / t); own.append(np.abs(f.off(q, d.copy()) - t).max() / t)
     assert max(own) < 0.2 and max(own) <= max(raw) + 1e-6, (own, raw)
-    q = P - 0.002 * N; d = form.sd_body(q); assert np.array_equal(f.off(q, d.copy()), d)      # (inside the skin nothing changes)
+    q = P - 0.002 * N; d = form.sd_body(q); assert np.abs(f.off(q, d.copy()) + 0.002).max() <= np.abs(d + 0.002).max() + 1e-6      # (as deep under the skin as the fold behind the lips lays bare it is the true one too, 2 Jan)
+    deep = 5 * face.FOLD * f.rm; q = P - deep * N; d = form.sd_body(q); assert np.array_equal(f.off(q, d.copy()), d)      # (and further in nothing changes)
 
 
 def ring(m=12, rows=6):

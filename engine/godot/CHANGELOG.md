@@ -4,8 +4,9 @@
 - What you will see: nothing yet on your own way; she is ready for her nest beyond the garden (animal stories thread), where she takes the place of the smaller Picasso triggerfish that stands in for her. Pictures: look/titan_jan2/ in the project files.
 - Balistoides viridescens, 72 cm with the tail: net of yellow scales, gold cheek with a ragged edge, dark band over thick grey lips, white eye cones that each look by themselves, golden spots on a brown crown, black teeth along the fins. Her back spine lies shut and locks upright when she warns (gait.raise).
 - Pack balistoides_viridescens_nemo r1_jan2; species name titan_triggerfish. Read by eye off photos of living ones, which are not in the game or the repo.
-- Head-on, redone on his word: a round crown, a narrower mouth, a few stout teeth, grey lips all the way round.
+- Head-on, redone on his word: a round crown, a snout round at its tip, one even roll of grey lips, a narrower mouth with a few stout teeth.
 - Tracer, for every traced fish: a mark's zone holds its whole outline; cut at height 1.3 it left a hole at the tip of the snout (test_coats.py).
+- Maker, for every fish at its next build: thick lips bend evenly over their own thickness, and the fold behind them follows the true distance under the skin too; before, it left a notch under each corner of her lower lip (face.py, test_thick_lips.py). Six other fish: mouths move by at most .04 % of their length.
 - Rough: folded, the spine still stands up a little. Not seen in motion in the game's light, not timed on the Mac.
 
 ## The ship's scrapes run out thin and go deeper; the reef's dust lies in straight streaks (2 Jan 2027, ships thread; in the main game on Gary's card of 21:23 Bangkok, "Yes, put it in")
