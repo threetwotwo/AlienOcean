@@ -850,6 +850,9 @@ static func room_ev() -> float:      # the stops the rooms add to the level's ow
 	return e
 static func rooms_say_ev() -> bool: return _rooms.any(func(r: Array) -> bool: return (r[3] as Dictionary).has("ev"))      # (then the level is lit by hand throughout: outside its rooms the eye opens no further either, a bay between high walls is no cave)
 func meter_opens(deep: float, room: float) -> float: return room if rooms_say_ev() else METER_UP * _day_eye * (1.0 - smoothstep(20.0, 50.0, deep)) * (1.0 - smoothstep(0.6, 0.95, sky_seen))
+## Some levels get their brightness in the finish ("film_ev") and not at the camera: she sees it all the same. Left out, the coral trees (2.3 stops there) read five times darker than they stand in the picture, and her eye washed them out (2 Jan 2027).
+## Where the rooms name their stops it stays out: there it only asks whether she is in the dark, and how far to open is the room's word (the First Cave as Gary picked it)
+func meter_finish() -> float: return 0.0 if rooms_say_ev() else of_level("film_ev", LOOK_FILM_EV) * _film_share
 func meter_lag(dt: float, others: float, deep := 0.0) -> float:
 	if not METER: _meter_ev = 0.0; return 0.0
 	if meter == null:
@@ -858,7 +861,7 @@ func meter_lag(dt: float, others: float, deep := 0.0) -> float:
 	if open + METER_DOWN <= 0.0 and _meter_ev < 1e-3: _meter_ev = 0.0; return -room      # nothing to open for: it does not look
 	_meter_wait -= dt; if _meter_wait <= 0.0: _meter_wait = 0.1; meter.want = true
 	var nits := meter.now; if nits <= 0.0: _meter_ev = minf(room, open); return _meter_ev - room      # no picture read yet: as the place is set
-	meter_sees = nits * _exp0 * pow(2.0, others - room); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
+	meter_sees = nits * _exp0 * pow(2.0, others - room + meter_finish()); var off := log(METER_AIM / maxf(meter_sees, 1e-9)) / log(2.0)
 	var to := clampf(METER_K * (signf(off) * maxf(absf(off) - METER_CALM, 0.0)), -METER_DOWN * (1.0 - smoothstep(0.0, 0.3, -others)), open)      # (toward the sun or the window overhead it closes already, as picked: nothing on top)
 	_meter_new = maxf(_meter_new - dt, 0.0) if _meter_at.distance_to(_eye_at) < ROOM_LEAP else 1.0; _meter_at = _eye_at; if _meter_new > 0.0: _meter_ev = to      # put somewhere else (a new start, a cut): an eye that has long been there
 	_meter_ev += (to - _meter_ev) * (1.0 - exp(-dt / (METER_OPEN if to > _meter_ev else METER_SHUT)))

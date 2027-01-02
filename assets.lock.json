@@ -7107,6 +7107,34 @@
    "built_by": "creatures/soft/soft_life.py"
   },
   {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft.glb",
+   "md5": "2b89ec156f0d596dc7aeb4a596b4aa45",
+   "bytes": 7673228,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_LOD1.glb",
+   "md5": "c0284947fc2115de0949bf9293ac1c28",
+   "bytes": 1404372,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_LOD2.glb",
+   "md5": "54bd4b07e753b77302486bf9f7b2dc80",
+   "bytes": 457212,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_carpet/soft_close.glb",
+   "md5": "0fbba19bd937de40c8585a3c3b65198a",
+   "bytes": 12591408,
+   "store": "project files assets/life/soft/anemone_carpet/soft_v1_jan2/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
    "path": "engine/godot/assets/creatures/lantern_sponge/a.glb",
    "md5": "265a625e80e204519a05fce4a19fab3c",
    "bytes": 389296,
@@ -44753,6 +44781,27 @@
    "built_by": "creatures/shell/shrimp.py stenopus_hispidus"
   },
   {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body.glb",
+   "md5": "ea176752373f11ecf235a0c1e082eb01",
+   "bytes": 7957884,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body_LOD1.glb",
+   "md5": "8728dfcc6139ec8ea35ddc3096843308",
+   "bytes": 603984,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anemone_shrimp/body_LOD2.glb",
+   "md5": "2a6274da8440bcb8351757a5f52ce8fa",
+   "bytes": 316240,
+   "store": "project files assets/creatures/shell/r11/anemone_shrimp.tar",
+   "built_by": "creatures/shell/shrimp.py thor_amboinensis"
+  },
+  {
    "path": "engine/godot/assets/creatures/porcelain_crab/body.glb",
    "md5": "21622cf5c36ea10491c537e0484374aa",
    "bytes": 10211028,
@@ -49450,13 +49499,6 @@
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
-   "path": "engine/godot/assets/sound/grains.json",
-   "md5": "6b187fab8e16dcd274814b3a41437e72",
-   "bytes": 82091,
-   "store": "project files assets/sound/sound_r7.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
-  },
-  {
    "path": "engine/godot/assets/sound/gulp.wav",
    "md5": "b25d4c2687bcc1e4078e49eda6735b88",
    "bytes": 978924,
@@ -49875,6 +49917,118 @@
    "bytes": 37083,
    "store": "project files assets/sound/sound_r7.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/grains.json",
+   "md5": "d5fbfd0b6e0acef742c2e1f23409c318",
+   "bytes": 99663,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_drop.wav",
+   "md5": "6ff00c4439646ec63c7b9ee4dc05f08f",
+   "bytes": 466988,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_glass_0.ogg",
+   "md5": "9a452e03bfc699dbb3400bb536dc646e",
+   "bytes": 70671,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_glass_1.ogg",
+   "md5": "86d8e4c0cf31374a530ac17126794610",
+   "bytes": 123018,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_pat.wav",
+   "md5": "b057d113aab561a171138a1f652e2885",
+   "bytes": 167084,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_plink.wav",
+   "md5": "bd6c90ace0ba577dfa5f67d280a5a13f",
+   "bytes": 511754,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_roar_0.ogg",
+   "md5": "90e382a4336dd2855758119dac7964a3",
+   "bytes": 56769,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_roar_1.ogg",
+   "md5": "6cb48d5f408db8626611a9ad03c65967",
+   "bytes": 57210,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_roar_2.ogg",
+   "md5": "46022b5d6dab503325383dff6c11adff",
+   "bytes": 209174,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_0.ogg",
+   "md5": "5e4418c591aa2efce5cd697c6199a85d",
+   "bytes": 345468,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_1.ogg",
+   "md5": "99895608f4b86cb2beb78ec5af662c40",
+   "bytes": 365252,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_2.ogg",
+   "md5": "19661a5014f48ccb6bc43df58655893b",
+   "bytes": 284936,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_sea_3.ogg",
+   "md5": "a2781271d230a2dcd5f8bd1a31db9004",
+   "bytes": 359235,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_tap.wav",
+   "md5": "71adc5cb6e3a2db3e2f39f2b7d95c9a6",
+   "bytes": 442412,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_under_0.ogg",
+   "md5": "6d58cda842a845aa5be6a5d381159a81",
+   "bytes": 198303,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/rain_under_1.ogg",
+   "md5": "3693631d5129b4c5d00f49d6cd92ca5a",
+   "bytes": 186635,
+   "store": "project files assets/sound/sound_r8.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_cliff_e6.glb",
