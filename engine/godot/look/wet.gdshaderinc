@@ -8,6 +8,7 @@
 #define WET_SKIN
 #include "res://look/rain_air.gdshaderinc"
 uniform sampler3D wet_tex : filter_linear, repeat_disable, hint_default_black;
+uniform sampler3D wet_was : filter_linear, repeat_disable, hint_default_black; uniform float wet_mix = 1.0;      // the water is worked out 15 times a second: the step before, and how far we are from it to the last one (shown as it came it jumped, Gary 2 Jan: "Jittery")
 uniform vec3 wet_org = vec3(0.0);      // the box's corner, m, in the thing's own axes
 uniform vec3 wet_inv = vec3(0.0);      // 1 / its size
 uniform vec3 wet_sea = vec3(0.0, 0.0, -1e4);      // the sea's face at this thing, as it lies now: how it rises to x and z, and its height where both are nought
@@ -19,9 +20,12 @@ vec3 wet_lit(vec3 p) { return p.y > dot(wet_sea, vec3(p.xz, 1.0)) ? vec3(p.x, ma
 uniform vec2 wet_wash = vec2(-1e4, 99.0);      // a thing without a box: how high the last wave washed over it (m, in the world), how long ago (s)
 float wet_wash_at(float y) { return wet_wash.x > y ? min(sqrt((wet_wash.x - y) / (1.26 * max(wet_wash.y, 0.02))), 1.0) * exp(-0.05 * wet_wash.y) : 0.0; }      // the sheet it left, thinning from its top (Jeffreys, as in look/wet_body.glsl)
 float wet_sea_y(vec3 p) { return dot(wet_sea, vec3(p.xz, 1.0)); }
+// is this place out of the water: 1, or under it: 0. The sea's face at a thing is known as a plane only, and a storm's short waves stand a hand's width over or under it. Looked at from the air it goes over slowly with the depth, so what a
+// trough lays bare is not cut off by a dark band; the drawn sea itself makes the sharp line. Looked at from below the line is the plane's
+float wet_over(vec3 p, vec3 eye) { float h = p.y - wet_sea_y(p); return mix(smoothstep(-0.02, 0.03, h), smoothstep(-0.34, -0.03, h), smoothstep(-0.05, 0.10, eye.y - wet_sea_y(p))); }
 uniform vec2 wet_own = vec2(0.0);      // how wet a thing without a box is, all of it alike: held, running
 // held water, running water, the sheet the sea has left
-vec3 wet_here(vec3 p, vec3 n) { if (wet_inv.x <= 0.0) return vec3(wet_own, 0.0); vec4 t = textureLod(wet_tex, (p + n * 0.012 - wet_org) * wet_inv, 0.0); return t.a > 0.02 ? t.rgb / t.a : vec3(0.0); }
+vec3 wet_here(vec3 p, vec3 n) { if (wet_inv.x <= 0.0) return vec3(wet_own, 0.0); vec3 u = (p + n * 0.012 - wet_org) * wet_inv; vec4 t = mix(textureLod(wet_was, u, 0.0), textureLod(wet_tex, u, 0.0), wet_mix); return t.a > 0.02 ? t.rgb / t.a : vec3(0.0); }
 vec3 wet_h(ivec3 c, int s) { return rain_h3(c.x + 17 * s, c.y * 31 + c.z, c.z * 7 + s); }
 // one size of bead: cube side m. rgb = slope of the water's skin (away from the thing's own), a = how much of a bead is here (its outline last: 1 deep inside)
 // The cubes lie askew to the thing (WET_TURN), each size its own way, so no flat side cuts them in rows; the space they stand in is bent a little and every ball is drawn out one way, so none is a true circle.
@@ -51,6 +55,8 @@ vec4 wet_run(vec3 p, vec3 n, vec3 up, float much, float px) {
 vec3 wet_sky(vec3 r) { return sky_dome_nits(normalize(vec3(r.x, abs(r.y) + 0.02, r.z))) * mix(0.22, 1.0, smoothstep(-0.10, 0.06, r.y)); }
 vec3 wet_light(vec3 n, float up) { vec3 zen = sky_dome_nits(vec3(0.0, 1.0, 0.0)), by = sky_dome_nits(normalize(vec3(n.x, 0.5, n.z))); vec3 l = mix(by * 0.24, mix(by, zen, up), up); return mix(vec3(dot(l, vec3(0.2126, 0.7152, 0.0722))), l, 0.35); }      // (the eye takes a grey sky for white: lit by its full blue the ship's orange turned mustard)
 vec3 wet_fill(vec3 n, float up) { return wet_light(n, up) / max(water_amb_ref, vec3(1e-9)); }
+// what lies under the line has the sky's light too where it is looked at from the air (the sea takes its share in look/sea_top); looked at from below it has the water's, as before. k: 1 = over the line
+float wet_air(float k, vec3 p, vec3 eye) { return max(k, smoothstep(-0.05, 0.10, eye.y - wet_sea_y(p))); }
 #endif
 // A thing that bends as it moves (the girl, her hair) has no box of cells: how wet it is is one number for all of it, and its beads lie on its sheet
 uniform float wet_sheet = 0.0;      // m of skin for the whole width of the sheet
@@ -58,24 +64,32 @@ uniform float wet_sheet = 0.0;      // m of skin for the whole width of the shee
 #ifdef WET
 vec3 wet_glint(vec3 N, vec3 V) { return sky_dome_nits(vec3(0.0, 1.0, 0.0)) * 0.75 * smoothstep(0.86, 0.97, dot(N, normalize(vec3(-V.x * 0.55, 0.80, -V.z * 0.55)))); }
 #endif
-// THE SHEET a wave leaves: whole and smooth at first, no bead in it. Its upper edge is torn into tongues, thick and round along its rim (the water pulls itself together there), and small waves run down in it. s: how thick (look/wet_body.glsl).
-// rgb = the lean of its skin, a = is it here. Photographs: a hull as the wave falls off it, rock in the wash, the tear of a film on a pane. Judging only.
+// THE SHEET a wave leaves (2 Jan, second go; Gary: "Jittery and doesn't look right"): one smooth skin of water. Nothing in it is finer than a finger: it is drawn out downward, its edge lets go in long soft tongues, and it moves slowly.
+// s: how thick (look/wet_body.glsl). rgb = the lean of its skin, a = is it here. Photographs: a hull as the wave falls off it, water on car paint. Judging only.
 float wet_n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); ivec3 c = ivec3(int(i.x), int(i.y), 7); return mix(mix(wet_h(c, 3).x, wet_h(c + ivec3(1, 0, 0), 3).x, f.x), mix(wet_h(c + ivec3(0, 1, 0), 3).x, wet_h(c + ivec3(1, 1, 0), 3).x, f.x), f.y); }
 vec4 wet_film(vec3 p, vec3 n, vec3 up, float s, float px) {
 	if (s <= 0.04) return vec4(0.0); vec3 side = cross(up, n); float flat_ = length(side); side = flat_ > 0.05 ? side / flat_ : vec3(1.0, 0.0, 0.0); vec3 down = normalize(cross(side, n) + vec3(1e-5)); down *= dot(down, up) > 0.0 ? -1.0 : 1.0;      // (along the skin)
 	vec3 f = p - up * dot(p, up); float x = dot(f, abs(side.x) > abs(side.z) ? vec3(1.0, 0.0, 0.45) : vec3(0.45, 0.0, 1.0)), y = dot(p, up);      // (two readings, by the way the skin looks; the sheet hides where they meet)
-	float tear = 0.75 * wet_n(vec2(x / 0.085, y / 0.26)) + 0.25 * wet_n(vec2(x / 0.030 + 9.0, y / 0.09)), at = s - (0.12 + 0.24 * tear), aa = 0.006 + 0.6 * px; float here = smoothstep(0.0, aa, at); if (here <= 0.0) return vec4(0.0);
-	float rim = (1.0 - smoothstep(0.0, 0.07, at)) * smoothstep(0.02, 0.006, px), t = rain_k.y; vec3 lean = -down * rim * 0.9;
-	float fine = smoothstep(0.02, 0.004, px); if (fine > 0.0) { vec2 q = vec2(x / 0.055, (y + t * (0.25 + 0.35 * s)) / 0.035), e = vec2(0.15, 0.0); float a = wet_n(q); lean += (side * (wet_n(q + e) - a) + down * (a - wet_n(q + e.yx)) * 1.6) * fine * 2.0 * s * clamp(flat_ * 1.5, 0.25, 1.0); }
-	return vec4(lean, here);
+	float tear = wet_n(vec2(x / 0.075, y / 0.50)), here = smoothstep(0.0, 0.18, s - (0.08 + 0.26 * tear)); if (here <= 0.0) return vec4(0.0);
+	float fine = smoothstep(0.03, 0.006, px) * clamp(flat_ * 1.5, 0.25, 1.0); vec2 q = vec2(x / 0.065, (y + rain_k.y * 0.20) / 0.42), e = vec2(0.2, 0.0); float a = wet_n(q);
+	return vec4((side * (wet_n(q + e) - a) * 2.0 * s + down * here * (1.0 - here) * 1.4) * fine, here);
+}
+// WHAT RUNS OUT OF STONE: a sea rock just after a wave is dark and shiny all over, and out of its cracks and off its ledges run threads of white water, broad at first, gone after a few seconds (photographs: Porto Moniz, Madeira, Dietmar Rabich, CC BY-SA 4.0).
+// s: the sheet; deep_: how much of a hollow this is (0 .. 1). How white it is here
+float wet_stream(vec3 p, vec3 n, vec3 up, float s, float deep_, float px) {
+	float steep = smoothstep(0.25, 0.65, length(cross(up, n))), much = smoothstep(0.16, 0.62, s) * steep; if (much <= 0.0) return 0.0;
+	vec3 f = p - up * dot(p, up), side = cross(up, n); float x = dot(f, abs(side.x) > abs(side.z) ? vec3(1.0, 0.0, 0.45) : vec3(0.45, 0.0, 1.0)), y = dot(p, up); x += 0.030 * sin(y * 8.0 + x * 5.0) + 0.012 * sin(y * 23.0 + 2.0);
+	float lane = 0.6 * wet_n(vec2(x / 0.060, y / 0.80)) + 0.4 * wet_n(vec2(x / 0.021 + 5.0, y / 0.45)) + 0.25 * deep_, at = 0.92 - 0.30 * much, thread = smoothstep(at, at + 0.22, lane);
+	float t = rain_k.y * 0.90, close_ = smoothstep(0.009, 0.003, px), fall = mix(0.5, 0.6 * wet_n(vec2(x / 0.011, (y + t) / 0.16)) + 0.4 * wet_n(vec2(x / 0.005 + 3.0, (y + t * 1.25) / 0.07)), close_);      // (water torn white by its fall: fine strands, never a whole white band)
+	return thread * smoothstep(0.62 - 0.45 * thread, 0.95 - 0.35 * thread, fall + 0.12) * much;
 }
 struct WetSkin { vec3 lean; float film; float bead; float held; float deep; float edge; float sheet; };
 // p, n, up in the thing's own axes; thirsty: 0 lacquer, glass, metal .. 1 cloth, stone, sand; px: m of skin in a pixel
 WetSkin wet_skin(vec3 p, vec3 n, vec3 up, float thirsty, float px) {
 	WetSkin o; vec3 w = wet_here(p, n); float beads = (1.0 - thirsty) * (1.0 - 0.55 * smoothstep(0.5, 1.6, w.y)); vec4 a = wet_bead(p, n, 0.0058, w.x * beads * 1.9, 0, px), b = wet_bead(p, n, 0.0125, w.x * beads * 1.35, 1, px), c = wet_bead(p, n, 0.026, w.x * beads * 0.8, 2, px), e = wet_bead(p, n, 0.052, (w.x * 0.60 + 0.2 * w.y) * beads * smoothstep(0.1, 0.8, dot(n, up)), 3, px), r = wet_run(p, n, up, min(w.y * 0.8 + 0.12 * w.x, 1.0) * (1.0 - 0.7 * thirsty), px);
-	vec4 m = a; if (b.a > 0.0) m = b; if (c.a > 0.0) m = c; if (e.a > 0.0) m = e; if (r.a > m.a * 0.8) m = r; vec4 f = wet_film(p, n, up, w.z, px); m *= 1.0 - f.a; o.lean = m.rgb * m.a + f.rgb * f.a * 0.5; o.bead = m.a; o.edge = clamp(length(m.rgb) / 1.35, 0.0, 1.0) * m.a; o.held = w.x; o.deep = w.x * thirsty;
+	vec4 m = a; if (b.a > 0.0) m = b; if (c.a > 0.0) m = c; if (e.a > 0.0) m = e; if (r.a > m.a * 0.8) m = r; vec4 f = thirsty > 0.9 ? vec4(0.0) : wet_film(p, n, up, w.z, px); m *= 1.0 - f.a; o.lean = m.rgb * m.a + f.rgb * f.a * 0.5; o.bead = m.a; o.edge = clamp(length(m.rgb) / 1.35, 0.0, 1.0) * m.a; o.held = w.x; o.deep = w.x * thirsty;
 	// rain that strikes a wet top: rings in the film, seen on what lies level
-	o.sheet = f.a; o.film = max(max(m.a, f.a), max(thirsty * smoothstep(0.55, 1.0, w.x) * 0.75, smoothstep(0.25, 1.1, w.y) * 0.85)); return o;
+	o.sheet = thirsty > 0.9 ? w.z : f.a; o.film = max(max(m.a, f.a), max(thirsty * smoothstep(0.55, 1.0, w.x) * 0.75, smoothstep(0.25, 1.1, w.y) * 0.85)); return o;
 }
 // beads on a sheet: uv times wet_sheet is metres; the lean comes back along the sheet (x, y), a the bead
 vec4 wet_sheet_beads(vec2 uv, float much, float px, float big) {      // big: how large the beads are

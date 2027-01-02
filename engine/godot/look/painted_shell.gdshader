@@ -94,12 +94,12 @@ void fragment() {
 	}
 	float dust = dust_k * smoothstep(0.55, 1.0, nw.y) * open * step(dry_r, length(v_at)); base = mix(base, vec3(0.60, 0.56, 0.46), dust * 0.5);
 #ifdef WET
-	float wet_f = 0.0, wet_b = 0.0, above_ = smoothstep(-0.02, 0.03, wpos.y - wet_sea_y(wpos)); if (above_ > 0.0 && length(v_at) > dry_r) {      // what the sea or the rain left on it (look/wet.gdshaderinc)
+	float wet_f = 0.0, wet_b = 0.0, above_ = wet_over(wpos, INV_VIEW_MATRIX[3].xyz); if (above_ > 0.0 && length(v_at) > dry_r) {      // what the sea or the rain left on it (look/wet.gdshaderinc)
 		vec3 nb_ = normalize(transpose(mat3(MODEL_MATRIX)) * nw), up_ = normalize(vec3(0.0, 1.0, 0.0) * mat3(MODEL_MATRIX)); float px_ = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y); px_ /= max(sqrt(clamp(dot(NORMAL, VIEW), 0.0, 1.0)), 0.35);
 		WetSkin q = wet_skin(v_at + part_at, nb_, up_, smoothstep(0.45, 0.75, sur.x) * (1.0 - metal), px_); wet_f = q.film * above_; wet_b = q.edge * above_; dust *= 1.0 - q.held;
 		base = mix(base, base * (0.42 + 0.35 * base), q.deep * above_);      // (light that goes in comes out less often, and deeper: Lekner & Dorf 1988)
 		vec3 tilt_ = mat3(MODEL_MATRIX) * q.lean; base *= 1.0 - above_ * q.bead * (0.10 + 0.62 * smoothstep(0.35, 0.95, q.edge) * clamp(0.55 - 0.45 * tilt_.y, 0.0, 1.0) - 0.30 * smoothstep(0.1, 0.5, -tilt_.y) * (1.0 - smoothstep(0.55, 0.9, q.edge)));      // (a drop is a lens: it gathers the sky's light on its lower half, inside a dark rim)
-		nw = normalize(nw + mat3(MODEL_MATRIX) * (q.lean * above_)); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); sur.x = mix(sur.x, 0.10, wet_f);
+		nw = normalize(nw + mat3(MODEL_MATRIX) * (q.lean * above_)); NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz); sur.x = mix(sur.x, 0.10, wet_f); base *= mix(vec3(1.0), vec3(0.72, 0.64, 0.56) + 0.25 * base, q.sheet * above_);      // (under a whole sheet of water the paint is deeper: one sees where the wave has just been)
 	}
 #endif
 	SPECULAR = 0.0; ALBEDO = base; ROUGHNESS = mix(clamp(sur.x, 0.2, 0.9), 0.8, dust);
@@ -112,7 +112,7 @@ void fragment() {
 	float lacq = gloss * (1.0 - metal) * step(0.001, lac_k), rr = mix(sur.x, lac_r, lacq), waves = sin(dot(wpos, vec3(1.9, 0.0, 1.1)) + TIME * 0.9) + sin(dot(wpos, vec3(-1.3, 0.7, 2.3)) - TIME * 1.3);
 	float mid_ = mix(0.66, lac_at, lacq); float win = smoothstep(mid_ - 0.5 * rr, mid_ + 0.5 * rr, r.y + waves * lac_w * lacq) * window_k * mix(1.0, lac_k, lacq); float lo = clamp(-r.y, 0.0, 1.0); vec3 env = w_fill_at(z, 0.5 + 0.5 * r.y) * (0.6 + 6.0 * win * sky_mirror) * mix(mix(vec3(0.28, 0.74, 0.95), vec3(1.0), win * sky_mirror), vec3(0.75, 0.66, 0.52), smoothstep(0.05, 0.6, lo));
 #ifdef WET      // out of the sea a thing mirrors the sky and the sea's face, and the sky lights it
-	vec3 air_ = wet_sky(r); env = mix(env, air_, above_);
+	vec3 air_ = wet_sky(r); env = mix(env, air_ * mix(0.12, 1.0, above_), wet_air(above_, wpos, INV_VIEW_MATRIX[3].xyz));      // (under the line it hardly shines: water against lacquer mirrors an eighth of what air does)
 #endif
 	vec3 mirror = env * open * mix(gloss * window_k * (0.08 + 0.5 * pow(1.0 - nv, 4.0)), window_k * 0.9, metal) * mix(vec3(1.0), base * 1.2, metal); rim += mirror; rim = mix(rim, dot(rim, HUE_W) * HUE_TO * base / max(top_, 0.05), own_ * (1.0 - 0.4 * clamp(win, 0.0, 1.0))); ALBEDO = base * (1.0 - 0.65 * metal * min(window_k, 1.0));
 	vec3 bounce = base * own_light(w_bounce_at(z, 2.0 * up - 1.0), own_) * open;
@@ -120,7 +120,7 @@ void fragment() {
 		rim *= w_sheen_here(w_fill_here(wpos, r, z, 0.5 + 0.5 * r.y), z, 0.5 + 0.5 * r.y);      // under a roof there is no bright window to mirror
 		vec3 fr = w_fill_here(wpos, nw, z, up);
 #ifdef WET
-		fr = mix(fr, wet_fill(nw, up), above_);
+		fr = mix(fr, wet_fill(nw, up), wet_air(above_, wpos, INV_VIEW_MATRIX[3].xyz));
 #endif
 		vec3 here = w_sheen_here(fr, z, up); v_metal.z = w_sea_round(here); bounce *= here; fr = own_light(fr, own_);
 		AO = ao_reef(min(open, sa), fr, z, up);

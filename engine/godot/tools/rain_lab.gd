@@ -31,11 +31,11 @@ func _things() -> void:
 		for mi: GeometryInstance3D in her.find_children("*", "GeometryInstance3D", true, false): mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
 	if "rock" in what:      # one of the game's own rocks, made small, half out of the sea
 		var rocks := DressCell.new(); rocks.setup(ScenePlace.LAYOUT, ScenePlace.PIECES); var pc := _env("ROCK", "v8_head_tall_c"); var skin := rocks._baked_material(pc, "shell") as ShaderMaterial; var g := (load(rocks._bake_dir(pc).path_join(pc + ".glb")) as PackedScene).instantiate(); var src: MeshInstance3D = g.find_children("*", "MeshInstance3D", true, false)[0]
-		var r := MeshInstance3D.new(); r.mesh = src.mesh; r.material_override = skin; root.add_child(r); var k := float(_env("ROCK_K", "0.2")); var mid := r.mesh.get_aabb().get_center(); r.transform = Transform3D(Basis.from_euler(Vector3(0, 0.6, 0)).scaled(Vector3.ONE * k), Vector3.ZERO); r.position = Vector3(-6.0, S + float(_env("ROCK_UP", "-0.1")), -3.0) - r.basis * mid; things.rock = r; (WetBody.of(r, [skin], 0.09)); g.free(); rocks.free()
+		var r := MeshInstance3D.new(); r.mesh = src.mesh; r.material_override = skin; r.layers = 1 << (SeaFloorMap.HERS_LAYER - 1); root.add_child(r); var k := float(_env("ROCK_K", "0.2")); var mid := r.mesh.get_aabb().get_center(); r.transform = Transform3D(Basis.from_euler(Vector3(0, 0.6, 0)).scaled(Vector3.ONE * k), Vector3.ZERO); r.position = Vector3(-6.0, S + float(_env("ROCK_UP", "-0.1")), -3.0) - r.basis * mid; things.rock = r; (WetBody.of(r, [skin], 0.09)); g.free(); rocks.free()
 	if "atlas" in what:
 		var a := Node3D.new(); root.add_child(a); things.atlas = a; var n := (load("res://assets/atlas/atlas_0.glb") as PackedScene).instantiate(); a.add_child(n); var m: ShaderMaterial = preload("res://adapters/godot/atlas.gd").paint("res://assets/atlas/atlas_0"); AtlasRig.new(n); things.skin = m
 		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): mi.material_override = m; mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1)
-		a.position = Vector3(3.4, S + 0.75, 1.2); a.rotation.y = 0.9; (WetBody.of(a, [m], 0.025).drops(50, 10))
+		a.position = Vector3(3.4, S + float(_env("ATLAS", "0.75")), 1.2); a.rotation.y = 0.9; (WetBody.of(a, [m], 0.025).drops(50, 10))
 func _scan(first := false) -> void:
 	for f in DirAccess.get_files_at("res://look"):
 		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
@@ -46,6 +46,7 @@ func _aim(c: Array) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(float(_env("TURN", "60")))) if c[0].x == 0.0 else Basis.IDENTITY; var y := Vector3(0, S, 0); cam.look_at_from_position(y + b * (c[0] as Vector3), y + b * (c[1] as Vector3), Vector3.UP); wr.set_fov(c[2]); wr.apply(cam.global_position.y); var see := -cam.global_basis.z; wr.view_adapt(see.y, 40.0, S - cam.global_position.y, -1.0, see)
 func _process(d: float) -> bool:
 	t += d; _play(d)
+	if _env("HEIGHTS", "") != "" and wr != null and is_instance_valid(wr._surface): var f_: FftSea = wr._surface.fft; print("LAB h %.4f age %.3f" % [f_.height_at(-6, -3), f_.time_s - f_._hb_t])      # (how smoothly the sea's height runs)
 	if wait > 0: wait -= 1; root.scaling_3d_scale = 1.0 if wait < 8 or Engine.get_frames_drawn() < 50 else 0.12; return false      # (what runs before the picture is drawn small: the sea's height is read back from the card, so it must be drawn)
 	if not job.is_empty():
 		root.get_texture().get_image().save_png(job.file); print("LAB saved ", job.file, " ", Time.get_ticks_msec() / 1000); var q := Vector3(-6, 0, -3); print("LAB level %.3f still %.3f at rock %.3f (fft %.3f) eye_wave %.3f" % [wr.water.level, S, wr._wet_level(q.x, q.z), wr._surface.fft.height_at(q.x, q.z), wr._eye_wave]); job = {}
@@ -70,10 +71,25 @@ func _ride(d: float) -> void:
 	var p := b.position; var h: Array = [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1.6), Vector2(0, -1.6)].map(func(q: Vector2) -> float: return wr._wet_level(p.x + q.x, p.z + q.y)); var to: float = (h[0] + h[1] + h[2] + h[3]) * 0.25
 	if heave == 0.0 or absf(to - heave) > 3.0: heave = to
 	heave_v += ((to - heave) * 14.0 - heave_v * 3.2) * d; heave += heave_v * d; leans = leans.lerp(Vector3(float(h[1]) - float(h[0]), 2.0, (float(h[3]) - float(h[2])) * 0.62).normalized(), minf(d * 1.6, 1.0)).normalized()
-	b.transform = Transform3D(Basis(Quaternion(Vector3.UP, leans)), Vector3(p.x, heave + float(_env("FLOAT", "-0.15")), p.z)); RenderingServer.global_shader_parameter_set("ship_lens", Vector4(p.x, b.position.y, p.z, VesselRig.WINDOW))
+	b.transform = Transform3D(Basis(Quaternion(Vector3.UP, leans)), Vector3(p.x, heave + float(_env("FLOAT", "-0.15")), p.z)); HazeProgram.ball = Vector4(p.x, b.position.y, p.z, VesselRig.WINDOW); RenderingServer.global_shader_parameter_set("ship_lens", HazeProgram.ball)
+## the sea's own answer to what floats in it: foam where it stands, rings, wake (adapters/godot/sea_touch.gd; TOUCH=0: none)
+class Water extends RefCounted:
+	var wr: WorldRoot; var water := true
+	func water_y(x: float, z: float, _t := 0.0) -> float: var f = wr._surface.fft if is_instance_valid(wr._surface) else null; return wr.water.level + (f.height_at(x, z) if f != null and f.has_height() else 0.0)
+var touch: SeaTouch; var sv: Water; var balls: Array = []
+func _touch(d: float) -> void:
+	if _env("TOUCH", "1") == "0": return
+	if touch == null: sv = Water.new(); sv.wr = wr; touch = SeaTouch.new(); root.add_child(touch); touch.services = sv; balls = JSON.parse_string(FileAccess.get_file_as_string("res://core/m09_vessel/small_sub.json")).hull_balls; if "_drawn" in wr._surface: wr._surface._drawn = 1000
+	if not touch.has_method("hull"): return
+	if things.has("ship"): touch.call("hull", "ship", (things.ship as Node3D).global_transform, balls, d, t, sv.water_y)
+	if things.has("atlas"): touch.move("atlas", PackedVector3Array([things.atlas.global_position]), PackedFloat32Array([0.28]), PackedFloat32Array([0.05]), d, t, sv.water_y)
+	if things.has("rock") and touch.has_method("stone"): touch.call("stone", "rock", things.rock, d, t, sv.water_y)
+	if things.has("girl") and touch.has_method("stone"): touch.call("stone", "stand", things.girl, d, t, sv.water_y)
+	if things.has("rock") and not touch.has_method("stone"): touch.call("hull", "rock", Transform3D(Basis.IDENTITY, Vector3(-6.0, S, -3.0)), [[0.9, -0.2, 0.0, 0.9], [-0.7, -0.2, 0.3, 0.9]], d, t, sv.water_y)
+	touch.tick(d, t)
 func _play(d: float) -> void:
-	_ride(d)
+	_ride(d); _touch(d)
 	if her != null and wait > 0:
 		var o := {}; for k in her.rest: o[k] = Transform3D(Basis(Vector3.UP, 0.0), her.position) * (her.rest[k] as Transform3D)
-		her.apply(o)
+		her.apply(o); if touch != null: touch.her(o, d, t, sv.water_y)
 func _told(_o: Dictionary) -> void: pass

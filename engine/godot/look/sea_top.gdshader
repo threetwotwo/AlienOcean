@@ -128,7 +128,15 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 // the share of a low light that the sea sends to the eye along its path (0.16.0, below): dz = the slope it takes less the drawn one, s2 = how far the undrawn ripples spread round it, hz = the facet's own height, vz the eye's
 float path_law(vec2 dz, float s2, float hz, float vz, float sv) { return pow(1.0 + 0.5 * dot(dz, dz) / s2, -3.0) / (3.1415927 * s2 * 4.0 * max(max(vz, 0.0), 0.5 * sv + 0.02) * pow(max(hz, 0.2), 4.0)); }
 void fragment() {
-	if (ship_lens.w > 0.0) { vec3 ship_ = sea_gdt(wi) - ship_lens.xyz; if (dot(ship_, ship_) < ship_lens.w * ship_lens.w * 0.985) discard; }      // in the ship's glass ball is air, when she lies half out of the sea too (Gary, 2 Jan 2027: the water ran through the cabin)
+	// in the ship's glass ball is air, when she lies half out of the sea too (Gary, 2 Jan 2027: the water ran through the cabin). Where the eye looks on through the ball and out at its bottom, it sees the sea from there on: cab_ = m of water behind the glass (0 = no end), -1 = not in the ball
+	float cab_ = -1.0;
+	if (ship_lens.w > 0.0) {
+		vec3 ship_ = sea_gdt(wi) - ship_lens.xyz;
+		if (dot(ship_, ship_) < ship_lens.w * ship_lens.w * 0.985) {
+			vec3 e_ = CAMERA_POSITION_WORLD - ship_lens.xyz; float b_ = dot(e_, normalize(ship_ - e_)), out_ = sqrt(max(b_ * b_ - dot(e_, e_) + ship_lens.w * ship_lens.w, 0.0)) - b_, d_ = textureLod(depth_tex, SCREEN_UV, 0.0).r;
+			if (d_ >= 1e-7) { vec4 v_ = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d_, 1.0); cab_ = length(v_.xyz / v_.w) - out_; if (cab_ < 0.01) discard; } else cab_ = 0.0;
+		}
+	}
 #if defined(WHITE_HOLE) && (!defined(WHITE_VEIL) || defined(WHITE_EVENTS))      // (a storm holds no recorded events; asked for all twelve at every pixel, for nothing)
 	if (ww_taken(still)) discard;      // a recorded event draws the sea here
 #endif
@@ -248,11 +256,13 @@ void fragment() {
 		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies
 		th = max(wi.z - lv + dz, 0.0) / cz; uvh = uv;
 	}
+	if (cab_ >= 0.0) { th = cab_; uvh = SCREEN_UV; }
 	float hsc = th * cz;                                    // the depth of what the ray meets
 	vec3 ph = wi + T * th;
 	// art lever (sea_body_veil, 1 = the true path): a thing standing clear above the floor map is seen through this much more water
 	float body = th > 0.0 ? smoothstep(0.08, 0.30, ph.z - floor_top(ph.xy)) : 0.0;
 	float wsc = th > 0.0 ? 1.0 : 0.0;
+	R *= 1.0 - 0.6 * wsc * air * exp(-2.5 * th);      // (art lever, 0.6; 0 = the true mirror: a grey sky lies over what is right under the top, and her orange trousers looked like bare legs. The eye looks through that veil, a picture does not)
 	vec3 under = vec3(0.0);
 	float Hg = max(wi.z - floor_top(wi.xy), 0.0);
 	if (wsc < 1.0) {
@@ -261,6 +271,7 @@ void fragment() {
 		under = (sea_bathy_sand(Hg) * mix(w_silt_gain(Lg), vec3(1.0), air) * exp(-c * Lg) * sea_true_down(Hg, air) + w_glow(sea_gdt(T), 0.0, Lg) * mix(w_silt_glow(Lg), vec3(1.0), air) * sea_true_down(0.5 * Hg, air)) * water_exposure;
 	} else {
 		float Lp = min(th, 400.0) * mix(1.0, sea_body_veil, body); vec3 own = mix(w_silt_gain(Lp), vec3(1.0), air), veil = mix(w_silt_glow(Lp), vec3(1.0), air);
+		own *= mix(1.0, mix(0.5, 1.0, smoothstep(0.4, 1.8, th)), air);      // (what lies right under the top looks half as bright as in the air over it: light that leaves the water spreads out, by the square of 1.33, and a little is lost at each way through. Without it a hull and her trousers were pale below the line. Deeper the floor keeps the brightness it was judged with)
 		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
 	// 0.13.0 (28 Dec, the storm): breaking seas beat air into their top metres, and a crest full of it is a wall, not a window: a hull behind one stood in it as in green glass
@@ -476,6 +487,8 @@ void fragment() {
 	}
 #endif
 	}
+	glow *= 1.0 - wsc * exp(-2.2 * th);      // (the light inside a crest comes out of water: where a leg or a hull lies right under the top there is little of it)
+	if (cab_ >= 0.0) ALBEDO = under; else {      // (behind the glass no waves, no foam, no mirror)
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 #ifdef WHITE_WATER
 		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + sf_alive(fo) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
@@ -484,7 +497,8 @@ void fragment() {
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
 #endif
-	ALBEDO += rain_k.x * 0.07 * water_sky_nits * water_exposure * (1.0 - clamp(fo.foam, 0.0, 1.0));      // rain beats small bubbles into the top hand's width and throws up crowns too fine to see: the sea goes paler and matt
+	ALBEDO += rain_k.x * 0.07 * water_sky_nits * water_exposure * (1.0 - clamp(fo.foam, 0.0, 1.0)) * (1.0 - wsc * exp(-3.0 * th));      // rain beats small bubbles into the top hand's width and throws up crowns too fine to see: the sea goes paler and matt
+	}
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the
 	// same past the far plane). Physically the far sea sits a little darker than the haze above it, and beyond the reef
 	// the deep's own blue made that a thin dark band a few pixels high, which read as a seam (Gary 28 Nov playtest)
