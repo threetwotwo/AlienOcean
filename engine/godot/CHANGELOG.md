@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count finds rest by itself
+- `handover_count` row HC4 looks at the six pictures just before she is taken to the next view, wherever that falls, so the row need not be moved each time the garden grows (found by the garden picture thread). 80 pictures are recorded, not 75.
+
 ## 0.6.0-dev (2 Jan 2027, ecosystem thread): silver fish under the last arch before the Canyons (Gary: "Only the silver fish")
 - What you will see: in the shade under the last arch on the long way out a school of silver sweepers hangs, all facing one way, and opens as she swims through. In the Canyons the manta wears its real skin in play; until now it swam there as the grey stand-in blocks (`blockout/blockout_visitor.gd` 0.2.0).
 - WHY: the film of the whole way (2 Jan, `plans/whole_way_jan2`) found 20 s with nothing alive there.
