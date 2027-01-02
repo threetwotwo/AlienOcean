@@ -153,3 +153,22 @@ Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perc
 - Its soft shade lies on the skin between the arms (`shade_on`), not on the arms: laid over them it was a dark staircase.
 - White on cream is lost from a metre: the crab's coat went from straw to clean porcelain (`china`), its red drops stay. Dark between the arms does the rest.
 - Look for the seat with the neighbours in mind: each clownfish has its own place to hide. Ask the family where (`nest`), and sit between two of them.
+
+## A tail held straight up (1.8, 2 Jan 2027, the anemone shrimp Thor amboinensis, second body)
+- The first body lay exactly on the outline of one photograph and Gary said "Not yet, keep improving": that animal held its tail half down, and our fan stood open: one thick cigar at a slant with a feather duster. Lay twenty photographs side by side as THUMBNAILS and trace the carriage the species is known by, not the sharpest picture.
+- What makes it this kind, in the order the eye takes it: a low level head; a notch; a tail that goes straight up, humped over the third plate, each plate narrower than the last; a fan shut to a point. All of it is `tail.top`, `tail.hem` and `fan.shut`; no new geometry. Back shell as long as it is deep; legs 1.3 units tall, or it crawls.
+- `fan.shut` = lancets that lie round one another like a bud (`out`, `sink` = where their roots stand; `tilt` 2.2 turns the outer pair on edge). Its bands are painted along the fan's own axis, not along each blade, or they break into a chequer.
+- `tail.arch` = degrees the tail is bent up at each place where two plates meet, for a photograph of another carriage; `swim.local` = swimmerets that hang from their own plate; the fan's upper side is the back's side whichever way the tail points.
+- The flesh inside (`organs`, `fill`) stays narrower than the narrowest plate that lies over it there; before, it showed in zigzags at the seams of a slim tail.
+- Marks (`_shields`) are measured along the bend of the skin, and only on their own side: measured flat, a shield on the back ran down the whole flank.
+- Marbling = drops of cream that run together on a dark ground (`_drops`); clouds and winding lines both read as stains. Painted for the garden's sun: twice as dark as it looks right on the grey stage.
+- Chestnut, not orange: light through amber flesh gives all the orange it needs. Colours were chosen in the calm garden (tools/place_look.gd, FRESH_SHELL).
+- Amber is not a window for thin limbs: `clearness` .22. A white eye with a black dot is a toy's: `look.iris` = a coloured ring round the pupil. First feelers between the eyes are two pipes across the face: splay them out below the eyes.
+
+## Eggs under a tail (1.8)
+- Record word `eggs` = {from, to: along the plates; deep: how far the clutch bulges past their hems; wide; r: an egg's half width; colour: [skin, yolk, the young one's eyes]}; built with `--eggs`, without it the same record gives the same animal without them. About 1,500 single eggs on a bed, 27,000 triangles near by; from farther off only the bed.
+- The clutch is ONE round belly: a curve from just behind the last leg, deepest in its front half, out to nothing under the last plates. Measured out from each plate it was a wedge with a point.
+- It lies behind the plates' hanging flaps, which cover its upper edge. Drawn over them it looked printed on.
+- Full beads, packed tight, small (.0245). A pale rim round a dark middle reads as a pitted ring, a field of them as holes: no clear skin that lights up at its edge (COLOR r under .3), the yolk right up to the rim.
+- Bones eggsa, eggsb .. one under each plate, for the movement thread: she fans them.
+

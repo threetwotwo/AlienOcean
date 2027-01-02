@@ -6,6 +6,8 @@ G=${GODOT:?set GODOT to the Godot binary}; OUT=${OUT:-/tmp}; rc=0
 for t in test_shell_animals test_shells_place; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || rc=1; grep -E "FAIL|failed|(SCRIPT|SHADER) ERROR" "$OUT/$t.txt"
 done
+# (the ones in the calm garden too, after the timed ones above, so that no one is timed beside another)
+"$G" --headless --path . --script res://tests/test_shells_place.gd -- res://world_dress/calm_garden_shells.json > "$OUT/test_shells_garden.txt" 2>&1 || rc=1; grep -E "FAIL|failed|(SCRIPT|SHADER) ERROR" "$OUT/test_shells_garden.txt"
 "$G" --headless --path . --script res://tests/test_shell_animals.gd -- --fault slide > /dev/null 2>&1 && { echo "SHELL SLIDING FEET PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Shell sliding feet planted fault caught"
 "$G" --headless --path . --script res://tests/test_shells_place.gd -- --fault > /dev/null 2>&1 && { echo "SHELL HANGING FEET PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Shell hanging feet planted fault caught"
 # their own movement (fish/SHELL_WAYS.md): named by movement alone, and sound; about a minute, all at once
@@ -19,5 +21,5 @@ P=(); for k in cleaner_shrimp glass_shrimp banded_shrimp harlequin_shrimp boxer_
 "$G" --headless --path . --script res://tests/test_shell_ways.gd -- cut harlequin_shrimp loose > /dev/null 2>&1 & D=$!
 for p in "${P[@]}"; do wait $p || rc=1; done; grep -hE "FAIL|(SCRIPT|SHADER) ERROR" "$OUT"/ways_cut_*.txt
 wait $D && { echo "SHELL PARTS CUT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Shell parts cut planted fault caught"
-cat "$OUT"/test_shell_animals.txt "$OUT"/test_shells_place.txt "$OUT"/ways_*.txt | grep -qE "^(SCRIPT|SHADER) ERROR" && { echo "AN ERROR IN A SCRIPT OR SHADER"; rc=1; }      # (a test can pass over one)
+cat "$OUT"/test_shell_animals.txt "$OUT"/test_shells_place.txt "$OUT"/test_shells_garden.txt "$OUT"/ways_*.txt | grep -qE "^(SCRIPT|SHADER) ERROR" && { echo "AN ERROR IN A SCRIPT OR SHADER"; rc=1; }      # (a test can pass over one)
 exit $rc
