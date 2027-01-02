@@ -116,18 +116,18 @@ func _rock() -> void:
 	touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0; print("STORM a rock")
 ## THING=sub: the game's own small sub, afloat with its lid out of the water, under way at SPEED. The sea climbs it and pours off (SeaTouch.deck; DECK=0 = as before 2 Jan)
 var hull_balls := []
-func _sub() -> void:
-	ship = Node3D.new(); root.add_child(ship); var n := VesselRig._scene(0); ship.add_child(n); var skin := ShaderMaterial.new(); skin.shader = load("res://look/painted_shell.gdshader"); VesselRig._skin(skin, 0); var glass := StandardMaterial3D.new(); glass.albedo_color = Color(0.10, 0.16, 0.18); glass.roughness = 0.12
+func _sub() -> void:      # (dressed as tools/rain_lab.gd dresses it: glass one sees through, and the wet film of adapters/godot/wet_body.gd)
+	ship = Node3D.new(); root.add_child(ship); var n := VesselRig._scene(0); ship.add_child(n); var skin := ShaderMaterial.new(); skin.shader = load("res://look/painted_shell.gdshader"); VesselRig._skin(skin, 0); var inner_ := ShaderMaterial.new(); inner_.shader = skin.shader; inner_.set_shader_parameter("dry_r", 1.13)
+	var ball := ShaderMaterial.new(); ball.shader = load("res://look/ship_ball.gdshader"); ball.render_priority = 2; ball.set_shader_parameter("inner", 1.0 - VesselRig.WALL * VesselRig.SHOWN / VesselRig.WINDOW); ball.set_shader_parameter("ball_r", VesselRig.WINDOW); var within := ShaderMaterial.new(); within.shader = load("res://look/ship_ball_within.gdshader"); within.render_priority = 2; ball.next_pass = within; var lamp := ShaderMaterial.new(); lamp.shader = load("res://look/ship_lamp.gdshader")
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		mi.set_instance_shader_parameter("part_at", mi.position)
-		for k in mi.mesh.get_surface_count(): var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, skin if nm == "hull" else glass); if nm in ["bubble", "pool", "halo", "line", "pulse"] or nm.begins_with("on_"): mi.visible = mi.mesh.get_surface_count() > 1
-	SeaFloorMap.mark_mover(ship); hull_balls = JSON.parse_string(FileAccess.get_file_as_string("res://core/m09_vessel/small_sub.json")).hull_balls; ship.global_transform = Transform3D(Basis.looking_at(course, Vector3.UP), Vector3(0, S, 0)); var us := Time.get_ticks_usec(); var f := 0
-	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false): f += mi.mesh.get_faces().size() / 3
-	print("STORM the sub, %d triangles read in %.1f ms" % [f, (Time.get_ticks_usec() - us) / 1000.0]); touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0
+		mi.layers = 1 << (SeaFloorMap.HERS_LAYER - 1); mi.set_instance_shader_parameter("part_at", mi.position)
+		for k in mi.mesh.get_surface_count(): var nm := String(mi.mesh.surface_get_material(k).resource_name); mi.set_surface_override_material(k, {"hull": skin, "glass": ball, "lamp": lamp}.get(nm, inner_)); if nm in ["bubble", "pool", "halo", "line", "pulse"] or nm.begins_with("on_"): mi.visible = mi.mesh.get_surface_count() > 1
+	(WetBody.of(ship, [skin, inner_], 0.11).drops()); (WetBody.ball(ship, [ball, within], 0.10, VesselRig.WINDOW))
+	SeaFloorMap.mark_mover(ship); hull_balls = JSON.parse_string(FileAccess.get_file_as_string("res://core/m09_vessel/small_sub.json")).hull_balls; ship.global_transform = Transform3D(Basis.looking_at(course, Vector3.UP), Vector3(0, S, 0)); touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0
 func _floats(dt: float) -> void:      # it rides the waves it is small beside, a little late and softer than they are steep
 	var p := ship.position; var y := sea.water_y(p.x, p.z) + float(_env("FLOAT", "0.15")); var e := 1.1; var up := Vector3(sea.water_y(p.x - e, p.z) - sea.water_y(p.x + e, p.z), 2.0 * e, sea.water_y(p.x, p.z - e) - sea.water_y(p.x, p.z + e)).normalized()
 	if spin.z == 0.0: spin.z = y; p.y = y
-	vel = course * speed + Vector3(0, vel.y, 0); vel.y += (22.0 * (y - p.y) - 4.0 * (vel.y - spin.y)) * dt; spin.y += ((y - spin.z) / maxf(dt, 1e-3) - spin.y) * minf(dt / 0.15, 1.0); spin.z = y; p += vel * dt; var now_ := ship.basis.y; var to := (now_ + (up - now_) * minf(dt * 2.2, 1.0)).normalized(); var ahead := (course - to * course.dot(to)).normalized(); ship.global_transform = Transform3D(Basis(ahead.cross(to), to, -ahead), p)
+	vel = course * speed + Vector3(0, vel.y, 0); vel.y += (22.0 * (y - p.y) - 4.0 * (vel.y - spin.y)) * dt; spin.y += ((y - spin.z) / maxf(dt, 1e-3) - spin.y) * minf(dt / 0.15, 1.0); spin.z = y; p += vel * dt; var now_ := ship.basis.y; var to := (now_ + (up - now_) * minf(dt * 2.2, 1.0)).normalized(); var ahead := (course - to * course.dot(to)).normalized(); ship.global_transform = Transform3D(Basis(ahead.cross(to), to, -ahead), p); RenderingServer.global_shader_parameter_set("ship_lens", Vector4(p.x, p.y, p.z, VesselRig.WINDOW))
 func _bob(dt: float) -> void:
 	var p := ship.position; var y := sea.water_y(p.x, p.z); var e := 0.9; var up := Vector3(sea.water_y(p.x - e, p.z) - sea.water_y(p.x + e, p.z), 2.0 * e, sea.water_y(p.x, p.z - e) - sea.water_y(p.x, p.z + e)).normalized()
 	vel.y += (26.0 * (y - p.y) - 5.0 * (vel.y - spin.y)) * dt; spin.y += ((y - spin.z) / maxf(dt, 1e-3) - spin.y) * minf(dt / 0.15, 1.0); spin.z = y; p.y += vel.y * dt; ship.position = p
@@ -290,7 +290,7 @@ func _process(_d: float) -> bool:
 	if _env("GIRL", "") != "" and t > from_ - 1.5: _girl(1.0 / 60.0)
 	if touch and _env("THING", "ship") == "rock" and _env("TOLD", "") != "balls": touch.stone("ship", ship, 1.0 / 60.0, t, sea.water_y); touch.tick(1.0 / 60.0, t)
 	elif touch and _env("THING", "ship") == "sub":
-		touch.hull("ship", ship.global_transform, hull_balls, 1.0 / 60.0, t, sea.water_y); if _env("DECK", "1") != "0": touch.deck("ship", ship, vel, sea.water_y)
+		touch.hull("ship", ship.global_transform, hull_balls, 1.0 / 60.0, t, sea.water_y); if _env("DECK", "1") != "0": touch.deck("ship", ship, vel, sea.water_y, hull_balls)
 		touch.tick(1.0 / 60.0, t)
 	elif touch:
 		var p := PackedVector3Array(); var r := PackedFloat32Array(); var v := PackedFloat32Array(); for q in beads: p.append(ship.global_transform * (q[0] as Vector3)); r.append(q[1]); v.append(4.18879 * pow(q[1], 3.0) * 0.30)

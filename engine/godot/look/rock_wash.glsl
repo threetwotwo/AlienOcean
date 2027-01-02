@@ -27,6 +27,7 @@ layout(set = 0, binding = 7, std140) uniform Params {
 	vec4 X; vec4 Y; vec4 Z; vec4 O;      // its frame in the world (Godot's axes; O.y over the still sea); O.w 1 = it moves, 0 = a rock
 	vec4 V;         // its speed x, y (island) m/s, how much faster than a picture ago
 	vec4 mid;       // the middle of its outline in its own frame x, z; how wide the outline's map is m; how much of its own way the sea round it meets it with (the rest is its bow wave's, adapters/godot/hull_wave.gd)
+	vec4 ball[16];  // O.w = 2: a body that bends (a swimmer) is told as balls at every step: x, y (island), its middle over the still sea m, its radius (0 = none)
 };
 const int N = 256;
 const float G = 9.81, EPS = 0.002;
@@ -50,6 +51,10 @@ void main() {
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy); const ivec2 X1 = ivec2(1, 0), Y1 = ivec2(0, 1); float dx = at.z / float(N), dt = k.x; bool fresh = k.z > 0.5;
 	bool rides = O.w > 0.5;
 	if (Q.stage == 6) {      // the body as it lies now, seen from above: which spot of its top is over this spot of the sea?
+		if (O.w > 1.5) {
+			vec2 x = place(p); float b = -k.y, off = 1e3; for (int i = 0; i < 16; i++) { vec4 q = ball[i]; if (q.w <= 0.0) break; float d = length(x - q.xy); off = min(off, max(d - q.w, 0.0)); if (d < q.w) b = max(b, q.z + sqrt(q.w * q.w - d * d)); }
+			float rim = min(min(float(p.x), float(N - 1 - p.x)), min(float(p.y), float(N - 1 - p.y))) - 2.0; imageStore(bed, p, vec4(b, 1.0 - off / (off + max(rim, 0.0) * dx + 1e-3), fresh ? b : imageLoad(bed, p).r, 0.0)); return;
+		}
 		vec2 x = place(p), w = vec2(x.x, -x.y) - O.xz, l = vec2(0.0), f = vec2(-99.0, 0.0); float y = 0.0, det = X.x * Z.z - Z.x * X.z, b = -k.y;
 		for (int i = 0; i < 5; i++) { vec2 c = w - y * Y.xz; l = vec2(c.x * Z.z - c.y * Z.x, X.x * c.y - X.z * c.x) / det; f = form_(l); if (f.x > -90.0) y = f.x; }
 		if (f.x > -90.0) b = max(O.y + l.x * X.y + f.x * Y.y + l.y * Z.y, b); float rim = min(min(float(p.x), float(N - 1 - p.x)), min(float(p.y), float(N - 1 - p.y))) - 2.0;
@@ -115,5 +120,5 @@ void main() {
 	 m = min(m, mix(m, b - 0.40, low));      // (a sheet thinner than a hand is the stone's too, and where the stone is dry no sea lies on it)
 	hang = h > 0.03 ? max(e, hang - way.w * at.w) : hang - way.w * at.w;
 	imageStore(top, p, vec4(m - T.x, h, a.w, m)); vec2 v = 0.5 * (a.yz + vec2(imageLoad(next_, in_(p - X1)).y, imageLoad(next_, in_(p - Y1)).z)); // how fast the water shoots up there m/s: a sea stopped by stone has nowhere else to go. From about 1.5 m/s it leaves the surface and flies (look/spray_parcels.glsl)
-	float shoots = fresh || at.w <= 0.0 || h < 0.10 ? 0.0 : max(min(h - was.y, rides ? e - imageLoad(bed, p).b - was.y : 99.0), 0.0) / at.w * smoothstep(0.3, 0.8, imageLoad(bed, p).g); imageStore(flow, p, vec4(max(hang, -9.0), v, shoots));
+	float shoots = fresh || at.w <= 0.0 || h < 0.10 || (rides && abs(b - imageLoad(bed, p).b) > 0.3) ? 0.0 : max(min(h - was.y, rides ? e - imageLoad(bed, p).b - was.y : 99.0), 0.0) / at.w * smoothstep(0.3, 0.8, imageLoad(bed, p).g); imageStore(flow, p, vec4(max(hang, -9.0), v, shoots));
 }

@@ -292,9 +292,9 @@ func _climbs(id: String, n: Node3D, k: Array, x: Transform3D, water_y: Callable)
 	if wash != null: wash.leave()
 	wash = RockWash.new(sea); wash.depth = clampf(1.0 / maxf(kk, 0.05), 1.0, 9.0); _washes = id; _wash_r = r; _wash_c = box.get_center(); wash.rest_on(n, _wash_c, 2.0 * (r + clampf(1.3 * wash.depth, 1.5, 0.8 * r + 4.0)), still)
 ## the same for a ship (2 Jan 2027; Gary: "Climbing surfaces"): the pool goes along with her, a sea that comes over her bow runs along the deck and pours off. n = what is drawn of her, v = how fast she goes. Call it after hull() or move(), every step
-func deck(id: String, n: Node3D, v: Vector3, water_y: Callable) -> void:
+func deck(id: String, n: Node3D, v: Vector3, water_y: Callable, balls := [], x_ = null) -> void:
 	var sea := FftSea._published as FftSea; if not RockWash.on or sea == null or n == null or not _bodies.has(id): return
-	var x := n.global_transform.orthonormalized(); var far := _eye().distance_to(x.origin); var c := x.origin; var level: float = water_y.call(c.x, c.z); if not _decks.has(id): _decks[id] = reach_of(n)
+	var x: Transform3D = (n.global_transform if x_ == null else x_ as Transform3D).orthonormalized(); var far := _eye().distance_to(x.origin); var c := x.origin; var level: float = water_y.call(c.x, c.z); if not _decks.has(id): _decks[id] = reach_of(n) if balls.is_empty() else reach_balls(balls)
 	var k: Array = _decks[id]; var r: float = k[0]; var hs: float = sea.moments.get("hs", 0.0); var away := c.y + float(k[1]) > level + hs + 0.5 or c.y + float(k[2]) < level - 1.5 * hs - 1.0      # (wholly in the air, or wholly under)
 	if id == _washes:
 		if wash == null: _washes = ""; return
@@ -303,12 +303,31 @@ func deck(id: String, n: Node3D, v: Vector3, water_y: Callable) -> void:
 	if away or far > 7.0 * r + 30.0 or (hs < 0.12 and v.length() < 1.0) or (_washes != "" and far > 0.7 * _eye().distance_to(_wash_c)): return
 	if wash != null: wash.leave()
 	var long: Vector4 = SeaSpectrum.band_moments(SeaSpectrum.derive(sea.params), 0.02, 1.6, 30, 24); var kk := sqrt((long.y + long.z) / maxf(long.x, 1e-6))
-	wash = RockWash.new(sea); wash.depth = clampf(1.0 / maxf(kk, 0.05), 1.0, 9.0); _washes = id; _wash_r = r; _wash_c = c; wash.move(x, v); wash.ride(n, 2.0 * (r + clampf(1.3 * wash.depth, 1.5, 0.6 * r + 2.0)), level - sea.height_at(c.x, c.z))
+	wash = RockWash.new(sea); wash.depth = clampf(1.0 / maxf(kk, 0.05), 1.0, 9.0); _washes = id; _wash_r = r; _wash_c = c; wash.move(x, v); var wide := 2.0 * (r + clampf(1.3 * wash.depth, 1.5, 0.6 * r + 2.0)); var still := level - sea.height_at(c.x, c.z)
+	if balls.is_empty(): wash.ride(n, wide, still)
+	else: wash.ride_balls(balls, x, wide, still)
+## the same for a swimmer, told as her balls (p, r) at every step. AO_GIRL_WASH=1 only, until Gary has seen it beside the water round her that he knows
+static var WADES := OS.get_environment("AO_GIRL_WASH") == "1"; var _mid := Vector3.INF; var _mid_v := Vector3.ZERO; var _mid_was := Vector3.ZERO
+func _wade(id: String, p: PackedVector3Array, r: PackedFloat32Array, dt: float, water_y: Callable) -> void:
+	var sea := FftSea._published as FftSea; if not WADES or not RockWash.on or sea == null or dt <= 0.0: return
+	var c := Vector3.ZERO; for q in p: c += q / p.size()
+	if _mid == Vector3.INF or _mid.distance_to(c) > 1.5: _mid = c; _mid_v = Vector3.ZERO; _mid_was = c
+	_mid_v += (9.0 * (c - _mid) + 6.0 * ((c - _mid_was) / dt - _mid_v)) * minf(dt, 0.05); _mid_was = c; _mid += _mid_v * dt      # (her middle sways with every stroke; the pool goes on evenly)
+	var level: float = water_y.call(c.x, c.z); var away := c.y < level - 1.6 or c.y > level + 1.6 or _eye().distance_to(c) > 40.0
+	if id == _washes:
+		if wash == null: _washes = ""; return
+		if away: wash.leave(); wash = null; _washes = ""; return
+		wash.wade(p, r, _mid, _mid_v); return
+	if away or _washes != "": return
+	wash = RockWash.new(sea); wash.depth = 1.0; _washes = id; _wash_r = 1.0; _wash_c = c; wash.wade(p, r, _mid, _mid_v, 5.0, level - sea.height_at(c.x, c.z))
 ## what the pool throws up flies with the storm's own spray (a fair sea has none of that: then we bring it)
 func _flies(sea: FftSea, far: float) -> void:
 	if SprayParcels.now == null: _spray = SprayParcels.new(sea); add_child(_spray)
 	elif _spray != null and SprayParcels.now != _spray: _spray.queue_free(); _spray = null
 	if far < 160.0: SprayParcels.now.awake()
+static func reach_balls(balls: Array) -> Array:
+	var r := 0.5; var lo := INF; var hi := -INF; for b: Array in balls: r = maxf(r, Vector2(b[0], b[2]).length() + b[3]); lo = minf(lo, b[1] - b[3]); hi = maxf(hi, b[1] + b[3])
+	return [r, lo, hi]
 static func reach_of(n: Node3D) -> Array:      # how far it reaches round its own middle m, its lowest and its highest
 	var back := n.global_transform.orthonormalized().affine_inverse(); var own: Array = n.find_children("*", "MeshInstance3D", true, false); if n is MeshInstance3D: own.append(n)
 	var box := AABB(); var any := false; for m: MeshInstance3D in own: if m.mesh != null and m.visible: var b := (back * m.global_transform) * m.mesh.get_aabb(); box = box.merge(b) if any else b; any = true
@@ -417,6 +436,7 @@ func flush() -> void:
 		var b: Dictionary = _bodies[id]
 		if wash != null and id == _washes:      # (round a rock with a pool of its own the water finds its way there. The room its balls take in the waves stood on the ledge a second time, as a white tower)
 			for i in b.fed.size(): _settle(b, i)
+			if TouchPool.WAKE and not _skins.has(id): _furrow(b)
 			continue
 		for i in b.fed.size():
 			var q := _load(b, i); var f: Vector4 = b.fed[i]; if absf(q.w - f.w) < 1e-6 and Vector3(q.x - f.x, q.y - f.y, q.z - f.z).length_squared() < 1e-6: continue
@@ -541,11 +561,12 @@ func plug_tick(dt: float, s) -> void:
 	tick(dt, t)
 static var ATLAS_R := PackedFloat32Array([0.16, 0.07, 0.07]); static var ATLAS_V := PackedFloat32Array([0.0150, 0.0010, 0.0010])
 ## a ship (adapters/godot/vessel_rig.gd): the balls it is felt with, gathered into a dozen parts once (parts_of). Until 2 Jan 2027 nobody told the sea that it was there: it ran under the hull as if that were a picture hung over it (Gary: "Water surface not reacting correctly to half submerged objects.")
-var _hulls := {}
+var _hulls := {}; var _goes := {}      # (where each ship was a step ago)
 func _vessel(v: Node3D, dt: float, t: float) -> void:
 	var id := "ship %d" % v.get_instance_id(); var x: Transform3D = v.frame() if v.has_method("frame") else v.global_transform; var deep := level_at(x.origin.x, x.origin.z) - x.origin.y
 	if deep > 6.0 or deep < -12.0 or _eye().distance_squared_to(x.origin) > 6400.0: gone(id); return
-	if v.get("rec") is Dictionary and v.rec.has("hull_balls"): hull(id, x, v.rec.hull_balls, dt, t, level_at)
+	if v.get("rec") is Dictionary and v.rec.has("hull_balls"):
+		hull(id, x, v.rec.hull_balls, dt, t, level_at); var was: Vector3 = _goes.get(id, x.origin); _goes[id] = x.origin; var v_ := (x.origin - was) / maxf(dt, 1e-3); deck(id, v, v_ if v_.length() < 30.0 else Vector3.ZERO, level_at, v.rec.hull_balls, x)
 ## the same for a hull without the game round it (a workbench, a wreck, a buoy): where it lies now, and the balls [x, y, z, radius] it is made of in its own frame. Call it every step; they are gathered once
 func hull(id: String, x: Transform3D, balls: Array, dt: float, t: float, water_y: Callable) -> void:
 	if not _hulls.has(id): _hulls[id] = parts_of(balls)
@@ -574,7 +595,7 @@ func her(o: Dictionary, dt: float, t: float, water_y: Callable) -> void:
 	var chest: Vector3 = o.chestMat.origin; var p := PackedVector3Array([o.headMat.origin + o.headMat.basis.y * 0.06, chest + o.chestMat.basis.z * 0.03, hip.lerp(chest, 0.5), hip])
 	for k in ["legL", "legR"]: var ik: Dictionary = o[k].ik; p.append(hip.lerp(ik.mid, 0.62)); p.append((ik.mid as Vector3).lerp(ik.eff, 0.35)); p.append(ik.eff)
 	for k in ["armL", "armR"]: var ik: Dictionary = o[k]; p.append(ik.mid); p.append(ik.eff)
-	move("girl", p, PackedFloat32Array(HER_R), PackedFloat32Array(HER_V), dt, t, water_y)
+	move("girl", p, PackedFloat32Array(HER_R), PackedFloat32Array(HER_V), dt, t, water_y); _wade("girl", p, PackedFloat32Array(HER_R), dt, water_y)
 
 ## a bubble opens at the surface: a small ring
 func ring(p: Vector3, hard: float) -> void: if _eye().distance_squared_to(p) < 36.0: touched(t_, 2.5); _dimples.append([p, 0.026, 0.0035 * hard])
