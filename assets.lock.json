@@ -51599,55 +51599,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_near.glb",
-   "md5": "13535fb23bf37985c2ffa7fee8ae41d7",
-   "bytes": 26263792,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish.glb",
-   "md5": "ff0625d1cf9266f3c4c3873963b08660",
-   "bytes": 4352468,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD1.glb",
-   "md5": "cbcad93bc871bc86943f1b1187b8240e",
-   "bytes": 527216,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD2.glb",
-   "md5": "78f260f0a2d59ad11232c568691d2566",
-   "bytes": 417116,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_base.png",
-   "md5": "240cbacc31bccbac8bea40df57c30e0d",
-   "bytes": 317999,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_normal.png",
-   "md5": "adcd92f853951a867bd0c51efe28fe1a",
-   "bytes": 122877,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_orm.png",
-   "md5": "03e92332c5e81dfec501de67f0625fb0",
-   "bytes": 42322,
-   "store": "project files assets/creatures/platax_teira_nemo/r3_jan2/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_near.glb",
    "md5": "e68acf83110ccd6e4acbc5032777663d",
    "bytes": 18016260,
@@ -51894,51 +51845,100 @@
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_near.glb",
-   "md5": "0807a476b5ad740df222e291dab80873",
-   "bytes": 18627380,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "d2753db457619d9ad48bcabfdbe4a2ad",
+   "bytes": 18681224,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish.glb",
-   "md5": "52bdf4fc580ffa953d0be3a643381e1e",
-   "bytes": 3204868,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "47b78c3a0ff44b69ddf75ecce6ff274b",
+   "bytes": 3204592,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD1.glb",
-   "md5": "f4e0b3541be9412b2879c746a76752b7",
-   "bytes": 394288,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "0b7792b47a2f2fc9e0ae0fa8d22e272d",
+   "bytes": 378652,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_LOD2.glb",
-   "md5": "53603e2df3a61fb30e3a976e531d68f3",
-   "bytes": 315320,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "md5": "37d10d66258cc9437998b1aab3fa7873",
+   "bytes": 299440,
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_base.png",
    "md5": "2ff74b8c42f5e53c80143b466d1a72c2",
    "bytes": 107406,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_normal.png",
    "md5": "fad3154616be1fd1325dfb69b45e53a7",
    "bytes": 38026,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/rhinecanthus_aculeatus_nemo/fish_far_orm.png",
    "md5": "b59242ac1f0ff7c06fb0e319641e3dd8",
    "bytes": 17646,
-   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r6_jan2/",
+   "store": "project files assets/creatures/rhinecanthus_aculeatus_nemo/r7_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_near.glb",
+   "md5": "70322d88342c2d515482fe6ab7ff109a",
+   "bytes": 26350224,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish.glb",
+   "md5": "cec93fe31667280ff5873c514eed7860",
+   "bytes": 4356992,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD1.glb",
+   "md5": "c929de2b611e00bc456ad69e34eb899b",
+   "bytes": 527636,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_LOD2.glb",
+   "md5": "645835a2cebb55179c4042147ccbd89b",
+   "bytes": 416564,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_base.png",
+   "md5": "74673bfdc160773dba71fa9ca8e8196d",
+   "bytes": 320574,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_normal.png",
+   "md5": "7a0a2d653de925d34160134872f260ba",
+   "bytes": 122889,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/platax_teira_nemo/fish_far_orm.png",
+   "md5": "28b87bfc32763f8213480a72f94c1647",
+   "bytes": 41420,
+   "store": "project files assets/creatures/platax_teira_nemo/r4_jan2/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
