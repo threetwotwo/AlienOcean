@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The titan triggerfish has her own body (2 Jan 2027, fish maker thread; Gary 14:08Z: "Merge when front view is good")
+- What you will see: nothing yet on your own way; she is ready for her nest beyond the garden (animal stories thread), where she takes the place of the smaller Picasso triggerfish that stands in for her. Pictures: look/titan_jan2/ in the project files.
+- Balistoides viridescens, 72 cm with the tail: net of yellow scales, gold cheek with a ragged edge, dark band over thick grey lips, white eye cones that each look by themselves, golden spots on a brown crown, black teeth along the fins. Her back spine lies shut and locks upright when she warns (gait.raise).
+- Pack balistoides_viridescens_nemo r1_jan2; species name titan_triggerfish. Read by eye off photos of living ones, which are not in the game or the repo.
+- Head-on, redone on his word: a round crown, a narrower mouth, a few stout teeth, grey lips all the way round.
+- Tracer, for every traced fish: a mark's zone holds its whole outline; cut at height 1.3 it left a hole at the tip of the snout (test_coats.py).
+- Rough: folded, the spine still stands up a little. Not seen in motion in the game's light, not timed on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, ecosystem thread): silver fish under the last arch before the Canyons (Gary: "Only the silver fish")
 - What you will see: in the shade under the last arch on the long way out a school of silver sweepers hangs, all facing one way, and opens as she swims through. In the Canyons the manta wears its real skin in play; until now it swam there as the grey stand-in blocks (`blockout/blockout_visitor.gd` 0.2.0).
 - WHY: the film of the whole way (2 Jan, `plans/whole_way_jan2`) found 20 s with nothing alive there.

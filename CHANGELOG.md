@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The titan triggerfish has her own body (2 Jan 2027, fish maker thread; Gary 14:08Z: "Merge when front view is good")
+- What you will see: nothing yet on your own way; she is ready for her nest beyond the garden (animal stories thread), where she takes the place of the smaller Picasso triggerfish that stands in for her. Pictures: look/titan_jan2/ in the project files.
+- Balistoides viridescens, 72 cm with the tail: net of yellow scales, gold cheek with a ragged edge, dark band over thick grey lips, white eye cones that each look by themselves, golden spots on a brown crown, black teeth along the fins. Her back spine lies shut and locks upright when she warns (gait.raise).
+- Pack balistoides_viridescens_nemo r1_jan2; species name titan_triggerfish. Read by eye off photos of living ones, which are not in the game or the repo.
+- Head-on, redone on his word: a round crown, a narrower mouth, a few stout teeth, grey lips all the way round.
+- Tracer, for every traced fish: a mark's zone holds its whole outline; cut at height 1.3 it left a hole at the tip of the snout (test_coats.py).
+- Rough: folded, the spine still stands up a little. Not seen in motion in the game's light, not timed on the Mac.
+
 ## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
 Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
 - What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.
