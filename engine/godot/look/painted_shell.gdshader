@@ -52,6 +52,7 @@ vec3 own_light(vec3 l, float k) { return mix(l, dot(l, HUE_W) * HUE_TO, k * (1.0
 uniform float lac_k = 0.0;           // above 0: new lacquer. The sky's window stands in it small, bright and with an edge, and moves a little with the waves, instead of lying over everything that looks up as a pale wash
 uniform float lac_r = 0.20; uniform float lac_at = 0.84; uniform float lac_w = 0.02;      // how soft its edge is, how high it begins, how far the waves move it
 uniform float sun_k = 1.0;           // strength of the sun's own glint
+uniform float room_k = 0.0;          // 1: under a roof the sun in its shade (turn_k, shade_k) is only as much as the place is open to the sea there (w_sea_at)
 uniform float shade_k = 0.0;         // how much sun still finds its way into a shadow that lies on it (scattered by the water): a small body near the camera must not wear a hard cut shadow
 uniform float finish = 0.0;         // 1: cloth and soft plastic show their seams, stitches and wear (look/cabin_finish.gdshaderinc)
 varying vec3 v_fr;
@@ -122,7 +123,7 @@ void fragment() {
 #ifdef WET
 		fr = mix(fr, wet_fill(nw, up), wet_air(above_, wpos, INV_VIEW_MATRIX[3].xyz));
 #endif
-		vec3 here = w_sheen_here(fr, z, up); v_metal.z = w_sea_round(here); bounce *= here; fr = own_light(fr, own_);
+		vec3 here = w_sheen_here(fr, z, up); v_metal.z = room_k > 0.5 ? w_sea_at(wpos, here) : w_sea_round(here); bounce *= here; fr = own_light(fr, own_);
 		AO = ao_reef(min(open, sa), fr, z, up);
 		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO *= fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }

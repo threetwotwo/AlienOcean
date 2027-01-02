@@ -9,6 +9,20 @@ day the milestone was reached.
 - How: a few metres down the water has taken all red out of its own light, so no multiplier gives gold, only green. "under.gold" of a mood [r, g, b, how much, how close to the sun] is a tint near the sun as it stands in the water (look/water_physics w_side_gold), on the haze and on the surface from below alike. Between gold and blue it goes by rose: mixed straight they make grey.
 - Weighed for the M1 Pro: haze and sea from below about 1 percent more instructions. Not timed or seen on the Mac.
 
+## Atlas follows her in the Canyons and the First Cave (2 Jan 2027, caves thread; on Gary's yes of 04:00Z to his place at the edge of the picture)
+- sandboxes/canyons/profile.json "companion": "atlas". Two scripted swims: never in rock (nearest 0.36 m), 0.25 to 0.32 ms a tick. C11 holds him under 0.5 ms, C8 and N11 count the place without him.
+- He stood flat white in the dark hall: the sun that his paint lets into its own shade counted the eye's opening in the dark as open sea. It asks the place's grid now (look/reef_light.gdshaderinc w_sea_at, painted_shell.gdshader room_k, set for Atlas only). Places without a grid of their own look as before.
+- Canyons C8 0.95 ms without him: a bubble under rock goes on from the climb an earlier one felt (roof_air.gd), the sharks think 15 times a second while she is over 40 m off (blockout_heap.gd; the same story to 0.6 s in 8 minutes).
+
+## The First Cave's long visits pass again; its animals cost less (2 Jan 2027, caves thread)
+- The nightly run's N10: the test's own record still stood at 12:36 and sent its swimmer to where the old cave's sharks lay. It takes the hour and the places from sandboxes/cave_noon/place.json now. The game was right.
+- N11: the silver sweepers under the roof live at half the beat while they only hang, and every told school (blockout/told_sim.gd) keeps each fish's way as angles: plugs 1.55 to 1.21 ms a tick, the animals among them 0.74 (game_root.gd stats.lives_ms). Moves as before, to 0.00003.
+
+## The squirrelfish opens its gill covers wide for its cleaner again (2 Jan 2027, fish maker thread)
+- What you will see: while the cleaner shrimp works on the squirrelfish its gill covers stand as far open as before its rebuild (.78 of their reach; since this morning only .55).
+- Cause: a fish with the linked mouth damps what a breath asks of its covers, and the game counted covers held open on purpose as a breath. `fish/head_motion.gd` now takes those whole (`asks_cover` in `fish/acting.gd`). Found by the crustacean thread.
+- Tests: `test_cleaner.gd` all five runs pass, `test_eats`, `test_kept_work`, `test_head_pass` pass. `test_head_turn.py`: the low eye's planted fault is planted again (the redrawn eye had needed no holding, so the test proved nothing).
+
 ## A clear shrimp with golden eggs, and males and females in the shrimp maker (2 Jan 2027, crustacean thread)
 - What you will see: in the calm garden the clear shrimp that cleans fish has a calmer, whole body: one warm belly of golden eggs in clear glass, a tail that holds together, a wider tail fan (Gary's card, 2 Jan: "Yes, put her in"). Supersedes the body of 29 Dec.
 - The maker of crabs and shrimps builds a male and a female from one record now (after Gary's "Let's add sexual dimorphism as well. Without it something's missing."). No pair is in the game yet: they wait for their own cards.
