@@ -51,6 +51,14 @@ What makes it, in look/sea_touch_wake.glsl: the body drags water along and stirs
 - SW10 whoever floats is told to the sea: the game's ships and Atlas by themselves (SeaTouch.plug_tick), anything else by SeaTouch.hull (tools/splash_lab.gd WHO=sub, SPEED=0 and 3). At a water line no step of colour and no hair of blue (WHO=line R=1.1 SPEED=0 SAND=1).
 - Off: AO_SWIM_WAKE=0. Cost: the sea's pixel program round a swimmer 7,653 instructions (11,579 before), from below 9,704 (14,228).
 
+## What stands in the sea (2 Jan 2027; Gary: "Water surface not reacting correctly to half submerged objects"; photo: sea rock just after a wave, Dietmar Rabich, CC BY-SA 4.0, plans/look/rain_jan2/7_wet_rock_photo_now_before.jpg)
+The photo: white all round the rock's foot, as wide as a third of the rock, widest where waves strike and to the lee, solid at the rock and lace farther out; white strings where the last of a wave runs off it; dark sea between. Nothing of it in a still lagoon.
+What makes it: SeaTouch.stone(id, node, ...) takes the thing's own skin once, as 1,400 points; those that stand at the water now are its edge. There the water boils and takes air as fast as it goes along the skin, gullies more than flanks, runs out and off to the lee, and ages by the wake's law, longer the larger the thing. In the game: a node in the group "sea_stones".
+- ST-A tests/test_splash.gd SP19: white lies within a fifth of the rock's width of its real edge, on all eight sides, more than three times as much in waves of 1 m as of 45 cm, none in 5 cm.
+- ST-B by picture (tools/storm_lab.gd THING=rock OWN=5 TALL=12 OVER=2.7, and WHITE=tank TALL=34 OVER=11): no even ring, no gap between white and rock, no white standing in the air, no flicker. TOLD=balls = as before.
+- ST-C what floats goes up and down with the sea, no hop at each reading back (tests/test_glide.gd; found by the rain thread).
+- ST-D no drop, sheet or mist of a splash is drawn inside the ship's cabin (HazeProgram.ball).
+
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)
 Gary, 28 Dec: "How about stormy weather/seas too. Almost maximum Beaufort. Use big ship stand in. Foam work sprays etc". Waves, whitecaps and wind spray were there (core/world/sea_spectrum.gd, look/sea_foam, look/sea_spray); the
 ship is one more body of the same splash system, on a pool four times as large (TouchPool.scale). One wind for all: the sea's own (30.5 m/s at 40 degrees), the same the storm sky blows with (skies thread, 28 Dec).

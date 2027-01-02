@@ -39,10 +39,12 @@ func _initialize() -> void:
 	_swap()
 	if _env("WHITE", "") != "":      # WHITE=fair (or 1, the grey storm): the sea that breaks by itself, cloud foam and flown spray (adapters/godot/white_water.gd, spray_parcels.gd). SP={..}: its own numbers.
 		p = SeaSpectrum.fair_gale(w) if _env("WHITE", "") == "fair" else (SeaSpectrum.tank_storm(int(_env("SEA", "10")), w) if _env("WHITE", "") == "tank" else SeaSpectrum.breaking_storm(w)); if _env("SP", "") != "": p.merge(JSON.parse_string(_env("SP", "{}")), true)
+	if _env("OWN", "") != "": p = SeaSpectrum.beaufort(int(_env("OWN", "4")))      # (OWN=4: an everyday open sea of that force instead of a storm)
 	wr._surface.take(p); white = wr._surface.white; fft.time_s = 60.0 + float(_env("SHIFT", "0")); if _env("NOFOAM", "") != "": ShaderNumbers.put("sea_foam_on", 0.0)      # (to see the waves alone)
 	course = -Vector3(cos(deg_to_rad(w)), 0, -sin(deg_to_rad(w)))      # into the wind (island x, y = x, -z)
 	if _env("DIM", "") != "": wr.storm_dim = float(_env("DIM", "2.5"))
 	if _env("THING", "ship") == "buoy": _buoy()
+	elif _env("THING", "ship") == "rock": _rock()
 	else: _build()
 
 ## how wide the hull is (a share of its half width) at u (0 stern .. 1 bow) and h (0 keel .. 1 deck): full in the middle, a fine bow that flares out above the water, a stern cut square
@@ -102,6 +104,15 @@ func _buoy() -> void:
 	for q in [[1.30, 1.30, 1.10, 0.05, red], [1.30, 0.80, 0.35, 0.775, red], [0.80, 1.30, 0.45, -0.72, grey], [0.10, 0.10, 2.3, 2.0, grey], [0.26, 0.26, 0.30, 3.2, red]]: var m := MeshInstance3D.new(); var c := CylinderMesh.new(); c.bottom_radius = q[0]; c.top_radius = q[1]; c.height = q[2]; c.radial_segments = 48; m.mesh = c; m.position.y = q[3]; m.material_override = q[4]; ship.add_child(m)
 	root.add_child(ship); SeaFloorMap.mark_mover(ship); ship.position = Vector3(0, S, 0); beads = [[Vector3(0, -0.25, 0), 1.35]]; for k in 6: var a := k * TAU / 6.0; beads.append([Vector3(cos(a) * 0.80, 0.0, sin(a) * 0.80), 0.55])
 	touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0; print("STORM a buoy, sea ", SeaSpectrum.BEAUFORT[int(_env("SEA", "11"))])
+## THING=rock: a rock that stands in the sea, TALL (6) m wide, its top OVER (1.6) m out of it: the white water round its foot. TOLD=balls: the sea knows it as one ball, as before 2 Jan
+func _rock() -> void:
+	ship = (load("res://assets/world/lagoon_baked/SB_Bommie_2.glb") as PackedScene).instantiate(); root.add_child(ship); var k := float(_env("TALL", "6")) / 3.3; var m := ShaderMaterial.new(); m.shader = load("res://tools/storm_rock.gdshader"); m.set_shader_parameter("bumps", load("res://assets/world/lagoon_baked/T_SB_Bommie_2_N.png")); m.set_shader_parameter("orm", load("res://assets/world/lagoon_baked/T_SB_Bommie_2_ORM.png")); m.set_shader_parameter("stone", load("res://assets/world/worldtex/T_Rock_Stone_BC.png")); m.set_shader_parameter("wet_y", S + 0.5)
+	for q: MeshInstance3D in ship.find_children("*", "MeshInstance3D", true, false):
+		if q.name == &"SB_Bommie_2": q.material_override = m; q.lod_bias = 16.0
+		else: q.free()      # (the pieces it is bumped into)
+	for j in 2: var foot := (ship.get_node("SB_Bommie_2") as MeshInstance3D).duplicate() as MeshInstance3D; ship.add_child(foot); foot.scale = Vector3.ONE * [1.7, 2.8][j]; foot.position.y = [-1.9, -5.4][j]; foot.rotation.y = [1.3, 2.9][j]      # (it stands on more of its kind: alone it hung in the blue)
+	SeaFloorMap.mark_mover(ship); ship.scale = Vector3.ONE * k; ship.position = Vector3(0, S + float(_env("OVER", "1.6")) - 1.6 * k, 0); beads = [[Vector3(0, 0.70, 0), 1.45 * k]]
+	touch = SeaTouch.new(); root.add_child(touch); touch.log_on = true; touch.pool.depth = 200.0; print("STORM a rock")
 func _bob(dt: float) -> void:
 	var p := ship.position; var y := sea.water_y(p.x, p.z); var e := 0.9; var up := Vector3(sea.water_y(p.x - e, p.z) - sea.water_y(p.x + e, p.z), 2.0 * e, sea.water_y(p.x, p.z - e) - sea.water_y(p.x, p.z + e)).normalized()
 	vel.y += (26.0 * (y - p.y) - 5.0 * (vel.y - spin.y)) * dt; spin.y += ((y - spin.z) / maxf(dt, 1e-3) - spin.y) * minf(dt / 0.15, 1.0); spin.z = y; p.y += vel.y * dt; ship.position = p
@@ -254,11 +265,13 @@ func _process(_d: float) -> bool:
 	tick += 1; fft.time_s = fmod(fft.time_s + 1.0 / 60.0, SeaSpectrum.T_REPEAT); fft.foam_eye = Vector2(cam.global_position.x, -cam.global_position.z)
 	if tick % step == 0 or due - t < 1.5 / 60.0: fft.step_now(); RenderingServer.force_sync()      # (the sea is worked out on the CPU here, most of a second a step: every STEP ticks, and for each picture saved)
 	if _env("THING", "ship") == "buoy": _bob(1.0 / 60.0)
+	elif _env("THING", "ship") == "rock": pass
 	else: _sail(1.0 / 60.0)
 	t += 1.0 / 60.0
 	if hullw: hullw.move(ship.global_transform, vel, spin)
 	if _env("GIRL", "") != "" and t > from_ - 1.5: _girl(1.0 / 60.0)
-	if touch:
+	if touch and _env("THING", "ship") == "rock" and _env("TOLD", "") != "balls": touch.stone("ship", ship, 1.0 / 60.0, t, sea.water_y); touch.tick(1.0 / 60.0, t)
+	elif touch:
 		var p := PackedVector3Array(); var r := PackedFloat32Array(); var v := PackedFloat32Array(); for q in beads: p.append(ship.global_transform * (q[0] as Vector3)); r.append(q[1]); v.append(4.18879 * pow(q[1], 3.0) * 0.30)
 		touch.move("ship", p, r, v, 1.0 / 60.0, t, sea.water_y); touch.tick(1.0 / 60.0, t)
 	var up_ := rad_to_deg(asin(-ship.global_basis.z.y)); nose = Vector2(minf(nose.x, up_), maxf(nose.y, up_)); _aim(); if due - t < 0.5 / 60.0: shown = true

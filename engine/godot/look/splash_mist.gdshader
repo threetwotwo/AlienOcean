@@ -26,7 +26,7 @@ void vertex() {
 		float k = mix(5.0, 1.5, wide_); vec3 air = wind * 0.75 + vec3(0.0, 9.81 / k - 1.3, 0.0);      // (so fine that it falls slowly, and off a small body it stops in the air at once: flung far it was a ball of cotton in the sky)
 		vec3 p = sp_fly(q.at + d * q.r * 0.9, v, k, t, air), w = sp_speed(v, k, t, air); float level = q.at.y + touch_top(vec2(p.x, -p.z) - sea_touch_rest.xy, 0.05).x;
 		float R = 0.30 * q.r + 0.03 + (0.045 * q.u) * mix(0.6, 1.3, h4) * (1.0 - exp(-1.1 * t)); float R0 = 0.30 * q.r + 0.03, thin = mix(1.0, pow(R0 / R, 1.6), wide_); R *= mix(1.0, 2.0, wide_ * hard);      // (what a ship's bow throws up is a wall of white, metres across. It holds the same water however wide it grows, so it thins as it spreads)
-		if (CAMERA_POSITION_WORLD.y > level) {
+		if (CAMERA_POSITION_WORLD.y > level && !sp_dry(p, 0.05)) {
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z; if (z > 0.1) {
 				float l = length(vv.xy), out_ = 1.0 + min(mix(0.10, 0.07, wide_) * l, mix(1.6, mix(0.15, 1.3, smoothstep(0.15, 0.9, t / T)), wide_)); vec2 up = l > 0.05 ? vv.xy / l : vec2(0.0, 1.0), sd = vec2(up.y, -up.x), c = VERTEX.xy * 2.0; vec2 o = sd * c.x * R + up * c.y * R * out_; vp.xy += o;
 				vec3 way = normalize(p - CAMERA_POSITION_WORLD), L = sp_from(), lv = (VIEW_MATRIX * vec4(L, 0.0)).xyz, sky = sp_sky(), mid = sp_light(way, -0.75 * L + vec3(0.0, 0.3, 0.0), sky), sunny = sp_light(way, L, sky);

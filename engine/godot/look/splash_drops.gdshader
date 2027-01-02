@@ -31,7 +31,7 @@ void vertex() {
 		if (clot) { r = clamp(q.r * (0.15 + 0.48 * h4 * h4) * (1.15 - 0.62 * h2), 0.012, 0.30 + 0.3 * max(q.r - 0.6, 0.0)) * (off ? 0.42 : q.kind > 2.5 && q.kind < 3.5 ? 0.45 : 1.0); many = r / DROP; if (r < 0.021) { clot = false; r *= 0.5; } }      // a ship's: none
 		if (clot && !off && flown > 0.5 && q.r > 1.0) { clot = false; r = q.drop * 0.6; many = 1.0; }      // (the fastest water is the thinnest: what leads is strings, the lumps stay low)      // (too small for a cloud of drops: one big one, else it is a white pill)
 		vec3 air = wind * (clot ? 0.35 : 0.6), p = sp_fly(p0, v, k, t, air), w = sp_speed(v, k, t, air); float level = (off ? q.at.y - q.before : q.at.y) + touch_top(vec2(p.x, -p.z) - sea_touch_rest.xy, 0.05).x;      // the water as it stands there now, dent and wave
-		if (CAMERA_POSITION_WORLD.y > level && p.y > level - (clot ? r : 0.02) ) {      // (a lens under the water sees the splash from below: its white and its air, not what flies over them)
+		if (CAMERA_POSITION_WORLD.y > level && p.y > level - (clot ? r : 0.02) && !sp_dry(p, r)) {      // (a lens under the water sees the splash from below: its white and its air, not what flies over them)
 			vec3 vp = (VIEW_MATRIX * vec4(p, 1.0)).xyz, vv = (VIEW_MATRIX * vec4(w, 0.0)).xyz; float z = -vp.z, px = z / (abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y);      // m a pixel covers there
 			if (z > 0.08) {
 				// a clot is a run of water that left at uneven speeds: it draws out along the way it was thrown, always the way it was thrown (all of it falls alike), and a little to its sides

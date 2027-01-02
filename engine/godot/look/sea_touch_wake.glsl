@@ -18,7 +18,7 @@ layout(set = 0, binding = 4, std140) uniform Params {
 	vec4 at[3]; vec4 was_at[3]; vec4 k; vec4 src[SRC]; vec4 fsrc[FOAM];      // as look/sea_touch_press.glsl
 	vec4 w;              // stirs, how wide a wake the body leaves m, a clock s
 	vec4 law;            // how hard it boils (x the speed), foam's life s, the air's life s, foam a second from the air below
-	vec4 stir[STIR * 2]; // from x, y to x, y (island m); radius m, how near the top 0..1, how hard it boils m/s, how much air it beats in 0..1
+	vec4 stir[STIR * 2]; // from x, y to x, y (island m); radius m, how near the top 0..1 (below 0: no body, the water that washes along a thing's edge; its way is where the water runs), how hard it boils m/s, how much air it beats in 0..1
 };
 const int N = 256;
 const float SIZE[3] = float[](5.0, 20.0, 72.0);
@@ -66,7 +66,7 @@ void domes(ivec3 id) {
 vec2 round_(vec2 x, float dt, out float own) {      // own: 1 well inside a body, 0 at its rim
 	vec2 u = vec2(0.0), in_v = vec2(0.0); float in_ = 0.0; own = 0.0;
 	for (int i = 0; i < int(w.x); i++) {
-		vec4 s = stir[i * 2], q = stir[i * 2 + 1]; vec2 v = (s.zw - s.xy) / max(dt, 1e-3), r = x - s.zw; float R = q.x, r2 = dot(r, r), c = q.y * smoothstep(1.35, 0.8, sqrt(r2) / R);
+		vec4 s = stir[i * 2], q = stir[i * 2 + 1]; if (q.y < 0.0) continue; vec2 v = (s.zw - s.xy) / max(dt, 1e-3), r = x - s.zw; float R = q.x, r2 = dot(r, r), c = q.y * smoothstep(1.35, 0.8, sqrt(r2) / R);
 		if (r2 > 36.0 * R * R) continue; own = max(own, q.y * smoothstep(1.0, 0.45, sqrt(r2) / R)); if (c > in_) { in_ = c; in_v = v * q.y; }
 		vec2 n = r / sqrt(max(r2, 1e-8)); u += q.y * R * R / max(r2, R * R) * (2.0 * dot(v, n) * n - v);
 	}
@@ -89,9 +89,9 @@ void carrying(ivec3 id) {
 	// what the bodies stir, all along their way since the last picture
 	float n1 = 9.0, n2 = 0.0;
 	for (int i = 0; i < int(w.x); i++) {
-		vec4 s = stir[i * 2], e = stir[i * 2 + 1]; vec2 v = s.zw - s.xy, r = x - s.xy; vec2 o_ = r - v * clamp(dot(r, v) / max(dot(v, v), 1e-8), 0.0, 1.0); float d = length(o_), R = max(1.5 * e.x + 0.10 * W, 1.3 * dx); if (d > 1.6 * R) continue;
+		vec4 s = stir[i * 2], e = stir[i * 2 + 1]; vec2 v = s.zw - s.xy, r = x - s.xy; vec2 o_ = r - v * clamp(dot(r, v) / max(dot(v, v), 1e-8), 0.0, 1.0); float d = length(o_), R = max(e.y < 0.0 ? e.x : 1.5 * e.x + 0.10 * W, 1.3 * dx); if (d > 1.6 * R) continue;
 		if (n1 > 8.0) { n1 = lump(vec3(x / (0.30 * W), w.z * 2.1)).x; n2 = lump(vec3(x / (0.12 * W) + 9.0, w.z * 3.4)).x; }
-		float c = smoothstep(1.15, 0.65, d / R + 0.55 * n1 + 0.25 * n2) * e.y; a.xy = mix(a.xy, (0.12 * v + 0.20 * length(v) * o_ / R) / max(dt, 1e-3), 0.5 * c);      // (along with the body, and out to both sides: the hole it leaves is filled from below. Without that all foam ran together into one white line behind a slow swimmer)
+		float c = smoothstep(1.15, 0.65, d / R + 0.55 * n1 + 0.25 * n2) * abs(e.y); a.xy = mix(a.xy, (e.y < 0.0 ? v : 0.12 * v + 0.20 * length(v) * o_ / R) / max(dt, 1e-3), 0.5 * c);      // (along with the body, and out to both sides: the hole it leaves is filled from below. Without that all foam ran together into one white line behind a slow swimmer)
 		 a.z = max(a.z, e.z * c * (0.85 + 0.5 * n1));
 		float f = c * e.w; a.w = max(a.w, min(1.05 * f, 1.0)); o.x = max(o.x, clamp(f * (1.0 + 0.9 * n1 + 0.5 * n2), 0.0, 1.3)); o.y = max(o.y, f);
 	}

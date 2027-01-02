@@ -56,7 +56,7 @@ var _foam_n := Vector2i.ZERO      # the same in whole texels of the map: run = n
 const FOAM_LAP := 40960      # texels, 16 km (then it starts anew, or the numbers grow too coarse for a bubble)
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
-var _hn := [PackedByteArray(), PackedByteArray(), PackedByteArray()]; var _ha := [PackedByteArray(), PackedByteArray()]; var _ha_t := -1.0      # on their way in; the ones before these, and their moment
+var _hn := [PackedByteArray(), PackedByteArray(), PackedByteArray()]; var _ha := [PackedByteArray(), PackedByteArray()]; var _ha_t := -1.0; var _h0 := []; var _h0_t := -1.0; var _hb_at := 0.0; var _ease := Vector2.ZERO      # on their way in; the ones before these, and their moment
 ## true: the heights are fetched on the spot, at the price of a stall. For pictures that must come out the same every time (tools/waterline_shots.gd with AO_LC): fetched without a stall they
 ## land a frame sooner or later as the machine pleases, her bubbles meet the surface at another height, and a ring beside her head opens at another moment (LC1 up to 6.6 apart, 28 Dec 2026)
 static var wait := false
@@ -294,14 +294,17 @@ func _got(data: PackedByteArray, c: int, t: float, many := 2) -> void:
 	_hb_mutex.lock()
 	_rb_pending = maxi(_rb_pending - 1, 0)
 	_hn[c] = data
-	if c == many - 1: _ha = _hb; _ha_t = _hb_t; _hb = _hn.slice(0, many); _hb_t = t
+	if c == many - 1: _h0 = _ha; _h0_t = _ha_t; _ha = _hb; _ha_t = _hb_t; _hb = _hn.slice(0, many); _hb_t = t; _hb_at = time_s
 	_hb_mutex.unlock()
 
 ## A storm's water rises and falls 5 m a second and more, and what comes back is a tenth to a third of a second old: whoever swam in it stood up to a metre beside the drawn sea (1 Jan 2027: the girl knelt on the foam). So there the two last
-## ones are drawn on to this moment: how many times their distance. 0 in a sea whose waves do not break (the lagoon: millimetres). Call it with the lock held
+## ones are drawn on to this moment: how many times their distance. (2 Jan: in every sea. What comes back comes every third or fourth picture, and in a calm swell too all that floats went up in steps. And what the last two say of this moment is never quite what the two before them said: from the one to the other it goes over softly, _ease = those two's own distance, their share.) Call it with the lock held
 func _on_to_now() -> float:
-	if not params.get("breakers", false) or _ha_t < 0.0 or _ha.size() != _hb.size() or _ha[1].size() != _hb[1].size() or _ha[0].size() != _hb[0].size(): return 0.0
-	var d := _hb_t - _ha_t; return clampf(time_s - _hb_t, 0.0, 0.35) / d if d > 0.01 and d < 0.4 else 0.0
+	_ease = Vector2.ZERO
+	if _ha_t < 0.0 or _ha.size() != _hb.size() or _ha[1].size() != _hb[1].size() or _ha[0].size() != _hb[0].size(): return 0.0
+	var d := _hb_t - _ha_t; if d <= 0.01 or d >= 0.4: return 0.0
+	var d0 := _ha_t - _h0_t; if _h0_t >= 0.0 and d0 > 0.01 and d0 < 0.4 and _h0.size() == _hb.size() and _h0[1].size() == _hb[1].size() and _h0[0].size() == _hb[0].size(): _ease = Vector2(clampf(time_s - _ha_t, 0.0, 0.35) / d0, 1.0 - clampf((time_s - _hb_at) / (0.6 * d), 0.0, 1.0))
+	return clampf(time_s - _hb_t, 0.0, 0.35) / d
 
 func has_height() -> bool:
 	return _hb_t >= 0.0
@@ -311,14 +314,16 @@ func _disp_tap(c: int, X: Vector2, on := 0.0) -> Vector3:
 	var L: float = patch[c]
 	var u := X / L * NS - Vector2(0.5, 0.5)
 	var i0 := Vector2i(floori(u.x), floori(u.y)); var f := u - Vector2(i0)
-	var b: PackedByteArray = _hb[c]; var was: PackedByteArray = _ha[c] if on > 0.0 else b
+	var b: PackedByteArray = _hb[c]; var was: PackedByteArray = _ha[c] if on > 0.0 else b; var old: PackedByteArray = _h0[c] if on > 0.0 and _ease.y > 0.0 else b
 	var out := Vector3.ZERO
 	for k in 4:
 		var ix := posmod(i0.x + (k & 1), NS); var iy := posmod(i0.y + (k >> 1), NS)
 		var w := (f.x if k & 1 else 1.0 - f.x) * (f.y if k >> 1 else 1.0 - f.y)
 		var o := (iy * NS + ix) * 8
 		var v := Vector3(b.decode_half(o), b.decode_half(o + 2), b.decode_half(o + 4))
-		if on > 0.0: v += on * (v - Vector3(was.decode_half(o), was.decode_half(o + 2), was.decode_half(o + 4)))
+		if on > 0.0:
+			var q := Vector3(was.decode_half(o), was.decode_half(o + 2), was.decode_half(o + 4)); v += on * (v - q)
+			if _ease.y > 0.0: v = v.lerp(q + _ease.x * (q - Vector3(old.decode_half(o), old.decode_half(o + 2), old.decode_half(o + 4))), _ease.y)
 		out += w * v
 	return out
 
@@ -367,7 +372,7 @@ func drift_at(gx: float, gz: float) -> Vector3:
 	if not params.get("breakers", false): return Vector3.ZERO
 	_hb_mutex.lock(); var o := Vector3.ZERO; var d := _hb_t - _ha_t
 	if _hb_t >= 0.0 and _ha_t >= 0.0 and d > 0.01 and d < 0.4 and _hb.size() > 2 and _ha.size() == _hb.size() and _hb[2].size() >= NS * NS * 8 and _ha[2].size() == _hb[2].size() and _ha[1].size() == _hb[1].size() and _ha[0].size() == _hb[0].size():
-		var q := _storm_rest(Vector2(gx, -gz), _on_to_now()); var X := Vector2(q.x, q.y); var w := [q.z, q.w, 0.40]
+		var q := _storm_rest(Vector2(gx, -gz), _on_to_now()); var X := Vector2(q.x, q.y); var w := [q.z, q.w, 0.40]; _ease = Vector2.ZERO      # (how fast: from the last two alone. With a share of the two before them the difference below came out too small after every reading)
 		for k in 3: var r := (_disp_tap(k, X, 2.0) - _disp_tap(k, X, 1.0)) / d; o += Vector3(r.x * float(w[k]), r.z, -r.y * float(w[k]))
 	_hb_mutex.unlock(); return o
 
