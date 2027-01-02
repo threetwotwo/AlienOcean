@@ -8,7 +8,6 @@ day the milestone was reached.
 - What you will see: nothing in the game yet. A grey test level holds the trevally wall on the climb to the Cathedral (sandboxes/grey_school_climb): 6,000 bigeye trevally that she swims up into. The real place waits for Gary's word.
 - How: the school thinks (core/m31_school/school_step.glsl) and is drawn (fish/school_draw.glsl) wholly on the graphics chip, by the rules of school_sim.gd fish by fish, in the fish's own skins; it shades itself and the water in it (look/school_shade.gdshaderinc). A level asks for it with `crowds` (blockout/blockout_crowd.gd).
 - New light for open water, world_dress/light/open_sea.json, and new words for a level: `white_green`, `neutral_true`, `paint_deep`, `mood_sky`, `one_water`. A level that does not say them looks as before.
-- Past the edge of a level's own depth map the sea floor falls away over 250 m. It used to drop to 1,000 m at once, which changed the water's colour along an upright edge. This one holds for every grey level with its own ground.
 - Not there yet: the school can't avoid rock, no single fish throws its shadow, and it is not timed on the Mac.
 
 ## Gold around the setting sun under water; specks that catch the beams by day (2 Jan 2027, motes thread; Gary's card 07:58Z: "Yes, put both in")
