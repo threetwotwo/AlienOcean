@@ -188,3 +188,9 @@ Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perc
 - A hump filled with orange (flesh, liver and eggs in one haze) is no glass. Keep the top of the hump empty: one sees the sea through it, and that says clear better than any rim.
 - A wholesale change lost against the old body a third time (soft marks, beige legs: 51 against 50). What won was the old body's legs, banding and hump with the new marks, eggs and fan.
 - Anemone shrimp, she: larger, dark red eggs behind clear flanks under the saddle of her back, the white shields stay over them, and the belly hangs deeper than the chest (photograph of a living mother: iNaturalist 180904236, brianmayes, measuring only). Males are smaller: the same body, `size` in the place's file.
+
+## A mother crab (2.2, the boxer crab)
+- Record word `eggs` of a crab (`crab.py`, `bowl()`): one round mass between her breast and the tail folded under it. `at`, `half` (length, width, height), `top` (narrower up where the legs leave), `tip` (its front hangs lower), `rough` (never an even bowl), `r`, `stand` (how far each egg stands out), `colour`, `bead`. With it goes `flap`, the broad tail of a female that holds them. Bone eggsa.
+- `ball` (coats.clutch): eggs are round and touch, the dark is only what lies between three of them. Without it they are pressed together like cells: read as orange peel or corn.
+- Gaps too dark: polka dots. Eggs too large: a bowl of berries. A pale rim under them: a real bowl. Fine, dense, a little irregular, tucked up so that legs and breast overlap them: a mother (photographs of living ones, measuring only: iNaturalist 20093613, 20292848, 396874244, 19296226).
+- Her red belly is the first thing one sees from two metres, more than any change of her coat.
