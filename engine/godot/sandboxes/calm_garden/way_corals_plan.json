@@ -1,0 +1,105 @@
+{
+ "what": "the first corals before the Canyons' door, on the last shelf of the garden's rock: written by tools/reef/plant_rock.py from way_corals_plan.json, named by \"beside\" in profile.json",
+ "groups": [
+  {
+   "name": "shelf",
+   "job": "joins the bare rock of the way out to the Canyons' own rich wall; tiny ones toward the garden, its fan stands back so that the rock's nose stays free",
+   "corals": [
+    {
+     "kind": "kf_fan_tall1_amber_v279",
+     "near": [
+      95.72,
+      59.28,
+      -12.6
+     ],
+     "size": 0.58,
+     "out": 0.15,
+     "lean": [
+      0.22,
+      -0.12
+     ],
+     "face": [
+      0.2,
+      0.98
+     ],
+     "light": 0.8
+    },
+    {
+     "kind": "kf_kit_fingers_gold_e_v246",
+     "near": [
+      96.0,
+      58.98,
+      -12.6
+     ],
+     "size": 0.6,
+     "out": 0.3,
+     "turn": 200,
+     "light": 0.85,
+     "sink": 0.08
+    },
+    {
+     "kind": "kf_kit_bush_rose_o3_v238",
+     "near": [
+      96.5,
+      59.3,
+      -12.8
+     ],
+     "size": 0.5,
+     "out": 0.35,
+     "turn": 300,
+     "light": 0.9
+    },
+    {
+     "kind": "kf_thicket_f1_orchid_v241",
+     "near": [
+      95.66,
+      58.98,
+      -12.6
+     ],
+     "size": 0.62,
+     "out": 0.35,
+     "turn": 10,
+     "light": 0.85
+    },
+    {
+     "kind": "kf_cushion_a_rose_v248",
+     "near": [
+      95.42,
+      58.8,
+      -12.6
+     ],
+     "size": 0.34,
+     "out": 0.35,
+     "turn": 40,
+     "light": 0.85,
+     "sink": 0.04
+    },
+    {
+     "kind": "kf_cushion_a_rose_v248",
+     "near": [
+      95.12,
+      58.72,
+      -12.6
+     ],
+     "size": 0.19,
+     "out": 0.35,
+     "turn": 200,
+     "light": 0.85,
+     "sink": 0.03
+    },
+    {
+     "kind": "kf_thicket_f1_orchid_v241",
+     "near": [
+      96.32,
+      58.95,
+      -12.6
+     ],
+     "size": 0.3,
+     "out": 0.35,
+     "turn": 150,
+     "light": 0.85
+    }
+   ]
+  }
+ ]
+}

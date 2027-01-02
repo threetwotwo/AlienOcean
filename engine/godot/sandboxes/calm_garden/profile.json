@@ -11,7 +11,7 @@
 "ground": {"file": "ground.b64", "nx": 249, "ny": 214, "x0": -94, "y0": -99, "cell": 1.0, "even": true, "drawn": ["res://assets/world/calm_garden/ground_near.glb", "res://assets/world/calm_garden/ground_far.glb", "res://assets/world/calm_garden/ground_bank.glb"]},
 "ways": {"in": [[-32.29, -52.07, -9.4, 3.0, 3.0], [-24.91, -39.36, -7.9, 5.0, 5.0], [-10.07, -29.52, -10.2, 4.0, 4.0], [-3.07, -14.19, -8.5, 2.5, 2.5], [0.0, 0.0, -7.6, 1.3, 1.3], [0.44, 3.07, -7.5, 1.3, 1.3], [3.34, 20.67, -7.4, 2.5, 2.5]], "out": [[20.25, 25.59, -5.0, 4.0, 4.0], [38.13, 27.12, -9.0, 5.0, 5.0], [55.79, 30.93, -9.4, 6.0, 6.0], [72.77, 36.61, -10.2, 7.0, 7.0], [88.86, 44.39, -11.7, 7.0, 7.0], [101.98, 56.09, -13.5, 6.0, 6.0], [112.07, 66.05, -14.4, 5.0, 5.0]]},
 "place": "scene.json",
-"beside": ["way_out.json"],
+"beside": ["way_out.json", "way_corals.json"],
 "swimmer": "girl",
 "companion": "atlas",
 "spawn": {"at": [-32.3, -52.1, -9.4], "yaw": 17},
@@ -26,5 +26,6 @@
 "perch": [{"animal": "porcelain_crab", "round": 20, "rise": 23, "turned": 20, "seed": 1, "species": "porcelain_crab", "label": "Porcelain crab"}],
 "graze": {"species": "surgeonfish", "label": "Convict surgeonfish", "count": 14, "seed": 4, "file": "res://world_dress/calm_garden_graze.json", "cross": {"at": [-15.6, -33.6, -9.0], "ends": [2, 4], "ahead": 3.2}, "params": {"first": 2, "len": 0.2}},
 "shells": "res://world_dress/calm_garden_shells.json",
-"schools": [{"species": "boxfish", "at": [0.72, -4.6, -8.95], "count": 1, "seed": 8, "home_r": 0.3}, {"species": "cowfish", "at": [-1.6, -2.0, -8.95], "count": 1, "seed": 6, "home_r": 0.8}], "dwell": [{"mind": "clean", "species": "squirrelfish", "label": "Sabre squirrelfish", "count": 5, "seed": 1, "file": "res://world_dress/calm_garden_cleaner.json"}, {"mind": "couple", "species": "moorish_idol", "label": "Moorish idol", "count": 2, "seed": 2, "file": "res://world_dress/calm_garden_idols.json"}, {"mind": "shy", "species": "foxface", "label": "Foxface", "count": 2, "seed": 1, "file": "res://world_dress/calm_garden_foxfaces.json"}, {"mind": "digger", "grain": [0.88, 1.06, 1.04], "species": "triggerfish", "label": "Picasso triggerfish", "seed": 3, "file": "res://world_dress/calm_garden_digger.json"}]
+"schools": [{"species": "boxfish", "at": [0.72, -4.6, -8.95], "count": 1, "seed": 8, "home_r": 0.3}, {"species": "cowfish", "at": [-1.6, -2.0, -8.95], "count": 1, "seed": 6, "home_r": 0.8}], "dwell": [{"mind": "clean", "species": "squirrelfish", "label": "Sabre squirrelfish", "count": 5, "seed": 1, "file": "res://world_dress/calm_garden_cleaner.json"}, {"mind": "couple", "species": "moorish_idol", "label": "Moorish idol", "count": 2, "seed": 2, "file": "res://world_dress/calm_garden_idols.json"}, {"mind": "shy", "species": "foxface", "label": "Foxface", "count": 2, "seed": 1, "file": "res://world_dress/calm_garden_foxfaces.json"}, {"mind": "digger", "grain": [0.88, 1.06, 1.04], "species": "triggerfish", "label": "Picasso triggerfish", "seed": 3, "file": "res://world_dress/calm_garden_digger.json"}],
+  "hang": [{"species": "glassy_sweeper", "seed": 4, "body": "glassysweeper", "label": "Glassy sweepers", "long": 0.105, "at": [82.7, 39.4, -10.5], "wide": [1.0, 1.35, 0.68], "looks": 118, "params": {"n": 280, "looks": 0.42, "dark": [0.9, -0.3, 0.6], "core": 0.6, "gap": 0.065}, "mixed": 0.6}]
 }

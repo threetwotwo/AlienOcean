@@ -9,6 +9,7 @@
 ##      few rows showed the scene without any water: an orange line across the sand, from two different wave heights)
 ##   V7 the lens 28 cm over the lagoon's waves, over a rippled floor: the picture's last rows hold the floor too, not its last row drawn out upright
 ##      (a ripple there bends the ray to a spot below the picture, which nothing holds: first seen in the look check's own waterline view, 23 Dec)
+##   V8 in a 3 m swell, what a trough lays bare keeps its true place at every moment, also while the eye rides up and down (Gary, 2 Jan 2027: "The climbing water is morphing the target behind it")
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sea_view.gd [-- --fault]
 ##   --fault draws it straight (AO_SEA_VIEW=0): V1 must fail
 extends SceneTree
@@ -39,17 +40,17 @@ func _initialize() -> void:
 
 func _n(a: float) -> float: return lerpf(1.0, 1.333, smoothstep(0.0, 0.12, a))   # port_view sea_n
 
-func _snell(a: float, z: float, R: float) -> float:   # the crossing's distance: the ray that leaves the eye, bends at the level sea and meets the ball
-	var lo := 0.0; var hi := R
+func _snell(a: float, z: float, R: float) -> float:   # the crossing's distance: the ray that leaves the eye, bends at the level where the bend begins (under the troughs, WorldRoot.sea_bend) and meets the ball
+	var lo := 0.0; var hi := R; var n := _n(a); var low := WorldRoot.sea_bend.x; a += low; z -= low
 	for k in 60:
 		var x := 0.5 * (lo + hi); var s := x / sqrt(x * x + a * a)
-		if x + z * s / sqrt(_n(a) * _n(a) - s * s) > R: hi = x
+		if x + z * s / sqrt(n * n - s * s) > R: hi = x
 		else: lo = x
 	return 0.5 * (lo + hi)
 
 func _put(a: float, z: float, R: float, size: float) -> float:   # -> where it should be seen, degrees under the horizon
 	ball.position = Vector3(0, wr.water.level - z, -R); ball.scale = Vector3.ONE * size
-	var down := rad_to_deg(atan2(a, _snell(a, z, R))) if a > 0.0 else rad_to_deg(atan2(z + a, R))
+	var down := rad_to_deg(atan2(a + WorldRoot.sea_bend.x, _snell(a, z, R))) if a > 0.0 else rad_to_deg(atan2(z + a, R))
 	cam.position = Vector3(0, wr.water.level + a, 0); cam.rotation_degrees = Vector3(clampf(8.0 - down, -89.0, 0.0), 6, 0)
 	return down
 
@@ -150,5 +151,13 @@ func _process(_d: float) -> bool:
 					if hi - lo < 0.006: same += 1
 				worst += same / 14.0; note.append(same); i += 1      # the mean: at any one moment some columns are plain by chance
 				if i == 14: _end("V7", "columns of 240 that end in a drawn-out stripe, mean of 14 moments %.0f of 15" % worst, worst <= 15.0)
-		7: print("sea view: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
+		7:
+			if first:
+				for c in root.get_children(): if c is MeshInstance3D: c.visible = false
+				ball.visible = true; sea.visible = false; var open := SeaSpectrum.LAGOON.duplicate(); open.merge({"U10": 12.0, "swell_hs": 3.0}, true); sea.fft.set_params(open); WaterlineEffect.hs = float(sea.fft.moments.mom_r.w)
+			ball.position = Vector3(0, wr.water.level - 1.0, -8.0); ball.scale = Vector3.ONE * 0.3; cam.position = Vector3(0, wr.water.level + 3.0, 0); cam.rotation_degrees = Vector3(-20, 6, 0); wr.set_eye_wave(1.2 * sin(0.4 * n))
+			if n % 8 == 7:
+				var g := _see(); var want := rad_to_deg(atan2(4.0, 8.0)); worst = maxf(worst, absf(g[0] - want) if g[1] == 1 else 99.0); note.append("%.3f of %.3f" % [g[0], want]); i += 1
+				if i == 6: wr.set_eye_wave(0.0); _end("V8", "in a 3 m swell what a trough lays bare, 1 m under the still level, is drawn where it truly stands at every moment, worst %.3f of 0.05 degrees (bent there, as until 2 Jan 2027: 2)" % worst, worst < 0.05)
+		8: print("sea view: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
 	return false
