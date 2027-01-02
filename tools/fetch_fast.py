@@ -2,13 +2,13 @@
 """All of assets.lock.json at once instead of one after the other: 5.6 GB in 85 s from the project files' network folder, where fetch_assets.py took hours (29 Dec 2026).
 
 The same rules (it imports fetch_assets.py for them): what is present with the right md5 stays, every file is md5-checked before it is written. Packs are first copied whole to a scratch folder, then opened there.
-Usage: python3 tools/fetch_fast.py [scratch folder, default a new one in /tmp]      Last line: "DONE bad 0" = all there. Afterwards the models must be read in once: godot --headless --import.
+Usage: [ONLY=mint_leaves_v319] python3 tools/fetch_fast.py [scratch folder, default a new one in /tmp]      ONLY: just the packs with that in their name, in seconds (all present files are read through otherwise).      Last line: "DONE bad 0" = all there. Afterwards the models must be read in once: godot --headless --import.
 """
 import sys,os,json,hashlib,shutil,collections,tempfile
 from concurrent.futures import ThreadPoolExecutor
 import fetch_assets as F
 R=F.REPO; TMP=sys.argv[1] if len(sys.argv)>1 else tempfile.mkdtemp(prefix='packs_')
-lock=json.load(open(R+'/assets.lock.json'))['files']; by=collections.defaultdict(list)
+lock=[f for f in json.load(open(R+'/assets.lock.json'))['files'] if os.environ.get('ONLY','') in f['store']]; by=collections.defaultdict(list)
 for f in lock:
     d=os.path.join(R,f['path'])
     if os.path.exists(d) and os.path.getsize(d)==f['bytes'] and F.md5(d)==f['md5']: continue
