@@ -1,7 +1,7 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (2 Jan 2027, garden picture thread): corals on the way out to the Canyons, more the nearer the door
-- What you will see: on the new rock before the Canyons' door stand 16 corals in three groups: four on the low step she sees through the arch, two on the wall's corner, ten on its last shelf. Orange fans lead, as on the Canyons' own first walls. Everything else there stays bare.
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the first corals before the Canyons' door
+- What you will see: the Canyons' corals no longer begin at a line. On the garden's last shelf before the door stand seven small ones, two of them tiny, led by an orange fan like those on the Canyons' own first walls. The new arch and all other rock on the way out stay bare: three corals were tried on the arch's far leg, and two blind judges found them stuck on.
 - `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
 
 ## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals in the calm garden

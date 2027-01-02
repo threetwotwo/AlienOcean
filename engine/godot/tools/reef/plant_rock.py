@@ -5,7 +5,7 @@ A level's scene.json belongs to its lead and the rocks of a way to way_part.py; 
 Each coral is asked for by a place near the rock. The tool finds the skin there, lets the coral grow out of it (between straight out and straight up), sinks its foot until no hollow shows, and says which are not rooted.
 
 usage: plant_rock.py <plan.json> <rocks.json> <scene.json> <out.json>      in engine/godot; rocks.json = the part with the stones (way_out.json); scene.json = where the distances of the kinds are taken from
-plan: {"what": "...", "groups": [{"name": "...", "why": "...", "corals": [{"kind": "kf_fan_tall_amber_v279", "near": [x, y, z], "size": 0.5,
+plan: {"what": "...", "groups": [{"name": "...", "job": "...", "corals": [{"kind": "kf_fan_tall_amber_v279", "near": [x, y, z], "size": 0.5,
   "out": 0.3        0 = grows straight up, 1 = straight out of the rock;       "lean": [x, y]: and this much to that side
   "face": [x, y]    what has a broad side shows it this way;                   "turn": degrees round its own stem for what has none
   "light": 1.0, "sink": 0.0 (more of it, m), "like": "kf_..." (a kind whose distances it takes, when the scene has none of its own)}]}]}"""
