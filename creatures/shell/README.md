@@ -165,10 +165,13 @@ Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perc
 - Chestnut, not orange: light through amber flesh gives all the orange it needs. Colours were chosen in the calm garden (tools/place_look.gd, FRESH_SHELL).
 - Amber is not a window for thin limbs: `clearness` .22. A white eye with a black dot is a toy's: `look.iris` = a coloured ring round the pupil. First feelers between the eyes are two pipes across the face: splay them out below the eyes.
 
-## Eggs under a tail (1.8)
-- Record word `eggs` = {from, to: along the plates; deep: how far the clutch bulges past their hems; wide; r: an egg's half width; colour: [skin, yolk, the young one's eyes]}; built with `--eggs`, without it the same record gives the same animal without them. About 1,500 single eggs on a bed, 27,000 triangles near by; from farther off only the bed.
-- The clutch is ONE round belly: a curve from just behind the last leg, deepest in its front half, out to nothing under the last plates. Measured out from each plate it was a wedge with a point.
-- It lies behind the plates' hanging flaps, which cover its upper edge. Drawn over them it looked printed on.
-- Full beads, packed tight, small (.0245). A pale rim round a dark middle reads as a pitted ring, a field of them as holes: no clear skin that lights up at its edge (COLOR r under .3), the yolk right up to the rim.
+## A mother with her eggs (1.9)
+- The plates carry the eggs, they do not hang under them: over her eggs every plate's hem reaches lower and stands wider, and one soft body of eggs fills that cradle from wall to wall. So her outline alone says it: a deep round belly between chest and tail.
+- Record word `eggs` = {from, to: along the tail's knots; low, full: one number a knot, how far the hem hangs lower (units) and how much wider the plate stands; past: how far the eggs bulge out between the hems; fill: how near they come to the walls; r: an egg's half width; colour: [where light gathers, yolk, the deep between two]}; built with `--eggs`, without it the same record gives the same animal without them. About 1,200 triangles.
+- `chest` = how much lower her back shell hangs behind, so that chest and belly are one curve; the hems of the last two plates hang lower too, or the belly ends in a hard corner under the tail (three judges of three).
+- The flanks over the eggs are clear (coat `ring`: what hangs past the flesh is solid gold elsewhere, a film here), so the eggs lie IN her and go soft toward her hems.
+- Over them the red runs as one even band to the last piece, her own flesh ends clear instead of dense, the pale rims of the plates fade: each of these was a hard line across the eggs ("wires").
+- Single eggs are in the skin of that body: seeds as far apart as an egg is wide, each a low dome, its neighbour parted by a weak line. What is weak near by is calm from afar. (1.8 had 1,500 true beads on a bed under the hems: a bag of hard pearls that belonged to nobody, and noise from two metres. Gary: "Not yet, keep improving".)
+- Her own flesh keeps its old place above them (`tB0`, `tW0`); the small swimming legs hang on the new hems, a quarter shorter: their tips show.
+- Gary on the calm one: "Can the eggs be more prominent". What did it, beside a living mother: the eggs yellow green against her orange chest (the plates over them hold no amber of their own now), the red band a little narrower over them, the belly a quarter deeper, an egg .034 wide and `bead` 1.9 (1: a calm mass, 2: one can count them from near by). `high`, `mid`: how far up toward her back they go, how low their widest line lies.
 - Bones eggsa, eggsb .. one under each plate, for the movement thread: she fans them.
-
