@@ -16,14 +16,14 @@ def say(k, ok, text): fails.append(k) if not ok else None; print("PASS" if ok el
 D = json.load(open(os.path.join(BOX, FILE))); P = json.load(open(os.path.join(BOX, "profile.json"))); files = [os.path.join(G, f[6:]) for f in D["ground"]]; need = files + [os.path.splitext(f)[0] + ".sand" for f in files] + [os.path.join(A, q, s["piece"] + e) for s in D["stones"] for q in ("", "baked") for e in (".glb", ".sdf")] + [os.path.join(G, s["near"][6:]) for s in D["stones"] if "near" in s]
 gone = [f for f in need if not os.path.exists(f)]; say("W5", not gone and any(q.endswith(FILE) for q in P.get("beside", [])), "files: %d of %d, named by the profile" % (len(need) - len(gone), len(need)))
 if gone: sys.exit("run tools/fetch_assets.py: " + ", ".join(gone[:3]))
-MORE = [json.load(open(os.path.join(BOX, q))) for q in P.get("beside", []) if q != FILE]; laid = [need[len(files)]] + [os.path.join(G, f[6:-4] + ".sand") for q in MORE for f in q["ground"]]      # the ways go past every part's rocks, over every part's sand
+MORE = [json.load(open(os.path.join(BOX, q))) for q in P.get("beside", []) if q != FILE]; laid = [need[len(files)]] + [os.path.join(G, f[6:-4] + ".sand") for q in MORE for f in q.get("ground", [])]      # the ways go past every part's rocks, over every part's sand
 for q in MORE: D.setdefault("ways", q["ways"]) if q.get("ways") else None
-ground = Sand(BOX); sands = [Drifted(ground, f) for f in dict.fromkeys(laid)]; sand = sands[0]; top = lambda x, y: np.max([q(x, y) for q in sands], axis=0); have = {}; rows = [(have.setdefault(s["piece"], Rock(os.path.join(A, s["piece"] + ".sdf"))), np.array(s["at"], float).reshape(3, 4)) for q in [D] + MORE for s in q["stones"]]; room = lambda p: np.min([k.far(p, M[:, :3], M[:, 3]) for k, M in rows], axis=0)
+ground = Sand(BOX); sands = [Drifted(ground, f) for f in dict.fromkeys(laid)]; sand = sands[0]; top = lambda x, y: np.max([q(x, y) for q in sands], axis=0); have = {}; rows = [(have.setdefault(s["piece"], Rock(os.path.join(A, s["piece"] + ".sdf"))), np.array(s["at"], float).reshape(3, 4)) for q in [D] + MORE for s in q.get("stones", [])]; room = lambda p: np.min([k.far(p, M[:, :3], M[:, 3]) for k, M in rows], axis=0)
 trail = np.array(P["ground"].get("trail", []), float); ways, ROOM = (D["ways"], 1.5) if D.get("ways") else ({"trail": np.c_[trail[:, :2], ground(trail[:, 0], trail[:, 1]) + 1.9]}, 1.1)
 for n, w in ways.items():
     w = np.array(w)[:, :3]; w = np.concatenate([a + (b - a) * np.linspace(0, 1, 12)[:, None] for a, b in zip(w[:-1], w[1:])]); w[:, 2] = w[:, 2] if D.get("ways") else ground(w[:, 0], w[:, 1]) + 1.9; r, u = room(w), w[:, 2] - top(w[:, 0], w[:, 1]); say("W1", r.min() > ROOM and u.min() > 1.2, "%s: rock %.1f m away at least, %.1f m of water under her" % (n, r.min(), u.min()))
 under = total = 0
-for r in [r for q in [D] + MORE for r in q["rubble"]]:
+for r in [r for q in [D] + MORE for r in q.get("rubble", [])]:
     V = read_glb(os.path.join(A, r["piece"] + ".glb"))[0].astype(float)[::7]
     for m in r["at"]: M = np.array(m).reshape(3, 4); v = V @ M[:, :3].T + M[:, 3]; total += 1; under += (v[:, 2] - top(v[:, 0], v[:, 1]) + (1.0 if FAULT == "under" else 0) * -1).max() < 0
 say("W2", under <= 0.05 * total, "%d of %d stones lie wholly under the sand" % (under, total))
