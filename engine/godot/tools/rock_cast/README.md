@@ -149,6 +149,7 @@ Rock in place lies along the ground, as beds do, only what has fallen lies on an
 - `part_under.py <plan.json> <level> <pieces> <out>`: one lobe of a finished rock breaks off and goes under the sand; the rest, its paint and every coral on it stay to the millimetre. For a rock that is right but for one part (the tail of the garden's first reef). Its row in the scene gets `"skin": <the old piece>`, so it wears the old maps and the game loads none twice. Plan: `garden_parts.json`. LEARNT: a drift laid over such a lobe looks like a cloth over a box. Look at every ledge from her way for heads: a round lobe at the end of a low bed, joined by a thin neck, is a turtle, with a hollow in it for an eye.
 - `way_clay.py <laid.json> <level> <pieces> <sheet.jpg>`: every landmark in clay on its real ground, in three seconds. Look here before the game.
 - `way_film.gd`: she swims a level's way through the game's own input and camera; with `--hide` the same swim without the rocks. `ways/`: what was asked of `rock_way.py` in each place.
+- `film_look.py`: looks at such a film for you: `sheet` = one picture a second, twelve to a page; `jumps` = pictures where the light blinks or a part pops. `way_film.gd` 0.2.0 films one long swim in pieces (`--draw`), with one picture a second between them (`--also 24`), under another sky (`--mood star_night`).
 - `yard.py`: clay pictures of any arrangement, seconds each. `alike.py`: a machine's eye for copies, to sort arrangements before a person or a judge looks.
 
 ## How the game draws them (`look/rock_surface.gdshader` `use_rc`)
