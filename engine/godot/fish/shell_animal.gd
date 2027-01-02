@@ -77,6 +77,7 @@ func wear(folder: String) -> bool:
 			for c in skel.get_children(): skel.remove_child(c); if c != src: c.free()
 			var m := src.mesh.surface_get_material(0) as BaseMaterial3D; skin.set_shader_parameter("albedo_tex", m.albedo_texture); skin.set_shader_parameter("normal_tex", m.normal_texture)
 			var says: Dictionary = (src.get_meta("extras") as Dictionary).alien_ocean if src.has_meta("extras") else {}; var box: Array = says.get("inside", []); var fl: Array = says.get("flesh", []); var eye: Dictionary = says.get("eye", {})
+			var own := float(says.get("unit_m", unit)); _belly *= own / unit; unit = own      # a larger mother and a smaller male each take their own steps: the body says how big it was built
 			if box.size() == 4 and m.emission_texture: skin.set_shader_parameter("inside_tex", m.emission_texture); skin.set_shader_parameter("inside_box", Vector4(box[0], box[1], box[2], box[3]))
 			if fl.size() == 3: skin.set_shader_parameter("flesh", Color(fl[0], fl[1], fl[2])); skin.set_shader_parameter("flesh_k", float(says.get("flesh_k", 0.60)))      # how much flesh there is between the organs
 			var st: Array = says.get("stain", []); if st.size() == 3: skin.set_shader_parameter("stain", Vector3(st[0], st[1], st[2]))      # what light keeps of each colour on its way through it
@@ -281,7 +282,7 @@ func _step(up: Vector3, dt: float) -> void:
 		var home: Vector3 = global_transform * _home(l)
 		if l.k >= 1.0:
 			var off: Vector3 = l.at - home; off -= up * off.dot(up)
-			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1; foot_left.emit(l.at, int(l.ix))
+			if off.length() > float(gait.reach) * u * lerpf(0.45, 0.8, _walk) * (1.0 - 0.6 * smoothstep(2.7, 2.95, float(l.get("bend", 0.0)))) and air[1 - l.group] == 0: l.from = l.at; l.k = 0.0; air[l.group] += 1; foot_left.emit(l.at, int(l.ix))      # (a leg all but straight steps sooner: where the ground falls away it would hang over its foothold)
 			elif off.length() > float(gait.reach) * u * 2.2: l.from = l.at; l.k = 0.0; foot_left.emit(l.at, int(l.ix))
 		if l.k < 1.0:
 			l.k = minf(l.k + dt / float(gait.step_s), 1.0); l.to = _floor(home + _vel * float(gait.step_s) * (1.0 - l.k) + _vel.limit_length(top_speed()).normalized() * float(gait.reach) * u * 0.55 * _walk ** 0.5, up)      # it lands ahead of its place, so that it stands as long before it as behind
