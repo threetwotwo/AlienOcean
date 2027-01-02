@@ -68,6 +68,7 @@ func plug_tick(dt: float, services) -> void:
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	_t += dt; if _sand != null and _game.get("cam") != null: mind.gaze = -(_game.cam as Camera3D).global_basis.z      # (what she looks at: it comes into her picture)
 	if far(): return
+	dt = school.due(dt); if dt == 0.0: ticks += 1; return
 	school.advance(dt, false); if mind.has_method("spines"): for i in mind.fish.size(): school.gait.raise[i] = int(mind.spines(i))
 	if mind.has_method("leans"):
 		school.rolls.resize(mind.fish.size()); for i in mind.fish.size(): school.rolls[i] = mind.leans(i)
