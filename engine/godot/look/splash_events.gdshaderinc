@@ -35,6 +35,8 @@ float sp_gather(float a, Row q, float by) { float f0 = sp_finger(a - 0.16, q), f
 vec3 sp_dir(float a) { return vec3(cos(a), 0.0, sin(a)); }
 // flight with air drag: k = 1 / s the drag's rate, falling no faster than 9.81 / k
 // In moving air it ends up at the wind's own speed: the finer it is the sooner (air: the wind it meets, SplashFlight.BLOWN of the whole)
+uniform vec4 dry_ball = vec4(0.0);      // the ship's cabin: its middle and radius (HazeProgram.ball). Nothing thrown flies through its glass: lying half out she had blades of water standing on her seat (2 Jan 2027)
+bool sp_dry(vec3 p, float r) { return dry_ball.w > 0.0 && distance(p, dry_ball.xyz) < dry_ball.w + r; }
 vec3 sp_fly(vec3 p, vec3 v, float k, float t, vec3 air) { float e = (1.0 - exp(-k * t)) / k; vec3 w = vec3(0.0, -9.81 / k, 0.0) + air; return p + (v - w) * e + w * t; }
 float sp_life(float u) { return clamp(2.5 + 0.25 * (u - 4.0), 2.5, 6.0); }
 vec3 sp_speed(vec3 v, float k, float t, vec3 air) { vec3 w = vec3(0.0, -9.81 / k, 0.0) + air; return w + (v - w) * exp(-k * t); }

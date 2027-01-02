@@ -42,6 +42,23 @@ One law per layer, no amounts by hand for each body. adapters/godot/sea_touch.gd
 - SP17 clear water (Gary, 28 Dec, to our "the white pieces look like torn cotton, real water would be glassier": "Ok. Effects we can hear"): what leads is whole water, clear strings that neck and part into beads every nine string radii, 1.9 times as wide as the string (Rayleigh and Plateau: how every thread of water breaks), no bead over 9 mm; white only low down, where air is beaten in; fine spray hardly seen for a body her size.
 - SP11 nothing burns: no patch of foam or drops over the white of the sea's own foam (picture, noon).
 
+## A swimmer's own wake (2 Jan 2027; Gary: "Girl doesn’t make her own wake yet?"; tests/test_swim_wake.gd, HALF=1 and HALF=2 run side by side)
+What makes it, in look/sea_touch_wake.glsl: the body drags water along and stirs it up; what is stirred boils in domes that run apart and sink between each other, so foam gathers into a net by itself; above 1.2 m/s air goes under and feeds the foam for seconds; the furrow a body leaves sends out the two arms of waves. Slow = nothing, fast = most, no speed is asked for by name.
+- SW1 drifting (.3 m/s) she leaves nothing. SW2 the foam behind her grows with her speed: 1.4, 3.4 and 5 m/s. SW3 the arms stand 1.5 to 20 cm high. SW4 never thicker than it can lie, no spot without a number.
+- SW5 less than half of the spot where her head goes through the top is foam (first film: white lay on her back and hid her). SW6 the same at 30 and 60 pictures a second. SW7 nine seconds after she stops it is gone.
+- SW8 foam she swims through slowly runs to both sides, not into one white line.
+- SW9 by picture (tools/wake_girl.gd GEARS=1 CAM=over): slow, full speed, jets; no flicker from picture to picture, no cut edge (in a storm: tools/storm_lab.gd GIRL=over STICK=1).
+- SW10 whoever floats is told to the sea: the game's ships and Atlas by themselves (SeaTouch.plug_tick), anything else by SeaTouch.hull (tools/splash_lab.gd WHO=sub, SPEED=0 and 3). At a water line no step of colour and no hair of blue (WHO=line R=1.1 SPEED=0 SAND=1).
+- Off: AO_SWIM_WAKE=0. Cost: the sea's pixel program round a swimmer 7,653 instructions (11,579 before), from below 9,704 (14,228).
+
+## What stands in the sea (2 Jan 2027; Gary: "Water surface not reacting correctly to half submerged objects"; photo: sea rock just after a wave, Dietmar Rabich, CC BY-SA 4.0, plans/look/rain_jan2/7_wet_rock_photo_now_before.jpg)
+The photo: white all round the rock's foot, as wide as a third of the rock, widest where waves strike and to the lee, solid at the rock and lace farther out; white strings where the last of a wave runs off it; dark sea between. Nothing of it in a still lagoon.
+What makes it: SeaTouch.stone(id, node, ...) takes the thing's own skin once, as 1,400 points; those that stand at the water now are its edge. There the water boils and takes air as fast as it goes along the skin, gullies more than flanks, runs out and off to the lee, and ages by the wake's law, longer the larger the thing. In the game: a node in the group "sea_stones".
+- ST-A tests/test_splash.gd SP19: white lies within a fifth of the rock's width of its real edge, on all eight sides, more than three times as much in waves of 1 m as of 45 cm, none in 5 cm.
+- ST-B by picture (tools/storm_lab.gd THING=rock OWN=5 TALL=12 OVER=2.7, and WHITE=tank TALL=34 OVER=11): no even ring, no gap between white and rock, no white standing in the air, no flicker. TOLD=balls = as before.
+- ST-C what floats goes up and down with the sea, no hop at each reading back (tests/test_glide.gd; found by the rain thread).
+- ST-D no drop, sheet or mist of a splash is drawn inside the ship's cabin (HazeProgram.ball).
+
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)
 Gary, 28 Dec: "How about stormy weather/seas too. Almost maximum Beaufort. Use big ship stand in. Foam work sprays etc". Waves, whitecaps and wind spray were there (core/world/sea_spectrum.gd, look/sea_foam, look/sea_spray); the
 ship is one more body of the same splash system, on a pool four times as large (TouchPool.scale). One wind for all: the sea's own (30.5 m/s at 40 degrees), the same the storm sky blows with (skies thread, 28 Dec).

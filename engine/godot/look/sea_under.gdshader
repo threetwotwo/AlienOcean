@@ -19,7 +19,7 @@
 // transparent pass after the underwater view's quad, so it adds the eye's own water path itself (as the quad does
 // for a ray that ends on geometry; keep the two in step) and writes depth for what draws after it.
 shader_type spatial;
-// SEA_FROM (24 Dec, 60 fps thread): where the mirror's picture comes from. 1 = the mirror camera's, 2 = the floor map alone, not defined = whichever is there. The game keeps
+// SEA_FROM (24 Dec, 60 fps thread): where the mirror's picture comes from. 1 = the mirror camera's, 2 = the floor map alone, 3 = neither (a storm), not defined = whichever is there. The game keeps
 // one program for each (SeaSurface.under_program): what is never needed together is not carried together, and the one that swims along is a quarter lighter
 render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_disabled, depth_draw_always;
 #include "res://look/water_physics.gdshaderinc"
@@ -37,12 +37,18 @@ global uniform float sea_crest_glow;
 #include "res://look/sea_bathy.gdshaderinc"
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
 global uniform float water_sun_lux;     // its beam, lux on a surface facing it
-#if defined(WHITE_WATER) || defined(WHITE_HOLE)
-global uniform float water_sky_nits;   // (a storm's foam asks how closed the sky is)
+#if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKES)
+global uniform float water_sky_nits;   // (near foam asks how closed the sky is)
 #endif
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
+#if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKE)
+#define WAKE_HERE
+#endif
+#endif
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+#include "res://look/boil_foam.gdshaderinc"
 #endif
 #include "res://look/sea_march.gdshaderinc"
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
@@ -190,7 +196,11 @@ void fragment() {
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(max(water_under_lp, water_under_long), water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 #ifdef SEA_TOUCH
-	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += touch_top(wi.xy, tfp).yz;      // what breaks the surface leaves: dents, rings, wakes
+	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec4 tal = touch_all(touch_xy(wi.xy, still), tfp); S.xy += tal.yz;
+#ifdef WAKE_HERE
+	S.xy += wake_slope(still, tfp);
+#endif
+      // what breaks the surface leaves: dents, rings, wakes
 #endif
 	if (rain_k.x > 0.0) { vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0016 / clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); S.xy += 0.55 * rn_.xy * rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z * 0.5 + 0.0035 * rain_k.x * min(1.0, 12.0 * dot(rn_.xy, rn_.xy)); }      // rain seen from below: the same rings (look/rain_sea.gdshaderinc)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
@@ -271,10 +281,21 @@ void fragment() {
 			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i))), DISC_OVER) * s2_o / s2_i;
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	vec4 far_ = vec4(0.0);
+#endif
+#ifdef SEA_BOIL
+	SeaFoam fo = sea_boil_read(still, wi, cam, sj0, sj1, sjl, far_);
+#else
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
+#endif
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	boil_foam(fo, still, length(wi - cam) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))), 0.9, far_);
+#endif
 	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 #ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp);      // (a body's own splash: there wherever it is)
+	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { wsh_ *= wash_read(wi.xy).z; tal.w = max(tal.w, 0.9 * wsh_); }
+	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w, wsh_);      // (a body's own splash: there wherever it is)
 #endif
 	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
@@ -300,7 +321,7 @@ void fragment() {
 #ifndef SEA_FROM
 #define SEA_FROM 0
 #endif
-#if SEA_FROM != 2
+#if SEA_FROM != 2 && SEA_FROM != 3      // 3 = no picture in the mirror at all: a storm's sea, whose floor lies 60 m down or deeper (WorldRoot.OPEN_M) and whose waves break every image
 	if (water_mirror_on > 0.5 && R > 0.06 && (sea_prof & 4096) == 0) {   // profiling 4096: no reef image in the mirror
 		// THE TRUE MIRROR (look thread 14 Dec; water and light thread 22 Dec, Gary: "do they reflect what's underneath"): a camera at the eye mirrored in the
 		// level looks down into the water, with the fish and the girl (adapters/godot/sea_mirror.gd). A facet's ray from here, pg + Rr t, is found in that
@@ -354,7 +375,7 @@ void fragment() {
 		f_on = cov;
 	}
 #endif
-#if SEA_FROM != 1
+#if SEA_FROM != 1 && SEA_FROM != 3
 	if (water_mirror_on <= 0.5 && water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
 		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
 		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off

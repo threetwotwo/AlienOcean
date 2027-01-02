@@ -50640,6 +50640,13 @@
    "built_by": "tools/white_water/foam_cloud.py"
   },
   {
+   "path": "engine/godot/assets/sea/white/foam_near.png",
+   "md5": "b9cd1628a6e8664341b179cbd20d3c92",
+   "bytes": 2170292,
+   "store": "project files assets/sea/white/",
+   "built_by": "tools/white_water/foam_bubbles.py"
+  },
+  {
    "path": "engine/godot/assets/sea/white/foam_veil.png",
    "md5": "ea2aa6334ee5d640f0f5f6deb992de9e",
    "bytes": 606008,

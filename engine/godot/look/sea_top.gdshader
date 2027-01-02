@@ -49,6 +49,12 @@ global uniform float water_sky_nits;   // the clear sky as a uniform dome, nits 
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
 #ifdef SEA_TOUCH
 #include "res://look/sea_touch_white.gdshaderinc"
+#if defined(WHITE_WATER) || defined(WHITE_HOLE) || defined(SEA_WAKE)      // a ship's wake: on the storm sea; the calm sea's program gets it with SEA_WAKE, once a ship sails there (without it a girl who comes up pays nothing for it)
+#define WAKE_HERE
+#endif
+#endif
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+#include "res://look/boil_foam.gdshaderinc"
 #endif
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 // The water's own colour, seen through the surface (28 Nov, Gary: "unify them, for seamless transitions"): the
@@ -152,7 +158,12 @@ void fragment() {
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 #endif
 #ifdef SEA_TOUCH
-	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec2 tsl = touch_top(wi.xy, tfp).yz; S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
+	float tfp = length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0)); vec4 tal = touch_all(touch_xy(wi.xy, still), tfp); vec2 tsl = tal.yz;
+#ifdef WAKE_HERE
+	tsl += wake_slope(still, tfp);
+#endif
+	tsl += wash_slope(wi.xy, tfp);
+	S.xy += tsl;      // what breaks the surface leaves: dents, rings, wakes
 #endif
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
@@ -166,17 +177,32 @@ void fragment() {
 	vec3 rn_ = rain_rings(still, length(wi - cam) * 0.0012 / sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))); rn_.xy *= rain_roof(vec3(wi.x, water_y, -wi.y)); S.z += rn_.z;      // rain: each drop's ring (look/rain_sea.gdshaderinc)
 	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	vec4 far_ = vec4(0.0);
+#endif
+#ifdef SEA_BOIL
+	SeaFoam fo = sea_boil_read(still, wi, cam, sj0, sj1, sjl, far_);
+#else
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
+#endif
 #ifdef SEA_TOUCH
-	touch_foam(fo, wi.xy, tfp);
+	float wsh_ = wash_in(wi.xy); if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); wsh_ *= q.z; tal.w = max(tal.w, 0.9 * wsh_); }
+	touch_foam(fo, touch_xy(wi.xy, still), tfp, tal.w, wsh_);
+#endif
+#if defined(WAKE_HERE) || defined(SEA_BOIL)
+	boil_foam(fo, still, length(wi - cam) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y * sqrt(clamp(abs(wi.z - cam.z) / max(length(wi - cam), 1e-3), 0.05, 1.0))), 5.5, far_);
 #endif
 	N = normalize(N - vec3(rn_.xy * (1.0 - 0.8 * clamp(fo.foam, 0.0, 1.0)) * N.z, 0.0));      // on foam a drop only makes a dimple
 #ifndef WHITE_VEIL
+#ifdef SEA_WAKES
+	N = mix(sea_foam_bump(N, fo.foam, still), N, fo.body.w);
+#else
 	N = sea_foam_bump(N, fo.foam, still);
+#endif
 #endif      // (a storm's foam brings its own slope, fo.body. This one is taken from one block of four pixels to the next: on a steep wave seen along itself every rim of foam was a row of teeth)
 #ifdef WHITE_WATER
 	vec2 bs = ww_at.zw * fo.body.x + vec2(-ww_at.w, ww_at.z) * fo.body.y; vec3 Nf = normalize(rn - (0.75 * fo.body.w) * (bs.x * ta + bs.y * cross(rn, ta)));      // the puffs' own faces
-#elif defined(WHITE_HOLE)
+#elif defined(WHITE_HOLE) || defined(SEA_WAKES)
 	vec3 Nf = normalize(N - vec3((0.75 * fo.body.w) * (sea_wind.xy * fo.body.x + vec2(-sea_wind.y, sea_wind.x) * fo.body.y), 0.0));
 #endif
 	float windy = clamp((sea_wind.z - 4.0) / 4.0, 0.0, 1.0), off_ = max(0.05 - dot(N, V), 0.0);
@@ -250,11 +276,12 @@ void fragment() {
 		float D = length(ps); float down = -ps.z / D;
 		// a wave has climbed up a hull, her chest: what stands over the level sea is drawn straight, and the straight way from the wave to it is all water.
 		// (Left out until 28 Dec: the climbed part then showed the empty sea, a flat blue band across the hull.)
-		if (k == 0 && cam.z + ps.z > wet) { th = length(ps + cam - wi); uvh = uv; break; }
+		if (k == 0 && cam.z + ps.z > wet) { th = max(length(ps + cam - wi), 1e-3); uvh = uv; break;      // (never quite 0: that says nothing is drawn there, and along every water line ran a hair of empty blue sea)
+		 }
 		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
 		float way = max(D - (cam.z - lv) / down, 0.0); // through the water
 		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies
-		th = max(wi.z - lv + dz, 0.0) / cz; uvh = uv;
+		th = max((wi.z - lv + dz) / cz, 1e-3); uvh = uv;
 	}
 	if (cab_ >= 0.0) { th = cab_; uvh = SCREEN_UV; }
 	float hsc = th * cz;                                    // the depth of what the ray meets
@@ -274,6 +301,14 @@ void fragment() {
 		own *= mix(1.0, mix(0.5, 1.0, smoothstep(0.4, 1.8, th)), air);      // (what lies right under the top looks half as bright as in the air over it: light that leaves the water spreads out, by the square of 1.33, and a little is lost at each way through. Without it a hull and her trousers were pale below the line. Deeper the floor keeps the brightness it was judged with)
 		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
+#ifdef SEA_WAKES
+	fo.plume *= 1.0 - wsc * exp(-th * 2.2);      // (the air in the water hides what lies in it by how much of it lies over that: her legs, a hand under the top, turned the colour of skin in the milk behind her)
+	if (sea_touch_at2.w > 1.01) { float in_ = (sea_touch_at2.w - 1.0) * smoothstep(0.02, 0.55, tal.w); under *= 1.0 - 0.85 * in_ * (wsc > 0.5 ? 1.0 - exp(-1.3 * th) : 1.0); fo.plume = max(fo.plume, in_ * (wsc > 0.5 ? 1.0 - exp(-1.3 * th) : 1.0)); }      // round a rock in the surf the water is a cloud of air: pale and turquoise, and what lies deeper in it is gone
+	if (sea_touch_at2.w > 1.01 && wsc > 0.5 && tal.w > 0.03) {      // the last hand of water that runs over a rock a wave has broken on is white, in strings (2 Jan 2027, by a photo of a sea rock just after a wave; only while a thing that STANDS in the sea is washed: SeaTouch.stone. A swimmer's back stays clear)
+		float t_ = (sea_touch_at2.w - 1.0) * smoothstep(0.03, 0.40, tal.w) * exp(-hsc * hsc * 22.0), s_ = 0.6 * sf_vn(still * 5.0, 41u) + 0.4 * sf_vn(still * 14.0, 42u), f_ = 0.95 * t_ * smoothstep(0.75 - 0.75 * t_, 1.05 - 0.75 * t_, s_);
+		fo.young = mix(fo.young, 1.0, f_); fo.thick = max(fo.thick, 0.8 * f_); fo.foam = max(fo.foam, f_);
+	} else if (sea_touch_at2.w < 1.01) fo.foam *= mix(1.0, smoothstep(0.0, 0.05, hsc), wsc);      // (off what floats the last water runs as it comes up, and its foam with it: on her back and on the ship's engine it lay like torn paper)
+#endif
 	// 0.13.0 (28 Dec, the storm): breaking seas beat air into their top metres, and a crest full of it is a wall, not a window: a hull behind one stood in it as in green glass
 	float beaten = th > 0.0 ? 1.0 - exp(-1.0 * clamp((sea_wind.z - 15.5) / 10.9, 0.0, 1.0) * th) : 0.0; under *= 1.0 - beaten;
 #ifdef WHITE_VEIL
@@ -307,9 +342,9 @@ void fragment() {
 	if (water_style > 0.5 && water_style < 1.5) under = mix(w_nemo(under, th), under, air);
 #ifdef WHITE_VEIL
 	float clear_ = sf_clear();
-	under *= mix(vec3(1.0), mix(vec3(0.62, 0.90, 0.88), vec3(0.40, 1.12, 0.36), clear_), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue. Under grey cloud it is steel, as in the storm Gary said yes to: that teal without its sun was black-green mud)
+	under *= mix(vec3(1.0), mix(vec3(0.62, 0.90, 0.88), vec3(0.43, 1.03, 0.50), clear_), clamp((sea_wind.z - 13.0) / 11.0, 0.0, 1.0));      // (a rough sea is full of life stirred up, that takes the blue: Sea of Thieves' teal, not a pool's blue. Under grey cloud it is steel, as in the storm Gary said yes to: that teal without its sun was black-green mud)
 #endif
-	under *= mix(vec3(1.0), sea_air_white, air);                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
+	under *= mix(vec3(1.0), sea_air_white, air * (1.0 - wsc * exp(-th * th)));      // (2 Jan 2027: what lies right under the line is still seen in the white of the air: with the whole step at once a rock turned pink at the water line)                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
 	// other side"): the sun shines into the back of a wave and comes out through its thin top toward you. hn: height
 	// on the wind waves (cascades 1-2; 0 in the troughs, 1 on the highest crests); th: the light's path through the
@@ -356,7 +391,7 @@ void fragment() {
 #ifdef WHITE_VEIL
 	// 0.20.0 (29 Dec; Gary: "Add layers. Color.", "Underwater crest glow", "Surpass sea of thieves"): the light inside a crest, as one thing in place of the two above. A wave is a lens of water that thins toward its top: sun and sky come in at its back and
 	// leave at its face, and what is left of them is what the water in between lets through: at two metres green, at seven deep blue, below nothing (look/white_water ww_through: the sea seen from below asks the same)
-	glow = 1.15 * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
+	glow = mix(1.15, 1.45, sf_clear()) * sea_crest_glow * ww_through(still, -V, Ls, water_sun_lux * step(0.0, water_sun_air.y), sf_sky_lux()) * (1.0 - R) * (1.0 - fo.foam);
 	if (gale > 0.0) { vec2 rip = texture(sea_deriv, vec3(still / sea_patch.x, 0.0)).xy + texture(sea_deriv, vec3(still / sea_patch.y, 1.0)).xy + N.xy / max(N.z, 0.2); glow *= clamp(1.0 + 2.2 * dot(rip, Ls.xy) / max(length(Ls.xy), 1e-3), 0.45, 1.9); }      // (0.22.0: it leaves through a rippled face, and each ripple turns it: without them lit water was a flat teal)
 #endif
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
@@ -375,6 +410,9 @@ void fragment() {
 #else
 	refl = mix(refl, sf_sky_lux() / PI * 0.43 * (1.0 + 2.0 * max(Rd.z, 0.0)), 0.85 * gale);
 #endif
+#endif
+#ifdef WHITE_VEIL
+	refl *= mix(vec3(1.0), vec3(0.94, 1.00, 0.93), sf_clear());      // (2 Jan; Gary: "color. Sea of thieves.", then "Should the water be teal": not all of it. The open sea is deep blue; turquoise is what light does in a thin crest and in water full of air, and it only glows beside blue)
 #endif
 	refl *= mix(1.0, 1.0 + 0.8 * smoothstep(0.02, 0.30, Rd.z), gale);      // (0.14.0: a closed sky is brightest overhead, three times its horizon; ours is painted dark there for the mood. As the foam, SF_STORM_SKY: the backs of the waves have to stand out from their faces)
 	// 0.15.0 (28 Dec; Gary: "the foam/crests seem to be wobbly/jiggly"): a steep back of a wave mirrors what lies below the horizon, and there is no sky there but the next wave: dark water with a little of the sky in it. It got the horizon's
@@ -494,6 +532,8 @@ void fragment() {
 		* mix(1.0, 0.30 + 0.70 * see, ww_w) + (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, (0.18 + 0.95 * mix(see, 1.0, 0.45 * fo.foam)) * (0.60 + 0.40 * max(Nf.z, -0.2)) * mix(1.0, 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w), ww_w) + sea_foam_plume_nits(fo, R) * (1.0 + 1.6 * fo.milk) + sf_alive(fo) + glow) * water_exposure;      // (see: how much of the sky this spot sees. White water is a body with light on it, dark under the lip; in its creases its own white walls light each other, a crease was a thin black line)
 #elif defined(WHITE_HOLE)
 		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 0.7 + sf_alive(fo) + glow) * water_exposure;
+#elif defined(SEA_WAKES)
+		+ (sea_foam_top_nits(fo, mix(N, Nf, fo.body.w)) * mix(1.0, 1.13 * (0.60 + 0.40 * max(Nf.z, -0.2)) * 1.12 * fo.body.z / (1.0 - 0.45 * (1.0 - fo.body.z)), fo.body.w) + sea_foam_plume_nits(fo, R) * 2.6 + sf_alive(fo) + glow) * water_exposure;
 #else
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + sf_alive(fo) + glow) * water_exposure;
 #endif
