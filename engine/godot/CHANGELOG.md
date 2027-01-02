@@ -11,12 +11,21 @@
 - No shadow of theirs yet, no faces that act, none in the water's mirror.
 - `tools/school_wall.gd`: a school round her in open water, pictures and films; `tests/run_school_gpu.sh` (FAULT=1), nightly.
 
+## 0.6.0-dev (2 Jan 2027, close fish thread): metal on the silver fish close up, and the bigeye trevally (Gary 1 Jan 23:12Z: "10/10 silver fish. Including trevally"; 2 Jan 03:19Z: "needs to be more silver/metallic. Also fins might be too blue"; 05:52Z: "Check values ... use the previous version and add accents"). NOT IN THE MAIN GAME until his yes
+- What you will see: a trevally's side is a mirror: dark steel in the colour of the water, one narrow bright stripe along its upper side, a flash behind the head, a cheek like foil. The bluefin is no longer pale green. New: the bigeye trevally (`caranx_sexfasciatus_nemo` r1_jan2), the fish of his school photo. The sergeant major's cheek and white bars shine.
+- CAUSE of "painted": (1) the silver plates stood upright in the water whatever the body did, so a side was one even tone; they follow the body now and lean further than it does, so the bright window of the surface shows once, as a stripe over the line (`look/silver_plates.gdshaderinc`, `shine_shape`, `shine_wide`); (2) plain paint shone between the plates (`silver_diffuse` .06); (3) belly plates all lean alike (a white line on the keel); (4) the back's pigment lies over the plates and holds their shine back; yellow and red dye them, blue plates stay blue.
+- CAUSE of violet fins: what shows through a thin fin took the fin's paint, and grey paint is bluish for the water's light: read as blue glass it took the green out of the water behind. Only inks colour what shows now (`creature_school.gdshader` `ink`, `CLEAR_SKIN`). Today's sergeant major had it too.
+- Packs: bigeye r1_jan2, bluefin r27_silver_jan2, sergeant major r16_silver_jan2; records `creatures/maker/records/caranx_sexfasciatus.json` and the two others.
+- Seen in the garden's sun and shade, and 8 m down in the open sea's light. Checks on the final text: see the pull request.
+- Rough: the bigeye's mouth is short and looks a little sad from the front; folded belly fins are thin slivers; the sergeant major's bars are navy, living ones nearly black, and its scales are a little too plump. NOT checked: time and motion on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, fish schools thread): silver schools (Gary 1 Jan 23:12Z: "10/10 silver fish. Including trevally. Do you still have the trevally school photo I sent"; 2 Jan 03:19Z: "needs to be more silver/metallic. Also fins might be too blue"). NOT IN THE MAIN GAME until his yes
 - What you will see: a school of trevally is steel and silver against the blue, no longer mint green or lilac; the photo's own fish, the bigeye trevally, swims in it; far fish melt into the water; eyes are eyes at every size; no white threads, flakes, outlines or slashes; a school round her glides.
 - CAUSE of the green and the pasted look: creatures read their water from a table that knew only the lagoon. `look/water_light_direct` `wd_water`, `wd_sand_drawn`, `wd_haze`; table 0.4.0 (two more blocks: the open sea's light, the surface's underside as a mirror); `look/water_physics` `w_behind`; `look/creature_light` `creature_behind`. Checks: `tests/test_water_light_table.gd` W11, W12, `tests/run_fish_in_water.sh` (fish turned to water must vanish; FAULT=1).
 - CAUSE of the lilac: the sun's glint on silver lost no red on its way to the eye, the plates' light was a plain grey, which the garden's finish turns to lavender (as `PALE_HUE` allows for on white bellies), and the paint itself was lavender (b -14). CAUSE of "pale paint": one broad sheen over the whole side.
 - WEIGHT: the new water had made a near fish's program half heavier (26,900 instructions on the M1 against 17,400); water asked once a pixel (`CL_KEPT`), one text for a ray up and down: 18,975 with the final silver. The table's picture kept no fourth number (a viewport without a transparent background), so since 24 Dec the evening glow lost the sky's share.
 - One text for the silver of near, school and far fish: `look/silver_plates.gdshaderinc` 0.1.0 (the plates, the clear stripe of light over the line, the soft belly); `fish/far_fish.gdshader` 0.3.0 had a silver of its own, so a school changed colour as she came near. `test_program_fit.gd` PF7: a fitted program the compiler refuses fails the test.
+- `fish/far_mesh.gd` 0.3.0 `_looks`: the corners of a simple body look so that its large faces look the way the real skin does (least squares; a corner is split between side, back and belly). A corner's own way turned the middle of a trevally's side a quarter too far up, and the stripe lay along its middle at 31 px (L10: 11.3, now 5.1; limit 10).
 - Small fish: `creature_school_mesh.gd` `far_eye`, `belly_fins`, `belly_sink`, `side_fins_clear` (by alpha and strength of colour, on the level after the near one too); shader FIN_SHADE (the body shades its own fins, a side fin stands in the shade of the belly when the sun is high), `fin_edge`, THIN_SMALL (no white line round a dark fish), the screen's own shade off on a body of a few points; fade by Gary's photo (SMALL_THING 2.4). `tests/test_belly_fins.gd`.
 - `core/m31_school/school_sim.gd`: a school that circles her keeps to 1.2 times its cruise (it raced at 3.4). `tests/test_school.gd` S11 "pace".
 - Trevallies swim level (`school_species.json` pitch_max_deg 25, as every other species had; 50 was the default). A record's `huge` block says what a school of thousands changes (`school_species.gd` `by_size`): S61. A cowfish's smallest body keeps its tail (`far_mesh.gd` `_reach`, L13).
@@ -159,7 +168,6 @@
 - CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
 - Checked by the giant coral thread in the whole forest: with the eye and without it the arrival is the same picture (middle lightness .401, darkest tenth .318 in both; before .576 and .488).
 
-
 - Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
 ## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
 - `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
@@ -299,8 +307,6 @@
 - `tools/rock_cast/way_film.gd --path`: films a way of your own. Films for people: 24 real pictures a second; ffmpeg's minterpolate tears arms and near rock.
 - Mended with it: a dark flash half way through the First Cave's doors, in and out (dark for good if she stopped right there). The level's waves lie flat in the middle of a door, where they turn into the cave's, and `SunMap._any` read flat waves as "no sun map here", so the sun fell from `base` 7.5 to 1 for that step. Now it is asked of the level ("on"). Found by listing what changed from one picture to the next.
 - Tests: `test_level_light.gd` T27, T28, T29. Not timed on the Mac: the veil's pass runs for those few seconds only.
-
-
 
 ## 0.6.0-dev (1 Jan 2027, grass thread): her push little wider than herself
 - Gary asked for "Smaller still" (29 Dec 08:15Z); in on his card of 1 Jan 14:35Z ("Yes, put it in"). `look/leaf_chain.glsl` WEAK: water drags at a blade by its speed squared, so faint water beside her leaves the grass standing; `GrassField` WIDE .14, LEAD_M .25, WASH .4, `WaterSheet.spread` .1.
@@ -558,8 +564,6 @@
 - WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
 - `tools/fish_close.gd` has the view `keel`, from below.
 
-
-
 ## 0.6.0-dev (29 Dec 2026, fish movement thread): the yellow boxfish and the longhorn cowfish swim their own way; a body that is a hard box
 - What you will see, once they are placed (nobody is yet): the boxfish whirrs along on its small fins, spins on the spot with its shut tail as a rudder, pecks in quick taps and backs out; the cowfish hangs over the sand, trims with its tail, tips on to its nose and blows the sand away with jets that rock it back, now and then three kicks of its tail and a long glide.
 - NEW for any species, by a word in its record (`core/m31_school/gaits.json`, words in `fish/GAIT.md`): `body.box` = nothing before the tail's stalk bends, whatever the fish does (`creature_school.gdshader boxed()`, `school_node.gd _box_uniforms`); turns that come in surges, a shell that swings against its tail (`turns`, `recoil`); `drift` = a fish that hangs is never still; `tail.burst`; `goes.snap`, `goes.keeps`; `eats.blows` = it blows its food free.
@@ -757,8 +761,6 @@
 - Root (what a shader is told): her jacket's cloth and her eyes went by whole steps over a body drawn between steps, 3 to 6 mm. `view_smoother.gd` 0.2.0 asks every part with `keep_step()` and `draw_between(f)`.
 - Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
 - Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at uneven pictures of 16 to 38 ms (`tests/mac_frame_times.json`), a harder case than the Mac: its ride was timed at the wrong moment and showed more unevenness than the game has.
-
-
 
 ## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
 - What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.

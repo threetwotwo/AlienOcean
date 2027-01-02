@@ -330,6 +330,7 @@ global uniform vec4 ship_lens;      // the ship's glass ball: its middle, its ra
 // depth, so where a pair of fins overlaps only the nearer one's light is added. What both keep back was taken twice, if the farther one came first: a dark leaf with a hard edge inside every belly fin (1 Jan).
 // So the fish's far fin of a pair, as this eye sees it, is left out of the first pass, and dims the picture in the second: every colour as its most kept one, and what it lets through of the others comes from the water behind it (PAIR_OFF: a fin this far off the fish's middle is one of a pair, body lengths)
 const float PAIR_OFF = 0.004;
+const vec3 CLEAR_SKIN = vec3(1.0, 1.0, 0.88);      // DEFAULT, ESTIMATE: clear skin throws blue light about more than green and red (that is why it looks milky blue and, held to the light, a little amber): so much of each comes straight through
 const vec3 THROUGH_WEB = vec3(0.80, 0.25, 0.8);
 const vec2 THROUGH_DEEP = vec2(0.3, 0.8);      // DEFAULT: how far under the wave the eye must be: from | whole (m)
 bool fin_laid_over(vec3 eye, vec3 at, float size) {
@@ -1241,7 +1242,9 @@ void fragment() {
 #endif
 		// (the web colours what shows by how thick it is there, as a layer of its pigment does, and gives back in its own colour what it keeps: left as good as uncoloured, a yellow snapper's back fin stood
 		// like grey glass against the water and a clownfish's turned violet, where every living one is a clear yellow and a clear orange; tinted alone it was mint green, 29 Dec)
-		vec3 shows = mix(vec3(1.0), pow(max(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3), 1e-3), vec3(col.a)), fin_hue);
+		// (only ink colours what shows, and a fish's inks are yellow, red, brown and black. Its blue is fine plates that throw the blue back and let the rest through, and a grey web is painted bluish for the water's
+		// light: read as blue glass they took the green out of the water behind, and every grey fin turned away from the eye stood violet, 2 Jan 2027, Gary: "fins might be too blue")
+		vec3 ink = max(col.rgb, vec3(col.b)), shows = mix(vec3(1.0), pow(max(ink / max(max(ink.r, ink.g), 1e-3), 1e-3), vec3(col.a)) * CLEAR_SKIN, fin_hue);
 		ALBEDO *= 1.0 - see * dot(shows, vec3(1.0 / 3.0));
 #ifdef FIN_THROUGH
 		through_ = see * shows * over_; see *= 1.0 - over_;

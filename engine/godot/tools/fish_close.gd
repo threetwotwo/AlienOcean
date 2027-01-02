@@ -229,7 +229,7 @@ func _next() -> bool:
 	var dark := OS.get_environment("AO_CLOSE_DARK")
 	if dark != "": g.world_root.roof_light = float(dark)
 	g.world_root.apply(cam.global_position.y)
-	if ji == 0: print("film %.2f, floor %.1f m under the eye's surface" % [g.world_root.agx_fx.film, g.world_root.floor_depth_at(cam.global_position.x, cam.global_position.z)])
+	if ji == 0: print("sun %.0f degrees up, film %.2f, floor %.1f m under the eye's surface" % [rad_to_deg(asin(clampf(g.world_root._sun_w.y, -1.0, 1.0))), g.world_root.agx_fx.film, g.world_root.floor_depth_at(cam.global_position.x, cam.global_position.z)])
 	if dark != "": g.world_root.light.visible = false
 	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true
