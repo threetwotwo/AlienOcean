@@ -1,6 +1,6 @@
 ## The school on the graphics chip (core/m31_school/school_step.glsl) against the one on the processor (school_sim.gd), fish by fish, with the same random numbers. Needs a renderer:
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_school_gpu.gd [-- --fault]      (exit 0 = all pass)
-## SG1 one step at a time, from the other's own state, 200 trevallies while she rushes in among them; SG2 the same with no help for 30 steps; SG3 a watcher, a hunter, a ridden giant, shallow water; SG4 the school it makes: 300 fish on their own numbers, 20 s; SG5 3,000 fish for 20 s.
+## SG1 one step at a time, from the other's own state, 200 trevallies while she rushes in among them; SG2 the same with no help for 30 steps; SG3 a watcher, a hunter, a ridden giant, shallow water; SG4 the school it makes: 300 fish on their own numbers, 20 s; SG5 3,000 fish for 20 s; SG6 a school placed high over deep ground stays where a level put it.
 extends SceneTree
 const Sim := preload("res://core/m31_school/school_sim.gd"); const Species := preload("res://core/m31_school/school_species.gd"); const Rng := preload("res://core/m31_school/school_rng.gd"); const Gpu := preload("res://adapters/godot/school_gpu.gd")
 var rd: RenderingDevice; var bad := 0; var fault := false
@@ -16,7 +16,7 @@ func _initialize() -> void:
 	pair("SG3 a giant", "trevally", func(s): return [{"pos": Vector3(5 - 0.04 * s, 0.5, 0), "vel": Vector3(-1.2, 0, 0), "radius": 0.8, "kind": "ride"}], 30, 1, -12.0, 6.0)
 	pair("SG3 shallow", "trevally", func(_s): return [], 30, 1, -1.2, 1.2)
 	pair("SG3 another kind", "lagoon_baitfish", rush, 40, 1, -3.0, 2.0)
-	if not "--pairs" in OS.get_cmdline_user_args(): alone(); crowd()
+	if not "--pairs" in OS.get_cmdline_user_args(): alone(); crowd(); stays()
 	print("RESULT ", "ALL GREEN" if bad == 0 else "%d FAIL" % bad); rd.free(); quit(1 if bad else 0)
 
 func pair(id: String, kind: String, who: Callable, steps: int, free_run: int, floor_: float, surf: float) -> void:
@@ -86,3 +86,11 @@ func crowd() -> void:
 	for q in 600:
 		g.step(); if q % 30 == 29: t0 = Time.get_ticks_usec(); rd.submit(); rd.sync(); took += Time.get_ticks_usec() - t0
 	var m := read(g); var w := g.numbers(rd.buffer_get_data(g.buf[7])); ok("SG5", m.P > 0.6 and m.close <= 0.03 and w.lost == 0, "3,000 trevallies, 20 s: P %.2f, nearest %.2f BL, under 0.3 BL %.1f %%, lost %d, box %s m; %.1f ms a step on this cloud's processor" % [m.P, m.nnd, 100 * m.close, w.lost, (w.hi - w.lo), took / 600e3]); g.free_all()
+
+func stays() -> void:      # (2 Jan 2027: the species' own heights drew it down to 21 m over the ground; without the level's band this is 7 m)
+	var bl := 0.52; var p := Species.params("bigeye_trevally", bl, preload("res://blockout/blockout_crowd.gd").band(40.0, 6.0, "bigeye_trevally")); p.R_home = 6.0 / bl
+	var g := Gpu.new(); g.setup(p, 1000, 1, bl, Vector3.ZERO); g.floor_y = -40.0; g.surf_y = 15.0; g.start(rd)
+	for q in 600: g.step(); if q % 30 == 29: rd.submit(); rd.sync()
+	var f := rd.buffer_get_data(g.newest()).to_float32_array(); var y := 0.0
+	for i in 1000: y += f[i * 28 + 1] * bl / 1000.0
+	ok("SG6", absf(y) < 2.0, "1,000 bigeye trevallies placed 40 m over the ground stand %.1f m from their height after 20 s (at most 2)" % y); g.free_all()
