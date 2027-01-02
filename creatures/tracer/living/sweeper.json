@@ -2084,9 +2084,9 @@
    "name": "olive green behind the cheek bone",
    "fins": false,
    "lab": [
-    74,
-    -14.0,
-    36.0
+    86,
+    -7.0,
+    17.0
    ],
    "outlines": [
     [
@@ -2217,10 +2217,10 @@
     ]
    ],
    "own_hue": true,
-   "shine": 0.7,
-   "fade_SL": 0.014,
+   "shine": 0.85,
+   "fade_SL": 0.03,
    "living": {
-    "calm": 0.4
+    "calm": 0.2
    },
    "airbrush": true,
    "from": "iNaturalist 727330693 (cc-by-nc, measured only: a school in clear light, four fish flat side-on, 800 px a body length)"
@@ -2588,7 +2588,7 @@
    ],
    "own_hue": true,
    "shine": 0.45,
-   "fade_SL": 0.02,
+   "fade_SL": 0.034,
    "living": {
     "calm": 0.35
    },

@@ -16077,9 +16077,9 @@
      "name": "olive green behind the cheek bone",
      "soft": 0.12,
      "lab": [
-      74.0,
-      -14.0,
-      36.0
+      86.0,
+      -7.0,
+      17.0
      ],
      "cells": {
       "M": 0.3,
@@ -17115,12 +17115,12 @@
       "field_iters": 200,
       "lines_edge": 0.0
      },
-     "fade_SL": 0.014,
+     "fade_SL": 0.03,
      "airbrush": true,
      "living": {
-      "calm": 0.4
+      "calm": 0.2
      },
-     "shine": 0.7,
+     "shine": 0.85,
      "own_hue": true
     },
     {
@@ -19883,7 +19883,7 @@
       "field_iters": 200,
       "lines_edge": 0.0
      },
-     "fade_SL": 0.02,
+     "fade_SL": 0.034,
      "airbrush": true,
      "living": {
       "calm": 0.35
