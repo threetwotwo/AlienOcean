@@ -122,3 +122,6 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var f: Dictionary = lamps.focus(eye, fwd)
 	if f.is_empty() or f.pos.distance_to(eye) > 16.0: return {}
 	f.merge({"id": name, "species": species, "name": label}); return f
+
+## One fish of it, for Atlas's scan (see blockout_hang.gd)
+func atlas_one(id: String, near: Vector3) -> Dictionary: return preload("res://blockout/blockout_hang.gd").one_of(self, lamps, species, label, id, near)

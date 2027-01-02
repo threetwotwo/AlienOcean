@@ -124,6 +124,26 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	f.merge({"id": name, "species": species, "name": label, "doing": second if bond > 0.5 else doing})
 	return f
 
+## One fish of it, for Atlas's scan (adapters/godot/atlas_plug.gd): observe_subject() tells of a dozen together, and their middle is empty water.
+## id = "" : the one out in the open nearest to `near`; else that very one. {} = none (only "fish" and "roof" can be scanned; eels and sharks keep the line of text).
+var _seen := -1; var _seen_tr := Transform3D()
+func atlas_one(id: String, near: Vector3) -> Dictionary:
+	if kind not in ["fish", "roof"]: return {}
+	if id == "":
+		var far := INF; var i := -1
+		for q in sim.n:
+			if sim.out[q] < 0.9 or sim.away[q] != 0 or q % 4 == 0: continue      # (every fourth may go down to the eggs)
+			var d: float = sim.home[q].distance_squared_to(near)
+			if d < far: far = d; i = q
+		if i < 0: return {}
+		if i != _seen: _seen = i; _draw_all()
+	elif id != "%s_%d" % [name, _seen]: return {}
+	if sim.away[_seen] != 0: return {}
+	var long := _seen_tr.basis.z.length() * (1.0 if body != null else float(fish.get("long", 0.19)))
+	return {"id": "%s_%d" % [name, _seen], "species": species, "name": label, "pos": _seen_tr.origin, "head": -_seen_tr.basis.z.normalized(), "long": long, "radius": long * 0.6, "calm": sim.out[_seen], "doing": doing}
+## Its form for the light: the mesh, and how it turns into one 1 long with its nose to +X
+func atlas_body() -> Dictionary: return {"mesh": _mm.mesh, "turn": Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled(Vector3.ONE / (1.0 if body != null else float(fish.get("long", 0.19)))), Vector3.ZERO)}
+
 func _draw_all() -> void:
 	var yaw := atan2(-flow.x, -flow.z)
 	var half: bool = kind == "glow" and _placed and sim._rest      # all lit and nothing happens: their slow shimmer is worked out for every other one in turn
@@ -156,6 +176,7 @@ func _draw_all() -> void:
 			if _roll != 0.0: bf = bf * Basis(Vector3.BACK, (_roll + 0.5 * sin(th * 0.8 + ph * 3.0)) * (1.0 - bond) * o)      # a leaf that turns over in the water, until it is a fish
 			if guest != Vector3.INF and i % 3 != 2: p = p.lerp(guest + Vector3(sin(ph * 7.0 + _t * 0.6) * 0.34, 0.24 * sin(ph * 11.0 + _t * 0.8), cos(ph * 5.0 + _t * 0.5) * 0.34), _busy * o); y2 = lerp_angle(y2, atan2(p.x - guest.x, p.z - guest.z), _busy)      # cleaners go to work on whoever hangs there
 			if body != null: bf = (bf * Basis(Vector3.UP, 0.55 * sin(ph * 3.0)) * Basis(Vector3.RIGHT, 0.16 * sin(ph * 5.0 + th * 0.3))).scaled(Vector3.ONE * _long * (0.85 + 0.3 * fmod(ph * 7.0, 1.0)))      # real ones hang loosely, no two the same size
+			if i == _seen: _seen_tr = Transform3D(bf, p)
 			_mm.set_instance_transform(i, Transform3D(bf if sim.away[i] == 0 else Basis.from_scale(Vector3.ONE * 1e-4), p))
 	_placed = true
 
