@@ -12,7 +12,7 @@ day the milestone was reached.
 - ROOT CAUSE mended on the way: `hands.py` dropped the normals of her face's shapes each time it ran (they had been put back by hand after it).
 - A very thick bar (60 mm) in a window: the thumb cut 4 mm into the bar's foot just before it lay still. ROOT CAUSE: the search for its way ended at .9 of it; now .97 (`core/m04_body/hand_grip.gd` `_thumb`, test N13).
 - Learnt: detail on a small thing seen in motion is noise. Ask first what can go.
-- Tests: TESTS
+- Tests: test_girl_hands 49, test_girl_touch 37, test_girl_gentle 9 (new Q4: no finger is ever straight; planted fault `-- --fault=paddle`), test_body_stress whole, and all the girl's other tests, ship controls and cameras.
 
 ## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
 - Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
