@@ -480,7 +480,7 @@ func _link(i: int, dt: float) -> void:
 		for q in 5:
 			var u: float = c.r if LINK_OF[q] == 0 else _kin[b + 2 * LINK_OF[q] - 1]; var g := _lag[3 * q + 2]
 			if q == 1: u = maxf(u * gt * g, o.g * LINK_CALM.x); g = 1.0
-			elif q == 4: var w := hold * maxf(gt, 0.05); u = maxf(maxf(u / w - float(linked.valve), 0.0) / (1.0 - float(linked.valve)) * hold * gc * g, o.b * LINK_CALM.y); g = 1.0
+			elif q == 4: var w := hold * maxf(gt, 0.05); u = maxf(maxf(u / w - float(linked.valve), 0.0) / (1.0 - float(linked.valve)) * hold * gc * g, maxf(o.b * LINK_CALM.y, mood.asks_cover(i))); g = 1.0      # (covers it holds open on purpose, for a cleaner, open as far as it says: as a breath they came to .55 where .8 was asked, 2 Jan)
 			var up := _lag[3 * q] * T; var down := _lag[3 * q + 1] * T if _clip[i] != "" else up; if g != 1.0: u *= g
 			var k := b + 2 * q; _kin[k] += (u - _kin[k]) * (1.0 - exp(-h / (up if u > _kin[k] else down))); _kin[k + 1] += (_kin[k] - _kin[k + 1]) * (1.0 - exp(-h / (up if _kin[k] > _kin[k + 1] else down)))
 

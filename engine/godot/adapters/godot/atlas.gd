@@ -10,7 +10,7 @@ const Rig := preload("res://adapters/godot/atlas_rig.gd")
 const FILES := "res://assets/atlas/atlas_%d.glb"
 const LUGS := "res://assets/atlas/atlas_lugs.glb"; var lugs: Node3D = null
 const FAR := [0.0, 5.0, 14.0]      # m from which the lighter ones are drawn
-const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 1.0, "sun_k": 5.0, "shade_k": 0.35}      # as in tools/companion_look.gd, where his look was chosen
+const SHINE := {"lamp_k": 1.0, "turn_k": 1.0, "window_k": 1.0, "sun_k": 5.0, "shade_k": 0.35, "room_k": 1.0}      # as in tools/companion_look.gd, where his look was chosen
 const FADE := 1.15                 # and back only when 15 % nearer, so it doesn't flicker
 
 var flight := Flight.new(); var mind := Mind.new(); var seat_ := Perch.new(); var meets := Meets.new()
