@@ -19,17 +19,13 @@
 // Eye a m over the water, point z m under it, R m away: the ray crosses the surface at x, where x + z tan(water angle) = R. Newton from x = R a / (a + z / n):
 // 6 steps, under 0.001 degrees for eyes 3 cm to 30 m up, depths to 16 m, R to 3 km (tests/test_sea_view.gd).
 // Only for a perspective eye in the air (the sun map's, floor map's and shadow cameras look straight or orthographic: unbent), and WorldRoot's sea_view 1.
-// 0.3.0 (29 Dec 2026) THE WATER'S OWN HEIGHT ROUND WHAT FLOATS. The bend was worked out at the still level everywhere. A buoy in a trough stands with its dry side under that level: the side was
-// bent as if it lay in the water and drawn too high, a blue gap under it, and its true foot shone through as a red ring. Whatever floats tells how high and how tilted the sea stands round it
-// (adapters/godot/sea_touch.gd, the one nearest the eye): there the light bends at that plane, half a body's width on it goes over to the still level, as it does deep under it. Nothing afloat: all as before
-global uniform vec4 sea_here;        // x, z of the body's middle, how far its plane reaches (m, 0 = none), how high the sea stands there (m, world)
-global uniform vec4 sea_here_tilt;   // xy = how much it rises a metre along x, z; z = 1, less as the body leaves the surface
-float sea_level_at(vec3 p) {
-	if (sea_here.z <= 0.0) return water_y;
-	vec2 d = p.xz - sea_here.xy; float f = sea_here_tilt.z * (1.0 - smoothstep(1.0, 2.0, length(d) / sea_here.z)); if (f <= 0.0) return water_y;
-	float up = sea_here.w + dot(sea_here_tilt.xy, d) - water_y;
-	return water_y + up * f * (1.0 - smoothstep(sea_here.z, 3.0 * sea_here.z, water_y + up - p.y));
-}
+// 0.4.0 (2 Jan 2027, Gary of a stone in the surf: "The climbing water is morphing the target behind it") WHAT A WAVE CAN LAY BARE IS NEVER BENT. A level sea's light bends at the still level; waves
+// do not: a stone's foot stood dry and was still drawn pressed together as if it lay in the water. 0.3.0 let the bend follow the water round the body nearest the eye, and so the stone's foot
+// was redrawn with every wave that came by. Now the bend begins at ONE level for the whole sea, as far under the still level as its troughs go, and it does not move with the waves: all above it
+// is drawn in its true place, wet or dry; under it a thing is bent the more the deeper it lies, nothing at the level itself (as screen-space water does it elsewhere: the shift grows with the
+// water in front). The lagoon's 9 cm swell: 6 cm down. What the eye's own wave does (an eye in a trough is in the air all the same) goes into the index alone
+global uniform vec4 sea_bend;        // x = how far under the still level the bend begins, m; y = the wave at the eye in an open sea, m (WorldRoot)
+float sea_level_at() { return water_y - sea_bend.x; }
 global uniform float sea_view;       // 1 = as above, 0 = drawn straight (the eye under water, or no open sea; WorldRoot, AO_SEA_VIEW)
 const float SEA_VIEW_EASE = 0.12;    // m: the bend comes in over the eye's first hand's breadth above the water, where the lens is half in a wave
 // The water's index of refraction for an eye a m over the level: 1 (no bend) at the water, 1.333 from a hand's breadth up. One number for everything that bends
@@ -44,10 +40,10 @@ float sea_seen_sink(float R, float over) {   // over = the eye over the level, m
 	return R * R / 4.0e5 * smoothstep(0.0, 1.0, over) + 0.0015 * max(R - 30.0, 0.0) + min(0.006 * R, 0.06) * (1.0 - smoothstep(0.1, 0.25, over));
 }
 vec3 sea_seen(vec3 p, vec3 e) {
-	float lv = sea_level_at(p), a = e.y - lv; float z = lv - p.y;
+	float lv = sea_level_at(), a = e.y - lv, over = e.y - water_y - sea_bend.y; float z = lv - p.y;
 	if (sea_view < 0.5 || a <= 0.0 || z <= 0.0) return p;
 	vec2 lat = p.xz - e.xz; float R = length(lat);
-	float n = sea_n(a); float nn = n * n;
+	float n = sea_n(over); float nn = n * n;
 	float x = R * a / (a + z / n);
 	for (int i = 0; i < 6; i++) {
 		float h2 = x * x + a * a; float s2 = x * x / h2; float q = max(nn - s2, 1e-9);
@@ -57,17 +53,17 @@ vec3 sea_seen(vec3 p, vec3 e) {
 	float h = sqrt(x * x + a * a); float cw = sqrt(max(1.0 - x * x / (h * h * nn), 1e-9));
 	vec2 u = R > 1e-5 ? lat / R : vec2(0.0);
 	vec3 ap = e + vec3(u.x * x, -a, u.y * x) / h * (h + z / cw);   // on the air ray, at the water path's true length: the depth holds the way through the water
-	ap.y -= sea_seen_sink(R, a);
+	ap.y -= sea_seen_sink(R, over);
 	return ap;
 }
 // ... and back: the true place of what is drawn at ap (60 fps thread, 24 Dec 2026, for a pass that knows a thing only by its depth: look/sun_screen.glsl).
 // Along the air ray down to the level, then along the bent ray for the rest of the way. The sink asks for the true R: 4 rounds, under 0.1 mm to 30 m, 5 cm to 100 m
 vec3 sea_true(vec3 ap, vec3 e) {
-	float lv = sea_level_at(ap), a = e.y - lv;
+	float lv = sea_level_at(), a = e.y - lv, over = e.y - water_y - sea_bend.y;
 	if (sea_view < 0.5 || a <= 0.0 || ap.y >= lv) return ap;
-	vec2 lat = ap.xz - e.xz; float X = length(lat), n = sea_n(a), R = X, z = 0.0;
+	vec2 lat = ap.xz - e.xz; float X = length(lat), n = sea_n(over), R = X, z = 0.0;
 	for (int i = 0; i < 4; i++) {
-		float y = e.y - ap.y - sea_seen_sink(R, a), l = sqrt(X * X + y * y), s = X / l, h = a * l / max(y, 1e-5), w = max(l - h, 0.0);
+		float y = e.y - ap.y - sea_seen_sink(R, over), l = sqrt(X * X + y * y), s = X / l, h = a * l / max(y, 1e-5), w = max(l - h, 0.0);
 		R = s * h + s / n * w; z = w * sqrt(1.0 - s * s / (n * n));
 	}
 	vec2 p = e.xz + (X > 1e-5 ? lat / X * R : vec2(0.0));

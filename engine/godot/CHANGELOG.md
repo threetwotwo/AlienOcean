@@ -1,5 +1,25 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; in the main game on Gary's card of 20:09 Bangkok, "Yes, put it in")
+- What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
+- WHY: both judges of the catalogue, 2 Jan, glass ball 66: "Towards the bottom the glass fades into a blurry dark edge"; "A crisp, thick rim".
+- ROOT CAUSE: a ball of air under water mirrors what lies round it, and low down that is pale sand. The mirror came in softly over a tenth of the ball's radius; over white it passed for glass, over the black desk for a blur.
+- HOW (`look/ship_ball.gdshader`): `from_low` .86 to .935 (the ring begins at .96), `mirror_low` .60 to .35, `line` .30 to .45, and what counts as low begins higher, at her elbows. No new work for the graphics chip.
+- TESTS: test_sub_model 34, test_ship_body 13, test_shader_slots 2, test_rain_wet 7 (it reads this glass; 3 minutes).
+- Seen: near, front, three-quarter, side, by day; three-quarter by moonlight, near in the blue hour. NOT checked: time on the Mac (nothing was added).
+
+## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals in the calm garden
+- What you will see: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.
+- `tools/reef/kit/hero_leaf.py` 0.4.0: three new shapes (w4, w5, w6); paint "sea" in `hero_plate.py` is a cooler teal. Pack mint_leaves_v319. Supersedes kf_plate_b1, b2, b3 mint v264, v265 and v273. Gary's card, 2 Jan, 7:06 PM Bangkok: "Yes, put them in". All 2,212 corals stand on rock; one lavender fan that stood through the new leaves moved 17 cm. `fetch_fast.py` with ONLY=<pack> fetches one pack in seconds.
+
+## The butterflyfish, hawkfish and silver sweeper are new (2 Jan 2027, fish maker thread; Gary's card of 12:02Z, "Yes, all three")
+- What you will see: the butterflyfish's two sets of stripes meet in one clean chevron; the hawkfish has a rosy tail and clear fins; the silver sweeper's fins are clear glass instead of violet. New above, before below: look/fish_mends_jan2/three_new_and_today.jpg in the project files.
+- Cause of the violet fins: a photo's colour of a clear fin is skin and rays averaged. Painted into the skin it is pink glass, which reads violet on blue water. The skin is now near clear and the colour sits in the rays (rule in creatures/maker/README.md, test_clear_web.py).
+- Packs: chaetodon_auriga_nemo r4_jan2, paracirrhites_forsteri_nemo r5_jan2, parapriacanthus_ransonneti_nemo r5_jan2.
+- Maker, for every fish at its next build: a fin's small marks keep their size (test_small_marks.py). Their outline was evened over the same length as a broad bar's, and a narrow black tooth lost up to nine tenths of itself. These three packs were built before that.
+- On the way, not in the game: the titan triggerfish's reading, her gait with a back spine that folds into its groove (gaits.json `spiny`) and eyes that each look by themselves. Her body waits for its own pictures and its own yes.
+- Rough: a dark speck at the sweeper's gill. Not seen in motion, not timed on the Mac.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the game no longer stands still where the light of a place changes
 - What you will see: swimming out of the calm garden towards the Canyons, and in and out of the First Cave, goes on without a stop. Same picture.
 - Cause, found in the Mac run of 2 Jan (the game hung at the garden's end wall for at least 7 minutes): settings of the water that stand still are numbers in the programs (`ShaderNumbers`). A level's "rooms" turn such settings with her as she swims, and each step built every program anew. The garden got its first room that morning (the way out); the First Cave had its own already.

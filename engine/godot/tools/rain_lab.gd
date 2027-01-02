@@ -38,7 +38,7 @@ func _things() -> void:
 		a.position = Vector3(3.4, S + float(_env("ATLAS", "0.75")), 1.2); a.rotation.y = 0.9; (WetBody.of(a, [m], 0.025).drops(50, 10))
 func _scan(first := false) -> void:
 	for f in DirAccess.get_files_at("res://look"):
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f in ["sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f.begins_with("spray") or f.begins_with("foam_grains") or f in ["sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
 		var c := FileAccess.get_file_as_string("res://look/" + f); if seen_.get(f, "") == c: continue
 		seen_[f] = c; if not first: load("res://look/" + f).code = c; for q in WetBody._coats: WetBody._coats[q].code = q.code.replace("shader_type spatial;", "shader_type spatial;\n" + WetBody.DEFINE)
 		if not first: print("LAB read ", f)
@@ -47,7 +47,7 @@ func _aim(c: Array) -> void:
 func _process(d: float) -> bool:
 	t += d; _play(d)
 	if _env("HEIGHTS", "") != "" and wr != null and is_instance_valid(wr._surface): var f_: FftSea = wr._surface.fft; print("LAB h %.4f age %.3f" % [f_.height_at(-6, -3), f_.time_s - f_._hb_t])      # (how smoothly the sea's height runs)
-	if wait > 0: wait -= 1; root.scaling_3d_scale = 1.0 if wait < 8 or Engine.get_frames_drawn() < 50 else 0.12; return false      # (what runs before the picture is drawn small: the sea's height is read back from the card, so it must be drawn)
+	if wait > 0: wait -= 1; RenderingServer.render_loop_enabled = wait < 12 or wait % 3 == 0; root.scaling_3d_scale = 1.0 if wait < 8 or Engine.get_frames_drawn() < 50 else 0.12; return false      # (what runs before the picture is drawn small: the sea's height is read back from the card, so it must be drawn)
 	if not job.is_empty():
 		root.get_texture().get_image().save_png(job.file); print("LAB saved ", job.file, " ", Time.get_ticks_msec() / 1000); var q := Vector3(-6, 0, -3); print("LAB level %.3f still %.3f at rock %.3f (fft %.3f) eye_wave %.3f" % [wr.water.level, S, wr._wet_level(q.x, q.z), wr._surface.fft.height_at(q.x, q.z), wr._eye_wave]); job = {}
 		if film > 0: film -= 1; shot += 1; job = {"file": "%s/f_%s_%04d.png" % [_env("OUT", _env("LIVE", "/tmp")), cam_now, shot]}; return false
@@ -58,6 +58,9 @@ func _process(d: float) -> bool:
 		OS.delay_msec(50); var o: Variant = JSON.parse_string(FileAccess.get_file_as_string(go)); DirAccess.remove_absolute(go); RenderingServer.render_loop_enabled = true
 		if not o is Dictionary: print("LAB cannot read that"); return false
 		if o.has("quit"): quit(); return true
+		if o.has("grains") and RockWash.now != null and RockWash.now.grains != null:      # (the grains anew, by look/foam_grains.glsl as it stands now and with these numbers)
+			var g_ := FoamGrains.new(); RockWash.now.grains.leave(); RockWash.now.grains = g_
+			for k_: String in o.grains: g_.set(k_, str_to_var(str(o.grains[k_])) if o.grains[k_] is String else o.grains[k_])
 		_scan(); if o.has("mm"): wr.rain.set_now(float(o.mm))
 		_told(o); film = int(o.get("film", 0)); film_n = film; shot = 0; run = float(o.get("run", 0.0))
 		for c in o.get("at", {}): var a_: Array = o.at[c]; extra[c] = [Vector3(a_[0], a_[1], a_[2]), Vector3(a_[3], a_[4], a_[5]), float(a_[6])]; jobs.append("%s:%s" % [c, o.get("name", "a")])
@@ -81,7 +84,7 @@ func _touch(d: float) -> void:
 	if _env("TOUCH", "1") == "0": return
 	if touch == null: sv = Water.new(); sv.wr = wr; touch = SeaTouch.new(); root.add_child(touch); touch.services = sv; balls = JSON.parse_string(FileAccess.get_file_as_string("res://core/m09_vessel/small_sub.json")).hull_balls; if "_drawn" in wr._surface: wr._surface._drawn = 1000
 	if not touch.has_method("hull"): return
-	if things.has("ship"): touch.call("hull", "ship", (things.ship as Node3D).global_transform, balls, d, t, sv.water_y)
+	if things.has("ship"): touch.call("hull", "ship", (things.ship as Node3D).global_transform, balls, d, t, sv.water_y); touch.deck("ship", things.ship, Vector3.ZERO, sv.water_y, balls, (things.ship as Node3D).global_transform)
 	if things.has("atlas"): touch.move("atlas", PackedVector3Array([things.atlas.global_position]), PackedFloat32Array([0.28]), PackedFloat32Array([0.05]), d, t, sv.water_y)
 	if things.has("rock") and touch.has_method("stone"): touch.call("stone", "rock", things.rock, d, t, sv.water_y)
 	if things.has("girl"): var w_: Vector3 = (things.girl as Node3D).global_position; touch.move("girl", PackedVector3Array([Vector3(w_.x, S - 0.05, w_.z), Vector3(w_.x, S - 0.25, w_.z)]), PackedFloat32Array([0.13, 0.12]), PackedFloat32Array([0.012, 0.010]), d, t, sv.water_y)

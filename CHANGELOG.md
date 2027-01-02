@@ -14,6 +14,56 @@ day the milestone was reached.
 - Maker: the rows of a close-up fin lie in order from the root out (`cage/near_fins.py` `_rising`). The young batfish's belly fin, longer than its body, began past its own foot: an open ring. Fins already in order do not change.
 - fish_close.gd: views `wings`, `wingsturn`, `wingsmeet` for fish much taller than they are long.
 - Stores: assets/creatures/lives/ (one .tar a body, with the record it was built from). Test: tests/test_school_lives.gd (L1 to L7).
+## White water the film way: foam is carried by the water, not painted on it (2 Jan 2027, splash thread; PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
+Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions online ?"
+- What you will see: where the sea strikes a rock or the ship, white water pours off as a thick apron, drifts with the water, opens into a net and dies away softly over pale green water. Spray that falls back becomes foam where it lands.
+- Root: foam near a rock was a pattern laid over a soft map, so it marbled and looked flat. Now a quarter of a million small rafts of bubbles are carried by the solver's own water (the method of film effects, Ihmsen and others 2012), push each other apart, draw together and open round growing holes; the picture only adds the single bubbles. `adapters/godot/foam_grains.gd`, `look/foam_grains.glsl`, `look/foam_grains.gdshaderinc`; off: `AO_FOAM_GRAINS=0`.
+- A wave that strikes hard throws one white body of water that tears into falling strings and fine drops and leaves a thin veil; before, each clot was one round white ball (snow in the grey storm). Water that falls off a ledge is white and is read from the side; the sheet left on the stone ends in tongues.
+- In a storm the sea's own foam map no longer takes the rock's white inside the pool, only at its edge: one foam, not two.
+- No ready-made one: Godot's free shoreline waves have no foam of this kind, the good ones are for sale or for other engines.
+- Checks: FG1 to FG6 in `tests/test_foam_grains.gd`.
+- Rough: not timed on the Mac (the sea's program is 6 % longer there, near a rock or ship only, and a new step runs on the graphics chip); the girl's own foam still is the older kind.
+
+## The sea climbs what it strikes, and wakes, foam and storm are one system (30 Dec to 2 Jan 2027, splash thread; PR 1014; Gary's card, 2 Jan 20:14 Bangkok: "Yes, put it in")
+- What you will see: water piles up against a rock or the ship in the open sea, climbs it, goes round it and pours back white (`RockWash`, a small pool of real shallow water over the thing's own shape). Your own swimming leaves a white trail that widens into a net and dies; ship and Atlas make rings at rest and a wake under way (`look/sea_touch_wake.glsl`, `SeaTouch`, `WakeWater`). The storm's foam has a memory and is carried, torn and aged by the same law near and far (`SeaWater`).
+- A stone keeps its shape behind the water: the bend of light starts at one still level, no longer at the height of each wave (`WorldRoot.sea_bend`; Gary: "The climbing water is morphing the target behind it").
+- What floats glides: 1.3 mm from picture to picture in a swell of 1 m, 67 before. She swims in the storm's water, no longer on its foam. A body adrift throws up nothing.
+- Colour: a clear sky's storm sea is deep blue with turquoise crests; foam under any sky is lit by one law (`sky_on_white`), no longer brown at dusk.
+- Mended: the storm's spray never ran on the Mac (a function carried the name of a Metal type); pink step and blue hairline at water lines; wind spray inside the ship's cabin.
+- Cheaper on the Mac's compiler: storm from below 7,975 instructions (9,483); the sea round a swimmer from below 9,704 (14,228). Dearer: the sea from above within a few metres of a body, 10,856 (11,579 before her wake, 7,653 with it).
+- Supersedes: `HullWave`'s wash (the wake takes it), the painted rings round rocks. Off switches: AO_ROCK_WASH, AO_SWIM_WAKE, AO_WAKE, AO_SEA_BOIL = 0.
+- Checks and pass numbers: `core/m40_splash/PASS.md`, the pull request's text. Rough: nothing timed on the Mac; no rock of the game stands out of the sea yet, so the climbing shows on the ship first; lobes of water between two stones swell like jelly.
+
+## The wet film follows the water that climbs (2 Jan 2027, rain thread; goes in together with the white water solver, PR 1014; Gary's card, 20:14 Bangkok: "Yes, put it in")
+- What you will see: where the solver's water climbs a rock or the ship and pours back, the stone or paint under it is wet exactly as high as it came, and dries from the top. Bare wet stone shines; the dancing net of light lies only on what is under water, no longer on stone a trough lays bare nor on the seats in the ship's ball.
+- At the blue hour the floating ship and the girl are lit like the sea round them (they were nearly black).
+- Roots: the film reads the solver's own pictures (`WetBody.climbs`, wash_top and wash_flow); `wet_sea_y` asks the pool how high the sea stands at each spot of a rock, not one flat plane; the sun's ray into the ball is followed to the glass; the film's cells grow with the thing (half of a 7 m rock stayed dry).
+- Checks: RW8 in `test_rain_wet`; the wet programs are now in the Mac's slots check (`test_shader_slots`).
+- Rough: not timed on the Mac; no rock of the game stands out of the sea yet.
+## The ship's glass ball has a clean thick rim all the way round (2 Jan 2027, ships thread; in the game on Gary's card, 20:09 Bangkok, "Yes, put it in")
+- What you will see: from her elbows down the cabin is sharp right up to the glass, and the ball ends in one clear thick ring. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball is as it was.
+- WHY: both judges of the catalogue on the glass (66): "Towards the bottom the glass fades into a blurry dark edge."
+- HOW: the ball mirrors pale sand low down, in a soft edge as wide as a tenth of its radius; now that mirror keeps close to the rim (four numbers in `look/ship_ball.gdshader`). Details: engine/godot/CHANGELOG.md.
+- Tests: test_sub_model 34, ship body 13, shader places 2, rain and wet 7.
+- Seen by day, by moonlight and in the blue hour. Not timed on the Mac (nothing was added).
+
+## The rock arch on her way out is grown new (2 Jan 2027, rock thread; Gary's card 12:50Z: "Yes, put it in")
+- What you will see: one arch whose layers run from foot to foot over the top, in large calm planes, paler, without the old torn edges. The rock before the Canyons' door stands framed in its opening. 105 broken stones round it wear its colour. It is heavier than the old one, with a thicker span.
+- `v8_head_arch_e` replaces `v8_head_arch_d` (row 1 of sandboxes/calm_garden/way_out.json), sand `way_span`, moss `arch_v305`, store rocks_arch_r3. Record: tools/rock_cast/cuts/arch_event.json (--cell .08) and arch_worn.json.
+- `worn_beds.py` 0.3.0: `slits` closes short upright gaps between two blocks (they read as keyholes), the grooves along the layers stay. A wavy line like a worm came from the stone skin's own joints: `"joints" 0` in the field file.
+
+## The calm garden's 46 mint green plates are new leaf corals (2 Jan 2027, big corals thread; placed by the garden picture thread on Gary's card of 7:06 PM Bangkok, "Yes, put them in")
+
+- Crowns of smooth, wavy leaves in the teal of their neighbours instead of one pleated sheet with torn edges: kf_plate_w4, w5, w6_mint_v319 for kf_plate_b1, b2, b3_mint v264, v265, v273, in the same places. Store: assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar.
+- Checked and not checked: see the pull request.
+
+## The butterflyfish, hawkfish and silver sweeper are new (2 Jan 2027, fish maker thread; Gary's card of 12:02Z, "Yes, all three")
+- What you will see: the butterflyfish's two sets of stripes meet in one clean chevron; the hawkfish has a rosy tail and clear fins; the silver sweeper's fins are clear glass instead of violet. New above, before below: look/fish_mends_jan2/three_new_and_today.jpg in the project files.
+- Cause of the violet fins: a photo's colour of a clear fin is skin and rays averaged. Painted into the skin it is pink glass, which reads violet on blue water. The skin is now near clear and the colour sits in the rays (rule in creatures/maker/README.md, test_clear_web.py).
+- Packs: chaetodon_auriga_nemo r4_jan2, paracirrhites_forsteri_nemo r5_jan2, parapriacanthus_ransonneti_nemo r5_jan2.
+- Maker, for every fish at its next build: a fin's small marks keep their size (test_small_marks.py). Their outline was evened over the same length as a broad bar's, and a narrow black tooth lost up to nine tenths of itself. These three packs were built before that.
+- On the way, not in the game: the titan triggerfish's reading, her gait with a back spine that folds into its groove (gaits.json `spiny`) and eyes that each look by themselves. Her body waits for its own pictures and its own yes.
+- Rough: a dark speck at the sweeper's gill. Not seen in motion, not timed on the Mac.
 
 ## Three new rocks on her way out: big cliff, first tall rock, the rock before the Canyons' door (2 Jan 2027, rock thread; in the game on Gary's three cards, 17:40 Bangkok, "Yes, put it in")
 

@@ -23,10 +23,11 @@ render_mode blend_premul_alpha, unshaded, depth_draw_never, cull_back, shadows_d
 uniform float worn_k = 1.0;      // how plainly one sees scratches (look/ship_pane.gdshaderinc)
 uniform float inner = 0.96;      // where the ring begins, of the ball's radius (vessel_rig.gd WINDOW, WALL, SHOWN)
 uniform float from = 0.76; uniform float full = 0.95; uniform float mirror = 0.85;      // high up, where the sea's bright window lies in it
-uniform float from_low = 0.86; uniform float mirror_low = 0.60;      // low down it mirrors nothing but sand, which is no reflection to the eye but fog: it hid the cabin's floor and her shoes (1 Jan 2027, two blind judges: "a thick, milky green rim and a foggy fade")
+uniform float from_low = 0.935; uniform float mirror_low = 0.35;      // from her elbows down it mirrors nothing but sand, which is no reflection to the eye but fog: it hid the cabin's floor and her shoes (1 Jan 2027, two blind judges: "a thick, milky green rim and a foggy fade"), and over the black desk its soft edge looked like a blur
+//      (2 Jan, the judges: "Towards the bottom the glass fades into a blurry dark edge."). So there it keeps to the last finger before the ring, and the ring's own line of light ends it
 uniform float ring_k = 0.92; uniform float clear_k = 0.70; uniform float ship_k = 0.50; uniform float soft_r = 0.035; uniform vec3 stain = vec3(0.30, 0.08, 0.06);
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap; uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
-uniform float line = 0.30; uniform float sky_k = 0.10;
+uniform float line = 0.45; uniform float sky_k = 0.10;
 uniform float wide = 0.42;      // the waves in the mirror are drawn this much broader than they are: a ball squeezes them to grain, and grain is noise, not detail
 uniform float made = 0.55;      // how plainly one sees what the casting left (look/ship_cast.gdshaderinc)
 uniform float ball_r = 1.26;      // m (vessel_rig.gd WINDOW)
@@ -56,7 +57,7 @@ void fragment() {
 	float under = smoothstep(0.0, 0.05, water_y - wpos.y); vec3 e = normalize(N + V * c + vec3(1e-5)), soft = w_fill_at(max(water_y - wpos.y, 0.0), 1.0);
 	bool wall = s > inner; vec3 p = at_, r; float k;
 	if (wall) { float a = asin(min(s, 0.9999)), o = asin(s * 1.333 / 1.49), b = a - o; p += (V * cos(b) - e * sin(b)) * 2.0 * R * cos(o); r = normalize(mix(V * cos(2.0 * b) - e * sin(2.0 * b), V, clear_k)); p = mix(p, at_, clear_k); k = ring_k * under; }      // clear_k: how little it bends, 1 = one sees straight through. Bent by the full 1.49 it was a pane of blue and green round her (1 Jan 2027). It stays a picture of its own all the same: made see-through, it let the cabin's floor shine in it, which ends right at the glass
-	else { float turn = PI - 2.0 * asin(s / inner); r = normalize(V * cos(turn) + e * sin(turn)); float low = smoothstep(0.35, -0.35, N.y), m = smoothstep(mix(from, from_low, low), full, s); k = mix(m, m * m, low) * mix(mirror, mirror_low, low) * under; }      // the air throws it back whole
+	else { float turn = PI - 2.0 * asin(s / inner); r = normalize(V * cos(turn) + e * sin(turn)); float low = smoothstep(0.60, 0.05, N.y), m = smoothstep(mix(from, from_low, low), full, s); k = mix(m, m * m, low) * mix(mirror, mirror_low, low) * under; }      // the air throws it back whole
 	vec3 col = vec3(0.0); if (k > 0.004) col = around(p, r, nx);
 	if (wall && k > 0.004) {      // what of the ship itself lies there, from four looks close together: its edges melt a little
 		vec4 q = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(p + r * 0.15, 1.0)); vec2 uv = q.xy / q.w * 0.5 + 0.5, off = vec2(PROJECTION_MATRIX[0][0], abs(PROJECTION_MATRIX[1][1])) * 0.5 * soft_r / q.w; off = min(off, 2.0 / VIEWPORT_SIZE); vec4 ship = vec4(0.0);
