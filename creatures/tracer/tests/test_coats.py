@@ -127,3 +127,9 @@ def test_a_toothed_bar_keeps_only_its_course():
         return max(np.ptp(v) for v in out), np.median(out[1]) - np.median(out[0]), np.ptp(o[:, 1])
     rough, wide, tall = read(trend(O, 0.036)); assert rough < 0.006 and abs(wide - 0.1) < 0.006 and abs(tall - 2.0) < 0.01, (rough, wide, tall)
     assert read(O)[0] > 0.014
+
+
+def test_a_marks_zone_holds_its_whole_outline():
+    """at a snout's tip heights run far past 1: a zone that stops at 1.3 leaves a hole in the mark there (titan triggerfish's lower lip, 2 Jan)"""
+    m = coats._mark(dict(name='lip'), [70, 5, 2], [[[-0.1, 0.4], [0.05, 0.1], [0.02, -3.0], [-0.1, -8.0]]], 'test')
+    assert m['zone']['h_bottom'] < -8.0 and m['zone']['h_top'] == 1.3

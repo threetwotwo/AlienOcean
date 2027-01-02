@@ -36,6 +36,15 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Off switch: AO_HER_GRAINS=0. Checks: HF1 to HF7 in `tests/test_her_foam.gd`, in the nightly run.
 - Rough: not timed on the Mac. New there: a step on the graphics chip whenever she is at the surface (98,304 rafts, a map of 2048 x 2048, about 50 MB).
 
+## The titan triggerfish has her own body (2 Jan 2027, fish maker thread; Gary 14:08Z: "Merge when front view is good")
+- What you will see: nothing yet on your own way; she is ready for her nest beyond the garden (animal stories thread), where she takes the place of the smaller Picasso triggerfish that stands in for her. Pictures: look/titan_jan2/ in the project files.
+- Balistoides viridescens, 72 cm with the tail: net of yellow scales, gold cheek with a ragged edge, dark band over thick grey lips, white eye cones that each look by themselves, golden spots on a brown crown, black teeth along the fins. Her back spine lies shut and locks upright when she warns (gait.raise).
+- Pack balistoides_viridescens_nemo r1_jan2; species name titan_triggerfish. Read by eye off photos of living ones, which are not in the game or the repo.
+- Head-on, redone on his word: a round crown, a snout round at its tip, one even roll of grey lips, a narrower mouth with a few stout teeth.
+- Tracer, for every traced fish: a mark's zone holds its whole outline; cut at height 1.3 it left a hole at the tip of the snout (test_coats.py).
+- Maker, for every fish at its next build: thick lips bend evenly over their own thickness, and the fold behind them follows the true distance under the skin too; before, it left a notch under each corner of her lower lip (face.py, test_thick_lips.py). A record's mouth.chin (how plainly the jaw bones show under the skin) is heard now; it had been written down and never read. Six other fish: mouths move by at most .04 % of their length.
+- Rough: folded, the spine still stands up a little. Not seen in motion in the game's light, not timed on the Mac.
+
 ## One species, several lives: young, old, full of eggs, rare, and males (2 Jan 2027, life stages thread; in the game on Gary's card of 19:16 Bangkok, "All of them")
 
 - What you will see. Coral trees: a young longfin batfish, tall and orange-edged, under the belly of the largest of the seven, and one of them old; four moon wrasses with one blue male over the small corals of the tree the batfish circle; the only gold triggerfish of the game, off her way behind the rocks. Calm garden: the snapper that comes to look at her is the old one of its group; two of the fourteen surgeonfish are full of eggs and one is pale; the mother on the blue carpet anemone is full of eggs; a sergeant male in his steel-blue dress watches over the mint corals by the sand.
@@ -89,6 +98,7 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Roots: the film reads the solver's own pictures (`WetBody.climbs`, wash_top and wash_flow); `wet_sea_y` asks the pool how high the sea stands at each spot of a rock, not one flat plane; the sun's ray into the ball is followed to the glass; the film's cells grow with the thing (half of a 7 m rock stayed dry).
 - Checks: RW8 in `test_rain_wet`; the wet programs are now in the Mac's slots check (`test_shader_slots`).
 - Rough: not timed on the Mac; no rock of the game stands out of the sea yet.
+
 ## The ship's glass ball has a clean thick rim all the way round (2 Jan 2027, ships thread; in the game on Gary's card, 20:09 Bangkok, "Yes, put it in")
 - What you will see: from her elbows down the cabin is sharp right up to the glass, and the ball ends in one clear thick ring. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball is as it was.
 - WHY: both judges of the catalogue on the glass (66): "Towards the bottom the glass fades into a blurry dark edge."
@@ -154,6 +164,7 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - Maker, for every fish at its next export: a close-set row of teeth fills its gum (`fill`), near teeth begin at the midline (each jaw had a gap in its middle), ivory is no longer lilac (`interior.TOOTH_WARM`).
 - Packs: rhinecanthus_aculeatus_nemo r7_jan2, platax_teira_nemo r4_jan2. The maker changed, so `creature_maker stable` counts the others as made by an older one until they are built again; their looks do not change.
 - Rough: the triggerfish's teeth show more than on living ones, whose lips hide them; a dark smudge stands where the batfish's hind bar meets its back fin. Not seen in motion, not timed on the Mac.
+
 ## The garden's way out looks like the Canyons behind it (2 Jan 2027, light thread; found in the film of the whole way) (Gary's card 2 Jan, 15:31 Bangkok: "Yes, put it in")
 - What you will see: over the garden's last 30 metres the water turns clear blue and the sand cream, so the two sides of the door are one sea. By day only; the nights, and the garden before the arch, stay as they are.
 - Rough: her suit gets a little lighter and yellower there. Not checked: the swim through the real door, the Mac.
@@ -226,6 +237,7 @@ Gary, 2 Jan: "Right direction. Improve white water. Any ready made solutions onl
 - HOW: record `cleaner_shrimp_eggs` ("like" her mate's) in `fish/shell_ways.json`, `_do_brood` and `_do_tend` in `fish/shell_ways.gd`.
 - All crabs and shrimps: two or more close to her take turns with the heavy part of their work and glide in between; feelers cost a third less. The pair at the leaning trees: .45 ms a tick.
 - Rough: the beat (1.1 a second) is an estimate. Not timed on the Mac, not filmed at the leaning trees.
+
 ## Far sand in the calm garden melts into the water's blue, no longer mint green (2 Jan 2027, garden picture thread; found in the film of the whole way) (Gary's card 2 Jan, 10:55 AM Bangkok, "Put the blue far sand in the calm garden?": "Yes, put it in")
 - What you will see: sand more than about 20 metres off turns the water's own blue. Before it stood mint green in nearly every open view and read as another ground. Sand near her keeps its cream.
 - Root: a level's "sand_far" took only the red out of the floor's paint with distance (`look/ground_surface.gdshader`), and cream without red is green. Now the yellow goes with it. Measured at 14:36: far dunes green/blue .96 before the water's .84; now .83 before .79. Only the calm garden uses the number (.07); every other place is drawn as before.
