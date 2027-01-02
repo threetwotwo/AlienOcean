@@ -219,7 +219,7 @@ def face_height(hs, x, gill, face, snout=1.0, snout_x=SNOUT_X):
     return np.where(hs > 0, hs * (1 - (1 - face) * w * w * (3 - 2 * w)) * (1 - (1 - snout) * u * u * (3 - 2 * u)), hs)
 
 
-NARE = (0.8, 1.3, 0.45)      # DEFAULT: a nostril's dusky inside: whole to this many of its radii, gone by this many, and how much of the skin's light is left there
+NARE = (0.8, 1.1, 0.3)      # DEFAULT (0.8, 1.3, 0.45 until 2 Jan 2027: a grey floor in a grey ring, as if drilled): a nostril's dusky inside: whole to this many of its radii, gone by this many, and how much of the skin's light is left there
 LIP_TOP, LIP_IN, LIP_PAST = 0.2, 0.016, (0.5, 0.06)      # DEFAULT: the height the skin over the mouth counts as, how far over the lips' line it does so whole (body lengths), and where that runs out toward the cheek: from this share of the mouth's length to so far past its corner
 
 

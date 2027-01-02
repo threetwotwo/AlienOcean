@@ -55,7 +55,7 @@ def test_a_nostril_is_a_round_hole_in_smooth_skin():
     from scipy.sparse import lil_matrix
     from creature_maker.cage.near import round_pits
     cheek = lambda P: .03 - 4 * P[:, 0] ** 2 - 6 * P[:, 1] ** 2; V, F, n = nostril(); g = np.linspace(-.03, .03, 25); X, Y = (q.ravel() for q in np.meshgrid(g, g)); k = np.maximum(np.abs(X), np.abs(Y)) > .011; V = np.r_[V, np.c_[X, Y, 0 * X][k]]
-    bad = V.copy(); bad[4:12, 1] += .002 * (bad[4:12, 1] > 0); bad[:, 2] += cheek(bad); bad[4:12, 2] -= .001; S = lil_matrix((len(V), len(V))); S.setdiag(1); W = round_pits(dict(nostrils=[n, dict(laid=False, side=-1)], faces=F), bad, S.tocsr(), np.ones(len(V), bool), F, range(len(F)))
-    down = cheek(W) - W[:, 2]; c = W[4:12, :2].mean(0); h = np.hypot(*(W[:, :2] - c).T); assert np.ptp(np.hypot(*(bad[4:12, :2] - bad[4:12, :2].mean(0)).T)) > 4e-4 > 1e-5 > np.ptp(h[4:12]) and abs(h[4:12].mean() - .004) < 1e-5      # its edge is a circle again
+    bad = V.copy(); bad[4:12, 1] += .002 * (bad[4:12, 1] > 0); bad[:, 2] += cheek(bad); bad[4:12, 2] -= .001; S = lil_matrix((len(V), len(V))); S.setdiag(1); W = round_pits(dict(nostrils=[n, dict(laid=False, side=-1)], faces=F), V + np.c_[0 * V[:, :2], cheek(V)], bad, S.tocsr(), np.ones(len(V), bool), F, range(len(F)))
+    down = cheek(W) - W[:, 2]; h = np.hypot(W[:, 0], W[:, 1]); assert np.ptp(np.hypot(*(bad[4:12, :2] - bad[4:12, :2].mean(0)).T)) > 4e-4 > 1e-5 > np.ptp(h[4:12]) and abs(h[4:12].mean() - .004) < 1e-5      # its edge is a circle again
     assert np.abs(down[4:12]).max() < 2e-4 and np.allclose(down[12:20], .003, atol=4e-4) and np.allclose(W[20:], bad[20:])      # ... and lies in the skin, its floor as deep as asked, and nothing else has moved
-    assert np.array_equal(round_pits(dict(faces=F), bad, S.tocsr(), np.ones(len(V), bool), F, range(len(F))), bad)      # a fish whose nostrils found no room
+    assert np.array_equal(round_pits(dict(faces=F), V, bad, S.tocsr(), np.ones(len(V), bool), F, range(len(F))), bad)      # a fish whose nostrils found no room
