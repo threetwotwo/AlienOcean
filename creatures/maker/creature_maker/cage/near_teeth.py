@@ -33,6 +33,7 @@ def arch(V, gum, jaw, sg):
     z = V[gum['at']][:, 2]; c = np.where((gum['jaw'] == jaw) & (z * sg > -1e-7))[0]
     c = c[np.argsort(gum['u'][c])]; P = V[np.asarray(gum['at'])[c]]; N = gum['way'][c]
     keep = np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-7]; c, P, N = c[keep], P[keep], N[keep]
+    if abs(P[0, 2]) > 1e-5: c, P, N = np.r_[c[:1], c], np.r_[[P[0] * [1, 1, 0]], P], np.r_[[N[0] * [1, 1, 0]], N]      # the arch begins at the midline, also where the gum's first column stands beside it (each jaw had a gap in its middle, triggerfish 2 Jan)
     for _ in range(2): N[1:-1] = 0.5 * N[1:-1] + 0.25 * (N[2:] + N[:-2])
     A = np.gradient(P, axis=0); A[0] = [0, 0, sg * np.linalg.norm(A[0])] if abs(P[0, 2]) < 1e-5 else A[0]      # (across the midline the arch runs straight)
     A /= np.maximum(np.linalg.norm(A, axis=1, keepdims=True), 1e-12); N = N - (N * A).sum(1, keepdims=True) * A; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)

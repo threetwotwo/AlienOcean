@@ -435,9 +435,12 @@ def pair_skin(fin, skin, fin_maps, skin_maps, reach=0.03, root=None, under=None)
     if shine.shape[1] > 2: shine[:, 2] *= (1 - (1 - LOBE_DULL) * ease(q, *PAIR_SEAM)) * (1 - (ease(q, *root.get('over', PAIR_ROOT)) if (root or {}).get('rgb') is not None else 0.0))
     out[2][want] = out[2][want] * (1 - much) + shine * much
     # the scales' relief, turned from the flank's two ways into the foot's own, and the rays' heads that come up through the skin
-    (sx, sy), (fx, fy) = _frame(Ps, here), _frame(on(fin['real'])[0], np.nonzero(want)); m = read(S[1])[:, :3] / 127.5 - 1; g = m[:, :1] * sx + m[:, 1:2] * sy; side = np.cross(Pa, Pd); side *= np.sign((side @ fin['wide_']) + 1e-12)[:, None]
+    (sx, sy), (fx, fy) = _frame(Ps, here), _frame(on(fin['real'])[0], np.nonzero(want)); m = read(S[1])[:, :3] / 127.5 - 1; calm_n = _calm(S[1][..., :3], np.isfinite(Ps[..., 0]), TONE_BLUR * ns); broad = lambda at_: calm_n(*at_)[:, :2] / 127.5 - 1; m[:, :2] -= broad(here); g = m[:, :1] * sx + m[:, 1:2] * sy; side = np.cross(Pa, Pd); side *= np.sign((side @ fin['wide_']) + 1e-12)[:, None]
     a_ = (g @ fin['back'])[:, None] * Pd + (g @ fin['wide_'])[:, None] * side; t = np.c_[(a_ * fx).sum(1), (a_ * fy).sum(1), np.ones(len(q)) * 1.0]; t[:, 2] = np.maximum(m[:, 2], 0.05)
-    v = out[1][want][:, :3] / 127.5 - 1; rays = ease(q, PAIR_SCALES[0], 1.0)[:, None]; v = np.array([[0, 0, 1.0]]) * np.clip(1 - scaly[:, None] - rays, 0, 1) + t * scaly[:, None] + v * rays; v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9); out[1][want] = (v + 1) * 127.5
+    # ... on the lean of the flank right under the foot: scales lean with the muscle they lie on, and a foot that leaned as the far place its scales are read from stood a dark patch in a silver side wherever
+    # the light from above lay on the muscle round it (a bluefin that turned, 2 Jan)
+    under_ = tuple(at[i_[:, 0]].T); ux, uy = _frame(Ps, under_); b_ = broad(under_); b_ = b_[:, :1] * ux + b_[:, 1:2] * uy; lean_ = np.c_[(b_ * fx).sum(1), (b_ * fy).sum(1), np.zeros(len(q))]; t += lean_
+    v = out[1][want][:, :3] / 127.5 - 1; rays = ease(q, PAIR_SCALES[0], 1.0)[:, None]; v = (np.array([[0, 0, 1.0]]) + lean_) * np.clip(1 - scaly[:, None] - rays, 0, 1) + t * scaly[:, None] + v * rays; v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-9); out[1][want] = (v + 1) * 127.5
     W = np.zeros((nf, nf)); W[want] = 1 - r; got = np.isfinite(on(V)[1]); return [dilate(m_, got, 2)[::-1] for m_ in out], W[::-1]
 
 

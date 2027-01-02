@@ -114,6 +114,7 @@ static func upscaler_of(what: String) -> int:
 
 ## A spatial upscaler does no anti-aliasing of its own: TAA goes with it
 static func needs_taa(mode: int) -> bool:
+	if OS.get_environment("AO_TAA") == "0": return false      # a still in the cloud: with it every program is built once more "with motion" and the garden takes 50 GB
 	return mode == Viewport.SCALING_3D_MODE_FSR or mode == Viewport.SCALING_3D_MODE_METALFX_SPATIAL or mode == Viewport.SCALING_3D_MODE_BILINEAR
 
 static func needs_smaa(mode: int) -> bool:

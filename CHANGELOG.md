@@ -11,6 +11,55 @@ day the milestone was reached.
 - Maker: the rows of a close-up fin lie in order from the root out (`cage/near_fins.py` `_rising`). The young batfish's belly fin, longer than its body, began past its own foot: an open ring. Fins already in order do not change.
 - fish_close.gd: views `wings`, `wingsturn`, `wingsmeet` for fish much taller than they are long.
 
+## Three new rocks on her way out: big cliff, first tall rock, the rock before the Canyons' door (2 Jan 2027, rock thread; in the game on Gary's three cards, 17:40 Bangkok, "Yes, put it in")
+
+- One old rock that her way cut in two: the big cliff (v8_head_cliff_e8 for e6) and the first tall rock across from it (v8_head_tall_e for v8_head_tall_c) have the same level layers. The last rock before the door (v8_head_door_a for v8_head_isle_p2_w2) has the Canyons' flat slabs in a stone between the two places' colours (coats "pale", "door", "slate" in dress_cell.gd).
+- ROOT CAUSE of the soft, dough-like look: layers cut into an old round body, and layers worn on a grid that left stairs. Now the rocks are grown new (event_grow.py: "base" = one thick bed under all, "least_bed" = no thin bed without a soft one between, which read as folds of cloth) and worn_beds.py 0.2.0 takes out the stairs only. Gary on the cliff's first try: "I see artifacts. Not clean." "Careful of too much noise."
+- Tool: rubble_out.py pushes the broken stones a wider rock swallowed out to its new foot (26 at the tall rock, 44 at the cliff, 2 at the door); moss.py: the tower's moss without small lone spots (v304). level_stills.gd: looks may switch off the sand's tiles and choose what casts a shadow.
+- Checked: test_way_out.py (rock 1.5 m from her way at least), both garden swims (all but G10), handover_count (32.6 of at most 48 KB), place_files (0 missing), stills in the new light. Not checked: the Mac.
+- Stores: assets/world/rocks_cliff_r3, rocks_pair_r1. No longer used by the garden: way_gate_sand, v8_head_cliff_e6, v8_head_tall_c, v8_head_isle_p2_w2, moss tower v301.
+
+## The plain wall before the First Cave is real rock (2 Jan 2027, caves + Canyons thread; Gary's card 10:51Z: "Yes, put it in")
+- What you will see: on the way through the Canyons the big smooth blue wall with a row of white teeth on top is layered rock.
+- Cause: the map's bare height grid climbed 11 m in one metre there and the canyon's rock walls stopped a metre short. sandboxes/canyons/way_wall.json stands the garden's wall stone v8_head_wall_a over it, its other side to her; tools/rock_cast/ground_under.py lowers the grid inside a cast stone (for any level).
+- Checked: run_canyons all pass (C8 1.00, on its limit), room beside her way 2 m or more, no coral loose, swim past it filmed. Not checked: the Mac.
+
+## The bigeye trevally has its own mouth (2 Jan 2027, close fish thread; Gary's card 10:33Z: "Yes, put it in")
+- What you will see: its mouth runs back to under the middle of its big eye and slants, the lower jaw is twice as deep and stands a little ahead, the lips are thinner and the upper jaw ends in a clear blade. It bites wide. It wore the bluefin trevally's mouth before: short, flat and a little sad.
+- Measured on seven living bigeye trevallies (ids in creatures/tracer/living/bigeye_trevally.json; looked at and measured only).
+- Shared maker, for any fish: a mouth that reaches behind the old jaw joint takes the whole jaw with it (living file `mouth.joint`, species_tracer/living.py move_joint); the lower jaw can stand ahead of the upper (record `mouth.lead`, pose.py jaw_lead), pushed along the mouth's own line, so no slit opens; the mouth's pink goes as far out on a lip near the corner as elsewhere (cage/near_mouth.py lip_in).
+- All close fish: a pink stain on the lower lip beside the corner, in a bite. The skin that the upper jaw's blade covers while the mouth is shut mirrored the mouth's pink as it opened; only the lip's rim does now (fish/creature_school.gdshader lip_sees).
+- Replaces caranx_sexfasciatus_nemo r1_jan2 by r2_mouth_jan2.
+
+## No spray seen through the water (2 Jan 2027, motes thread)
+- What you will see: under water in a storm over deep water there are no white streaks beside her any more.
+- Cause: the spray that a storm tears off the waves (adapters/godot/spray_parcels.gd) was drawn for an eye under the water too, in front of everything and without the water between. It is not drawn there now, as the other spray never was. Found by the light and fish school threads, who took it for specks. Test: test_storm_dress.gd SD8, SD9 (fails without the mend).
+
+## The calm garden's pink table coral and its 114 leaf corals are new (2 Jan 2027, big corals thread; placed by the garden picture thread)
+- Gary's card 3:43 PM Bangkok "Put the new pink table coral and new leaf corals in the garden?": "Yes, both".
+- What you will see: the pink table near her start has three shallow dishes with a pale rim instead of speckled flat plates. The pink and violet leaf corals are crowns of thick, round, wavy leaves instead of one pleated sheet with torn edges.
+- kf_tiers_e_rose_v313 stands in the seat of kf_tiers_t_softrose_v294, kf_plate_w1..3 v287 in those of kf_plate_a1..3, each leaning with its rock. Here 19 of them slid up their stone (.14 m in the middle, .39 at most), for their low leaves lay on the sand; two lavender fans that stood through leaves moved .33 and .80 m.
+- Still rough: in some places a tall neighbour still stands up through a leaf. Not checked: look and speed on the Mac.
+
+## Two large golden ringed corals for the hill, ready to place (27 Dec, big corals thread; not in the game yet)
+- What you will see once they are placed: the two big orange domes that look like heaps of balls become two different 2 m colonies in golden orange, covered in small ringed cups, their edge creeping over the rock.
+- kf_star_l1_golden_v282 and kf_star_l2_golden_v282 (kit/hero_star.py 0.3.2, pack golden_stars_v282, seats in kit/star_seats.json) are meant to take the place of kf_dome_c1_salmon_v226 numbers 0 and 10 on the hill. Each is grown for its own seat.
+
+## The triggerfish opens its own mouth, and the batfish's belly spot is no second eye (2 Jan 2027, fish maker thread; Gary's cards of 08:00Z, "Yes, put it in" on both)
+- What you will see: the triggerfish's mouth opens to a wide almond, as on living ones, with eight short white teeth side by side in each jaw, where it had a slit full of long grey fangs. The batfish's belly spot is a ragged splash of ink, its yellow belly fins are broad blades, and its back is lighter and runs out into the back fin. New above, before below: look/triggerfish_mouth_jan2/ and look/batfish_jan2/ in the project files.
+- Records: triggerfish gape 34 (was 18, a guess for the family), no push of the lip borrowed from the snapper, teeth as close-set chisels; batfish spot traced off iNaturalist photo 333085771 (portioid, CC BY), belly fin measured where it lies open.
+- Maker, for every fish at its next export: a close-set row of teeth fills its gum (`fill`), near teeth begin at the midline (each jaw had a gap in its middle), ivory is no longer lilac (`interior.TOOTH_WARM`).
+- Packs: rhinecanthus_aculeatus_nemo r7_jan2, platax_teira_nemo r4_jan2. The maker changed, so `creature_maker stable` counts the others as made by an older one until they are built again; their looks do not change.
+- Rough: the triggerfish's teeth show more than on living ones, whose lips hide them; a dark smudge stands where the batfish's hind bar meets its back fin. Not seen in motion, not timed on the Mac.
+## The garden's way out looks like the Canyons behind it (2 Jan 2027, light thread; found in the film of the whole way) (Gary's card 2 Jan, 15:31 Bangkok: "Yes, put it in")
+- What you will see: over the garden's last 30 metres the water turns clear blue and the sand cream, so the two sides of the door are one sea. By day only; the nights, and the garden before the arch, stay as they are.
+- Rough: her suit gets a little lighter and yellower there. Not checked: the swim through the real door, the Mac.
+
+## Gold around the setting sun under water; specks that catch the beams by day (2 Jan 2027, motes thread; Gary's card 07:58Z: "Yes, put both in")
+- What you will see: at sunset, looking toward the sun from under water, its glow is gold, with a little rose at its edge, and the water everywhere else stays blue and green (it was green up to the sun). Sunset specks are fewer, smaller and paler. By day specks light up where a sunbeam crosses them. The coral trees have a few specks of their own.
+- How: a few metres down the water has taken all red out of its own light, so no multiplier gives gold, only green. "under.gold" of a mood [r, g, b, how much, how close to the sun] is a tint near the sun as it stands in the water (look/water_physics w_side_gold), on the haze and on the surface from below alike. Between gold and blue it goes by rose: mixed straight they make grey.
+- Weighed for the M1 Pro: haze and sea from below about 1 percent more instructions. Not timed or seen on the Mac.
+
 ## The Canyons have room under their time limit again; test_told_alone passes (2 Jan 2027, caves thread)
 - A tenth less a tick in the Canyons (C8 0.96 where the same slow machine gave 1.07 to 1.09): her camera asks all that lives on every second step, sleeping sharks and far flashlight fish live at half the beat, still pools of air under rock are left alone.
 - The hanging sweepers begin where the water has carried them (core/m35_lives/hang.gd): all set off at once to catch up when a place loaded (T4). T7 counted a thought that stands for two ticks as one; it measures per tick now, same limit.
