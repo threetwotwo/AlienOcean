@@ -1,4 +1,4 @@
-## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"); AO_SOUND_NEW=ship or touch: only the lot that waits for that one yes. AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
+## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"); AO_SOUND_NEW=touch or cave: only the lot that waits for that one yes. AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
 ##   SoundEar  (sound_ear.gd)                 the game as numbers and happenings
 ##   SoundMind (core/m41_sound/sound_mind.gd) which pieces of which recordings, when, how loud (recipes.json)
 ##   here                                     the voices and the mixing desk
@@ -51,7 +51,7 @@ func _turn_knobs(dt: float) -> void:
 	for id: String in _bus:
 		var b: Dictionary = _bus[id]; var r: Dictionary = b.rec; var k := 1.0 - exp(-dt / 0.09)      # (as fast as a head goes under, not as a switch)
 		b.hz = exp(lerpf(log(b.hz), log(minf(mind.value(r.low_pass), mind.value(r.get("dull", 20000.0)))), k)); b.db = lerpf(b.db, float(r.db) + mind.value(r.get("db_by", 0.0)), k); (b.lp as AudioEffectLowPassFilter).cutoff_hz = b.hz
-		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("ao " + id), b.db); if b.has("room"): (b.room as AudioEffectReverb).wet = mind.value(r.room)
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index("ao " + id), b.db); if b.has("room"): (b.room as AudioEffectReverb).wet = mind.value(r.room); if r.has("size"): (b.room as AudioEffectReverb).room_size = mind.value(r.size)
 
 # ------------------------------------------------------------------ in the game
 func plug_ready(s) -> void:
@@ -59,6 +59,7 @@ func plug_ready(s) -> void:
 	ear.girl = gr.get("girl"); ear.bubbles = gr.get("bubbles"); ear.hour_fn = func() -> float: return s.clock.hours
 	var sea = gr.get("sea"); if sea is SeaSurface: ear.wave_fn = func(x: float, z: float) -> float: return sea.fft.height_at(x, z) if sea.visible else 0.0
 	var wr = gr.get("world_root"); ear.gale_fn = func() -> float: return pow(float(wr.sea_params().get("U10", 2.4)) / 0.836, 2.0 / 3.0) if is_instance_valid(wr) else 2.0
+	ear.roof_fn = func() -> float: var k = gr.get("sky_share"); return 1.0 - float(k._sum[0]) / SkyShare.RAYS if k != null and is_instance_valid(k) else 0.0
 	ear.rain_fn = func() -> float: var r = wr.get("rain") if is_instance_valid(wr) else null; return r.hard() if r != null and is_instance_valid(r) else 0.0
 	for n in get_tree().root.find_children("*", "Node3D", true, false): _came(n)
 	get_tree().node_added.connect(_came)      # (the fish of a place bring their own schools)

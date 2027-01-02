@@ -63,6 +63,7 @@ All were cut into small pieces, filtered and set to one loudness.
 
 - **National Park Service, Glacier Bay**: 2 recordings (nps.gov/glba/learn/nature/soundclips.htm)
 - **NOAA Office of National Marine Sanctuaries and U.S. Navy, SanctSound**: 5 recordings (sanctsound.ioos.us)
+NOAA asks to be cited so: "NOAA Office of National Marine Sanctuaries and U.S Navy. 2021. SanctSound Raw Passive Acoustic Data. NOAA National Centers for Environmental Information. https://doi.org/10.25921/saca-sp25"
 
 ## CC0
 
@@ -70,6 +71,7 @@ All were cut into small pieces, filtered and set to one loudness.
 - **akennedybrewer**: "Fabric Flap.wav" (freesound.org/s/389170)
 - **alegemaate**: "Water" (freesound.org/s/231854), "Ocarina (C).wav" (freesound.org/s/320849), "Water Waves" (freesound.org/s/364694), "Water Splash" (freesound.org/s/364700)
 - **amholma**: "Footsteps on Sand" (freesound.org/s/376797)
+- **Andy_Gardner**: "Sea Cave" (freesound.org/s/196713)
 - **Anthousai**: "vivitar 2800d flash - moving parts.wav" (freesound.org/s/337230)
 - **bfederi1**: "Shaking Shrub.wav" (freesound.org/s/381192)
 - **Bird_man**: "Big Splash.wav" (freesound.org/s/316744)
@@ -119,6 +121,7 @@ All were cut into small pieces, filtered and set to one loudness.
 - **pbharri**: "Fridge Door Closing" (freesound.org/s/426363)
 - **Phil25**: "Flat Button Clicks" (freesound.org/s/202909)
 - **Pipe98x**: "Pincel en lienzo" (freesound.org/s/409608), "Exhalacion" (freesound.org/s/409793)
+- **plantmonkey**: "Cornish Seacave" (freesound.org/s/376710)
 - **qubodup**: "Soldier raking through sand and panting, Traning Camp, Woods" (freesound.org/s/162254)
 - **Ranne_Madsen**: "smooth hit.wav" (freesound.org/s/404814)
 - **Reitanna**: "deep sigh and exhale.wav" (freesound.org/s/351160)

@@ -1,4 +1,4 @@
-## What the sound hears of the game 1.2.0 (29 Dec 2026, sound thread): once a tick it turns the game into plain numbers and happenings for core/m41_sound/sound_mind.gd.
+## What the sound hears of the game 1.3.0 (2 Jan 2027, sound thread): once a tick it turns the game into plain numbers and happenings for core/m41_sound/sound_mind.gd.
 ## It only reads. Nothing here knows a decibel; how a thing sounds is in core/m41_sound/recipes.json.
 class_name SoundEar
 extends RefCounted
@@ -10,7 +10,7 @@ const KICK := 0.75
 var numbers := {}
 var said: Array = []           # what happened this tick: [cue, where, its numbers]
 var eye := Transform3D()       # where the ears are: the lens
-var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO, "atlas": Vector3.ZERO, "touch": Vector3.ZERO, "ship": Vector3.ZERO, "ship_l": Vector3.ZERO, "ship_r": Vector3.ZERO, "board": Vector3.ZERO, "ring": Vector3.ZERO}      # (board: what her hands work in the ship; ring: the water in its floor)
+var her := {"head": Vector3.ZERO, "her": Vector3.ZERO, "hand": Vector3.ZERO, "atlas": Vector3.ZERO, "touch": Vector3.ZERO, "ship": Vector3.ZERO, "ship_l": Vector3.ZERO, "ship_r": Vector3.ZERO, "board": Vector3.ZERO, "ring": Vector3.ZERO, "door": Vector3.ZERO}      # (board: what her hands work in the ship; ring: the water in its floor)
 const ShipEar := preload("res://adapters/godot/ship_ear.gd"); var ship := ShipEar.new()
 var atlas_fn := func(): return null      # who the small robot is (Atlas), null = not here
 var girl = null; var bubbles = null; var schools: Array = []; var kit = null      # kit: her hand camera (field_kit.gd)
@@ -18,6 +18,7 @@ var hour_fn := func() -> float: return 12.0
 var force_fn := func() -> float: return 2.0
 var wave_fn := func(_x: float, _z: float) -> float: return 0.0      # m: the drawn wave over (or under) the still sea there
 var gale_fn := func() -> float: return 2.0      # Beaufort: the wind the sea is drawn by (force_fn was never given the game's wind: every storm was heard as a light breeze. What Gary approved was heard with it at 2, so it stays, and the storm's own share follows this one)
+var roof_fn := func() -> float: return 0.0      # 0 to 1: how much of the sky over the ear is rock (SkyShare, in levels with a roof)
 var rain_fn := func() -> float: return 0.0      # 0 to 1: how hard it rains round the lens (adapters/godot/rain.gd, hard())
 var rng := RandomNumberGenerator.new()
 var _k := 0; var _phase := -1.0; var _limb := {}; var _was_yaw := 0.0; var _entry := {}; var _over := false; var _have := false; var _top := []; var _reef := 0.6; var _rays := PackedFloat32Array([1, 1, 1, 1, 1])
@@ -31,7 +32,7 @@ func tick(dt: float, t: float, s) -> void:
 	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); N.at_ear = e; _swell(wy, t)
 	if _k % 60 == 1: N.gale = gale_fn.call()
 	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
-	N.reef = _reef
+	N.reef = _reef; _cave(dt, s, e)
 	if girl != null and not girl.pose.is_empty(): _her(dt, t, s); if NEW: _touch(dt, s)
 	_atlas(dt, t); ship.tick(dt, t, self)
 	_rain(s)
@@ -99,6 +100,32 @@ func _around(s, e: Vector3) -> void:
 	var i := (_k / 6) % 5; var to: Vector3 = [Vector3.DOWN, eye.basis.x, -eye.basis.x, -eye.basis.z, eye.basis.z][i] * 10.0; to.y = minf(to.y, -1.5)
 	var h: Dictionary = s.world.ray(e, e + to); _rays[i] = e.distance_to(h.position) / 10.0 if not h.is_empty() else 1.0
 	var a := Array(_rays); a.sort(); var near: float = 1.0 - (a[0] * 0.5 + a[1] * 0.3 + a[2] * 0.2); _reef += (near - _reef) * 0.12
+
+## a room of rock: what she hears in it is the room's, and the sea outside comes in by its doors
+##   numbers   cave (0 open sea, 1 rock overhead), hall (m from the ear to its walls, 0 in the open), door (m to the nearest open water it has found)
+##   her.door  the way to that open water. A look a tick, in turn round the level, as far as it reaches; somewhere along it a second one straight up: where that meets no rock the sea is open
+##   happens   air gathers {size} (a bubble of hers comes to a pool of air under the roof)
+const ROOF := [0.55, 0.92]     # under canyon walls and big trees up to half of the sky is gone: no cave yet
+const LEDGE := 6.0; const LOOKS := 12; const FAR := 40.0; const DOORS := 16
+var _ring := PackedFloat32Array(); var _wide := 10.0; var _doors := PackedVector3Array(); var _pools := {}
+func _cave(dt: float, s, e: Vector3) -> void:
+	var N := numbers; var roof := smoothstep(ROOF[0], ROOF[1], roof_fn.call()); var c := 1.0 - exp(-dt / 0.6); if roof <= 0.0 and float(N.get("cave", 0.0)) < 0.01 or s.get("world") == null: N.cave = 0.0; N.hall = 0.0; N.door = 0.0; her.door = e; _ring.clear(); return
+	if _ring.is_empty(): _ring.resize(LOOKS); _ring.fill(0.0); _wide = 10.0; _doors.clear()
+	var i := _k % LOOKS; var a := TAU * (i + fposmod(_k / LOOKS * 0.382, 1.0)) / LOOKS; var d := Vector3(cos(a), 0.0, sin(a)); var h: Dictionary = s.world.ray(e, e + d * FAR); _ring[i] = e.distance_to(h.position) if not h.is_empty() else FAR
+	var p := e + d * lerpf(minf(1.5, _ring[i] * 0.5), _ring[i] * 0.95, pow(fposmod(_k * 0.618, 1.0), 2.0)); var up: float = s.water_y(p.x, p.z) - p.y
+	if up > 0.0 and s.world.ray(p, p + Vector3.UP * up).is_empty():
+		_doors.append(p); if _doors.size() > DOORS: _doors.remove_at(0)
+	var sum := 0.0; var way := Vector3.ZERO; var near := FAR
+	for r in _ring: sum += minf(r, 15.0)
+	for q in _doors: var l := maxf(e.distance_to(q), 1.0); way += (q - e) / (l * l * l); near = minf(near, l)
+	N.cave = lerpf(float(N.get("cave", 0.0)), roof * smoothstep(1.5, LEDGE, near), c)      # (right beside open water a roof is only a ledge)
+	_wide = lerpf(_wide, sum / LOOKS, 1.0 - exp(-dt / 0.8)); N.hall = _wide * N.cave; N.door = lerpf(float(N.door) if float(N.get("door", 0.0)) > 0.0 else near, near, 1.0 - exp(-dt / 0.8))
+	var to := e + way.normalized() * 9.0 if not way.is_zero_approx() else e; her.door = (her.get("door", to) as Vector3).lerp(to, 1.0 - exp(-dt / 0.8))
+	if bubbles == null or bubbles.get("roof") == null: return
+	for q in bubbles.roof.pools:
+		if q.hits.is_empty() or _pools.get(q.get_instance_id(), -1.0) == q.hits[0][1]: continue
+		_pools[q.get_instance_id()] = q.hits[0][1]; say("air gathers", q.hits[0][0], {"size": float(q.hits[0][2])})
+	if _pools.size() > 60: _pools.clear()
 
 ## rain: the number the picture draws it by. It falls on the sea (deep says on which side of it the ear is), on her head when that is out of the water, and on the ship's glass when that is
 ##   numbers   rain (0 to 1), her_up (m her crown is out of the water, 0 under it), ship_up (m the ship's middle stands over the water: the top of its glass comes out at -1.26)

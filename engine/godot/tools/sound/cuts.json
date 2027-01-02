@@ -6,6 +6,7 @@
   "rain_under": {"hp": 380, "lp2": 2400, "even": 2, "calm": 7, "lufs": -24, "from": ["src/nps_rain_heavy@0.5-30.5", "src/nps_rain_light@0.5-30.5"]},
   "rain_glass": {"hp": 190, "lp2": 1600, "even": 3, "calm": 6, "lufs": -24, "from": ["fs/352419@0.5-12.4", "fs/102684@0.5-24.0"]},
   "reef_low": {"hp": 60, "even": 4, "calm": 10, "lufs": -24, "from": ["reef/fp/SiteADay1.805322778.210203154545", "reef/fp/SiteADay1.805322778.210203224049", "reef/aus/SiteGdeployment1.1677983769.181026015425", "noaa/noaa_FK03_01_soundscape_20190324T000934Z", "noaa/noaa_HI04_01_soundscape_20190111T155302Z"], "lp2": 340},
+  "cave_sea": {"hp": 70, "lp2": 480, "even": 6, "calm": 9, "lufs": -24, "from": ["fs/376710@1-69.5", "fs/196713@1-68"]},
   "crackle_day": {"hp": 600, "even": 3, "calm": 6, "lufs": -24, "from": ["reef/fp/SiteADay1.805322778.210203154545", "reef/aus/SiteFdeployment6.1677983769.181208084151", "reef/fp/SiteDDay1.5210.210316084042"], "lp2": 1900},
   "crackle_night": {"hp": 600, "even": 3, "calm": 6, "lufs": -24, "from": ["reef/fp/SiteADay1.805322778.210203200048", "reef/fp/SiteDDay1.5210.210316012038"], "lp2": 1900},
   "flow_low": {"hp": 60, "lp": 320, "even": 2, "calm": 9, "lufs": -24, "ends": 1.2, "from": ["fs/262754@1-20.5", "fs/259173@1.5-9.4", "noaa/noaa_HI04_03_windwaves_20201220T115634Z_36dBgain@0.5-17.5", "fs/231854@0.3-15.5", "fs/271897@3-22"]},

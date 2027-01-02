@@ -15,6 +15,7 @@
 ##   S14 the ship: its start-up is heard name by name, once each, in the clock's order; a lever pushed on clicks once a notch and is silent while it rests; its screws beat at 7.2 blades a second at full; a ship that hovers unmanned says nothing
 ##   S15 a sound that waits for Gary's yes (recipes.json, "not_yet") is not in the game, and what he approved keeps its lines; the ship's start-up is in
 ##   S16 rain: none falls, none is heard; it grows with how hard it rains, in every layer; over the sea drops and her crown, under it plinks and the rain from below, never both; the glass only from the seat and only when it stands out of the sea; deeper is softer
+##   S17 a cave: in a room of rock the ear says so, how wide it is and which way the open water lies; in the open, and under a ledge beside open water, it is no cave; inside the reef steps back and the room is heard, outside every line is as it was
 ## Planted faults (-- --fault NAME, must FAIL): eager (what waits is played all the same), flat (Atlas a third of a tone off), echo (one way for each word), deaf (nothing steps back for music), repeat (no memory of what was heard), slack (a mark that starts again at every tremble), curve (a curve out of order), drip (rain where none falls), rush (every cue twelve times)
 ## Run: godot --headless --path . --script res://tests/test_sound.gd
 extends SceneTree
@@ -45,7 +46,7 @@ func _initialize() -> void:
 	if not GameSound.there(): print("FAIL S0  assets/sound is not there: run tools/fetch_assets.py"); quit(1); return
 	bank = JSON.parse_string(FileAccess.get_file_as_string(GameSound.DIR + "grains.json"))
 	if fault == "curve": book.beds["reef body"].db = [-10, ["deep", [[3, 0], [1, -4]]]]
-	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); _waits(raw); _rainy(); bad += absi(16 - told); print("SOUND ", "ok" if bad == 0 else "%d wrong, %d of 16 told" % [bad, told]); quit(1 if bad > 0 else 0)      # (a check that broke off says nothing: that is a fault too)
+	_book(); _same(); _copies(); _rates(); _beds(); _ear(); _voices(); _speaks(); _motor(); _music(); _picture(); _touches(); await process_frame; _ship(); _waits(raw); _rainy(); _caves(); bad += absi(17 - told); print("SOUND ", "ok" if bad == 0 else "%d wrong, %d of 17 told" % [bad, told]); quit(1 if bad > 0 else 0)      # (a check that broke off says nothing: that is a fault too)
 
 func _curves(v, at: String, wrong: Array) -> void:
 	if v is Dictionary: for k in v: _curves(v[k], at + " " + str(k), wrong)
@@ -213,6 +214,27 @@ func _rainy() -> void:
 	var above: bool = R.hard.many.has("rain drops") and R.hard.many.has("rain on her") and not R.hard.many.has("rain plinks") and not R.hard.loud.has("rain from below"); var below: bool = R.under.many.has("rain plinks") and not R.under.many.has("rain drops") and not R.under.many.has("rain on her") and R.under.loud.keys() == ["rain from below"]
 	var seat: bool = R.seat.loud.has("rain on the glass") and R.seat.many.has("rain taps") and not R["seat under"].loud.has("rain on the glass") and not R["seat under"].many.has("rain taps") and not R.hard.many.has("rain taps")
 	say("S16", ok and above and below and seat and step > 6.0 and step < 16.0 and in_ > 10.0, "no rain: %s %s; hard is %.1f dB over light, above %s, below %s, %.1f dB softer 9 m further down; from the seat %s, dived %s" % [R.dry.many, R.dry.loud, step, R.hard.many, R.under.many, in_, R.seat.many, R["seat under"].loud])
+class Cave: # a room 16 m square under a roof of rock, its one door 4 m wide at x = 8; the sea is open beyond its walls
+	func water_y(_x: float, _z: float) -> float: return 12.0
+	func _in(p: Vector3) -> bool: return absf(p.x) < 8.0 and absf(p.z) < 8.0
+	func ray(a: Vector3, b: Vector3) -> Dictionary:
+		if absf(b.y - a.y) > 1.0: return {"position": Vector3(a.x, 5, a.z)} if _in(a) and b.y > 5.0 else {}
+		for k in 161: var p := a.lerp(b, k / 160.0); if _in(a) and not _in(p): return {} if p.x >= 8.0 and absf(p.z) < 2.0 else {"position": p}
+		return {}
+	var world = self
+func _caves() -> void:
+	var s2 := Cave.new(); var ask := func(at: Vector3, roof: float) -> Dictionary:
+		var e := SoundEar.new(); e.roof_fn = func() -> float: return roof
+		for k in 600: e._k = k; e._cave(1.0 / 60.0, s2, at)
+		return {"cave": e.numbers.cave, "hall": e.numbers.hall, "door": e.numbers.door, "way": ((e.her.door as Vector3) - at).normalized()}
+	var mid: Dictionary = ask.call(Vector3.ZERO, 0.97); var open: Dictionary = ask.call(Vector3(30, 0, 0), 0.0); var ledge: Dictionary = ask.call(Vector3(12, 0, 0), 0.97); var L := []; var room := []
+	for c: float in [0.0, 1.0]:
+		var m := mind(); var N := story(0.0); N.merge({"cave": c, "hall": 9.0 * c, "door": 9.0 * c, "deep": 15.0, "reef": 0.7, "night": 0.0, "inside": 0.0, "aboard": 0.0}, true)
+		for k in 900: m.tick(1.0 / 60.0, N, k / 60.0); m.take()
+		L.append([m.beds["reef crackle"].db, m.beds["the sea in a cave"].db if m.beds.has("the sea in a cave") else -60.0]); room.append(m.value(m.book.buses.sea.room))
+	if fault == "roof": mid.cave = 0.2
+	say("S17", mid.cave > 0.95 and mid.hall > 7.0 and mid.hall < 12.0 and (mid.way as Vector3).x > 0.85 and mid.door > 8.0 and open.cave == 0.0 and ledge.cave < 0.1 and L[0][0] - L[1][0] > 10.0 and L[0][1] < -55.0 and L[1][1] > -30.0 and room[1] - room[0] > 0.15 and absf(room[0] - 0.09) < 1e-3,
+		"in the room %.2f, walls %.1f m off, the door %.1f m away by %s; in the open %.2f, under a ledge %.2f; inside the crackle is %.1f dB softer, the cave's sea %.0f dB, the echo %.2f (outside %.0f dB, %.2f)" % [mid.cave, mid.hall, mid.door, (mid.way as Vector3).snappedf(0.1), open.cave, ledge.cave, L[0][0] - L[1][0], L[1][1], room[1], L[0][1], room[0]])
 class Ground: # flat sand at 0, a steep rock face at x = 5
 	func nearest_surface(p: Vector3, reach: float) -> Dictionary:
 		if absf(p.x - 5.0) < reach: return {"dist": absf(p.x - 5.0), "point": Vector3(5, p.y, p.z), "normal": Vector3.LEFT}

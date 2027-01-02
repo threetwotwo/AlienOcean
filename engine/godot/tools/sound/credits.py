@@ -13,6 +13,7 @@ for lic in ('CC BY 4.0', 'CC BY 3.0', 'US government work', 'CC0'):
     for (l, who), L in sorted(by.items(), key=lambda q: q[0][1].lower()):
         if l != lic: continue
         pages = sorted({q['page'] for q in L}); T.append(f"- **{who}**: " + (', '.join(f'"{q["title"]}" ({q["page"]})' for q in L) if len(pages) == len(L) and len(L) < 8 else f"{len(L)} recordings ({', '.join(p.replace('freesound.org/s/', 'freesound ') for p in pages)})"))
+    if lic == 'US government work' and any(u.startswith('noaa/') for u in used): T.append('NOAA asks to be cited so: "NOAA Office of National Marine Sanctuaries and U.S Navy. 2021. SanctSound Raw Passive Acoustic Data. NOAA National Centers for Environmental Information. https://doi.org/10.25921/saca-sp25"')
     T.append('')
 t = '\n'.join(T); ok = os.path.exists(OUT) and open(OUT).read() == t
 if '--check' in sys.argv: print('CREDITS', 'ok' if ok else 'CREDITS.md is old: run tools/sound/credits.py', len(used), 'recordings'); sys.exit(0 if ok else 1)
