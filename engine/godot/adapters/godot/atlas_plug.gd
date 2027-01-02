@@ -47,12 +47,24 @@ func _tick(dt: float, services) -> void:
 		_game = get_parent()
 		while _game != null and _game.get("girl") == null: _game = _game.get_parent()
 		if _game == null: return
-	if not begun: begun = true; plug_ready(services); yaw = _game.girl.body.motor.swimmer.yaw; atlas.start(_her(dt)); atlas.visible = true
+	if not begun: begun = true; plug_ready(services); yaw = _game.girl.body.motor.swimmer.yaw; atlas.start(_her(dt)); atlas.visible = true; _in_glow()
 	var her := _her(dt); ticks += 1; var pad := _pad()
 	if ticks % LOOKS == 1: _look_round(her)
 	var p: Vector3 = atlas.flight.pos
 	atlas.tick(dt, her, services.world, services.water_y(p.x, p.z), _current(p, services), finds, pad, _new_one()); _calls()
 	_hold_still()
+
+## By night his pale coat takes the light of the glow he stirs up. The glow's own lamps (plankton_lamps.gd) leave every swimmer out, so that it stays a dark shape; he leads then, and where no sky reaches down (the Canyons) he was
+## a black hole in his own trail, without ears. A small lamp of the glow's blue in the torn water behind him, for him alone: it reaches .9 m, and she is never that near to it.
+static var GLOW_LM := 12.0; const GLOW_AT := Vector3(0, 0.35, 0.62); const GLOW_FULL := 2.2      # lumens; where it stands, as he faces; m/s at which all of it is there
+var glow_lamp: RoundLamp = null
+func _in_glow() -> void:
+	if _game.get("plankton") == null: return
+	glow_lamp = RoundLamp.new(); glow_lamp.light_color = PlanktonLamps.HUE; glow_lamp.light_specular = 0.35; glow_lamp.omni_range = 0.9; glow_lamp.top_level = true; glow_lamp.visible = false; glow_lamp.light_intensity_lumens = 0.0; glow_lamp.light_cull_mask = Atlas.OWN | 1 << (SeaFloorMap.MOVER_LAYER - 1); add_child(glow_lamp)
+func _glow_on(dt: float) -> void:
+	if glow_lamp == null: return
+	var sea = _game.plankton; var want: float = smoothstep(0.35, GLOW_FULL, atlas.flight.vel.length()) * GLOW_LM if is_instance_valid(sea) and sea.awake > 0.0 and atlas.visible else 0.0
+	glow_lamp.light_intensity_lumens = lerpf(want, glow_lamp.light_intensity_lumens, exp(-dt / 0.3)); glow_lamp.visible = glow_lamp.light_intensity_lumens > GLOW_LM * 0.01; glow_lamp.global_position = atlas.global_transform * GLOW_AT
 
 ## She has filmed something he may not know yet (field_kit.gd): true = he takes it from here, and no line of text is needed.
 func met(s: Dictionary) -> bool:
@@ -90,6 +102,7 @@ func fish_of() -> Array: return [_of, int(atlas.meets.id.get_slice("_", atlas.me
 ## The light of his scan, every drawn frame: it begins when he notices the animal and dies away by itself when he breaks off.
 var light: Light = null
 func _process(dt: float) -> void:
+	_glow_on(dt)
 	if atlas == null or not begun: return
 	var k = atlas.meets
 	if k.find != null and k.find != _lit:

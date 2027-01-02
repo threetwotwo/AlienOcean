@@ -4,6 +4,7 @@
 - What you will see: when the sea is dark and she swims on, Atlas goes nearly 3 m before her and a little to one side, so that its body and ears stand clear of its trail, and the glow it stirs up runs back to her. It turns where the way turns, before she does. By day, when she stops, films or rides: as before.
 - WHY: past the garden's arch and in the Canyons a moonless night is nearly black (the whole-way film). Atlas's trail is light that is there already; no lamp is added.
 - `core/m39_companion/companion_flight.gd`: `her.night`, `her.ways`, `GUIDE`, `_lead_to()`. `adapters/godot/atlas_plug.gd`: night = the sky's light on the sea under `Plankton.DARK`, ways = the record's. Test P11, fault "blind".
+- Atlas's coat takes the light of the glow behind it: one small lamp (12 lm, .9 m, for Atlas alone), on only while the trail glows. Without it Atlas was a black hole without ears where no sky reaches down. Its mask must name `Atlas.OWN` too: near her he is not on MOVER_LAYER.
 - Measured on the night swims of garden and Canyons: in view and 2.3 to 3.3 m from her, .36 m from rock at the nearest; straight before her only where the rock leaves no room beside.
 - Rough: where no way is written down Atlas only goes where she goes. Not on the Mac.
 
