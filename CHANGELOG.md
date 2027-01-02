@@ -8,6 +8,7 @@ day the milestone was reached.
 
 - species_tracer/life.py writes a second record from a grown fish's; the maker builds it like any other. The first young fish is the longfin batfish, read off photos of young ones (tracer/living/batfish_young.json).
 - Maker: the distance to a flank (form.sd_flank) is a true distance, so the foot of a side fin no longer folds on a thin tall body. Acts at a fish's next build.
+- Maker: the rows of a close-up fin lie in order from the root out (`cage/near_fins.py` `_rising`). The young batfish's belly fin, longer than its body, began past its own foot: an open ring. Fins already in order do not change.
 - fish_close.gd: views `wings`, `wingsturn`, `wingsmeet` for fish much taller than they are long.
 ## The silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
 - What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
