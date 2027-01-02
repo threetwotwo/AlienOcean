@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## She stays herself in the Canyons, the First Cave and the coral tree forest (2 Jan 2027, caves thread)
+- What you will see: through the door from the garden she keeps her own face, hair and suit. Before, she turned back into the old grey figure.
+- Root: these places' records never named who swims ("swimmer"), so the game took the stand-in; our films set AO_GIRL_BODY by hand and hid it. Mended where the records are written (`tools/blockout/canyons_level.py`, `coral_trees_level.py`) and in the records; the First Cave at noon takes it from the Canyons.
+- Found by the thread that swims the whole way as one.
+
 ## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
 - Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
 - What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
