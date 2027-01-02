@@ -1,10 +1,21 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (28 Dec 2026, big corals thread): new leaf corals, ready to place, not in the game yet
+## 0.6.0-dev (28 Dec 2026, big corals thread): new leaf corals (in the calm garden since 2 Jan 2027)
 - What you will see once they are placed: the pink and violet leaf corals (114 places in the calm garden) are crowns of overlapping leaves with thick, round, wavy rims and fine growth ridges, instead of one pleated sheet with torn edges.
 - Cause: the old plates were a disc on a post whose ribs ran over the rim as points, and the rim was thinner than the middle. `tools/reef/kit/hero_leaf.py` 0.3.0 grows them as the living one is built: scoops of even thickness with a round lip, one after the other. Shapes w1, w2, w3; files kf_plate_w1..3_pink / _violet v287 (64,000 triangles, only within 3.5 m; then 22,000 / 5,000 / 1,200 / 300). They take the place of kf_plate_a1..3 pink / violet.
 - `tools/blockout/root_on.py` 0.4.0: `--whole KIND` leans a leaf coral along its stone, so that the stone cuts no leaf into loose pieces (corals with loose pieces: 64 of 114 before, 1 after). All 2,130 corals stay on rock.
 - Checked: blind judges 40 and 41 of 60 against 21 and 21 for today's, then 39 against 31 for the ridges (a paint brighter than the coral skin's cap of .64 loses every ridge in the sun: the pink stays below it); rooted.py --seen 0. Not yet: the garden test and the Mac.
+
+## The triggerfish opens its own mouth, and the batfish's belly spot is no second eye (2 Jan 2027, fish maker thread; Gary's cards of 08:00Z, "Yes, put it in" on both)
+- What you will see: the triggerfish's mouth opens to a wide almond, as on living ones, with eight short white teeth side by side in each jaw, where it had a slit full of long grey fangs. The batfish's belly spot is a ragged splash of ink, its yellow belly fins are broad blades, and its back is lighter and runs out into the back fin. New above, before below: look/triggerfish_mouth_jan2/ and look/batfish_jan2/ in the project files.
+- Records: triggerfish gape 34 (was 18, a guess for the family), no push of the lip borrowed from the snapper, teeth as close-set chisels; batfish spot traced off iNaturalist photo 333085771 (portioid, CC BY), belly fin measured where it lies open.
+- Maker, for every fish at its next export: a close-set row of teeth fills its gum (`fill`), near teeth begin at the midline (each jaw had a gap in its middle), ivory is no longer lilac (`interior.TOOTH_WARM`).
+- Packs: rhinecanthus_aculeatus_nemo r7_jan2, platax_teira_nemo r4_jan2. The maker changed, so `creature_maker stable` counts the others as made by an older one until they are built again; their looks do not change.
+- Rough: the triggerfish's teeth show more than on living ones, whose lips hide them; a dark smudge stands where the batfish's hind bar meets its back fin. Not seen in motion, not timed on the Mac.
+## 0.6.0-dev (2 Jan 2027, light thread): the calm garden's way out takes the Canyons' light; rooms of the day only
+- `world_dress/light/calm_garden.json`: one room round the door to the Canyons (whole within 6 m of (108, 62), fading over 30 m): clearer, bluer water, a stronger sun ("beam"), cream sand (the floor's paint numbers go with the light, else the sand turns yellow green). It names no "ev", which would switch her adjusting eye off in the whole garden.
+- New for rooms: `"by_day": true` gives way to the level's own light as night falls. Without it this room made the moonlit sand twice as bright. `tests/test_level_light.gd` T34.
+- `tools/eye_course.gd`: LIGHT, WATER, ROOM, DEEP try a light record or a room on stand-ins. Mended: MOOD without UNDER drew the mood at 14:00, in full daylight.
 
 ## 0.6.0-dev (2 Jan 2027, close fish thread): metal on the silver fish close up, and the bigeye trevally (Gary 1 Jan 23:12Z: "10/10 silver fish. Including trevally"; 2 Jan 03:19Z: "needs to be more silver/metallic. Also fins might be too blue"; 05:52Z: "Check values ... use the previous version and add accents"). In the main game since 2 Jan 08:34Z, PR 1111 (his "All three", 07:55Z)
 - What you will see: a trevally's side is a mirror: dark steel in the colour of the water, one narrow bright stripe along its upper side, a flash behind the head, a cheek like foil. The bluefin is no longer pale green. New: the bigeye trevally (`caranx_sexfasciatus_nemo` r1_jan2), the fish of his school photo. The sergeant major's cheek and white bars shine.
