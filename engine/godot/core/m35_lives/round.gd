@@ -12,8 +12,8 @@ const Nature := preload("res://core/m08_wary/nature.gd")
 enum {GO, WAIT, WITH, SHY, RING}
 enum State {GO, WAIT, WITH, SHY, RING, FLEE = 3}      # (by name, for who draws them)
 const DOING := ["going round together", "waiting at the gate", "swimming with you", "keeping away", "looking you over"]
-const DEF := {"fid_m": 3.2, "still_k": 0.3, "rush_k": 3.4, "trust_s": 45.0, "trust_k": 0.35, "notice_m": 11.0, "trust_loss": 0.4, "n": 7, "cruise": 0.55, "most": 1.25, "flee": 5.4, "shy_s": 30.0, "wait_s": 9.0, "wait_her_s": 26.0, "join_m": 5.0, "join_trust": 0.45, "stop_s": 14.0, "apart": 0.95,
-	"ring_s": 24.0, "ring_far": 2.5, "ring_half": 1.15, "ring_r": 0.8, "ring_v": 0.42, "ring_still": 2.5, "ring_near": 7.5, "ring_again": 70.0, "ring_rise": 0.15}      # the ring: how long; its middle so far before her, m; half its straight part and the radius of its ends; their pace there
+const DEF := {"fid_m": 3.4, "still_k": 0.3, "rush_k": 3.4, "trust_s": 45.0, "trust_k": 0.35, "notice_m": 11.0, "trust_loss": 0.4, "n": 7, "cruise": 0.55, "most": 1.25, "flee": 5.4, "shy_s": 30.0, "wait_s": 9.0, "wait_her_s": 26.0, "join_m": 5.0, "join_trust": 0.45, "stop_s": 14.0, "apart": 0.95,
+	"ring_s": 24.0, "ring_far": 2.5, "ring_half": 1.15, "ring_r": 0.8, "ring_v": 0.42, "ring_still": 2.5, "ring_near": 7.5, "ring_again": 70.0, "ring_rise": 0.95, "ring_tilt": 0.45}      # the ring: how long; its middle so far before her, m; half its straight part and the radius of its ends; their pace there
 const STEP := 0.25
 
 class Fish:
@@ -35,9 +35,9 @@ var t := 0.0
 var _waited := false; var _way := 1.0; var _wide := 1.0; var _spread := 1.0
 var _shy := 0.0
 var gaze := Vector3.ZERO                 # where she looks (the plug says it): the ring lies there
-var free := Callable()                   # (from, to) -> bool: may a fish swim straight there?
+var free := Callable()                   # (from, to, how wide) -> bool: may a fish swim straight there?
 var _ring := Vector3.ZERO; var _ahead := Vector3.FORWARD; var _ring_u := 0.0; var _order: Array = []; var _in := {};      # _in: who is still on the ring
-var _ring_ease := 0.0; var _mixing := 0.0;      # _mixing: s, they change places (into the ring, out of it) and keep wider apart
+var _ring_ease := 0.0; var _left := 0.0; var _mixing := 0.0;      # _mixing: s, they change places (into the ring, out of it) and keep wider apart
 var _room_at := Callable()
 var _new := false; var _mid := Vector3.ZERO
 
@@ -80,25 +80,28 @@ func _on_ring(u: float) -> Array:
 	elif u < 2.0 * h + PI * r: var a := (u - 2.0 * h) / r; q = Vector2(h + r * sin(a), r * cos(a)); d = Vector2(cos(a), -sin(a))
 	elif u < 4.0 * h + PI * r: q = Vector2(h - (u - 2.0 * h - PI * r), -r); d = Vector2(-1, 0)          # the near side, to her left
 	else: var a := (u - 4.0 * h - PI * r) / r; q = Vector2(-h - r * sin(a), -r * cos(a)); d = Vector2(-cos(a), sin(a))
-	return [_ring + side * q.x + _ahead * q.y, side * d.x + _ahead * d.y]
+	var up := float(p.ring_tilt)      # it leans toward her, the far side higher: she sees all of it, the far ones over the near ones
+	return [_ring + side * q.x + (_ahead + Vector3.UP * up) * q.y, side * d.x + (_ahead + Vector3.UP * up) * d.y]
 func _ring_s(i: int) -> float: return _ring_u - i * _loop() * 0.115 - 0.12 * sin(1.7 * i)             # the first of them, a gap behind the last
 ## May they come to her? The place before her must be free water, and the way there.
 func _ring_ok(her: Vector3, hs: float) -> bool:
 	if _ring_ease > 0.0 or still < float(p.ring_still) or _shy > 0.0 or hs < 0.0 or absf(_gap(c, hs)) > 6.0: return false
 	var look := Vector3(gaze.x, 0, gaze.z).normalized() if Vector2(gaze.x, gaze.z).length() > 0.1 else ((at(hs) - her) * Vector3(1, 0, 1)).normalized(); var found := false
 	for turn in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]:      # straight before her, or a little to one side where the water is free: still in her picture
-		for up in [0.0, 0.6]:
+		for up in [0.0, 0.5, -0.6]:
 			if found: continue
 			_ahead = look.rotated(Vector3.UP, turn); _ring = her + _ahead * float(p.ring_far) + Vector3.UP * (float(p.ring_rise) + up); var side := _ahead.cross(Vector3.UP); found = true
-			for k in [-1.0, 0.0, 1.0]: if found and _room_at.call(_ring + side * k * float(p.ring_half)) < float(p.ring_r) + 0.35: found = false
-			if found and free.is_valid() and not free.call(_mid, _ring): found = false
+			if _room_at.call(_ring) < float(p.ring_r) + 0.35: found = false
+			elif free.is_valid():
+				for k in [-1.0, 0.0, 1.0]: if found and not free.call(_mid, _ring + side * k * float(p.ring_half), 0.35): found = false      # the way there and back
+				for k in 8: if found and not free.call(_on_ring(_loop() * k / 8.0)[0], _on_ring(_loop() * (k + 1) / 8.0)[0], 0.55): found = false      # and the ring itself, wide enough for a whole fish with its fins
 	if not found: _ring_ease = 2.0; return false
 	_order = fish.duplicate(); _order.sort_custom(func(a, b): return a.slot.z > b.slot.z)      # as they swam: the first stays the first, none crosses another's way
 	var best := INF; for k in 24: var u := _loop() * k / 24.0; var d: float = (_on_ring(u)[0] as Vector3).distance_to(_mid) - 1.5 * (_on_ring(u)[1] as Vector3).dot((_ring - _mid).normalized()); if d < best: best = d; _ring_u = u
 	return true
 
 func _place(f: Fish, her: Vector3) -> Vector3:
-	if _in.has(f): return _on_ring(_ring_s(_order.find(f)))[0] + Vector3.UP * (f.slot.y * 0.55 + 0.08 * sin(0.5 * t + f.ph))
+	if _in.has(f): return _on_ring(_ring_s(_order.find(f)))[0] + Vector3.UP * (f.slot.y * 0.3 + 0.08 * sin(0.5 * t + f.ph))
 	var s := c + f.slot.z * (1.0 + 0.5 * (_spread - 1.0)); var d := _dir(s); var side := d.cross(Vector3.UP).normalized(); var k := clampf((_room(s) - 0.3) / 1.2, 0.15, 1.0) * _spread
 	var q := at(s) + (side * f.slot.x + side.cross(d) * f.slot.y) * k + Vector3(sin(t * 0.31 + f.ph), 0.6 * sin(t * 0.23 + f.ph * 2.0), cos(t * 0.27 + f.ph)) * 0.10 * k
 	var h := q - her; var l := h.length()
@@ -131,11 +134,14 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			goal = 0.0; var here: bool = near < float(p.notice_m) and her_v < float(p.calm_v) and _shy <= 0.0
 			if joins and her_v > 0.2: _to(WITH); _say("with her")
 			elif state_t > (float(p.wait_her_s) if here and trust > 0.15 else float(p.wait_s)): _to(GO)
-		WITH:                                # her pace, and she in the middle; one that has hung still for long is left, slowly
+		WITH:                                # her pace, and most of them before her, where she sees them; one that has hung still for long is left, slowly
 			_waited = true
 			if near > 7.5 or _shy > 0.0 or her_v > 2.2 or d_way > 5.5: _to(GO); _say("goes on")
 			elif still > float(p.stop_s): _to(GO); _say("goes on")
-			else: goal = clampf((_gap(her_s, hs) / dt if her_s >= 0.0 and state_t > dt * 1.5 else 0.0) + (_gap(c, hs) + 0.4) * 0.6, 0.0, p.most); pull = 1.6
+			else:
+				var tight := 9.0; for k in 5: tight = minf(tight, _room(hs + k * 0.7))
+				var lead := lerpf(2.5, 1.3, clampf((tight - 0.9) / 0.6, 0.0, 1.0))      # where the way is narrow they go through before her, not beside her
+				goal = clampf((_gap(her_s, hs) / dt if her_s >= 0.0 and state_t > dt * 1.5 else 0.0) + (_gap(c, hs) + lead) * 0.6, 0.0, float(p.most) * 1.2); pull = 1.6
 		RING:                                # before her, as long as she hangs still; then on, and the gate is next
 			goal = 0.0
 			if state_t > float(p.ring_s) or her_v > 0.45 or near > 8.0: c = hs if hs >= 0.0 else c; _waited = false; _to(GO); _say("leads on")
@@ -145,9 +151,9 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			if state_t > 8.0 and near > 7.5 or state_t > 40.0: _to(GO); _waited = false; _say("together again")
 	if not _in.is_empty():                   # they leave it one by one, each where the loop leads its way anyhow
 		_ring_u += float(p.ring_v) * (minf(state_t / 2.0, 1.0) if state == RING else 1.0) * dt
-		if state in [SHY, WITH]: _in.clear()
+		if state == SHY: _in.clear()
 		elif state != RING:
-			for f in fish: if _in.has(f) and (_on_ring(_ring_s(_order.find(f)))[1] as Vector3).dot(_dir(c)) > 0.55: _in.erase(f); break
+			for f in fish: if _in.has(f) and t > _left + 0.7 and (_on_ring(_ring_s(_order.find(f)))[1] as Vector3).dot(_dir(c)) > 0.55: _in.erase(f); _left = t; break
 			goal = minf(goal, 0.22)
 	for f in fish: f.state = state if state != RING else GO
 	her_s = hs; v = lerpf(v, goal, 1.0 - exp(-pull * dt)); var was := c; c = fposmod(c + v * dt, length)
@@ -167,10 +173,12 @@ func _swim(f: Fish, her: Vector3, dt: float) -> void:
 		if o == f: continue
 		var d: Vector3 = f.pos - o.pos; var l := d.length()
 		if l < 0.7 and l > 1e-4: want += d / l * ((0.7 - l) * 2.6 if _mixing > 0.0 else maxf(0.6 - l, 0.0) * 1.6)
-	var dh := f.pos - her; var lh := dh.length()      # they make room for her too, by her side as with each other
+	var eye := her - gaze * 2.8 + Vector3.UP * 0.6 if gaze != Vector3.ZERO else her      # whoever looks at her from behind: nobody swims through that view either
+	var dh := f.pos - Geometry3D.get_closest_point_to_segment(f.pos, her, eye); var lh := dh.length()      # they make room for her too, by her side as with each other
 	if state != SHY and lh < 1.2 and lh > 1e-4:
-		var wd := _dir(c + f.slot.z); want += dh / lh * (1.2 - lh) * 2.2 + wd * (1.2 - lh) * 0.8
-		var sf := c + f.slot.z + (f.pos - at(c + f.slot.z)).dot(wd); var out := f.pos - at(sf); var lo := out.length()      # no push carries one out of the free water round their way: near its edge only ahead, back or in
-		if lo > 1e-3: want -= out / lo * (maxf(want.dot(out / lo), 0.0) * clampf((lo + 0.6 - _room(sf)) / 0.3, 0.0, 1.0) + maxf(lo + 0.3 - _room(sf), 0.0) * 3.0)
+		want += dh / lh * (1.2 - lh) * 2.2 + _dir(c + f.slot.z) * (1.2 - lh) * 0.8
+	if state != SHY and not _in.has(f) and _mixing <= 0.0:      # nothing carries one out of the free water round their way, no push and no short cut in a bend: near its edge only ahead, back or in
+		var ss := c + f.slot.z; var sf := ss + (f.pos - at(ss)).dot(_dir(ss)); var out := f.pos - at(sf); var lo := out.length(); var rm := minf(_room(sf), _room(sf + signf(v) * 0.5))
+		if lo > 1e-3: want -= out / lo * (maxf(want.dot(out / lo), 0.0) * clampf((lo + 0.4 - rm) / 0.2, 0.0, 1.0) + maxf(lo + 0.25 - rm, 0.0) * 3.0)
 	var a := (want - f.vel) * (4.0 if state == SHY else 2.4); f.vel += a.limit_length(18.0 if state == SHY else 3.0) * dt; f.pos += f.vel * dt
 	var look := f.vel if f.vel.length() > 0.18 else f.vel + (along if _in.has(f) else _dir(c + f.slot.z)) * 0.2; look.y *= 0.5; f.face = f.face.slerp(look.normalized(), 1.0 - exp(-3.5 * dt)).normalized() if f.face.dot(look.normalized()) > -0.98 else (f.face + f.face.cross(Vector3.UP) * 0.1).normalized()

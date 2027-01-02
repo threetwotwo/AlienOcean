@@ -19,8 +19,8 @@ func room_at(q: Vector3) -> float:            # the largest ball of free water r
 		if sp.intersect_shape(par, 1).is_empty(): lo = s.radius
 		else: hi = s.radius
 	return lo
-func _free(a: Vector3, b: Vector3) -> bool:      # a way a hand wide either side of a fish
-	var s := SphereShape3D.new(); s.radius = 0.35; var par := PhysicsShapeQueryParameters3D.new(); par.shape = s; par.collision_mask = 1; par.transform.origin = a; par.motion = b - a; return get_world_3d().direct_space_state.cast_motion(par)[0] >= 1.0
+func _free(a: Vector3, b: Vector3, wide: float) -> bool:      # a way so wide (a ball of that radius) without rock or wood
+	var s := SphereShape3D.new(); s.radius = wide; var par := PhysicsShapeQueryParameters3D.new(); par.shape = s; par.collision_mask = 1; par.transform.origin = a; par.motion = b - a; return get_world_3d().direct_space_state.cast_motion(par)[0] >= 1.0
 func feel() -> void: _set = true; round_.free = _free; round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
 
 func _ready() -> void:
