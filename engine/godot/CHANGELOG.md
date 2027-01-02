@@ -1,6 +1,6 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; NOT in the main game until Gary's yes)
+## The ship's glass ball has a clean thick rim all the way round (2 Jan, ships thread; in the main game on Gary's card of 20:09 Bangkok, "Yes, put it in")
 - What you will see: from her elbows down the cabin is sharp right up to the glass, and the glass ends in one clear thick ring with a line of light where it begins. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball stays as it was.
 - WHY: both judges of the catalogue, 2 Jan, glass ball 66: "Towards the bottom the glass fades into a blurry dark edge"; "A crisp, thick rim".
 - ROOT CAUSE: a ball of air under water mirrors what lies round it, and low down that is pale sand. The mirror came in softly over a tenth of the ball's radius; over white it passed for glass, over the black desk for a blur.

@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ship's glass ball has a clean thick rim all the way round (2 Jan 2027, ships thread; in the game on Gary's card, 20:09 Bangkok, "Yes, put it in")
+- What you will see: from her elbows down the cabin is sharp right up to the glass, and the ball ends in one clear thick ring. Before, low down and at the sides the black desk, the floor and the sofa melted into a pale green haze. The bright rippled sea in the top of the ball is as it was.
+- WHY: both judges of the catalogue on the glass (66): "Towards the bottom the glass fades into a blurry dark edge."
+- HOW: the ball mirrors pale sand low down, in a soft edge as wide as a tenth of its radius; now that mirror keeps close to the rim (four numbers in `look/ship_ball.gdshader`). Details: engine/godot/CHANGELOG.md.
+- Tests: test_sub_model 34, ship body 13, shader places 2, rain and wet 7.
+- Still rough: not looked at in the blue hour; not timed on the Mac (nothing was added).
+
 ## The calm garden's 46 mint green plates are new leaf corals (2 Jan 2027, big corals thread; placed by the garden picture thread on Gary's card of 7:06 PM Bangkok, "Yes, put them in")
 
 - Crowns of smooth, wavy leaves in the teal of their neighbours instead of one pleated sheet with torn edges: kf_plate_w4, w5, w6_mint_v319 for kf_plate_b1, b2, b3_mint v264, v265, v273, in the same places. Store: assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar.
