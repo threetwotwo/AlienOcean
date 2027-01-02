@@ -50,7 +50,7 @@ func seat(her: Dictionary, s: float, w := wide) -> Vector3:
 	return her.pos + r * s * lerpf(SIDE, WIDE.x, w) + f * lerpf(AHEAD, WIDE.z, w) + Vector3.UP * lerpf(UP, WIDE.y, w)
 
 ## how far out he may keep so that all of him stays in the picture (her.edge = how far its side edge lies from the middle, 1 m before the camera; without it: all the way)
-const IN_PICTURE := 0.94; const HALF_WIDE := 0.44
+const IN_PICTURE := 0.94; const HALF_WIDE := 0.58
 func _whole(her: Dictionary) -> float:
 	var e: float = her.get("edge", 0.0); var c = her.get("cam")
 	if e <= 0.0 or c == null: return 1.0
