@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## Sunbeams over deep water drift instead of jumping, where a place asks for it (test place only, 2 Jan 2027, kelp thread)
+- `world_root.gd`, new word of a place's water: `beam_deep` = how many metres down the waves still gather the beams (left out = to the floor under the eye, as before). Over a floor 30 m down every ripple was magnified until the beams re-formed within half a second. In the first island's kelp 5 m, with `slick` 3 (leaves on the surface calm the small waves): change from picture to picture 1.4 where it was 4.2.
+- Under the gold roof a room of its own (`rooms`, glow_beams 7): beams seen end-on beside the sun were white blobs.
 ## Life in the first island's kelp (test place only, 2 Jan 2027, kelp thread; Gary on the picture before: "Keep going")
 - `blockout/blockout_giant.gd`, record key "giants": one large animal with its real skin on a quiet round of its own, always the same (here the 14 m humpback, 18 m down between the pillars). Silver fish: main's "crowds", 900 bigeye trevallies.
 - Main of 2 Jan merged. The kelp's motes numbers set anew for motes 0.5.0 (`motes` 1.8, `motes_far` .35, `motes_near` .5): fewer specks show in the maze than before.

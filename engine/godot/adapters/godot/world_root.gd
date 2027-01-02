@@ -180,6 +180,7 @@ const AGX_CON := 1.25
 ## soft the edge of each window of sky in it is (0 = true, 1 = as at sunset), "under_reef" how strongly it mirrors the reef (1 = true)
 ## "night_desat" the share of colour the eye loses in the full dark (0.5 = half; a place that glows by night keeps more)
 ## "glow_beams" the share of that light the sun's beams take, on the scale of "glow" (left out = none of it: beams of water's true strength; more is an art gain; more than "glow" = silty water, whose beam sends out more than the water round it)
+## "beam_deep" how many metres down the waves still gather the beams (left out = to the floor under the eye). Over a floor 30 m down every ripple is magnified until the beams jump from picture to picture; silty water has blurred them long before (kelp, 2 Jan 2027)
 ## "beam_edge" x how wide the rim of a rock's shade spreads in the beams (1 = the sea's own waves and one scattering; silty water scatters the light many times on its way down: 2 to 4). The air of the place only, the ground keeps its own rim
 ## "floor_sun" the share of the floor round a thing that lies in the sun and sends its light back up (1 = all of it, bare sand to the horizon; a place with reefs and gaps of sun has far less, and its shade is lit from above again)
 ## "fill_form" how far the water's soft light comes from the sun's side rather than from straight up (0 = straight up, .8 = nearly along the sun's own way): the far side of a thing turns to shade
@@ -194,7 +195,7 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "white_green": "", "neutral_true": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_band": "", "under_patch": "", "under_inside": "", "under_top": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_top": "", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "ev_sand": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "net_soft": "", "net_long": "", "net_knots": "", "net_dark": "", "net_hue": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_seam": "", "gap_dark": "", "sand_deep_shade": "", "sand_deep": "", "sand_deep_pale": "", "sand_deep_red": "", "sand_deep_m": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "paint_deep": "", "one_water": "", "mood_sky": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
-	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "", "motes_near": "", "motes_churn": "", "motes_tint": "", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "ev_storm": "", "murk": "", "lee": "", "stream": "", "stream_from": ""}
+	"far_soft": "", "far_soft_from": "", "motes": "", "motes_far": "", "motes_near": "", "motes_churn": "", "motes_tint": "", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "sun_ripple": "AO_SUN_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "beam_edge": "", "beam_deep": "", "slope": "", "deep": "", "shade_open": "", "floor_sun": "", "fill_form": "", "shade_water": "", "coral_lit": "", "coral_grain": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "ev_dim": "", "ev_storm": "", "murk": "", "lee": "", "stream": "", "stream_from": ""}
 ## "stream" a steady current past this place, m/s, and "stream_from" where it comes from, degrees from north towards east (0 = from the north): the drifting specks show it (Motes.stream). What it does to her
 ## and to the fish is not in it: they still feel the lagoon's own water alone
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
@@ -1099,19 +1100,19 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	# the long waves' curvature is read over a span that grows with the water: the light of a sharper bend has crossed and melted before it is down there
 	var deep := maxf(_eye_floor_d, water.level - eye.y); var bend := 0.0; g.sea_tex = RID()
 	var now := Time.get_ticks_msec() * 0.001      # over about a second: the floor under the eye steps from sand to rock, the beams must not
-	_god_deep = lerpf(deep, _god_deep, exp(-2.0 * (now - _god_t))) if _god_deep > 0.0 and now - _god_t < 0.5 else deep; _god_t = now; deep = _god_deep
+	_god_deep = lerpf(deep, _god_deep, exp(-2.0 * (now - _god_t))) if _god_deep > 0.0 and now - _god_t < 0.5 else deep; _god_t = now; deep = _god_deep; var held := minf(deep, of_level("beam_deep", 1e9))
 	if fft:
-		var e := clampf(0.04 * deep, 0.12, 1.4); var o := 2.0 * log(e / 0.12) / log(2.0)      # half octaves over .12 m, straight lines between them
+		var e := clampf(0.04 * held, 0.12, 1.4); var o := 2.0 * log(e / 0.12) / log(2.0)      # half octaves over .12 m, straight lines between them
 		if _curve.get("of") != fft.params: _curve = {"of": fft.params.duplicate()}
 		for i in [int(o), int(o) + 1]:
 			if not _curve.has(i):
 				var band: Vector2 = SeaSpectrum.bands([fft.patch.x, fft.patch.y], [fft.ring_hi.x, fft.ring_hi.y])[1]; _curve[i] = SeaSpectrum.curve_rms(SeaSpectrum.derive(fft.params), band.x, band.y, 0.12 * pow(2.0, 0.5 * i))
 		var rms := lerpf(_curve[int(o)], _curve[int(o) + 1], o - floorf(o))
-		g.sea_tex = fft.deriv_tex.texture_rd_rid; g.sea_patch = Vector2(fft.patch.y, fft.patch.z); g.sea_way = 0.24981 * deep; bend = 0.24981 * rms
-		g.sea_fine = clampf((deep - 2.0) / 4.0, 0.0, 1.0)      # in shallow water the light net holds the small waves (god_rays GOD_NET_M); by 6 m they fray the beams
+		g.sea_tex = fft.deriv_tex.texture_rd_rid; g.sea_patch = Vector2(fft.patch.y, fft.patch.z); g.sea_way = 0.24981 * held; bend = 0.24981 * rms
+		g.sea_fine = clampf((held - 2.0) / 4.0, 0.0, 1.0)      # in shallow water the light net holds the small waves (god_rays GOD_NET_M); by 6 m they fray the beams
 	var wide := clampf(deep / GodRaysEffect.DEEP_FROM, 1.0, 2.0) * GodRaysEffect.NEAR_M; var tx := wide / GodRaysEffect.PX
 	var at := SunMap.entry(eye, water.level, _sun_w)      # round the place where the eye's own sun comes in; whole texels, so nothing crawls
-	var s_far := bend * deep / sqrt(1.0 + (bend * deep) ** 2)
+	var s_far := bend * held / sqrt(1.0 + (bend * held) ** 2)
 	g.org = Vector4(roundf(at.x / tx) * tx, roundf(at.y / tx) * tx, wide, 1.0 / s_far if s_far > 1e-4 else 1.0)
 	var high := maxf(float(get_viewport().get_visible_rect().size.y) * get_viewport().scaling_3d_scale, 1.0)
 	g.k = Vector4(bend, tx, clampf(roof_light, 0.0, 1.0), 4.0 * tan(deg_to_rad(vc.fov) * 0.5) / high)      # (a texel of the half size picture)
