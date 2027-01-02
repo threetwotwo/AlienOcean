@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (1 Jan 2027, small fish thread): a far fish is the same fish as a near one (Gary 30 Dec: "Fish looks pasted/fake, it's an old problem")
+- Far groups (`adapters/godot/far_life.gd` 0.6.0) are drawn with the school's own levels and shader; under 14 px with the same fish in 33 triangles, in the same coat. The body of four rings with a light of its own is gone.
+- `fish/far_mesh.gd` 0.2.0: the simple bodies under 70, 24 and 14 px are whole (no torn skin, no white line under the belly, fins on the skin, a cowfish's horns kept), for all 17 species.
+- `look/creature_light.gdshaderinc` `cl_small_thing`: water takes a small thing's colour as it takes a small thing's, not a wall's; on for every fish (`creature_school_mesh.gd` SMALL_THING). A fish 3 m off keeps about 96 % of its own light, one 5 m off 91 %.
+- Tests: `tests/run_far_belong.sh` (FAULT=1: four planted), `tests/test_far_mesh.gd`, `sandboxes/grey_far/PASS.md` L8 to L14; both far suites run nightly. Tools: `tools/far_fish_lab.gd`, `tools/far_fish_measure.py`.
+
 ## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
 - `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
 - `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.

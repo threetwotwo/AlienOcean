@@ -138,6 +138,11 @@ uniform float tex_bias = 0.0;
 uniform float px_small = 0.0;
 uniform vec2 px_small_len = vec2(240.0, 80.0);
 uniform float px_small_bias = 1.0;
+uniform float fin_edge = 0.0;      // (fins) ... and a fin turned to the eye by less than this (a sine) is not drawn on a small fish
+// THE EYE OF A FISH SOME METRES OFF (2 Jan 2027, silver schools; Gary's trevally school: every fish, however small, has its dark pupil in a pale ring). The levels past the first wear one small map of 300 to
+// 700 points for the whole fish, its eye some 10 of them, and read it a step softer still (mark_bias): pupil, iris and the brown round it ran together into an orange square. far_eye: its middle (x, y at
+// rest, body lengths), 0, its radius (0 = as the map has it); far_iris: the iris' mean colour and the pupil's share of the radius; far_rim: the bright ring round the pupil (creature_school_mesh.gd far_eye)
+uniform vec4 far_eye = vec4(0.0); uniform vec4 far_iris = vec4(0.4, 0.3, 0.1, 0.55); uniform vec3 far_rim = vec3(0.8, 0.7, 0.4); const vec3 FAR_PUPIL = vec3(0.004, 0.005, 0.007);
 uniform float mark_bias = -1.0;      // the colour map's own bias on a small fish (its marks), in place of tex_bias and px_small_bias; -1 = theirs
 uniform float fin_grain = 8.0;       // how much finer than its finest way asks a cut-out fin's map may be read (its rays run up the map); 1 = as every other map
 uniform float px_small_rough = 0.6;
@@ -586,11 +591,14 @@ void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 
 uniform float fan_on = 0.0;
 uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pectoral, pelvic; the left fin's (z < 0 here), the right is its mirror
 uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
-uniform vec3 fan_far[2];       // a whole stroke: lift, how far the first and the last ray turn apart (rad)
+uniform vec3 fan_far[2];       // pectoral, a whole stroke: lift, how far the first and the last ray turn apart (rad); pelvic: how far it turns back to lie on the belly (rad), its length
 uniform float fan_wing = 0.0;  // 1 = this species' side fins beat up and down as wings (28 Dec, fish/gait.gd: wrasses, surgeonfish, the moorish idol); they stood off and swung to and fro like oars on every fish
 const float WING_MOST = 1.05;   // DEFAULT (rad)
 uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body and up as it comes back: so far (rad) where its tip hangs a whole stroke behind
 
+const float BELLY_ROOT = 4.0;  // (the skin's weights give a belly fin's root a tenth of its own way, for the sway of a soft fin: here only its foot in the skin stays behind)
+const float BELLY_IN = 0.7;    // ... and the two come together under the middle of the belly (creature_school_mesh.gd BELLY_IN)
+const float BELLY_SHUT = 0.7;  // DEFAULT, ESTIMATE: a belly fin laid back is this much narrower than spread
 const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
 
 void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float larger) {
@@ -601,6 +609,10 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 	float up = f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z, wide = d.w * m.z, by = floor(up / 16.0);      // (head_motion.gd bent: the lift, and how far the tip hangs behind)
 	up = (up - 16.0 * by) * fan_far[f].x * m.z; by = by > 0.5 ? (0.01 * by - 1.28) * m.z : 0.0; float down = by * fan_sweep * sign(fan_far[f].y); by *= FAN_LONG * fan_far[f].x;
 	V += (a.x + a.y) * larger * (V - (a.x * fan_pv[2 * f] + a.y * fan_pv[2 * f + 1]) / (a.x + a.y) * m);      // (this fish's own fins: longer or shorter from the bone out)
+	if (f == 1) {      // the pair under the belly: 0 = laid back along it, its rays drawn together, 1 = as it stands when the fish hangs, more = held out ahead (creature_school_mesh.gd belly_fins)
+		float W = min(BELLY_ROOT * (a.x + a.y), 1.0), open = d.z - 16.0 * floor(d.z / 16.0), turn = W * (open - 1.0) * fan_far[1].x; const vec3 Z = vec3(0.0, 0.0, 1.0); vec3 p = fan_pv[2] * m, c = fan_axes[3] * m, q = V - p;
+		float back = W * clamp(1.0 - open, 0.0, 1.0); q -= c * dot(q, c) * BELLY_SHUT * back; q.z *= 1.0 - BELLY_IN * back; V = p + turn3(q, Z, turn); N = normalize(turn3(N, Z, turn)); T = normalize(turn3(T, Z, turn)); return;
+	}
 	vec3 u = fan_axes[2 * f] * m, o = fan_axes[2 * f + 1] * m, v = V, n = N, t = T; float r = 1.0 - a.x - a.y; V *= r; N *= r; T *= r;      // (r below 0 is right: head_pose)
 	if (f == 0 && fan_wing > 0.5) {
 		// a wing: the fin comes off the body, turns about its own length until its first ray leads and its face lies level, and beats about the fish's long axis, the tip behind the root, the
@@ -734,7 +746,7 @@ void vertex() {
 		}
 		if (fan_on > 0.5) {
 			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
-			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
+			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0 || fan_far[1].x != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		}
 		if (fold_on > 0.5) {
 			vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0); vec4 own = CUSTOM3;
@@ -971,6 +983,10 @@ void fragment() {
 		col *= textureLod(albedo_tex, uv, max(log2(max(max(min(across, up_), most / mix(fin_grain, 1.0, cl_small)), 1e-4)), 0.0) + soft_by);
 	} else if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, soft_by);
 	col.rgb *= iris_own;
+	if (far_eye.w > 0.0) {      // the eye of a fish some metres off: drawn here, each edge as soft as a pixel, in place of the small map's few points
+		float fe = distance(rest.xy, far_eye.xy) / far_eye.w, fp = max(fwidth(fe), 1e-4), fw = 0.6 * fp; float pup = min(max(1.1 * far_iris.a, 0.8 * fp), 0.7);      // (the pupil is never under 0.8 of a pixel, so that it still reads; the clear dome shows it a tenth wider)
+		vec3 fi = mix(far_rim, far_iris.rgb, smoothstep(pup + 0.1, pup + 0.3 + fw, fe));
+		col.rgb = mix(col.rgb, mix(FAR_PUPIL, fi, smoothstep(pup - fw, pup + fw, fe)), 1.0 - smoothstep(1.0 - fw, 1.0 + fw, fe)); }
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
 		if (own_ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, own_way) / own_ww, 0.0, 1.2); vec3 offw = d - k * own_way; float is_it = exp(-5.0 * dot(offw, offw) / own_ww - WHO_PALE * who_pale(offw) / own_ww);
@@ -992,6 +1008,8 @@ void fragment() {
 	if (far_fin) discard;
 #endif
 #else
+	// a fin has no thickness: seen along its edge on a small fish it is less than a pixel wide and came out as a torn thread of full colour hanging from the fish (a whole school of them, 2 Jan 2027)
+	if (fin_edge > 0.0 && cl_small > 0.0 && web > 0.5 && abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), VIEW)) < fin_edge * cl_small) discard;
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 #endif
@@ -1323,7 +1341,10 @@ void fragment() {
 		vec3 to_eye = normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos), sn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float turned = 1.0 - abs(dot(sn, to_eye));
 		EMISSION += vec3(0.0, 0.11, 1.0) * water_alive * cl_wakes * mix(0.12, 1.0, turned * sqrt(turned)) / max(water_exposure, 1e-12); }
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)
-#ifdef FIN_THROUGH
+#ifndef FIN_THROUGH
+	EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz);
+#else
+	EMISSION = mix(EMISSION, creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz), 1.0 - through_);      // (what shows through the web has its water already)
 	{	// the water between the eye and the fin, which the full-screen water pass has laid over everything else already (as fish and sand get it there: look/underwater_view, over a few metres)
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);

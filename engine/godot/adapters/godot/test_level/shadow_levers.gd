@@ -145,7 +145,7 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 				for v: SubViewport in m._vps: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 		"sea_steps":
 			for f: FftSea in lvl.find_children("*", "FftSea", true, false): f.set_process(on)
-		"fish_far": FishSchool.FAR_PX = Vector2(45.0, 24.0) if on else Vector2.ZERO
+		"fish_far": FishSchool.FAR_PX = FishSchool.FAR_PX_ON if on else Vector2.ZERO
 		"far_life": FarLifeS.ON = on
 		"sun_once": SunScreenEffect.ON = on
 		"ao_own_normal": wr.cortao_fx.own_normal = on

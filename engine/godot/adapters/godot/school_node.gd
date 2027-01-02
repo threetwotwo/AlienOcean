@@ -84,8 +84,8 @@ var _maps: Array[MultiMeshInstance3D] = []     # [the last level, FarFish]
 ## What the eye itself sees of a fish shorter than this on screen (rendered px; 23 Dec 2026): a simple fish made from the last level, about 250 triangles
 ## under x, 109 under y. In the lagoon's key view all 236 fish are 5 to 40 pixels long and had 694 triangles each, several to a pixel, and a pixel's
 ## painting is paid once for every triangle in it: 11 of 68 ms on the Mac. AO_FISH_FAR=0 or lever "fish_far" off = the last level however small.
-static var FAR_PX := Vector2(45.0, 24.0) if OS.get_environment("AO_FISH_FAR") != "0" else Vector2.ZERO
-const FAR_BOX := Vector2(0.075, 0.055)
+const FAR_PX_ON := Vector2(70.0, 24.0)
+static var FAR_PX := FAR_PX_ON if OS.get_environment("AO_FISH_FAR") != "0" else Vector2.ZERO
 var _far: Array[MultiMeshInstance3D] = []      # the two of them, levels 4 and 5 of _place
 var _place: Array[Slots] = []                  # one for each level (the 4 of _mm, the 2 of _far)
 var _shown := PackedInt32Array()               # the level each fish was drawn from last frame, -1 = not drawn
@@ -238,7 +238,7 @@ func _ready() -> void:
 		_mm.append(mi)
 	for k in 2:
 		var c := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
-		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FAR_BOX if k == 0 else FarFish.BOX, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
+		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FarFish.SOME if k == 0 else FarFish.FEW, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
 		if asset.is_empty(): c.material_override = _mat
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = _mm[2].custom_aabb; add_child(c); _far.append(c)
 	_place.clear(); for m in [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else _mm[2], _far[0], _far[1]]: _place.append(Slots.new(n, m.multimesh.mesh))
@@ -667,9 +667,9 @@ func _draw(alpha: float) -> void:
 
 ## FarFish of this export; a stand-in's last level is as plain already. Its coat is the level's own without the per-fish table and the moving mouth
 ## (fish/head_motion.gd is told of the eye's levels and the shadow's only).
-func _far_mesh(m: Mesh, box := FarFish.BOX, plain := true) -> Mesh:
+func _far_mesh(m: Mesh, tris := FarFish.FEW, plain := true) -> Mesh:
 	if asset.is_empty(): return m
-	var f := FarFish.of(m, box)
+	var f := FarFish.of(m, tris)
 	for k in f.get_surface_count():
 		var mat: ShaderMaterial = f.surface_get_material(k).duplicate(); if plain: mat.set_shader_parameter("head_on", 0.0)
 		f.surface_set_material(k, mat)

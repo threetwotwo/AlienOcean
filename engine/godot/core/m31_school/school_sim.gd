@@ -661,6 +661,7 @@ func step(env: Dictionary = {}) -> void:
 				var apar := a_bl.dot(ei)
 				if kind != "observer" and kind != "ride" and apar > 0.0: apar *= clampf((1.2 * v0i[i] - v[i]) / (0.2 * v0i[i]), 0.0, 1.0)      # the pull along its own way ends at 1.2 of its pace: a school that rings her does not race
 				Si += (a_bl - ei * apar) / maxf(v[i] * k_turn, 0.3)
+				if kind != "observer" and kind != "ride" and apar > 0.0: apar *= clampf((1.2 * v0i[i] - v[i]) / (0.2 * v0i[i]), 0.0, 1.0)      # (it looks at her at its own easy pace, at most a fifth over its cruise: the pull round her was a steady push from behind, and a school that ringed her raced at three times its cruise, 2 Jan 2027)
 				dvv[i] += apar
 			if kind == "observer": continue          # silent observation: no flight from her (Thalassa: no scatter)
 			if dp >= R: continue

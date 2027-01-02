@@ -309,9 +309,9 @@ func _run() -> void:
 			if dd > 2.6 and dd < 12.5: band += 1
 			mill += r.normalized().cross(Vector3(sim.e[i].x, 0, sim.e[i].z).normalized()).y
 		mill = absf(mill) / sim.N
-		var inv := _invariants(rec, sim.p)
-		_add("S11", "calm girl hovering (Thalassa circling): trevally circle her in the 2.6-12.5 m band, nobody startled or inside her", mill >= 0.5 and float(band) / sim.N >= 0.7 and rec.startled_max <= int(0.05 * sim.N) and dmin >= 0.6 and inv.S4 and inv.S5,
-			{"mill": snappedf(mill, 0.01), "in_band": snappedf(float(band) / sim.N, 0.01), "min_dist_m": snappedf(dmin, 0.01), "startled_max": rec.startled_max})
+		var inv := _invariants(rec, sim.p); var quick := 0.0; for i in sim.N: quick += sim.v[i] / sim.v0i[i] / sim.N      # (at its own easy pace: it raced round her at three times its cruise until 2 Jan 2027)
+		_add("S11", "calm girl hovering (Thalassa circling): trevally circle her in the 2.6-12.5 m band at their own pace, nobody startled or inside her", mill >= 0.5 and quick <= 1.3 and float(band) / sim.N >= 0.7 and rec.startled_max <= int(0.05 * sim.N) and dmin >= 0.6 and inv.S4 and inv.S5,
+			{"mill": snappedf(mill, 0.01), "pace": snappedf(quick, 0.01), "in_band": snappedf(float(band) / sim.N, 0.01), "min_dist_m": snappedf(dmin, 0.01), "startled_max": rec.startled_max})
 	# S12: Thalassa silent observation: the school gathers on a viewing ring round the observing girl
 	if _want("S12"):
 		_new_world(); await _settle_physics()
