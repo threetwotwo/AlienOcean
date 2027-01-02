@@ -77,6 +77,7 @@ func _shape() -> void:
 		if root.is_inside_tree(): x = Transform3D(Basis.from_scale(root.global_basis.get_scale())) * x      # (the cells are metres, however large the thing was made)
 		for s in mi.mesh.get_surface_count():
 			var a := mi.mesh.surface_get_arrays(s); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size())); v = x * v; var box := x * mi.mesh.get_aabb(); lo = lo.min(box.position); hi = hi.max(box.end); tris.append([v, x.basis, nr, ix])
+	cell = maxf(cell, maxf(hi.x - lo.x, maxf(hi.y - lo.y, hi.z - lo.z)) / 59.0)      # (64 cells a side is the most: a greater thing gets greater cells. Until 2 Jan what reached out of the box stayed dry)
 	org = lo - Vector3.ONE * cell * 1.5; n = Vector3i(((hi - org) / cell).ceil()) + Vector3i.ONE * 2; n = n.clamp(Vector3i.ONE * 4, Vector3i.ONE * 64); var sum := PackedVector3Array(); sum.resize(n.x * n.y * n.z); var hit := PackedByteArray(); hit.resize(sum.size()); var first := PackedVector3Array(); first.resize(sum.size())
 	for q in tris:
 		var v: PackedVector3Array = q[0]; var nr: PackedVector3Array = q[2]; var ix: PackedInt32Array = q[3]; var b: Basis = q[1]
