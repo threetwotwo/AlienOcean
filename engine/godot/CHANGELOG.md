@@ -18,6 +18,7 @@
 - Small fish: `creature_school_mesh.gd` `far_eye`, `belly_fins`, `belly_sink`, `side_fins_clear` (by alpha and strength of colour, on the level after the near one too); shader FIN_SHADE (the body shades its own fins, a side fin stands in the shade of the belly when the sun is high), `fin_edge`, THIN_SMALL (no white line round a dark fish), the screen's own shade off on a body of a few points; fade by Gary's photo (SMALL_THING 2.4). `tests/test_belly_fins.gd`.
 - `core/m31_school/school_sim.gd`: a school that circles her keeps to 1.2 times its cruise (it raced at 3.4). `tests/test_school.gd` S11 "pace".
 - Trevallies swim level (`school_species.json` pitch_max_deg 25, as every other species had; 50 was the default). A record's `huge` block says what a school of thousands changes (`school_species.gd` `by_size`): S61. A cowfish's smallest body keeps its tail (`far_mesh.gd` `_reach`, L13).
+- At sunset a far fish melts into the gold round the low sun too (`creature_behind` asks `w_side_gold`, 58 instructions); `run_fish_in_water.sh` has a third place, `sunset`, and the lab a key `mood`.
 - `silver_shine` .5 for the school: blown out 0.6 % of the fish in the lagoon (2.0 at .7, 3.9 at 1.0); the brightest hundredth stands 31 steps over the water, 33 in his photo.
 - Rough: glassy sweepers are still solid pink; thousands come from the huge schools thread; speed and movement not seen on the Mac.
 

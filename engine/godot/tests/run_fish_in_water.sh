@@ -5,7 +5,7 @@
 set -u
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}; O=$(mktemp -d /tmp/fish_in_water.XXXXXX); echo "runs in $O"; bad=0; export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}
-for place in ${PLACES:-open garden}; do
+for place in ${PLACES:-open garden sunset}; do
   python3 - "$O" $place "${FAULT:-0}" <<'P'
 import json, sys
 o, place, fault = sys.argv[1:4]
@@ -13,6 +13,7 @@ fish = [{"species": "trevally", "n": 160, "secs": 4, "at": [0, 0, -5], "set": {"
 s = {"like": "res://sandboxes/calm_garden/profile.json", "sun": {"clouds": 0.0}, "floor": 9, "down": 5, "fov": 60, "eye": 0.0, "fault_lagoon": fault == "1",
      "looks": [{"name": place + "_ghost", "none": True, "wait": 20, "schools": fish, "skins": ghost}, {"name": place + "_fish", "none": True, "wait": 8, "schools": fish}, {"name": place + "_water", "none": True, "wait": 8, "schools": []}]}
 if place == "open": s["light"] = ""
+if place == "sunset": s["mood"] = "golden_hour"; s["sun"]["turn"] = 348      # (she looks toward the low sun, whose gold the water keeps, water_physics w_side_gold: 2 Jan 2027)
 json.dump(s, open(o + "/" + place + ".json", "w"))
 P
   timeout 600 xvfb-run -a "$G" --path . --rendering-driver vulkan --script res://tools/far_fish_lab.gd -- --record studio --looks "$O/$place.json" --out "$O" --size 640 360 > "$O/$place.log" 2>&1
