@@ -739,6 +739,7 @@ vec3 shade_in(vec3 n, vec3 to_sun) { return (n - 2.0 * to_sun * min(dot(n, to_su
 void vertex() {
 	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
 	float fish_px = length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y / max(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz), 1e-3), small = px_small * (1.0 - smoothstep(px_small_len.y, px_small_len.x, fish_px));
+	float laid = 0.0;      // (1 = the belly fins lie folded)
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
 	cl_gaze = vec4(0.0); vec3 rest = VERTEX;
 	if (organ_glow.b > 0.0) {
@@ -765,7 +766,7 @@ void vertex() {
 			if (who_coat > 0.5) cl_gaze = texelFetch(who_tex, ivec2(who, 1), 0);
 		}
 		if (fan_on > 0.5) {
-			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
+			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0); laid = 1.0 - clamp(fd.z - 16.0 * floor(fd.z / 16.0), 0.0, 1.0);
 			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0 || fan_far[1].x != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 			if (side_clear * small > 0.0) { float fs = CUSTOM2.x + CUSTOM2.y; if (fs > CUSTOM2.z + CUSTOM2.w) VERTEX = mix(VERTEX, fan_pv[0] * vec3(1.0, 1.0, fan_pv[0].z * VERTEX.z < 0.0 ? -1.0 : 1.0), side_clear * small * min(4.0 * fs, 1.0)); }
 		}
@@ -838,10 +839,11 @@ void vertex() {
 	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
 	// A fish's own shade on its paired fins (2 Jan 2027): of the received shadow a fish keeps a quarter (cl_shadow), so a side fin on the dark side and the two under the belly stood in full sun, a white slash on every
-	// small fish turned from the light. The body stands before the sun for a side fin when the sun is on the other side of the fish, for a belly fin when it is over it; less toward the tips
+	// small fish turned from the light. The body stands before the sun for a side fin when the sun is on the other side of the fish, for a belly fin when it is over it; less toward the tips, but whole for a belly fin that
+	// lies folded (its edge was a white thread under a silver belly in full sun)
 	if (fan_on > 0.5) {
 		float fs = CUSTOM2.x + CUSTOM2.y, fb = CUSTOM2.z + CUSTOM2.w;
-		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - FIN_SHADE * (1.0 - 0.4 * (fs + fb)) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.15, -0.25, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
+		if (fs + fb > 0.0) cl_pl4.w *= 1.0 - mix(FIN_SHADE * (1.0 - 0.4 * (fs + fb)), 0.97, fs > fb ? 0.0 : laid) * (fs > fb ? min(4.0 * fs, 1.0) * smoothstep(0.15, -0.25, dot(normalize(MODEL_MATRIX[2].xyz), water_sun_w) * sign(VERTEX.z)) : min(BELLY_ROOT * fb, 1.0) * smoothstep(0.0, 0.5, dot(normalize(MODEL_MATRIX[1].xyz), water_sun_w)));
 	}
 	cl_small = small;
 	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
