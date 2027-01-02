@@ -10,7 +10,11 @@ static var on := OS.get_environment("AO_SHELL_WAYS") != "0"
 static var in_levels := on      # the levels' own crabs and shrimps move by it (Gary's card, 28 Dec 10:57Z: "Yes, put it in"); AO_SHELL_WAYS=0 = as before
 static var _file := {}
 static func file() -> Dictionary:
-	if _file.is_empty(): _file = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+	if _file.is_empty():
+		_file = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		for k in _file.kinds:      # ("like": another kind's record, but for what this one says itself: a mother is her kind, with eggs to look after. Word by word, and word by word within `body`)
+			var q: Dictionary = _file.kinds[k]; if not q.has("like"): continue
+			var of: Dictionary = _file.kinds[q.like].duplicate(true); of.body.merge(q.get("body", {}), true); q.erase("body"); of.merge(q, true); _file.kinds[k] = of
 	return _file
 
 const LAG := 0.17                     # of a beat: how much each swimming limb is behind the one behind IT (measured, four small shrimps: SHELL_WAYS.md)
@@ -40,9 +44,10 @@ func carried(by: Transform3D) -> void:
 
 func _init(b_: ShellAnimal, kind: String, of_body: String, seed_ := 1) -> void:
 	b = b_; rec = file().kinds.get(kind, {}); body = rec.get("body", {}); roles = file().bodies.get(of_body, {}); u = b.unit; o = b.rest.thorax; _rng.seed = seed_ * 7919 + 13; t = _rng.randf() * 50.0; _pts = b._skin_of(); room = 9.0
-	for w in ["thorax", "a1", "a2", "a3"]:
+	for w in ["thorax", "a1", "a2", "a3", "eggsb", "eggsc", "eggsd"]:
 		for q: Vector3 in _pts.get(w, PackedVector3Array()): room = minf(room, (b.rest[w].y + q.y) / u)
 	room = clampf(room, 0.05, 3.0)
+	for i in 6: if b.id.has("eggs" + "abcdef"[i]): _eggs.append("eggs" + "abcdef"[i])
 	for role in ["arm", "hand", "jaw", "rear"]:
 		if not roles.has(role): continue
 		for s in ["_l", "_r"]:
@@ -72,7 +77,7 @@ func act(dt: float) -> void:
 	for w in k_of.keys():
 		var want: float = todo.get(w, 0.0); k_of[w] = move_toward(k_of[w], want, dt / (0.10 if w in ["cower", "punch"] else 0.35)); since[w] += dt
 		if k_of[w] <= 0.0 and want <= 0.0: k_of.erase(w); since.erase(w); _pick.erase(w)
-	shift = Vector3.ZERO; tilt = Vector3.ZERO; curl = 0.0; fan = 0.0; row = 0.0; churn = 0.0; lash = 0.0; flap = 0.0; wag = 0.0; stalk = [Vector3.ZERO, Vector3.ZERO]; feel_ = [Vector3.ZERO, Vector3.ZERO]; fold = 0.0; net_on = 0.0; pinch = {}
+	shift = Vector3.ZERO; tilt = Vector3.ZERO; curl = 0.0; fan = 0.0; row = 0.0; churn = 0.0; lash = 0.0; brood = 0.0; flap = 0.0; wag = 0.0; stalk = [Vector3.ZERO, Vector3.ZERO]; feel_ = [Vector3.ZERO, Vector3.ZERO]; fold = 0.0; net_on = 0.0; pinch = {}
 	for L in limb.values(): L.there = false
 	_carriage(dt)
 	_owe += dt; _beat += 1; var every := 1 if b.seen_from < 1.2 else (2 if b.seen_from < 1.8 else 4)      # (from 2 m its limbs may cut 2 mm into each other within one dot of the picture)
@@ -289,6 +294,34 @@ func _wag_way(i: int) -> Vector3:
 	if not _wag_axis.has(i):
 		var to := "a%d" % (i + 1) if i < 6 else "tail"; var d: Vector3 = (b.rest[to] - b.rest["a%d" % i]) if i < 7 else (b.rest["tail"] - b.rest["a6"]); d.x = 0; _wag_axis[i] = d.normalized().cross(Vector3.RIGHT)
 	return _wag_axis[i]
+## A mother airs her eggs: her swimming legs beat in slow deep waves from back to front and the eggs sway with them; her tail is carried higher, and every few beats she lifts it all and lets it down again, which changes the water under it at one go
+func _do_brood(q: float, _s: float, _dt: float) -> void:
+	brood = maxf(brood, q); var g: Dictionary = body.get("brood", {}); var w := _row_ph * TAU; var f := fposmod(_row_n / float(g.get("every", 5.0)) + 0.3, 1.0); var heave := smoothstep(0.0, 0.10, f) * (1.0 - smoothstep(0.16, 0.34, f))
+	curl -= (float(g.get("lift", 0.3)) + float(g.get("heave", 0.6)) * heave) * q; fan += (0.10 + 0.25 * heave) * q; tilt.x -= (0.05 + 0.07 * heave) * q; shift.y += (0.04 + 0.10 * heave + 0.018 * sin(w)) * q; shift.z += 0.03 * sin(w - 0.6) * q
+## ... and looks after them: one slim second claw after the other goes back under her, feels along them, picks, and comes out to the mouth (Lysmata boggessi: most likely the second pair)
+func _do_tend(q: float, s: float, _dt: float) -> void:
+	if _eggs.is_empty(): return
+	var g: Dictionary = body.get("tend", {}); var each := float(g.get("s", 2.6)); tilt.x -= 0.03 * q; tilt.z += 0.05 * q * sin(s * TAU / (2.0 * each)); shift.y += 0.10 * q; churn = maxf(churn, q)
+	for j in 2:
+		var m := 1.0 - 2.0 * j; var f := fposmod(s / (2.0 * each) + 0.5 * j, 1.0) * 2.0; var L: ShellLimb = limb["arm" + ["_l", "_r"][j]]; if f > 1.0: continue
+		var in_ := smoothstep(0.0, 0.22, f) * (1.0 - smoothstep(0.66, 0.80, f)); var home := smoothstep(0.66, 0.82, f) * (1.0 - smoothstep(0.90, 1.0, f)); var along := clampf((f - 0.2) / 0.46, 0.0, 1.0); var tap := 0.5 - 0.5 * cos(along * TAU * 4.0)
+		L.to(_belly_at(lerpf(float(g.get("from", 0.0)), float(g.get("to", 0.45)), along), m) + Vector3(0, -(0.03 + 0.07 * tap) * u, 0), q * in_, in_ > 0.99); L.to(mouth(m) + Vector3(-m * 0.05, -0.10, -0.05) * u, q * home, false)
+		pinch[j] = maxf(pinch.get(j, 0.0), 0.8 * tap * in_ * q)
+## The underside of her eggs, `z` units behind the root of the tail, a little to the side `m`: as they are drawn now, seen from the front part
+var _eggs: Array = []; var _under := {}; var brood := 0.0; var _brood := 0.0; var _row_n := 0.0
+func _belly_at(z: float, m: float) -> Vector3:
+	var back := b.skel.get_bone_global_pose(b.id.thorax).affine_inverse(); var best := Vector3.ZERO; var near := INF
+	for e: String in _eggs:
+		if not _under.has(e):
+			_under[e] = []
+			for side in [1.0, -1.0]:      # (the lowest of its skin near a line a little off the middle)
+				var low := Vector3(0, INF, 0)
+				for q: Vector3 in _pts.get(e, PackedVector3Array()): if absf(q.x + side * 0.12 * u) < 0.07 * u and q.y < low.y: low = q
+				_under[e].append(low)
+		var p: Vector3 = _under[e][0 if m > 0.0 else 1]; if p.y == INF: continue
+		var at_: Vector3 = back * b.skel.get_bone_global_pose(b.id[e]) * p; var d := absf(b.rest[e].z + p.z - o.z - (b.rest.a1.z - o.z) - z * u)
+		var w := 1.0 / (d * d + 1e-7); best += at_ * w; near = w if near == INF else near + w
+	return best / near
 ## The dance of the clear shrimp in open water: side to side, nose held to its guest, all of it
 func _do_sway(q: float, _s: float, _dt: float) -> void:
 	var g: Dictionary = body.get("sway", {}); var w := t * TAU * float(g.get("hz", 0.9)); tilt += Vector3(0.05 * sin(2.0 * w), 0.10 * cos(w), float(g.get("roll", 0.30)) * sin(w)) * q; curl += 0.12 * sin(w - 0.8) * q; for j in 2: feel_[j].y += 0.10 * sin(w - 0.7) * q
@@ -478,7 +511,7 @@ func _feelers(_dt: float) -> void:
 const FLAP := [-1.3, -0.9, -0.6]        # radians each joint of a crab's tail opens
 var _curl := 0.0
 func _tail(dt: float) -> void:
-	_curl = lerpf(_curl, curl, 1.0 - exp(-dt * 7.0)); var c := _curl - _lift + curl_now * 3.2; var g: Dictionary = body.get("swim", {}); var hz := lerpf(float(body.get("idle_hz", 0.8)), float(g.get("hz", 4.5)), row); _row_ph = fposmod(_row_ph + hz * dt, 1.0)
+	_curl = lerpf(_curl, curl, 1.0 - exp(-dt * 7.0)); var c := _curl - _lift + curl_now * 3.2; var g: Dictionary = body.get("swim", {}); _brood = lerpf(_brood, brood, 1.0 - exp(-dt * 4.0)); var br: Dictionary = body.get("brood", {}); var hz := lerpf(lerpf(float(body.get("idle_hz", 0.8)), float(br.get("hz", 1.0)), minf(_brood, 1.0)), float(g.get("hz", 4.5)), row); _row_ph = fposmod(_row_ph + hz * dt, 1.0); _row_n += hz * dt
 	if b.id.has("a1"):
 		_wag = lerpf(_wag, wag, 1.0 - exp(-dt * 8.0))
 		for i in range(1, 7):
@@ -490,8 +523,9 @@ func _tail(dt: float) -> void:
 	if b.id.has("flapa"):      # (its plates open one after another from the root and shut together; it breathes a little under the belly all the time)
 		_flap = lerpf(_flap, flap, 1.0 - exp(-dt * 6.0)); var out := maxf(_flap, flap_now) + 0.02 + 0.02 * drift(78, 0.25)
 		for i in 3: b.turn(["flapa", "flapb", "flapc"][i], Vector3(FLAP[i] * smoothstep(0.0, 1.0 - 0.15 * (2 - i), out) if out > 0.05 else FLAP[i] * 0.3 * out, 0.02 * drift(79 - 0.4 * i, 0.15), 0))
-	var n: int = _w.swim.size(); var amp := lerpf(float(body.get("idle_amp", 0.10)), 0.57, row)      # (65 degrees from end to end, measured)
+	var n: int = _w.swim.size(); var amp := lerpf(lerpf(float(body.get("idle_amp", 0.10)), float(br.get("amp", 0.4)), minf(_brood, 1.0)), 0.57, row)      # (65 degrees from end to end, measured)
 	for h in n: for j in 2: var ph := TAU * (_row_ph + LAG * h) + 0.12 * j; b.turn(_w.swim[h] + ["_l", "_r"][j], Vector3(amp * (sin(ph) + 0.25 * sin(2.0 * ph + 0.9)) - 0.25 * row, 0, 0))
+	for i in _eggs.size(): var ph := TAU * (_row_ph + LAG * (i - 0.9)); b.turn(_eggs[i], Vector3(sin(ph), 0.0, 0.5 * sin(ph * 1.0 + 1.2 + 0.4 * sin(t * 0.7))) * (0.015 + float(br.get("sway", 0.07)) * _brood * minf(0.35 + 0.35 * i, 1.0)))      # (the eggs hang on those legs: each part goes with the pair before it, a little late)
 
 var _shut := 0.0                     # its fans are folded away: at once as it claps off, open again when it has sat a while
 func _mouth() -> void:

@@ -51,6 +51,7 @@ var ways: ShellWays = null            # its movement record (fish/shell_ways.gd)
 func move_as(kind: String, seed__ := 1, of_body := "") -> bool:
 	if skel == null or not ShellWays.on: return false
 	if of_body == "": of_body = dir.trim_suffix("/").get_file()
+	if not ShellWays.file().bodies.has(of_body): var form := of_body; of_body = dir.trim_suffix("/").get_base_dir().get_file(); if ShellWays.file().kinds.has(kind + "_" + form): kind += "_" + form      # (a body of the same kind in a folder of its own, "cleaner_shrimp/eggs/": its own record if it has one)
 	if not ShellWays.file().kinds.has(kind) or not ShellWays.file().bodies.has(of_body): return false
 	ways = ShellWays.new(self, kind, of_body, seed__); gait.merge(ways.body.get("step", {}), true); return true
 

@@ -2,7 +2,7 @@
 ##   SHELLS=file.json, read again before every order of LIVE:
 ##     {"stand": [{"kind": script in fish/, "at": [x, z] in the world, "from": height the ray falls from (3), "yaw": degrees, "size": 1, "mood": "calm", "walk": {"r": .12, "w": .28} round and round or {"side": .05}}, ...],
 ##      "cams": {"name": {"on": number of the animal or [x, y, z], "way": [x, y, z] to the eye, "m": metres off, "up": metres over its feet, "fov": 26, "follow": 1.2 (how fast the camera goes after it), "with": [numbers of others that are in the picture too]}}, "clip": seconds of film from every camera of this order (0)}      ask for them in CAMS beside the lagoon's own
-##   "ways": true = it lives by its own movement (fish/shell_mind.gd) from there, "roam": m, "rush": [s, s] = she darts at it then, "near": s = she has come near from then on, "acts": [[s, "groom"], ...] = it does that then;   "today": true = as the game's levels move it without that (blockout/blockout_shells.gd)
+##   "ways": true = it lives by its own movement (fish/shell_mind.gd) from there, "roam": m, "rush": [s, s] = she darts at it then, "near": s = she has come near from then on, "acts": [[s, "groom"], ...] = it does that then, "as": "cleaner_shrimp" = a mother moves as her mate does;   "today": true = as the game's levels move it without that (blockout/blockout_shells.gd)
 ##   SCAN=1: says every place within 4 m flatter than 20 degrees for five feet round, highest first, and leaves (works with --headless)
 ## Run: STAGE=key R=13 REEF=1 CAMS=... SHELLS=... OUT=dir xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/shell_in_lagoon.gd
 extends "res://tools/stage.gd"
@@ -44,7 +44,7 @@ func _cast(L: Array) -> void:
 		if s.get("ways", false) or s.get("today", false):      # on the skin one sees, as in the game's levels
 			var home: Vector3 = _down(Vector3(s.at[0], float(s.get("from", 3.0)), s.at[1]), 6.0).position; var up := _up_at(home); var u := (fwd - up * fwd.dot(up)).normalized(); var half := 0.2
 			var g := Shells.Drawn.Relief.new(Shells.Drawn.new(root, home, 0.6).relief(home, up, u, Vector2.ONE * half, 0.0125)); h.ground = func(p: Vector3, _u: Vector3) -> Vector3: return g.at(p).p
-			if s.get("ways", false) and h.move_as(s.kind, int(s.get("seed", 1))):
+			if s.get("ways", false) and h.move_as(s.kind, int(s.get("seed", 1)), s.get("as", "")):
 				m = ShellMind.new(h, int(s.get("seed", 1))); m.roam = float(s.get("roam", 0.12)); m.leash = 0.85 * half; m.floor_at = func(p: Vector3) -> Vector3: return g.at(p).p
 				m.up_at = func(p: Vector3) -> Vector3: return g.at(p, 0.02).n.slerp(up, 0.5)
 				m.start(home, fwd)
