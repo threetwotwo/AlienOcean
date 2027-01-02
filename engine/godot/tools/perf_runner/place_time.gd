@@ -202,7 +202,9 @@ func _run() -> void:
 			while place.bodies.drawn == 0 and tries < 600: tries += 1; await _wait(0.05, 1)      # the polyps' places are found on a worker, the first time she is this close
 		if place:      # after a jump the corals' pick keeps the wide slack of a very fast eye until she moves again (ReefCell._process), up to .6 million triangles: take it again standing still
 			place.cell._last_eye = Vector3(1e9, 0, 0); await _wait(0.05, 2)
-			while not place.cell.idle(): _aim(); await process_frame
+			var since := Time.get_ticks_msec()
+			while not place.cell.idle() and Time.get_ticks_msec() - since < 20000: _aim(); await process_frame
+			if not place.cell.idle(): print("PLACE %-8s the corals' pick does not come to rest (awake %s, in the tree %s, eye %.1f m from its last): timed all the same" % [view[0], place.cell.can_process(), place.cell.is_visible_in_tree(), place.cell._eye().distance_to(place.cell._last_eye)])
 		var run := await _clock(secs)      # the game running
 		if "suit_room" in names and view[0] in ["arrival", "ledge"]: await _suit_room(secs)
 		var asks: Array = [] if how == "brief" or names.is_empty() else SHIP_ASKS if how == "ship" else ["her drawing"] if how == "her" else [view[4]] if how == "fish" else names if a["--questions"] != "" else (LIFE.keys() + ["her drawing"] if how == "life" else GLASS_ASKS if glass else names)
