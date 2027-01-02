@@ -160,29 +160,34 @@ func _posture(bs: Basis, r: Array) -> Array:
 
 ## The table's leaves as plainly as the numbers say it: a strip along each leaf's curve (its lean at the sand, its lean at the tip, its length),
 ## a leaf wide and narrower toward its end, and across it a narrow second strip, since a leaf is a channel and seen edge-on it is not gone. How far a leaf turns about
-## itself is the shader's (look/ribbon_leaf.gdshaderinc, "tw"), drawn from the leaf's own number in the table. dist: seen from there, no leaf is thinner than
+## itself, how it curls near its end and how wide it is beside the next one are the shader's (look/ribbon_leaf.gdshaderinc, "tw", "hw"; its numbers twist and vary are asked for here), drawn from the leaf's own number in the table. dist: seen from there, no leaf is thinner than
 ## the game's rule allows (min_px), edge-on neither: along the current every leaf points at the eye, and without the rule its hanging half was missing from "made".
 func _grown_node(tile: String) -> Node3D:
 	var n := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = _grown_mesh(tile, 0.0); n.add_child(m); n.set_meta("tile", tile)
 	m.layers = L_MADE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
+func _leaf_par(k: String) -> float:      # the number the game's leaves are drawn with: set on their material, else the shader's own
+	var v: Variant = g.grass.material.get_shader_parameter(k)
+	if v == null: v = RenderingServer.shader_get_parameter_default(g.grass.material.shader.get_rid(), k)
+	return float(v) if v != null else {"twist": 0.45}.get(k, 0.0)      # another style's shader (--fault) has neither
+
 func _grown_mesh(tile: String, dist: float) -> ArrayMesh:
 	var least := 0.5 * float(g.grass.material.get_shader_parameter("min_px") if g.grass.material.get_shader_parameter("min_px") != null else 1.5) * dist / _f
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var f32 := GrassField._f32
+	var f32 := GrassField._f32; var twist := _leaf_par("twist"); var vary := _leaf_par("vary")
 	var chance := func(n: float) -> float: return fposmod(f32.call(f32.call(sin(f32.call(f32.call(n) * 12.9898))) * 43758.5453), 1.0)
 	for q in _meadow[tile]:
 		var bs: Basis = q[1]; var r: Array = q[2]; var k := bs.get_scale().y; var ph: float = f32.call(r[15])
 		var f: Array = q[3]; var w := _posture(bs, r); var tip: Vector2 = w[1]; var pose := [w[0], tip, Vector2.ZERO, Vector2.ZERO, f[0], float(f[2])]; var thin := minf(float(f[2]) / float(w[2]) * 1.15, 1.0)
 		var level := Vector3(-tip.y, 0, tip.x).normalized(); var was := []
-		var turn: float = (chance.call(ph * 5.71) - 0.5) * 0.9; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.6
+		var turn: float = (chance.call(ph * 5.71) - 0.5) * 2.0 * twist; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.6; var curl: float = vary * (chance.call(ph * 9.17) - 0.5) * 2.6; var wide := lerpf(1.0, 0.72 + 0.56 * chance.call(ph * 7.13), vary)
 		for i in 13:
 			var h := i / 12.0
 			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.leaf_curve(h, pose)      # planted 2 cm deep
 			var along := GrassField.leaf_dir(GrassField.leaf_lean(h, pose))
-			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h))
-			var a := side * float(r[11]) * k * 0.5 * thin * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * maxf(0.35, least / a.length()); a *= maxf(1.0, least / a.length())
+			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h) - curl * h * h * h)
+			var a := side * float(r[11]) * k * 0.5 * thin * wide * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * maxf(0.35, least / a.length()); a *= maxf(1.0, least / a.length())
 			if i > 0: for v in [was[0], was[1], p - a, was[1], p + a, p - a, was[2], was[3], p - b, was[3], p + b, p - b]: st.add_vertex(v)
 			was = [p - a, p + a, p - b, p + b]
 	return st.commit()
@@ -389,6 +394,7 @@ func paint(m: Material) -> Material:
 		var val = sm.get_shader_parameter(u.name)
 		if val != null: c.set_shader_parameter(u.name, val)
 	for k in ["sway_amp", "sway_tau"]: c.set_shader_parameter(k, 0.0)      # grass and fans at rest, as their files have them
+	if sm.shader.get_shader_uniform_list().any(func(u): return u.name == "life_u"): var still := PackedVector4Array(); still.resize(5); c.set_shader_parameter("life_u", still)      # nor do the meadow's own slow waves run over it (PlantSway.life)
 	if c.get_shader_parameter("head_tex") != null:      # a fish at rest, as its file has it: without this it wore the pose of the school's first fish (its fins folded, its own build)
 		c.set_shader_parameter("head_tex", null); c.set_shader_parameter("who_on", 0.0)
 	if _mode == "form": for k in ["sheet_cov", "sheet_cov_far"]: c.set_shader_parameter(k, 1.0)   # a sea fan's skin is drawn as a sieve to see through: its shape is the whole skin (the paint pass keeps the sieve)
