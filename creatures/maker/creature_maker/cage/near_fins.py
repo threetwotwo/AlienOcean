@@ -4,7 +4,7 @@ fork twice toward the margin; the web hangs between them, slack, and is drawn ti
 
 build(C, body) -> {fin: dict(V, F, UV, T, S, free)}. body: the skin's points and normals. free: T counted from where a side fin or the tail leaves the body. S: each new point as shares of the card's own points, so skin weights and vertex colours follow the card's."""
 import numpy as np
-from scipy.interpolate import Akima1DInterpolator
+from scipy.interpolate import Akima1DInterpolator, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.sparse import coo_matrix, vstack
 from scipy.spatial import cKDTree
@@ -47,6 +47,13 @@ def _grid(f):
 def _fine(A, x, axis):
     """a smooth curve through the card's points (Akima: no overshoot beside a corner of the outline)."""
     n = A.shape[axis]; return Akima1DInterpolator(np.arange(n), A, axis=axis)(np.clip(x, 0, n - 1)) if n > 2 else (np.take(A, [0], axis) * (1 - x) + np.take(A, [1], axis) * x)
+
+
+def _rising(T, x):
+    """a card's T (share of the way out along a ray) at finer rows. It can only rise. Where rows lie far closer together at the root than further out (a foot of 4 % on a ray longer than the body) the smooth
+    curve dips before the leap, one row came to lie before the one under it, and fin_foot.begin set it down past the flesh's edge: an open ring round the young batfish's belly fin (2 Jan 2027). There
+    a curve that keeps the order is laid; every other fin has the smooth one."""
+    t = _fine(T, x, 0); return t if (np.diff(t, axis=0) > 0).all() else PchipInterpolator(np.arange(len(T)), T, axis=0)(x)
 
 
 def _shares(cu, ru, R, M):
@@ -94,7 +101,7 @@ def refine(f, name, flat=False, body=None, form=None):
     G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1; ROWS = max(globals()['ROWS'], R if R > FINS.EDGE_ROWS + 1 else 0)      # (a fin with a trailing thread brings more rows: thirteen drew the thread in straight pieces)
     if f.get('fan') and R > 2: e_ = np.diff(G[:, [0, -1]], axis=0); e_ /= np.linalg.norm(e_, axis=-1, keepdims=True) + 1e-15; ROWS = int(np.clip(np.ceil((R - 1) * np.degrees(np.arccos(np.clip((e_[1:] * e_[:-1]).sum(-1), -1, 1))).max() / BEND) + 1, ROWS, max(ROWS_BENT, ROWS)))
     if name == 'caudal': ROWS = max(ROWS, 2 * R - 1)      # (its card's rows lie closer together toward the tips: one more between each two)
-    cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_fine(_fine(T, cu, 1), ru, 0), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
+    cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_rising(_fine(T, cu, 1), ru), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
     lies = form is not None and name[-2:] in ('_L', '_R') and hasattr(form, 'sd_flank')
     if f.get('fan') and M == 2 * nr - 1:      # its card's web ends in a straight notch from ray tip to ray tip (fins.MARGIN_NOTCH, one point a web): on the fine sheet a saw blade. Here the edge runs over the tips in one curve
         x_ = np.clip((t - (1 - FINS.NOTCH_RUN)) / FINS.NOTCH_RUN, 0, 1); g = g + (_fine(g[-1:, ::q], np.linspace(0, nr - 1, nc), 1) - g[-1:]) * (x_ * x_ * (3 - 2 * x_))[..., None]
