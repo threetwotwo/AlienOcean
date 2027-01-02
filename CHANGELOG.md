@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A pillar of dripstone in the First Cave's hall (2 Jan 2027, caves thread; waits for Gary)
+- What you will see: the big pillar beside her path is built of long folds with torn edges, and its foot runs out into the sand, a small broken stump beside it. The light and the dark stay as they were.
+- Root: the old one was a small dripstone stretched to almost twice its size. New tool `engine/godot/tools/rock_cast/column_grow.py` grows it at true size from `columns/first_cave.json`: strands, skirts that drip off a torn edge, a mound at the foot. The record says where the sand lies ("sand"): the wide foot was buried before.
+- Supersedes v8_head_drip_column_b in the hall's two places (the files stay). Store: new_first_cave_r5.
+
 ## She stays herself in the Canyons, the First Cave and the coral tree forest (2 Jan 2027, caves thread)
 - What you will see: through the door from the garden she keeps her own face, hair and suit. Before, she turned back into the old grey figure.
 - Root: these places' records never named who swims ("swimmer"), so the game took the stand-in; our films set AO_GIRL_BODY by hand and hid it. Mended where the records are written (`tools/blockout/canyons_level.py`, `coral_trees_level.py`) and in the records; the First Cave at noon takes it from the Canyons.
