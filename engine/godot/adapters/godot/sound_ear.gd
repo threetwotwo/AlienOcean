@@ -4,7 +4,7 @@ class_name SoundEar
 extends RefCounted
 
 const NEAR_FISH := 4.0        # m: fish nearer than this are felt
-static var NEW := OS.get_environment("AO_SOUND_NEW") == "1"      # with the sounds that wait for Gary's yes (recipes.json, "not_yet")
+static var NEW := OS.get_environment("AO_SOUND_NEW") in ["1", "touch"]      # with the sounds that wait for Gary's yes (recipes.json, "not_yet")
 static var PULL := 0.62 if NEW else 0.85            # m/s a hand goes past her body when a stroke begins to be heard (0.85 is a fifth of a second after the arms have begun to close; 0.62 waits for his yes)
 const KICK := 0.75
 var numbers := {}
@@ -208,7 +208,7 @@ func _suit(dt: float, o: Dictionary) -> void:
 
 # ------------------------------------------------------------------ Atlas
 ## The small robot: two rotors, small motors that turn eye and ears, and a language (its words: recipes.json). It is heard before it is seen.
-##   numbers   atlas (1 = about), atlas_go (rotors, 0 to 1), atlas_push (0 to 1), atlas_v (m/s), atlas_near (m from the ear), atlas_turn (rad/s), atlas_scan and atlas_cast (0 to 1 while the light runs, else -1)
+##   numbers   atlas (1 = about), atlas_go (rotors, 0 to 1), atlas_push (0 to 1), atlas_v (m/s), atlas_near (m from the ear), atlas_by (0 to 1: he flies close by the ear, out of the picture), atlas_turn (rad/s), atlas_scan and atlas_cast (0 to 1 while the light runs, else -1)
 ##   happens   atlas ear {fast} (one of his ears strokes the water), atlas focuses {on} (his lens), atlas passes (so that its loudest moment falls on the nearest one), atlas pushes, atlas says {word}, atlas reads and atlas draws (one note at a time while the light runs over an animal, or forms one)
 const PASS_AHEAD := 0.34       # s before the nearest point a pass begins to be heard
 const PASS_NEAR := 3.4         # m: farther off nothing whizzes
@@ -216,8 +216,10 @@ const PASS_FAST := 0.5         # m/s past the ear, and fast enough to be seen cr
 const PASS_TURN := 0.45
 var _eye_was := Vector2.ZERO; var _ears_was := Vector2.ZERO; var _whirr := 0.0; var _at_was := Vector3.INF; var _ear_was := Vector3.INF; var _rel := Vector3.ZERO; var _passed := -9.0; var _shove := 0.0
 var _beat := -1; var _note := 0.0; var _gaze := "ahead"; var _state := 0; var _chat := 14.0; var _called := false; var _told := -9.0; var _formed := false; var _home := false; var _perch := "away"
+## how much he flies by: near, moving past the ear, and not in the picture (there he is heard for being seen)
+static func by(near: float, v: float, seen: float) -> float: return (1.0 - smoothstep(2.8, 5.0, near)) * clampf(v / 1.5, 0.0, 1.0) * (1.0 - clampf(seen / 0.7, 0.0, 1.0))
 func _atlas(dt: float, t: float) -> void:
-	var a = atlas_fn.call(); var N := numbers; N.atlas = 0.0; N.atlas_scan = -1.0; N.atlas_cast = -1.0
+	var a = atlas_fn.call(); var N := numbers; N.atlas = 0.0; N.atlas_by = 0.0; N.atlas_scan = -1.0; N.atlas_cast = -1.0
 	if a == null or not is_instance_valid(a) or not a.is_visible_in_tree(): _at_was = Vector3.INF; return
 	var p: Dictionary = a.pose1; var at: Vector3 = a.now_.origin; her.atlas = at; N.atlas = 1.0 if a.perch != "sits" else 0.0; N.atlas_go = clampf((absf(float(a.mind.spin)) - 4.0) / 38.0, 0.0, 1.0)
 	var hard := clampf((a.flight.push as Vector3).length() / 7.0, 0.0, 1.0); N.atlas_push = hard; N.atlas_v = (a.flight.vel as Vector3).length(); var way := at - eye.origin; N.atlas_near = way.length(); N.at_atlas = at
@@ -228,7 +230,7 @@ func _atlas(dt: float, t: float) -> void:
 	if _at_was != Vector3.INF and _at_was.distance_to(at) < 1.0:
 		_rel = _rel.lerp(((at - _at_was) - (eye.origin - _ear_was)) / dt, 1.0 - exp(-dt / 0.06)); var v := _rel.length(); var to := -way.dot(_rel) / maxf(v * v, 1e-4)
 		if v > PASS_FAST and v > PASS_TURN * (way + _rel * to).length() and to > 0.0 and to < PASS_AHEAD and (way + _rel * to).length() < PASS_NEAR and t - _passed > 0.8: _passed = t; say("atlas passes", at, {"fast": v, "gap": (way + _rel * to).length()})
-	_at_was = at; _ear_was = eye.origin
+	_at_was = at; _ear_was = eye.origin; N.atlas_by = lerpf(float(N.get("atlas_by", 0.0)), by(way.length(), _rel.length(), float(N.get("atlas_seen", 0.0))), 1.0 - exp(-dt / 0.12))
 	_atlas_says(a, dt, t, at)
 	if not p.has("eye") or not p.has("blade"): return
 	var eye_: Vector2 = p.eye; var ears := Vector2(p.blade[0].x, p.blade[1].x) * (PI / 180.0); var u := maxf(_eye_was.distance_to(eye_), _ears_was.distance_to(ears) * 0.7) / dt; _eye_was = eye_; _ears_was = ears
