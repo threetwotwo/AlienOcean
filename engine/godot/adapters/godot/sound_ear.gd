@@ -17,6 +17,8 @@ var girl = null; var bubbles = null; var schools: Array = []; var kit = null    
 var hour_fn := func() -> float: return 12.0
 var force_fn := func() -> float: return 2.0
 var wave_fn := func(_x: float, _z: float) -> float: return 0.0      # m: the drawn wave over (or under) the still sea there
+var gale_fn := func() -> float: return 2.0      # Beaufort: the wind the sea is drawn by (force_fn was never given the game's wind: every storm was heard as a light breeze. What Gary approved was heard with it at 2, so it stays, and the storm's own share follows this one)
+var rain_fn := func() -> float: return 0.0      # 0 to 1: how hard it rains round the lens (adapters/godot/rain.gd, hard())
 var rng := RandomNumberGenerator.new()
 var _k := 0; var _phase := -1.0; var _limb := {}; var _was_yaw := 0.0; var _entry := {}; var _over := false; var _have := false; var _top := []; var _reef := 0.6; var _rays := PackedFloat32Array([1, 1, 1, 1, 1])
 var _fish := {}; var _heads := {}; var _calm_v := 0.0; var _nth := 0; var _up_v := 0.0; var _head_y := 0.0
@@ -27,10 +29,12 @@ func say(cue: String, at := Vector3.INF, with := {}) -> void: said.append([cue, 
 func tick(dt: float, t: float, s) -> void:
 	said = []; _k += 1; var e := eye.origin; var wy: float = s.water_y(e.x, e.z) + wave_fn.call(e.x, e.z); var N := numbers
 	N.deep = clampf(wy - e.y, -20.0, 400.0); N.at_top = Vector3(e.x, wy, e.z); N.at_ear = e; _swell(wy, t)
+	if _k % 60 == 1: N.gale = gale_fn.call()
 	if _k % 6 == 1: _around(s, e); N.night = _night(hour_fn.call()); N.force = force_fn.call()
 	N.reef = _reef
 	if girl != null and not girl.pose.is_empty(): _her(dt, t, s); if NEW: _touch(dt, s)
 	_atlas(dt, t); ship.tick(dt, t, self)
+	_rain(s)
 	look(dt); _camera(); _animal(e)
 	_air(e)
 	if _k % 6 == 3: _life(e)
@@ -95,6 +99,13 @@ func _around(s, e: Vector3) -> void:
 	var i := (_k / 6) % 5; var to: Vector3 = [Vector3.DOWN, eye.basis.x, -eye.basis.x, -eye.basis.z, eye.basis.z][i] * 10.0; to.y = minf(to.y, -1.5)
 	var h: Dictionary = s.world.ray(e, e + to); _rays[i] = e.distance_to(h.position) / 10.0 if not h.is_empty() else 1.0
 	var a := Array(_rays); a.sort(); var near: float = 1.0 - (a[0] * 0.5 + a[1] * 0.3 + a[2] * 0.2); _reef += (near - _reef) * 0.12
+
+## rain: the number the picture draws it by. It falls on the sea (deep says on which side of it the ear is), on her head when that is out of the water, and on the ship's glass when that is
+##   numbers   rain (0 to 1), her_up (m her crown is out of the water, 0 under it), ship_up (m the ship's middle stands over the water: the top of its glass comes out at -1.26)
+const CROWN := 0.16      # m her crown lies over the middle of her head
+func _rain(s) -> void:
+	var N := numbers; N.rain = clampf(rain_fn.call(), 0.0, 1.2); N.at_head = her.head; N.her_up = maxf(CROWN - float(N.get("her_deep", 1.0)), 0.0) * (1.0 - float(N.get("aboard", 0.0)))
+	var p: Vector3 = her.ship; N.ship_up = p.y - s.water_y(p.x, p.z) - wave_fn.call(p.x, p.z) if N.rain > 0.0 and float(N.get("ship", 0.0)) > 0.0 else -9.0
 
 # ------------------------------------------------------------------ her
 func _her(dt: float, _t: float, s) -> void:

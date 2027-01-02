@@ -4,6 +4,96 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## hands.py keeps her face's own normals (2 Jan 2027, girl model thread; tool only, nothing looks different)
+- ROOT CAUSE mended: `tools/girl_light/hands.py` dropped the normals of her face's shapes each time it ran (they had been put back by hand after it). Run on today's girl it now gives today's file back, every mesh the same.
+- Her hands stay as they are. Tried and refused the same day: knuckles, pads and waists (Gary, 07:28 Bangkok: "Too much noise.") and a smooth one-colour hand with bent fingers at rest (08:01: "Today's hands are ok."). Both are in the history of this branch (092abf6a, 29ed3ebc).
+
+## The other fish move as well as the boxfish and the cowfish (2 Jan 2027, fish movement thread; Gary 1 Jan 22:57Z: "How about other fish")
+- Every fish that hangs wanders a little; every rower rows itself round a turn; no two side fins mirror each other; sergeant major and butterflyfish pause between strokes; snapper, squirrelfish, batfish and foxface beat faster the faster they swim; clownfish, surgeonfish and Moorish idol beat a little faster; the soft back and belly fins of five more fish ripple. Shared code (`fish/gait.gd`), driven by the records (`core/m31_school/gaits.json`); meanings, sources and ESTIMATES: `fish/GAIT.md`.
+- A fish that backed up (sergeant major, squirrelfish, butterflyfish, sweeper, triggerfish, boxfish) stood dead within one picture. ROOT CAUSE: the line in `school_sim.gd` that keeps a fish above its slowest speed lifted it there at once. Now it brakes in a tenth of a second. New check F6 in `test_gaits.gd`.
+- `test_gaits.gd` F4 read a nose steeper than 64 degrees as a dead stop; it now measures along the nose.
+
+## No more corals hanging in open water at the end of the calm garden (2 Jan 2027, rock thread; found by the whole-way thread)
+
+- What you will see: on her way out, from about (78, 37) to (105, 59), the corals that hung in the water or lay on bare sand are gone.
+- ROOT CAUSE: the new canyon wall (PR 1039) took out the old wall's parts, but the garden's record still borrowed the 904 corals that grew on them (`profile.json` "forest"). Their box is gone from "in", 15 more loose ones are in "gone", and "hidden_from" is measured anew against the new wall, so none pops into view.
+- Test: G13 in `tests/calm_garden_check.py` counts borrowed corals without rock within .6 m: none allowed.
+
+## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
+- Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
+- What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
+- Root: a side that turns from the sun keeps a fixed share of it, so that her own shadow does not count twice. It kept that share also where rock takes the sun away. Now it asks the kept shadow picture of what stands still, in which she is not (`look/kept_shade.gdshaderinc` sun_round; girl_light, girl_hair; `round_k` 0 = before).
+- `place_keyframe.gd` tries: "hers" sets values on the game's girl, "still": true keeps her pose from try to try.
+
+## The First Cave's rocks keep their form out of the sun (2 Jan 2027, caves thread)
+- What you will see: up close and in the shade, moss stands up in soft cushions and the stone is a little crisper. Nothing changes in other places.
+- Root: relief (the moss's tufts, the rock's baked bumps) bent only the sun's light; the soft light knew the broad form alone, and in a cave most rock lies out of the sun. Now it falls on both (`look/rock_surface.gdshader` shade_form). The finest tufts looked woven in it and leave three times as early; a moss edge is drawn no steeper than `moss_steep` .3, or it stood there as small stairs.
+- Per level: `"stones": {"form": 1}` in its profile; `AO_STONE_FORM=0` = as before. About 1 % more work per dot of moss rock (m1_weight).
+
+## Moon wrasse's blue and red side fin, trevally's finer blue spots, one belly fin (2 Jan 2027, close fish thread; Gary 1 Jan 23:18Z "All three" on "Put the new moon wrasse, trevally and cleaner silver in the game?")
+- Moon wrasse (r15_fins_jan2, before r14): the side fin is a blue paddle with a red heart along its rays, the yellow of the tail lies in its hollow, toward the rear edge. New in the maker for any fin: `paint.fins.<fin>.heart` (another pigment along the rays, from one ray to another, over part of their length).
+- Trevally (r26_spots_jan2, before r25): blue scales smaller, paler and apart; the brow's colour runs down to the mouth where a white smear lay on the lip (`paint.ground.to_mouth`, `maps.over_mouth`); the side fin's yellow comes in ray by ray out of a silver root.
+- Every close fish: where two belly fins overlap, the farther one no longer stands inside the nearer as a darker shape with a hard edge. ROOT CAUSE: a clear fin takes its share from what stands behind it, and both fins did, in the order the mesh holds them. Now the farther fin gives its light only where it shows alone (`creature_school.gdshader`, `far_fin`). Check FT5 in `test_fins_through.gd`: from left and right .74 of the belly fins' dots looked otherwise, .06 since.
+- Every fish at its next build: no white crumb of light under each nostril (`cage/near.film_tight`, pits).
+- Every silver fish, near and far: no mint green on a belly or a low fin over pale sand. ROOT CAUSE: a mirror looked at the sand through the water's true loss of red, while the eye sees the sand itself with its red given back (`w_c_eye`, 22 Dec); so the same sand was pink beside the fish and green on it. Now a fish's mirror sees it as the eye does (`look/water_light_read.gdshaderinc`, and the full maths in `water_light_direct.gdshaderinc`). Trevally's belly: Lab a -10.8 before, -3.1 since. Seen beside the old on trevally, silver sweeper and squirrelfish.
+- Close silver is as soft as far silver (`mirror_lobe` .65 on the near body, was one sharp ray): each leaning scale showed either sand or open water and the side flaked where the two meet.
+- The soft mirror's looks stand still in the water (six at fixed heights, weighed by the skin's lean) instead of leaning with it: no jump from open water to sand along a silver side, and a side can carry two to three times the metal (`creature_school.gdshader`).
+- Checked: test_water_light_table, test_shader_slots, test_shader_numbers, test_fins_through, test_fish_shade, test_near_maps, test_school_maps, the maker's own tests. School: all but S32 (look/spray_parcels.gdshader, in main before this, PR 1014). Not checked: the garden's corals level (too big for the cloud machine), the speed on the Mac (near silver skin asks for the water's light six times a pixel, once before).
+- Still rough: the wrasse's bars are too even, the trevally shines less than living ones (next).
+
+## Her hair, cleaned up (2 Jan 2027, girl model thread)
+- Gary, 2 Jan: "Clean up the hair". Card, 2 Jan 06:00 Bangkok: "Yes, put it in".
+- What you will see: the same hair, moving the same way. Close up no more torn lines where two bundles cross, no pale splinters on her crown, the curl grows out of her crown by itself with no torn bits round its foot, no pale stump behind her right ear cup, no chips of hair along the headband.
+- ROOT CAUSE: two round bundles that overlap cut each other flat, and the cut is a torn line. The builder now works out which bundle lies on top, and the picture draws that one whole (`order()`, `over()`, `lift()` in `tools/girl_light/locks.py`, `lift_k` in `look/girl_hair.gdshader`; test H15). Nothing is moved for it, so every bundle keeps its own swing. Store: `hair_r10`, supersedes `hair_r9`.
+- One lock could leap 4 to 6 cm in a single tick as she came up to the surface (found by the swimming thread). ROOT CAUSE: an end that lay on an ear cup and sank into it was put over the cup's rim at once. Now it slides there (`OUT` in `adapters/godot/girl_hair.gd`, test H16: 4.7 cm before, 0.6 after).
+- Still rough: a few small notches where bundles meet, seen only close up. Not checked: the garden's light, the Mac.
+
+## The rock arch on her way out is firm broken rock (2 Jan 2027, rock thread; in the game on Gary's card, 05:36 Bangkok, "Yes, put it in")
+
+- Same place, same shape (v8_head_arch_d for v8_head_isle_s2_w1, calm garden only): broken blocks in place of horns and soft knobs. Its moss was grown again; a low dune covers its flat foot, and 88 stones stand on the new sand. The sand elsewhere is unchanged.
+- Tools: sand_near.py (new sand only round one changed rock); bed_cut.py no longer shows the stairs of its own grid on flat faces.
+- Store: assets/world/rocks_arch_r2. No longer used by the garden: way_wall_sand, film_1_v286, kf_kit_creeper_moss_arch_v286.
+## Closing the game soon after its first start no longer crashes it (2 Jan 2027, speed thread)
+- In the minutes after a very first start the game packs its pictures in the background. Closed meanwhile, it ended in a crash, five times of five in the test. ROOT CAUSE: the work was a lambda and was freed with its script while it ran. Now it is a named function (`adapters/godot/kept.gd` `_work`), and the picture in hand is finished before the game goes (`Kept.stop`, `quit_clean.gd`).
+- Test: `tests/run_quit_clean.sh` QC3. The packing is now among the jobs `tools/core_ops.py` checks. Not checked: the Mac.
+- Next Mac run: `garden_new31` also times the great anemone (PR 1060) from 1 m, with and without.
+
+## The longhorn cowfish has soft lips, and keeps its face half a metre off (2 Jan 2027, boxfish thread; Gary's card, 05:45 Bangkok, "Yes, put them in")
+- What you will see: its mouth is a pale soft ring that rolls inward, rosier inside, and opens round as it breathes; no dark smudge on the upper lip, no yellow chin, no black wedge at the gill slit. A little farther off its eyes look ahead instead of sliding to the side, and its mouth opens round there too.
+- WHY: a hole with a punched edge is not a mouth. And the body drawn from about 17 cm of the camera on had a flat eye that the engine draws as a clear ball, and a jaw on a hinge alone.
+- HOW: record word `jaw.linkage.round.roll`, `mouth_system.unfolded`; level 0 carries the eye's ball (`cage/eye.py plain_dome`, as many triangles as before) and the near level's mouth shapes (`mouth_system.plain`, `mouth_shapes.level0`, `head_motion.gd farther`). EVERY fish gets the last two with its next export, no new paint. Pack lactoria_cornuta_nemo r4_jan2 in place of r3_jan1.
+- Tests: round mouth 7, linked mouth 4, eyes 41, the export test, `test_gaits`, `test_eats`.
+- Still rough: from half a metre the mouth's inside is darker than up close and the side fins are solid white. Not timed on the Mac.
+
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan 2027, ships thread; in the game on Gary's card, 05:37 Bangkok, "Yes, put it in")
+- What you will see: in shallow water the night round the ship is darker and the lamps draw a clear pool of light on the sand. The two displays are 40 % dimmer in the dark. The hull is orange at dusk and by night, where it was grey brown or pale brick. By day nothing changes.
+- WHY: Gary, 2 Jan 01:16 Bangkok, on a night picture: "Why is night so bright". Since 28 Dec her eye opened to the dark while she sat in the ship, in shallow water too. And from dusk on the light has too little red for orange paint.
+- HOW: her eye opens in the ship only in the deep, under a roof of rock and in the quiet watch (`VesselRig.eye_most`); coloured paint keeps its own hue, and takes the less help the more red the light still has (`look/painted_shell.gdshader` `hue_k`). Details: engine/godot/CHANGELOG.md.
+- Tests: test_sub_model 34 (two new, each with a planted fault), ship body 13, thrift 8 (now says at once when it is run in real time), programs 3, shader places 2.
+- Still rough: not looked at far down, not timed on the Mac (the hull's paint weighs about 5 % more).
+
+## The great anemone anew (1 Jan 2027, crustacean thread; Gary's card 22:35Z "Yes, put it in")
+- What you will see: every great anemone in the calm garden, and the clownfish family's home, is a full crown of long soft lilac arms with pale ends on a broad, folded plum body that grips the rock. The arms bend together with the water. Touch it, and the body draws shut like a purse with a tuft of arms on top. Before, it was a flat rosette of thick white-tipped fingers with no body to be seen, and shut it was a heap of stubs.
+- The clownfish swim and bathe higher up, in the taller arms; the porcelain crab sits on the bright lip in front of them.
+- HOW: creatures/soft/soft_life.py 0.6.0 (`crown`, `purse`), look/soft_life.gdshader CROWN. Supersedes store life/soft/anemone_magnifica/soft_v4_dec23.
+
+## Moss on sunny rock no longer breaks into dots (2 Jan 2027, caves thread)
+- What you will see: from 2 to 9 metres the moss on a sunlit rock is one soft coat. Before, it broke into light and dark dots as she came near.
+- Root: its tufts stand up from the rock down to 1.4 cm, finer than one dot of the picture covers from a few metres, so the slope from dot to dot was chance. Each size of tuft now leaves before that (`look/rock_surface.gdshader`, `moss_fine` 0 = as before). Dot-to-dot jump on the rock at the way out: 16.9 to 3.3.
+
+## The new sand at the First Cave's way out runs out under the ground (2 Jan 2027, caves thread)
+- After the bend its edge stood 10 to 30 cm in the air, cut like saw teeth (in the game since 2 Jan 01:00 Bangkok, PR 1021). Root: it lies on a slightly raised copy of the ground and ended there. `sand_waves.py` 0.2.0 lets it dive under the drawn ground where it ends, and stops when an edge hangs.
+
+## The loading check counts the game's own hand-overs only (2 Jan 2027, speed thread)
+- `tools/perf_runner/handover_count` said 71 KB (limit 64) for a very first start (grass thread). False alarm: Godot presses pictures small on a graphics device of its own, with a buffer of its own, and the check had added both up. Now each device is counted by itself. A cold start passes: 45.5 KB at most, none past the end on either device.
+- Next Mac run: `garden_sand31`, the sand's close ripples on and off (PR 1048), view `sand_close`.
+
+## Her eye adjusts to the dark and back, by what she sees (1 Jan 2027, light thread; Gary's pick, 18:29Z)
+- What you will see: swimming into the First Cave it is dim at first, then opens up to the brightness you know in about three seconds. Coming out, the day is a little too bright for a moment, then settles. Open water, the sun, the night and the deep blue stay as they were.
+- Not checked: the full Canyons with corals in one film (this machine is too small), speed on the Mac.
+
+
+
 ## Sand close to her has form: ripples after photos of real ones (2 Jan 2027, sand thread; on Gary's card of 01:22 Bangkok, "Yes, the calmer one"; AO_SAND_CLOSE=0 = off)
 - What you will see: within 5 m about half the sand has ripples a hand apart with thin sharp crests and wide round hollows, here and there faint rungs across the hollows; the other half stays smooth. Further off it is as calm as before
 - ROOT CAUSE of the flat look: between the grain (17 mm) and the built ripples (16 cm and up) the sand had no form. Now one grown tile for every place's sand (`tools/floor/sand_close.py`, `look/sand_close.gdshaderinc`), shaped after photos of shallow Bahamas sand (project files plans/sand/close_jan1/PHOTOS.md)

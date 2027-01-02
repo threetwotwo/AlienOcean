@@ -2,6 +2,8 @@
 ## as the game draws them and with her pale edge and the bright window mirrored in glossy paint taken out. What lies between the two is the film, in numbers: FILM <mood> mean | worst tenth, as a share of the body's own light.
 ## MOODS=moon_night,storm OUT=dir W HH SETTLE=14 (pictures before each) CAM=right/behind/up/fov RIMS=1.5,3 (more pictures with other edges) RIM= MIRROR= (a trial in place of the mood's own)
 ## RECORD=a level's profile.json AT=x/y/z,... (map: east, north, up from the water) YAW=degrees,...: in those places, by the place's own light. WAS=dir,dir with other copies of look/*.gdshader: one more picture of the same moment for each, painted by those
+## UNDER=[{..},{..}] other numbers for how each mood of the list is seen from below, one set a mood (the same mood may stand there several times; pictures then carry their place in the list) FLOOR=-6 the sand, m; LIGHT=calm_garden that level's water and light (world_dress/light)
+## FISH=id/right/up/ahead/length m,... fish beside her
 ## Run: AO_GIRL_BODY=girl AO_ATLAS=1 xvfb-run -a godot --path . --rendering-driver vulkan --audio-driver Dummy --fixed-fps 30 -s res://tools/pale_edge.gd
 extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -28,11 +30,14 @@ func _process(_d: float) -> bool:
 	if g == null or not g.ready_done: return false
 	if not set_:
 		set_ = true
-		if _env("RECORD", "") == "": g.lagoon.find_child("StandInFloor", true, false).position.y = -6.0; g.world_root.floor_y = -6.0
+		if _env("RECORD", "") == "": g.lagoon.find_child("StandInFloor", true, false).position.y = float(_env("FLOOR", "-6")); g.world_root.floor_y = float(_env("FLOOR", "-6"))
 		if get_nodes_in_group("companions").is_empty(): var p = load("res://adapters/godot/atlas_plug.gd").new(); g.add_child(p); g.register_plug(p)
+		if OS.has_environment("LIGHT"): WorldRoot.set_light({"light": _env("LIGHT", ""), "sun": {"clouds": 0.0, "places": []}, "water": {"depth": -float(_env("FLOOR", "-6"))}, "rooms": []}, Transform3D.IDENTITY, self)
 		cam = Camera3D.new(); root.add_child(cam); g.world_root.attach_camera(cam); cam.make_current(); g.film_cam = cam; _wear(); print("PE ready ", Time.get_ticks_msec() / 1000)
 	var q := _env("CAM", "1.5/2.3/0.5/50").split_floats("/"); var she: Vector3 = g.girl.body.motor.swimmer.pos; var c := she
 	for m in get_nodes_in_group("companions"): if m.atlas != null: c = (she + m.atlas.global_position) * 0.5 if she.distance_to(m.atlas.global_position) < 4.0 else she
+	if n == 0 and i == 0 and OS.has_environment("FISH"):      # fish beside her: id/right/up/ahead/length m,...
+		for f in _env("FISH", "").split(","): var v := f.split("/"); g.add_school({"species": v[0], "home": she + Basis(Vector3.UP, g.girl.body.motor.swimmer.yaw) * Vector3(float(v[1]), float(v[2]), -float(v[3])), "count": 1, "seed": 3, "tethered": true, "home_r": 0.3, "body_m": float(v[4])})
 	if n == 0 and place:
 		var her: Object = g.girl.body; var w: Object = her.motor.swimmer; her.global_position = _at(i); her.velocity = Vector3.ZERO; w.vel = Vector3.ZERO; her.motor.mode = her.motor.Mode.SWIM; her.started = false
 		w.yaw = deg_to_rad(float(_env("YAW", "90").split(",")[i])); w.target_yaw = w.yaw; g.cam.core = g.cam.core.get_script().new(); print("PE at ", _at(i))
@@ -43,9 +48,11 @@ func _process(_d: float) -> bool:
 	return i >= moods.size()
 func _wear() -> void:
 	if place: return
-	g.world_root.set_sky_mood(moods[i]); g.clock.set_hours(g.world_root.hours); g.world_root.lit_anew.emit()
+	g.world_root.set_sky_mood(moods[i])
+	if OS.has_environment("UNDER"): g.world_root.sky_mood = g.world_root.sky_mood.duplicate(true); g.world_root.sky_mood.get_or_add("under", {}).merge(JSON.parse_string(OS.get_environment("UNDER"))[i], true)
+	g.clock.set_hours(g.world_root.hours); g.world_root.lit_anew.emit()
 func _take() -> void:
-	paused = true; await RenderingServer.frame_post_draw; full = root.get_texture().get_image(); full.save_png("%s/%s.png" % [out, moods[i]])
+	paused = true; await RenderingServer.frame_post_draw; full = root.get_texture().get_image(); full.save_png("%s/%s%s.png" % [out, moods[i], str(i) if OS.has_environment("UNDER") else ""])
 	for r in _env("RIMS", "").split(",", false):      # the same moment with other strengths of her moonlit edge
 		trial = float(r); for k in 5: await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s_rim%s.png" % [out, moods[i], r])
