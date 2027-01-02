@@ -2,6 +2,7 @@
  "_": "How each crab and shrimp moves (Gary, 28 Dec 2026: 'Crustaceans need their own motion ... Match fish motion/personality'; 'Eye stalks. Emote. Cleaning. Swimming.'; 'Feeding'). kinds: `acts` = what it does second by second (fish/shell_mind.gd): w = how often, s = seconds, way = ahead | back | side | round | stand, v = share of its top walking speed (with air: body lengths a second), turn = degrees in all, air = swims so many body lengths high, pulse = seconds of a step-and-stop, flip = tail flips, then = what follows, alt = the other side each time, do = what its limbs do (fish/shell_ways.gd) and how much. `says` = how it answers her, a rival, food, a fright. `body` = how it carries itself; places and shifts in the body's own units. bodies: which bones are arm, hand and mouth limb on each of the maker's bodies, so that any kind can move in any body. Sources: fish/SHELL_WAYS.md; everything not named there is an ESTIMATE.",
  "bodies": {
   "cleaner_shrimp": {"arm": ["picka", "pickb", "pickc"], "hand": ["clawa", "clawb", "clawc"], "jaw": ["jawa", "jawb", "jawc"], "tip": {"arm": "pickd", "hand": "clawd"}, "pinch": [["clawe", 0.35, 0, 0], ["picke", 0.35, 0, 0]], "mouth": [0, -0.32, -0.1], "bow": 0.95, "folds": 0.25},
+  "anemone_shrimp": {"arm": ["picka", "pickb", "pickc"], "hand": ["clawa", "clawb", "clawc"], "jaw": ["jawa", "jawb", "jawc"], "tip": {"arm": "pickd", "hand": "clawd"}, "pinch": [["clawe", 0.35, 0, 0], ["picke", 0.35, 0, 0]], "mouth": [0, -0.45, -0.20], "bow": 0.9, "folds": 0.25},
   "glass_shrimp": {"arm": ["picka", "pickb", "pickc"], "hand": ["clawa", "clawb", "clawc"], "jaw": ["jawa", "jawb", "jawc"], "tip": {"arm": "pickd", "hand": "clawd"}, "pinch": [["clawe", 0.35, 0, 0], ["picke", 0.35, 0, 0]], "mouth": [0, -0.34, -0.08], "bow": 0.95, "folds": 0.25},
   "banded_shrimp": {"arm": ["clawa", "clawb", "clawc"], "hand": ["leg1a", "leg1b", "leg1c", "leg1d"], "jaw": ["jawa", "jawb", "jawc"], "tip": {"arm": "clawd"}, "pinch": [["clawe", 0, 0.4, 0]], "mouth": [0, -0.28, -0.1], "bow": 0.9, "folds": 0.25},
   "harlequin_shrimp": {"arm": ["clawa", "clawb", "clawc"], "hand": ["picka", "pickb", "pickc"], "tip": {"arm": "clawd", "hand": "pickd"}, "pinch": [["pickd", 0.45, 0, 0], ["clawd", -0.25, 0, 0]], "mouth": [0, -0.36, -0.1], "bow": 0.85, "folds": 0.3},
@@ -82,6 +83,18 @@
     "crouch": {"w": 0, "s": [0.7, 1.1], "do": {"cower": 0.7}, "hold": 1, "then": "box"}},
    "says": {"her": {"act": "duel", "faces": true, "near": 0.5, "sees": 1.4, "shy": 0.9, "rush": 1.8, "hides": 0.8}, "rival": {"act": "duel", "faces": true}, "food": {"act": "mop"}, "fright": {"act": "flee"}, "after": "box"},
    "body": {"step": {"step_s": 0.1, "lift": 0.15, "reach": 0.25}, "tread": 0.012, "brisk": {"arm": 26, "hand": 24}, "stalks": 0.2, "run": 0.28, "straight": 0.78, "guard": [[0, 0.25, 0.1], [0.1, -0.25, 0.1]], "run_arms": [0.1, 0.35, 0.3], "arms": [0.1, 0.2, 0.06], "hide": [-0.06, 0.75, 0.18], "defy_hz": 0.55, "defy": [0.24, 0.4, 0.22], "whips": {"amp": 0.14, "hz": 0.5}, "eyes": 0.7, "low": 0.36}},
+  "anemone_shrimp": {
+   "is": "the cheeky small one at the foot of its anemone: head low, tail straight up, and it swings that tail from side to side, holds it, swings it back; a few quick steps, the tail shivering, and it shows it again; to you it turns its face and waves faster",
+   "acts": {
+    "show": {"w": 6, "s": [3.5, 7.0], "do": {"tailwave": 1.0}},
+    "strut": {"w": 3, "s": [0.7, 1.3], "way": "ahead", "v": [0.30, 0.50], "turn": [20, 110], "pulse": 0.45, "do": {"tailwave": 1.6}},
+    "graze": {"w": 1.0, "s": [1.5, 3.0], "do": {"probe": 1.0, "tailwave": 0.6}},
+    "greet": {"w": 0, "s": [3.0, 5.0], "do": {"tailwave": 1.5, "curious": 0.5}},
+    "flee": {"w": 0, "s": [0.1, 0.1], "flip": [1, 2], "push": 5, "then": "duck"},
+    "duck": {"w": 0, "s": [1.2, 2.0], "do": {"cower": 1.0}, "hold": 1, "then": "peek"},
+    "peek": {"w": 0, "s": [1.2, 2.0], "do": {"curious": 0.7, "tailwave": 0.3}}},
+   "says": {"her": {"act": "greet", "faces": true, "sees": 1.6, "shy": 1.3, "rush": 1.4, "hides": 2.0}, "rival": {"act": "greet", "faces": true}, "food": {"act": "graze"}, "fright": {"act": "flee"}, "after": "show"},
+   "body": {"stand": [0.0, -0.06], "step": {"step_s": 0.09, "lift": 0.16, "reach": 0.25}, "tread": 0.010, "brisk": {"arm": 24, "hand": 30, "jaw": 34}, "tailwave": {"hz": 0.95, "bend": 0.16, "hips": 0.11, "lean": 0.16}, "whips": {"amp": 0.08, "hz": 0.3, "wide": 0.10}, "folds": 0.0, "probe": {"s": 1.5, "ahead": 0.55}, "tuck": 0.5, "low": 0.15, "eyes": 0.5, "idle_hz": 1.1, "idle_amp": 0.15, "swim": {"hz": 5.0}}},
   "porcelain_crab": {
    "is": "the homebody at its nets: sits flat for minutes and fishes the water with two fans, hand over hand; shuffles a finger's width, sits again; when you come its eyes sink first, then it slips round to the far side",
    "acts": {
