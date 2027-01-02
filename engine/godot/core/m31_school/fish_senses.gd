@@ -30,6 +30,7 @@ const DECAY_T := 4.0             # s: awareness fades with this time constant on
 const REACT_LO := 0.2            # awareness where the reaction starts ...
 const REACT_HI := 0.6            # ... and where it is full (smoothstep: no on/off switch, no twitch)
 const STARTLE_AWARE := 0.5       # a startle needs at least this awareness
+const FOLLOW := 0.119            # ESTIMATE (cosine, 20 degrees at a field of 300; a butterflyfish's eye traces run on scales of 30 to 40 either way, Fritsches & Marshall 2002): whoever has seen her keeps an eye on her: the eye turns back after her before she is lost in the blind cone. Without it one degree of turn switched her on and off (2 Jan 2027)
 const NIGHT_FLOOR := 0.08        # vision range kept at moonlight (fraction of the day range)
 
 ## Beam attenuation c (1/m) at green (the colour fish vision peaks in) from the water optics' a + b.
@@ -48,12 +49,12 @@ static func girl_noise_db(speed: float, exhale := false, splash := false) -> flo
 	return db
 
 ## Vision strength 0..1. fwd: the fish's heading (unit). off: actor point - fish (m). ctx: {c, light, fov}.
-## a: {radius, vel, lamp}.
+## a: {radius, vel, lamp}. ctx.aw = how far it is aware of her already (its eye follows her).
 static func vision(fwd: Vector3, off: Vector3, a: Dictionary, ctx: Dictionary) -> float:
 	var d := off.length()
 	if d < 1e-4: return 1.0
 	var cos_half: float = cos(float(ctx.get("fov", deg_to_rad(300.0))) * 0.5)
-	if fwd.dot(off / d) < cos_half: return 0.0      # in the blind cone behind
+	if fwd.dot(off / d) < cos_half - follows(float(ctx.get("aw", 0.0))): return 0.0      # in the blind cone behind
 	var base := sight_range(float(ctx.get("c", 0.2)))
 	var r_size := sqrt(maxf(float(a.get("radius", 0.3)), 0.02) / 0.3)
 	var sp: float = (a.get("vel", Vector3.ZERO) as Vector3).length()
@@ -65,6 +66,9 @@ static func vision(fwd: Vector3, off: Vector3, a: Dictionary, ctx: Dictionary) -
 	var R := maxf(r_amb, r_lamp)
 	if R <= 0.0: return 0.0
 	return clampf((R - d) / (0.25 * R), 0.0, 1.0)     # full inside 75 % of the range, fading to 0 at the range
+
+## How much farther back (cosine) the eye of a fish that is aware of her reaches.
+static func follows(aw: float) -> float: return FOLLOW * smoothstep(0.05, 0.25, aw)
 
 ## Lateral-line strength 0..1: the water she moves, felt all round.
 static func lateral(off: Vector3, a: Dictionary, flow := Vector3.ZERO) -> float:
@@ -124,7 +128,7 @@ static func update_fast(aw: float, pre: PackedFloat64Array, fwd: Vector3, off: V
 	var target := 0.0
 	var rate := 0.0
 	var rv := pre[0]
-	if rv > 0.0 and not hidden and (d < 1e-4 or fwd.dot(off / d) >= pre[4]):
+	if rv > 0.0 and not hidden and (d < 1e-4 or fwd.dot(off / d) >= pre[4] - follows(aw)):
 		var s := clampf((rv - d) / (0.25 * rv), 0.0, 1.0) if d >= 1e-4 else 1.0
 		if s > target: target = s; rate = RISE.vision
 	var rl := pre[1]
