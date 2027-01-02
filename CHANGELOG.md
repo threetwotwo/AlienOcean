@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No spray seen through the water (2 Jan 2027, motes thread)
+- What you will see: under water in a storm over deep water there are no white streaks beside her any more.
+- Cause: the spray that a storm tears off the waves (adapters/godot/spray_parcels.gd) was drawn for an eye under the water too, in front of everything and without the water between. It is not drawn there now, as the other spray never was. Found by the light and fish school threads, who took it for specks. Test: test_storm_dress.gd SD8, SD9 (fails without the mend).
+
 ## The calm garden's pink table coral and its 114 leaf corals are new (2 Jan 2027, big corals thread; placed by the garden picture thread)
 - Gary's card 3:43 PM Bangkok "Put the new pink table coral and new leaf corals in the garden?": "Yes, both".
 - What you will see: the pink table near her start has three shallow dishes with a pale rim instead of speckled flat plates. The pink and violet leaf corals are crowns of thick, round, wavy leaves instead of one pleated sheet with torn edges.
