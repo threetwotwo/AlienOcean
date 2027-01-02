@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The Canyons have room under their time limit again; test_told_alone passes (2 Jan 2027, caves thread)
+- A tenth less a tick in the Canyons (C8 0.96 where the same slow machine gave 1.07 to 1.09): her camera asks all that lives on every second step, sleeping sharks and far flashlight fish live at half the beat, still pools of air under rock are left alone.
+- The hanging sweepers begin where the water has carried them (core/m35_lives/hang.gd): all set off at once to catch up when a place loaded (T4). T7 counted a thought that stands for two ticks as one; it measures per tick now, same limit.
+
 ## The sand at the First Cave's way out has no hole any more (2 Jan 2027, caves thread)
 - What you will see: round the dark low rock to the left of her, where she leaves the cave, the rippled sand goes on. There lay a flat pale patch with a cut edge.
 - Root: `sand_waves.py` left the sand out round a low ledge ("bare"), and the level's old ground showed in the hole. 0.3.0 lets it run on there, thin and even, a finger over the ground. Supersedes sand_out.glb of new_first_cave_r4 (store new_first_cave_r6).
