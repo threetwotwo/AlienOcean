@@ -1,8 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals (not in the game yet)
-- What you will see once they are placed: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.
-- `tools/reef/kit/hero_leaf.py` 0.4.0: three new shapes (w4, w5, w6); paint "sea" in `hero_plate.py` is a cooler teal. Pack mint_leaves_v319. Supersedes kf_plate_b1, b2, b3 mint v264, v265 and v273 once placed.
+## 0.6.0-dev (2 Jan 2027, big corals thread): new mint leaf corals in the calm garden
+- What you will see: the 46 mint green plates of the calm garden are crowns of smooth, wavy leaves in the teal of the branching corals beside them, instead of one pleated sheet with torn edges.
+- `tools/reef/kit/hero_leaf.py` 0.4.0: three new shapes (w4, w5, w6); paint "sea" in `hero_plate.py` is a cooler teal. Pack mint_leaves_v319. Supersedes kf_plate_b1, b2, b3 mint v264, v265 and v273. Gary's card, 2 Jan, 7:06 PM Bangkok: "Yes, put them in". All 2,212 corals stand on rock; one lavender fan that stood through the new leaves moved 17 cm. `fetch_fast.py` with ONLY=<pack> fetches one pack in seconds.
 
 ## 0.6.0-dev (2 Jan 2027, speed thread): the game no longer stands still where the light of a place changes
 - What you will see: swimming out of the calm garden towards the Canyons, and in and out of the First Cave, goes on without a stop. Same picture.

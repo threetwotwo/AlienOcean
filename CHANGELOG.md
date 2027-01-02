@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's 46 mint green plates are new leaf corals (2 Jan 2027, big corals thread; placed by the garden picture thread on Gary's card of 7:06 PM Bangkok, "Yes, put them in")
+
+- Crowns of smooth, wavy leaves in the teal of their neighbours instead of one pleated sheet with torn edges: kf_plate_w4, w5, w6_mint_v319 for kf_plate_b1, b2, b3_mint v264, v265, v273, in the same places. Store: assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar.
+- Checked and not checked: see the pull request.
+
 ## Three new rocks on her way out: big cliff, first tall rock, the rock before the Canyons' door (2 Jan 2027, rock thread; in the game on Gary's three cards, 17:40 Bangkok, "Yes, put it in")
 
 - One old rock that her way cut in two: the big cliff (v8_head_cliff_e8 for e6) and the first tall rock across from it (v8_head_tall_e for v8_head_tall_c) have the same level layers. The last rock before the door (v8_head_door_a for v8_head_isle_p2_w2) has the Canyons' flat slabs in a stone between the two places' colours (coats "pale", "door", "slate" in dress_cell.gd).
