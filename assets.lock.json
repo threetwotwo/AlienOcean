@@ -53256,6 +53256,13 @@
    "bytes": 21176,
    "store": "project files assets/creatures/lives/thalassoma_lunare_male_r1_jan2.tar",
    "built_by": "creatures/tracer: python -m species_tracer.life (creatures/tracer/README.md), then creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees_nest_r1/dish.glb",
+   "md5": "886d784acf5180affa3023e25ab457dc",
+   "bytes": 257948,
+   "store": "project files assets/world/coral_trees_nest_r1.tar",
+   "built_by": "engine/godot/tools/blockout/nest_dish.py"
   }
  ]
 }
