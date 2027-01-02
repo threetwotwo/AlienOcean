@@ -9,6 +9,12 @@ day the milestone was reached.
 - ROOT CAUSE mended: her blue shoulder straps looked cut in two whenever she reached forward. Since 28 Dec the cloth beside a strap went with the arm while strap and cloth under it stayed with the trunk, so it folded over the strap. Both go over in one even slope now.
 - girl.glb and the suit's two big sheets come from light_r28.tar (before: light_r25.tar). Face, skin, hair and hands unchanged.
 
+## The Canyons' floor is whole again before the cave, and one strange rock belongs (2 Jan 2027, caves thread)
+- What you will see: on the last 35 metres to the First Cave she swims over one bed of sand. Before, sharp scraps of grey rock and sand cut through each other. The big smooth grey rock on her left wears the same colour as the walls round it.
+- Root of the scraps: the tunnel is carved from one body of rock with a floor of its own, at the height of the place's ground. `tools/blockout/sand_over_floor.py` (new, with `mesh_dump.gd`) lets the sand win: it lies level across the tunnel, just over the middle of that floor; the sloping sides stay rock, with their corals. 27 of 11,825 corals that would have stood in sand are out.
+- Root of the strange rock: it was the ground's own steep side where no wall covers it, in the lagoon's stone. A place's record may now say "ground": {"rock": [colour, its cracks]} (`blockout/blockout_level.gd`).
+- After a new build with canyons_level.py and canyon ground: run mesh_dump.gd, then sand_over_floor.py --way "81,-11;76,-16;70,-18;60,-22.5;54,-25.5;48,-26;43,-24.2".
+
 ## The calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (2 Jan 2027, garden picture thread; asked by the caves thread, agreed with the light thread)
 - What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
 - Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
