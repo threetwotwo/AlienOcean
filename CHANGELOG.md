@@ -9,6 +9,11 @@ day the milestone was reached.
 - The shrimp maker knows mothers now: record word `eggs`, built with `--eggs`; her tail plates hang lower and wider round the eggs and one sees them through her clear flanks. Replaces the beads hung under the tail, which Gary had sent back.
 - Rough: no fanning of her own yet; about twice life size; not seen at night, not timed on the Mac. Details: `engine/godot/CHANGELOG.md`.
 
+## Clean edges on her suit, and a shoulder strap that stays whole (2 Jan 2027, girl model thread)
+- The blue edge of both white shoulder patches is an even line all the way round: it was measured flat from the front, now along the cloth (`suit_fine/top.py` Edge, patch()). The round badge is a true circle with a clean picture, the blue cord on both cuffs has one width (`suit_fine/trims.py`).
+- ROOT CAUSE mended: her blue shoulder straps looked cut in two whenever she reached forward. Since 28 Dec the cloth beside a strap went with the arm while strap and cloth under it stayed with the trunk, so it folded over the strap. Both go over in one even slope now.
+- girl.glb and the suit's two big sheets come from light_r28.tar (before: light_r25.tar). Face, skin, hair and hands unchanged.
+
 ## The Canyons' floor is whole again before the cave, and one strange rock belongs (2 Jan 2027, caves thread)
 - What you will see: on the last 35 metres to the First Cave she swims over one bed of sand. Before, sharp scraps of grey rock and sand cut through each other. The big smooth grey rock on her left wears the same colour as the walls round it.
 - Root of the scraps: the tunnel is carved from one body of rock with a floor of its own, at the height of the place's ground. `tools/blockout/sand_over_floor.py` (new, with `mesh_dump.gd`) lets the sand win: it lies level across the tunnel, just over the middle of that floor; the sloping sides stay rock, with their corals. 27 of 11,825 corals that would have stood in sand are out.
