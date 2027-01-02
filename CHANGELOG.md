@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The rock arch on her way out is grown new (2 Jan 2027, rock thread; Gary's card 12:50Z: "Yes, put it in")
+- What you will see: one arch whose layers run from foot to foot over the top, in large calm planes, paler, without the old torn edges. The rock before the Canyons' door stands framed in its opening. 105 broken stones round it wear its colour. It is heavier than the old one, with a thicker span.
+- `v8_head_arch_e` replaces `v8_head_arch_d` (row 1 of sandboxes/calm_garden/way_out.json), sand `way_span`, moss `arch_v305`, store rocks_arch_r3. Record: tools/rock_cast/cuts/arch_event.json (--cell .08) and arch_worn.json.
+- `worn_beds.py` 0.3.0: `slits` closes short upright gaps between two blocks (they read as keyholes), the grooves along the layers stay. A wavy line like a worm came from the stone skin's own joints: `"joints" 0` in the field file.
+
 ## The calm garden's 46 mint green plates are new leaf corals (2 Jan 2027, big corals thread; placed by the garden picture thread on Gary's card of 7:06 PM Bangkok, "Yes, put them in")
 
 - Crowns of smooth, wavy leaves in the teal of their neighbours instead of one pleated sheet with torn edges: kf_plate_w4, w5, w6_mint_v319 for kf_plate_b1, b2, b3_mint v264, v265, v273, in the same places. Store: assets/world/lagoon_keyframe/style_nemo/mint_leaves_v319.tar.
