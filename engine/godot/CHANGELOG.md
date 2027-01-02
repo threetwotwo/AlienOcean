@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, fish schools thread): the eating test knows two trevallies
+- `tests/test_eats.gd` B3 failed since PR 1111: it allowed one fish that lets the water run through its mouth at speed, and asked every one of them to gape as the bluefin does (.34). The bigeye is right: in Gary's photo of their school every mouth is all but shut (`ajar` .06). B3 now holds each such fish to its own record, the bluefin still to over .3. Planted fault `--fault pump` fails it. Words in `gaits.json` and `fish/EATS.md` say the same.
+
 ## 0.6.0-dev (2 Jan 2027, light thread): the calm garden's way out takes the Canyons' light; rooms of the day only
 - `world_dress/light/calm_garden.json`: one room round the door to the Canyons (whole within 6 m of (108, 62), fading over 30 m): clearer, bluer water, a stronger sun ("beam"), cream sand (the floor's paint numbers go with the light, else the sand turns yellow green). It names no "ev", which would switch her adjusting eye off in the whole garden.
 - New for rooms: `"by_day": true` gives way to the level's own light as night falls. Without it this room made the moonlit sand twice as bright. `tests/test_level_light.gd` T34.
