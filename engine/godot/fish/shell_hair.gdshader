@@ -18,6 +18,7 @@ uniform float mirrors = 1.0;          // how much its walls mirror: beside a fis
 #define CL_WRAP 0.9
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
+#include "res://look/screen_ao.gdshaderinc"      // (own_shade: where one sees through it, the screen's shade is that of what lies behind it, so it takes the one worked out in its maker)
 varying float cover;
 varying float shade;
 varying float soft;
@@ -46,7 +47,7 @@ void fragment() {
 	float z = water_y - cl_wpos.y; vec3 fl = z > 0.0 ? 0.5 * (creature_fill_veiled(z, 0.9) + creature_fill_veiled(z, 0.4)) : water_amb_ref;
 	vec3 bx = w_box_radiance(cl_wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)); if (bx.x >= 0.0) fl = bx;      // the light of this very place, as on its solid parts (fish/shell.gdshader): lit as in open water, clear flesh glowed like cream under a roof of coral
 	float own_k = 1.0;
-	EMISSION = cl_dalb * fl * mix(shade, 1.0, mix(0.5, 0.75, soft)) * mix(1.0, 0.75 + 0.6 * edge * (1.0 - shell_coat), soft);
+	EMISSION = cl_dalb * fl * own_shade(mix(shade, 1.0, mix(0.5, 0.75, soft))) * mix(1.0, 0.75 + 0.6 * edge * (1.0 - shell_coat), soft);
 	if (shell_coat * cloud > 0.0) { float up_ = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y; EMISSION *= mix(vec3(0.58, 0.48, 0.40), vec3(1.22, 1.18, 1.10), smoothstep(-0.80, 0.70, up_)); }      // (a full body: lit from above, warm and dim below, where the light comes through it)
 	if (dense > 0.0) {      // as in fish/shell.gdshader: its lower half lies in its own cool shade, its back in the open water's light
 		vec3 dn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), dv = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); float up = 0.5 + 0.5 * dn.y; vec3 df = bx.x >= 0.0 ? bx : z > 0.0 ? creature_fill_veiled(z, up) : water_amb_ref;

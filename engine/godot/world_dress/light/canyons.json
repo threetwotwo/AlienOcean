@@ -10,7 +10,7 @@
  "water": {
   "cdom": 0.022,
   "tint_from": 16,
-  "silt": 0.75,
+  "murk": 2.3, "ev_storm": 6.0, "silt": 0.75,
   "clear": 11,
   "eye": 0.95,
   "glow": 6,
@@ -33,7 +33,7 @@
   "sand_slope": 1.0,
   "net": 0.11,
   "net_to": 24.0,
-  "motes_far": 0.3,
+  "motes_n": 45.0,
   "veil": 0.0,
   "wind": 4.0,
   "fetch": 20.0,

@@ -13,11 +13,11 @@ var bad := 0
 func _res(what: String, ok: bool, msg: String) -> void: bad += int(not ok); print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", what, msg])
 func _flat(p: Vector3, _u: Vector3) -> Vector3: return Vector3(p.x, 0, p.z)
 func _new(kind: String, body: String, n: int) -> Array:
-	var a: ShellAnimal = load("res://fish/%s.gd" % body).new(); root.add_child(a); a.dress("", n); a.ground = _flat; a.eye_at = a.get_global_position; a.move_as(kind, n, body); var m := ShellMind.new(a, n); m.start(Vector3.ZERO, Vector3.FORWARD); return [a, m]
+	var of: String = ShellWays.file().kinds.get(body, {}).get("like", body); var a: ShellAnimal = load("res://fish/%s.gd" % of).new(); root.add_child(a); a.dress("" if of == body else body.trim_prefix(of + "_") + "/", n); a.ground = _flat; a.eye_at = a.get_global_position; a.move_as(kind, n, of); var m := ShellMind.new(a, n); m.start(Vector3.ZERO, Vector3.FORWARD); return [a, m]
 
 func _process(_d: float) -> bool:
 	var g := OS.get_cmdline_user_args(); var kinds: Array = ShellWays.file().kinds.keys()
-	if g.is_empty() or "name" in g: _names(kinds, "same" in g)
+	if g.is_empty() or "name" in g: _names(kinds.filter(func(k): return not ShellWays.file().kinds[k].has("like")), "same" in g)      # (a mother is of her kind, and does what she does with eggs the one body has not)
 	if not "name" in g and not "cut" in g: for k in kinds: if g.is_empty() or k in g: _sound(k)
 	if not "name" in g: for k in kinds: if g.is_empty() or k in g: _cuts(k, "loose" in g)
 	print("%d failed" % bad); quit(int(bad > 0)); return true
