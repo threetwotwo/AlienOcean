@@ -29,7 +29,10 @@ float caus_pool(vec3 p) {
 	if (water_caus_pool0.z <= 0.0) return 1.0;
 	return mix(water_caus_pool0.w, max(water_caus_pool1.w, 1.0), max(caus_pool1(p, water_caus_pool0), caus_pool1(p, water_caus_pool1)));   // pool1.w: the net's gain inside (bigger, readable ribbons)
 }
-#define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(SUN_SCREEN(wpos), wpos, px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : lamp_under(wpos, px, t, k))
+#ifndef SUN_POS
+#define SUN_POS(p) (p)      // (where the water is asked for: a thing that waves bare is in the air below the still level too, look/wet.gdshaderinc)
+#endif
+#define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(SUN_SCREEN(wpos), SUN_POS(wpos), px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : lamp_under(wpos, px, t, k))
 // a local light (sandbox thread, 11 Dec): over an enclosed water (an aquarium's lamps over its tank) it comes down through the
 // still surface like the sun: dimmed by Kd with depth and carrying the light net under that surface; anywhere else w_lamp_k
 vec3 lamp_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
