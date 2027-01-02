@@ -19,6 +19,7 @@ const MAX_SPEED := 5.2        # m/s; she sprints slower than this
 const THRUST := 7.0; const RAMP := 0.08                            # m/s2; s to follow a change of thrust
 const ROUND_HER := 0.95         # m: how wide he goes round her on his way to the other side
 const DODGE := 12.0; const HASTE := 1.4      # 1/s more on his thrust as he makes room for her; how much harder he may push then
+const LATE_SPEED := 6.6; const LATE := Vector2(2.2, 4.0)      # m/s when he has fallen behind, and from how far off (m): in a stream she goes at 5 m/s, and he lost half a metre each second
 const PULL := 1.9             # 1/s: speed asked for per metre still to go
 const DRAG_LIN := 0.35; const DRAG_QUAD := 0.055                    # of its speed through the water
 const TURN_MAX := 2.4; const TURN_HALF := 0.22; const LEAN_HALF := 0.30                    # rad/s; s
@@ -32,7 +33,7 @@ var swap_t := 0.0; var bob := 0.0; var lost := false
 var look_at = null            # Vector3 it looks at, null = where she goes
 var errand = null             # Vector3 it goes to and waits at instead of its place beside her, null = none
 
-func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF
+func place(p: Vector3, y := 0.0) -> void: pos = p; vel = Vector3.ZERO; push = Vector3.ZERO; yaw = y; yaw_to = y; yaw_v = 0.0; lost = false; wall_at = null; free_of = Vector3.INF; trail.clear(); by = Vector3.INF
 
 ## critically damped spring, exact for any dt -> [x, v]
 static func _spring(x: float, v: float, goal: float, half: float, dt: float) -> Array:
@@ -101,6 +102,8 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	if env != null and room - pos.distance_to(goal) < RADIUS + 0.12: goal = _free(goal, env, 3)
 	goal.y = minf(goal.y, water_top - RADIUS - 0.1)
 	lost = goal.distance_to(pos) > LOST
+	if env != null and errand == null and not her.has("hull"): goal = _her_way(dt, goal, her, env)
+	else: trail.clear(); by = Vector3.INF
 	var hv: Vector3 = her.vel if errand == null else errand_vel; var soft := Vector3.ZERO
 	if not wall.is_empty() and wall.dist < RADIUS + 0.12: soft = wall.normal * (RADIUS + 0.12 - wall.dist) * 14.0
 	# his seat before a ship swings round with its nose: without that part of the speed he drifts out sideways in every bend
@@ -111,7 +114,9 @@ func step(dt: float, her: Dictionary, env = null, water_top := INF, now := Vecto
 	var p0 := pos
 	# the flight itself in steps of 1/120 s at most, so it is the same at every tick rate; her place and the goal glide on with her
 	var fast: float = SHIP_SPEED if her.has("hull") else MAX_SPEED; var most: float = SHIP_THRUST if her.has("hull") else THRUST
-	var hold := hv * (DRAG_LIN + DRAG_QUAD * hv.length()) if lands else Vector3.ZERO      # over a lid he stands against the water at the ship's own speed, or he would hang half a metre behind it
+	# over a lid, and when he has fallen behind, he stands against the water at her own speed, or he would hang half a metre behind it
+	var hold := hv * (DRAG_LIN + DRAG_QUAD * hv.length()) if lands else Vector3.ZERO
+	if not her.has("hull") and not lands: var late := smoothstep(LATE.x, LATE.y, pos.distance_to(her.pos)) if errand == null else 0.0; fast = lerpf(MAX_SPEED, LATE_SPEED, late); hold = hv * (DRAG_LIN + DRAG_QUAD * hv.length()) * late; most = THRUST * (1.0 + 0.6 * late)
 	if lands: most = CALL_THRUST
 	var n := maxi(1, ceili(dt * 120.0 - 1e-6)); var h := dt / n; goal -= hv * dt
 	for i in n:
@@ -187,5 +192,36 @@ func _stay_out(env) -> void:
 		var n: Dictionary = env.nearest_surface(pos, RADIUS + 0.1)
 		if n.is_empty() or n.dist >= RADIUS - 0.0005: return      # (pushed out to just there, it would else ask twice more for a hair's breadth)
 		pos += n.normal * (RADIUS - n.dist); vel -= n.normal * minf(vel.dot(n.normal), 0.0)
+
+## Rock between him and his place (a bend, a door, a way up a shaft): straight at it he would press against the wall until she is out of reach. Then he takes the way she came, which is wide enough for him:
+## the newest spot of it that he sees. (2 Jan 2027: in the Canyons' chimney he stayed behind a wall until she was 18 m off.)
+const STEP := 0.5; const STEPS := 48      # m between two spots of her way, and how many he remembers
+const ASK_WAY := 0.12; const LOOKS := 8      # s between two looks whether the straight way is open; spots asked about in one of them
+var trail: Array[Vector3] = []; var by := Vector3.INF; var way_t := 0.0      # by = the spot he goes to now, INF = straight
+func _her_way(dt: float, goal: Vector3, her: Dictionary, env) -> Vector3:
+	if trail.is_empty() or trail[-1].distance_to(her.pos) > STEP:
+		trail.append(her.pos)
+		if trail.size() > STEPS: trail.pop_front()
+	way_t += dt; var far := pos.distance_to(goal)
+	if far < 0.8: by = Vector3.INF; return goal
+	if way_t > ASK_WAY - 1e-6:
+		way_t = 0.0; var was := by; by = Vector3.INF
+		if not env.ray(pos, goal).is_empty():
+			var at := trail.size() - 1; var n := 0; var seen := Vector3.INF
+			while n < LOOKS and at >= 0:
+				if env.ray(pos, trail[at]).is_empty():
+					if not seen.is_finite(): seen = trail[at]
+					if _fits(pos, trail[at], env): by = trail[at]; break
+				n += 1; at -= 1 if n < 4 else 3
+			if not by.is_finite(): by = seen if seen.is_finite() else was
+	if not by.is_finite(): return goal
+	var to := by - pos; return by if to.length() < 0.3 else pos + to.normalized() * maxf(to.length(), minf(far, 2.2))
+
+## Seen is not enough: under the edge of a roof he sees the spot over it and can't come out. There is room for most of him all along?
+const FITS := 0.26
+func _fits(a: Vector3, b: Vector3, env) -> bool:
+	var n := clampi(ceili(a.distance_to(b) / 0.45), 1, 4)
+	for i in range(1, n + 1): if not env.nearest_surface(a.lerp(b, float(i) / n), FITS).is_empty(): return false
+	return true
 
 func basis() -> Basis: return Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)

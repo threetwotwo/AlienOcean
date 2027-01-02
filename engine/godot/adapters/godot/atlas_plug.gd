@@ -105,7 +105,12 @@ static func _as_fish(s: Dictionary) -> Dictionary:
 	return s
 
 ## The water moves him as it moves her
+## (asked every fourth tick and followed softly: a place's current hardly changes in between, and in the Canyons the question cost a fifth of all he costs)
+var _cur := Vector3.ZERO; var _cur_to := Vector3.ZERO
 func _current(p: Vector3, services) -> Vector3:
+	if ticks % 4 == 2 or ticks < 3: _cur_to = _current_at(p, services)
+	_cur = _cur_to if ticks < 3 else _cur.lerp(_cur_to, 0.25); return _cur
+func _current_at(p: Vector3, services) -> Vector3:
 	var w = services.water; return w.current(p, _game.clock.t) if w != null and w.has_method("current") and w.level > -999.0 else Vector3.ZERO
 
 ## the lid he may come down on: of the ship she sits in, and of the one he is still on when she has left it
