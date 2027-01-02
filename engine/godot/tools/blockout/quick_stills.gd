@@ -59,10 +59,10 @@ func _part(named: String, file: String) -> void:
 	var was: Node = null
 	for q in root.find_children("*", "Node3D", true, false): if q.get_meta("part_of", String(q.name)) == "Beside_" + named: was = q
 	if was == null: push_error("no part %s in this level" % named); return
-	var b: Node3D = was.get_script().new(); b.part = true; b.at_side_of = was.at_side_of; b.field = was.field; was.get_parent().add_child(b)
-	if file != "": b.setup(file, [], was.lift)
-	else: b.lift = was.lift
-	b.name = "Part_" + named; b.set_meta("part_of", "Beside_" + named); was.queue_free(); print("PART %s from %s" % [named, file])
+	var b: Node3D = was.get_script().new(); b.part = true; b.at_side_of = was.at_side_of; b.field = was.field; var up: float = was.lift; var by := was.get_parent(); var swing: float = ReefCell.swing
+	was.free()      # first: a part that goes sets the corals' shared coat back (scene_place.gd _reef), and the one that comes puts it on again
+	if file == "": file = "user://no_part.json"; var none := FileAccess.open(file, FileAccess.WRITE); none.store_string('{"stones": [], "reef": []}'); none.close()
+	by.add_child(b); b.setup(file, [], up); ReefCell.swing = swing; b.set_meta("part_of", "Beside_" + named); print("PART %s from %s" % [named, file])
 
 
 ## The second of the sea's clock at which the gaps of sun (adapters/godot/sun_map.gd) give "at" the wanted share, held there; as in tools/fish_close.gd
