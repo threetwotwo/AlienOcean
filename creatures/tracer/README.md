@@ -57,6 +57,15 @@ of its photo, turned into that frame by two landmarks (mouth front, tail root), 
 `mouth` = where the closed lips' line ends (`corner`; the jaws' bones go along up to the joint) and how tall the upper lip stands (`lip_up`, tip and corner).
 `bands` = the two edges of each white band of a coat, in the same frame, for a mark drawn by outlines. Photos under a non-commercial licence are for measuring only. The head's inner parts, nostrils, cheek bones and unmeasured fins ride along (`creature_maker/reseat.py`).
 
+## One species, several lives (life.py)
+
+`python -m species_tracer.life young|old|full|rare GROWN.json [...] OUT.json` writes a whole second record from a grown fish's: the young one, the one old and big fish of a place, a female full of eggs, a seldom
+colour (`--coat gold|pale|dark`). The maker builds it like any record and knows nothing of age; the grown fish's record is only read.
+A young fish is no small grown one (a young longfin batfish stands three times as tall as it is long), so `young` needs its own `living/<species>_young.json`: shape, eye, mouth, jaw joint (`jaw_joint`), gill cover,
+fins, colours, marks, iris and length (`life`), read off photos of young ones. What is missing is named and nothing is written. `old` and `full` bend the grown fish's own shape under `LIFE_LIMIT`; `old` also gets
+healed nicks in its fins (the same `--seed`, the same fish) and a duller coat. A fish in a hard shell (boxfish, cowfish) cannot swell: do not use `full` on one. In a living file's marks the word `dense` (0 to 1)
+keeps a mark's colour solid where it runs on over a clear fin.
+
 ## From photos to a close fish, step by step (ready.py, read_living.py, read_coat.py)
 
 What a species still lacks: `python -m species_tracer.ready RECORDS...`, eight steps (shape, eye, fins, face, colours, fin colours, marks, iris), each its own, part or none.

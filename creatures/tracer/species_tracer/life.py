@@ -87,9 +87,11 @@ def young(A, LV):
 def bend(D, S):
     """shape.push under a life's limits; the grown fish's own style push stays in the record and is laid on at the build as ever"""
     from creature_maker import shape
-    was = shape.LIMIT
+    was, O = shape.LIMIT, D['record']['outline']; at = {k: [p[0] for p in O[k]] for k in ('top', 'bot')}
     try: shape.LIMIT = LIFE_LIMIT; shape.push(D['record'], S)
     finally: shape.LIMIT = was
+    for k, u in at.items():      # (on the grown fish's own stations again: push adds its own between them, and the style's push would then start from points a hundredth of a unit apart: an old snapper's outline could not be faired)
+        P = np.array([p[:2] for p in O[k]], float); O[k] = [[a, round(float(np.interp(a, P[:, 0], P[:, 1])), 3)] for a in u]
     return D
 
 
