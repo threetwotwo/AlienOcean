@@ -64,16 +64,6 @@ class Thorns(Hairs):
         a = A([[i * 5 + j, i * 5 + (j + 1) % 5, i * 5 + 5 + j] for i in (0, 1) for j in range(5)]); b = A([[i * 5 + (j + 1) % 5, i * 5 + 5 + (j + 1) % 5, i * 5 + 5 + j] for i in (0,) for j in range(5)]); f = np.concatenate([a, b]); F = (f[None] + 15 * np.arange(n)[:, None, None]).reshape(-1, 3); P, N = P.reshape(-1, 3), N.reshape(-1, 3); x, y, z = P[F[0]]
         if np.cross(y - x, z - x) @ N[F[0, 0]] < 0: F = F[:, ::-1]
         return P, F, np.repeat(np.asarray(s.on[1], float), 15), np.repeat(np.asarray(s.on[2], float), 15), N
-class Eggs(Hairs):
-    """a clutch: small round eggs side by side on a bed, each looking out its own way; all wear one small picture (u = from the pole that looks out to the one that lies on the bed, v = round it). at, out = where each is and which way it looks; bone = one name an egg"""
-    def __init__(s, name, at, out, r, bone, paint, seed=0, finest=3.):
-        super().__init__(name, np.stack([at, at + unit(A(out, float)) * .01, at + unit(A(out, float)) * .02], 1), r, bone, paint, thin=.25, finest=finest, seed=seed); s.out = unit(A(out, float)); s.dens = 4.; s.high, s.wide = np.pi * float(np.median(s.r)), 2 * np.pi * float(np.median(s.r))
-        s.f = lambda u, v, r=float(np.median(s.r)): np.stack([np.sin(u * np.pi) * np.cos(v * 2 * np.pi), np.sin(u * np.pi) * np.sin(v * 2 * np.pi), np.cos(u * np.pi)], -1) * r
-    def mesh(s):
-        n = len(s.pts); g = np.random.default_rng(s.seed); e = unit(np.cross(s.out, unit(g.normal(size=(n, 3))))); q = np.cross(s.out, e); us = A([0., .25, .53]); m = 6; v = np.linspace(0, 1, m + 1); U, V = np.meshgrid(us, v, indexing='ij'); a, b = (U * np.pi).ravel(), (V * 2 * np.pi).ravel(); D = s.out[:, None] * np.cos(a)[None, :, None] + (e[:, None] * np.cos(b)[None, :, None] + q[:, None] * np.sin(b)[None, :, None]) * np.sin(a)[None, :, None]      # (what lies on the bed is not there: nobody sees it)
-        P = s.pts[:, :1] + D * s.r[:, None, None]; w = m + 1; f = A([t for i in range(len(us) - 1) for j in range(m) for t in (((i * w + j, (i + 1) * w + j, (i + 1) * w + j + 1),) + (((i * w + j, (i + 1) * w + j + 1, i * w + j + 1),) if i else ()))]); F = (f[None] + len(a) * np.arange(n)[:, None, None]).reshape(-1, 3); P, N = P.reshape(-1, 3), D.reshape(-1, 3); x, y, z = P[F[0]]
-        if np.cross(y - x, z - x) @ N[F[0, 1]] < 0: F = F[:, ::-1]
-        return P, F, np.tile(U.ravel(), n), np.tile(V.ravel(), n), N
 def outward(f, u, v, e=2e-3):
     """points of a surface and which way its skin looks there"""
     P = f(u, v); n = unit(np.cross(f(np.clip(u + e, 0, 1), v) - f(np.clip(u - e, 0, 1), v), f(u, v + e) - f(u, v - e))); return P, n
@@ -232,7 +222,7 @@ def build(surfs, bones, R, W, H, k, far=False):
         if far and not s.far: continue
         if isinstance(s, Hairs):
             if k > s.finest: continue
-            p, f, hu, hv, no = s.mesh(); x, y, tw, th = R[s.share or s.name]; c = np.zeros((len(p), 4)); c[:, 0], c[:, 1], c[:, 3] = s.thin, 1, 0. if isinstance(s, Eggs) else PLATE; J = np.zeros((len(p), 4), 'u2'); J[:, 0] = names[s.bone] if isinstance(s.bone, str) else np.repeat([names[b] for b in s.bone], len(p) // len(s.pts)); hv = s.on[0].across(hv) if isinstance(s, Thorns) else hv; Wt = np.zeros((len(p), 4)); Wt[:, 0] = 1
+            p, f, hu, hv, no = s.mesh(); x, y, tw, th = R[s.share or s.name]; c = np.zeros((len(p), 4)); c[:, 0], c[:, 1], c[:, 3] = s.thin, 1, PLATE; J = np.zeros((len(p), 4), 'u2'); J[:, 0] = names[s.bone] if isinstance(s.bone, str) else np.repeat([names[b] for b in s.bone], len(p) // len(s.pts)); hv = s.on[0].across(hv) if isinstance(s, Thorns) else hv; Wt = np.zeros((len(p), 4)); Wt[:, 0] = 1
             own = type(s) is Hairs; half = np.repeat(s.r, 4 * s.pts.shape[1]) * np.tile(np.repeat(thinning(s.pts.shape[1]), 2), 2 * len(s.pts)) * np.tile([-1., 1.], 2 * s.pts.shape[1] * len(s.pts)) if own else 0 * p[:, 0]      # (a hair knows its own half width: the shader keeps it from falling between two pixels)
             for o, a in zip(out, (p, np.stack([(x + hv * tw) / W, (y + hu * th) / H], -1), c, no, J, Wt, np.stack([half, 0 * half], -1) if own else p[:, [0, 2]], np.full(len(p), own))): o.append(a)
             F.append(f + at); at += len(p); tris[s.name] = len(f); continue
