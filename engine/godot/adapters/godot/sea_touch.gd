@@ -306,7 +306,7 @@ func _edge(b: Dictionary, k: Array, x: Transform3D, dt: float, t: float, water_y
 	while b.owed >= 1.0:
 		b.owed -= 1.0; var q: Array = edge[rng.randi() % edge.size()]; var far := pow(rng.randf(), 2.0); _whites.append([q[0] + q[1] * far * 0.55 * size * f, rng.randf_range(0.10, 0.22) * size * (0.7 + 0.8 * far), q[2] * (1.0 - 0.6 * far)])
 	# where a wave runs up against it, it is thrown up: in a few places, on the side it comes from, higher the faster it came (by the photo: one white burst at a time, the rest only pours. A slow swell only pours: thrown a hand high it was a row of white needles)
-	if up > 0.8 and t > float(b.get("burst", -INF)):
+	if up > 1.6 and t > float(b.get("burst", -INF)):      # (a fair sea of 1.5 m only pours too: 2 Jan, seen in the film)
 		var q: Array = []; var best := 0.25; for m in 10: var e: Array = edge[rng.randi() % edge.size()]; var o_: Vector3 = (e[1] - wind * 1.3) / 0.9; var hit: float = e[2] * (0.35 - o_.dot(wind)) * o_.length(); if hit > best: best = hit; q = e
 		if q.is_empty(): return
 		var o: Vector3 = (q[1] - wind * 1.3) / 0.9; b.burst = t + rng.randf_range(0.35, 1.1) * sqrt(size / 2.0); var u := clampf(5.5 * up, 2.5, 13.0) * rng.randf_range(0.7, 1.15); var who := rng.randi() % 4096; var along := Vector3(-o.z, 0, o.x)

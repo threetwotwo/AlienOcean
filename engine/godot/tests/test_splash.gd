@@ -122,7 +122,7 @@ func _run() -> void:
 	var sv := FakeServices.new(); for k in 30: sv.clock.t = 50.0 + k / 60.0; ship.global_position = Vector3(3.0 * k / 60.0, LagoonWaterField.SURFACE_Y + 0.15, 0); mate.atlas.now_.origin = Vector3(4, LagoonWaterField.SURFACE_Y + 0.02, 0); s.plug_tick(1.0 / 60.0, sv)
 	var hid := "ship %d" % ship.get_instance_id(); var at := s.stands(hid); var parts: Array = SeaTouch.parts_of(ship.rec.hull_balls); var vol := 0.0; for q: float in parts[2]: vol += q
 	_say("SP18", at.size() == 2 and absf(at[0].y - LagoonWaterField.SURFACE_Y) < 0.1 and s.stands("atlas").size() == 2 and parts[0].size() < 24 and vol > 6.0 and vol < 16.0 and s.stands("nobody").is_empty(), "the ship (%d parts, %.1f m3) and Atlas lie in the water the sea knows of" % [parts[0].size(), vol]); s.free(); ship.free(); mate.free()
-	# SP19: a rock that stands in the sea is white along its REAL edge (2 Jan 2027: a few balls told to the sea know no edge), all round, the more the harder the sea washes it, and not at all in a still lagoon
+	# SP19: a rock that stands in the sea is white along its REAL edge (2 Jan 2027: a few balls told to the sea know no edge), all round, the more the harder the sea washes it, and not at all in a still lagoon. (Waves of 45 cm: a little, .05 and more; it was .15 while a third more patches were laid, which a critic called flat and solid)
 	var rock: Node3D = (load("res://assets/world/lagoon_keyframe/kf_boulder_1.glb") as PackedScene).instantiate(); root.add_child(rock); for q: Node in rock.find_children("*_0?", "MeshInstance3D", true, false): q.free()
 	rock.scale = Vector3.ONE * 5.0; rock.position = Vector3(0, LagoonWaterField.SURFACE_Y - 1.9, 0); var laid := []; var off := 0.0; var round_ := {}; var costs := 0.0
 	for high: float in [0.05, 0.45, 1.0]:
@@ -138,7 +138,7 @@ func _run() -> void:
 				off = maxf(off, near); round_[floori(atan2(q[0].z, q[0].x) / TAU * 8.0)] = true
 			if high == 1.0: costs += s._us / 360.0; s._us = 0
 		laid.append(sum_); s.free()
-	rock.free(); _say("SP19", laid[0] < 0.01 and laid[1] > 0.15 and laid[2] > 3.0 * laid[1] and off < 1.0 and round_.size() == 8, "white laid round a rock of 5 m in 6 s: %.2f, %.1f, %.1f m2 in waves of 5, 45, 100 cm, at most %.2f m from its edge, on %d of its 8 sides" % (laid + [off, round_.size()]))
+	rock.free(); _say("SP19", laid[0] < 0.01 and laid[1] > 0.05 and laid[2] > 3.0 * laid[1] and off < 1.0 and round_.size() == 8, "white laid round a rock of 5 m in 6 s: %.2f, %.1f, %.1f m2 in waves of 5, 45, 100 cm, at most %.2f m from its edge, on %d of its 8 sides" % (laid + [off, round_.size()]))
 	# SP8: rest
 	s = _her(3.6, 60.0); _say("SP8", s.until - 1.6 < SeaTouch.STAY + 0.05 and s.until > 1.6, "asleep %.1f s after the last touch at the latest" % (s.until - 1.6)); s.free()
 	# SP10: thinking, without the building of the system (once, while the place loads)

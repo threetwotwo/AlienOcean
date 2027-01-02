@@ -303,7 +303,7 @@ func _on_to_now() -> float:
 	_ease = Vector2.ZERO
 	if _ha_t < 0.0 or _ha.size() != _hb.size() or _ha[1].size() != _hb[1].size() or _ha[0].size() != _hb[0].size(): return 0.0
 	var d := _hb_t - _ha_t; if d <= 0.01 or d >= 0.4: return 0.0
-	var d0 := _ha_t - _h0_t; if _h0_t >= 0.0 and d0 > 0.01 and d0 < 0.4 and _h0.size() == _hb.size() and _h0[1].size() == _hb[1].size() and _h0[0].size() == _hb[0].size(): _ease = Vector2(clampf(time_s - _ha_t, 0.0, 0.35) / d0, 1.0 - clampf((time_s - _hb_at) / (0.6 * d), 0.0, 1.0))
+	var d0 := _ha_t - _h0_t; if _h0_t >= 0.0 and d0 > 0.01 and d0 < 0.4 and _h0.size() == _hb.size() and _h0[1].size() == _hb[1].size() and _h0[0].size() == _hb[0].size(): _ease = Vector2(clampf(time_s - _ha_t, 0.0, 0.35) / d0, 1.0 - clampf((time_s - _hb_at) / (0.95 * d), 0.0, 1.0))
 	return clampf(time_s - _hb_t, 0.0, 0.35) / d
 
 func has_height() -> bool:
