@@ -56,7 +56,7 @@ func _steps(k: String) -> Array:
 		"ride_drop rides":           # the whole ride: three leaps, each higher, then the slide out at the foot
 			var l := [["mark", "in"]]; var u := OS.get_cmdline_user_args(); var ot := float(u[u.find("--off") + 1]) if "--off" in u else 0.0; var on := float(u[u.find("--aside") + 1]) if "--aside" in u else 0.0      # how badly she aims, m along and aside
 			for q: Array in [[0.5, 4.2, 16.0, -13.0, "first pool"], [14.0, 18.2, 29.5, -11.0, "second pool"], [27.5, 31.8, 45.5, -11.0, "great pool"]]:
-				l += [_sw(q[0] + ot, on, q[3], 1.0, 0.9)] + [["for", _p(q[1] + ot, on, q[3] - 0.5), 1.0, 1.6]] + [["look", _p(q[2], 0, q[3] + 2.5), 0.3], ["leap", _p(q[1] + ot, on, 0.0), _p(q[2], 0, 1.0), 2.0, 8.0], ["for", _p(q[2], 0, -3.0), 1.0, 3.0], ["mark", q[4]]]
+				l += [_sw(q[0] + ot, on, q[3], 1.0, 2.4 if q[0] > 9.0 else 0.9)] + [["for", _p(q[1] + ot, on, q[3] - 0.5), 1.0, 1.6]] + [["look", _p(q[2], 0, q[3] + 2.5), 0.3], ["leap", _p(q[1] + ot, on, 0.0), _p(q[2], 0, 1.0), 2.0, 8.0], ["for", _p(q[2], 0, -3.0), 1.0, 3.0], _again(l.size(), _p(q[2], 0, 0.0), _p(q[1], 0, 0.0)), ["mark", q[4]]]
 			return l + [["look", _p(50, 1, -7), 2.0], _sw(46, 0.5, -8.0, 1.0, 1.5), ["for", _p(58, 2, -9.6), 1.0, 5.0], ["for", _p(72, 2, -9), 1.0, 4.0], ["mark", "out at the foot"], ["end"]]
 		"ride_drop surface":         # leaps from close under the surface each time, without the dive
 			return [_sw(1.0, 0, -2.0, 1.0, 1.0), ["leap", _p(4.2, 0, 0.0), _p(16, 0, 1.0), 2.0, 6.0], ["for", _p(16, 0, -2.0), 1.0, 3.0], ["mark", "after one"], _sw(15, 0, -2.0, 1.0, 1.5), ["leap", _p(19.5, 0, 0.0), _p(29.5, 0, 1.0), 2.0, 6.0], ["for", _p(29.5, 0, -2.0), 1.0, 3.0], ["mark", "after two"], ["end"]]
@@ -103,6 +103,11 @@ func _turned() -> bool: return _puz().stones.any(func(q): return absf(q.x) >= 0.
 
 func _rest(id: String, look: Vector3, ahead := 2.2) -> Array: return ["until", func() -> bool: var r: Dictionary = _puz().rivers.filter(func(q): return q.id == id)[0]; return r.gain < 0.6 and BlockoutPuzzle.breath(r, _puz().t + ahead) < 0.6 and BlockoutPuzzle.breath(r, _puz().t + ahead * 0.6) < 0.6, look]      # (the middle too: else the end of one rest and the start of the next pass for one)
 func _full(id: String, look: Vector3, ahead := 1.8) -> Array: return ["until", func() -> bool: var r: Dictionary = _puz().rivers.filter(func(q): return q.id == id)[0]; return r.gain > 0.8 and BlockoutPuzzle.breath(r, _puz().t + ahead) > 0.8, look]
+var _tries := {}
+func _again(from: int, there: Vector3, here: Vector3) -> Array: return ["until", func() -> bool:      # still on this side of the rim: dives and tries once more, as a player would, up to five times
+	var her: Vector3 = g.girl.centre(); _tries[from] = _tries.get(from, 0) + 1
+	if Vector2(her.x - here.x, her.z - here.z).length() < Vector2(her.x - there.x, her.z - there.z).length() and _tries[from] < 6: marks.append([snappedf(g.clock.t, 0.01), "misses, again"]); i = from - 1
+	return true, there]
 func _finale(waits: bool) -> Array:
 	_off = 0.0; var l := [_sw(158, -2.2, -2.8, 0.9), ["mark", "sees the ring"], _sw(168.5, -1.4, -7.0, 2.0, 1.6), ["mark", "last rock"]]
 	if waits: l += [_sw(168.3, -2.0, -7.2, 0.7, 0.8), ["look", _p(184, 2, -9), 0.6], _rest("last", _p(184, 2, -9))]
