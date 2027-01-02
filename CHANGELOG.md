@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Her hair stays brown in the First Cave, no silver-grey moments (2 Jan 2027, girl model thread; found by the caves thread in the film of the whole way)
+- What you will see: beside the sunlit heap and at the way out of the First Cave her hair keeps its warm brown. In open water it looks as before.
+- CAUSE: the shine on her hair, the pale edges on her suit and the gleam on Atlas may take no more than the open water's light at that depth (`w_sheen_here`, 1 Jan). That limit was kept for red, green and blue one by one, so in a well lit spot 18 m down the shine lost the red that is there and kept the deep sea's blue: brown hair in blue light is silver grey.
+- HOW: `look/reef_light.gdshaderinc` `w_sheen_here` now has one limit for brightness, lets the red at the spot through, and never gives more green or blue than the open sea has. `look/girl_hair.gdshader` `sheen_roof`: where rock keeps the sun out, the band of light on her hair is half as strong. Test: `tests/test_sheen_under_roof.gd` SR3, SR4. Her hair's program: 7,161 instructions, was 7,130.
+- Rough: in the cave's lilac light the brightest locks still lean a little to rose. Not checked: the Mac, the garden's own light.
 ## A fish that has seen her keeps an eye on her (2 Jan 2027, fish movement thread; found by the fish maker's thread)
 - `test_fish_senses.gd` F7 (no twitch) failed on main since 28 Dec (PR 856): 6 reversals of a fish's attention a minute, 4 allowed. CAUSE: she was lost at a hard line at the rim of its sight, and since each fish swims its own way the trevally really turns in arcs, so one degree of turn switched her on and off. Now the eye of a fish that is aware of her turns back after her by up to 20 degrees (ESTIMATE) before she is lost (`core/m31_school/fish_senses.gd` FOLLOW). 3 a minute. New check F15.
 - What changes in play: once a fish has seen her, she is out of its sight only within 10 degrees of straight behind it, not within 30.
