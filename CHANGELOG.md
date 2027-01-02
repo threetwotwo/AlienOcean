@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The anemone shrimps swing their tails in their own way (2 Jan 2027, crab and shrimp movement thread; waits for Gary's card)
+- What you will see: the three at the foot of the big anemones no longer sway gently on the spot. Each swings its raised tail far over to one side, holds it there a moment and swings it to the other, hips going the other way, each in its own time. In between it takes a few quick steps or picks at the rock. When she comes near they turn their faces to her and wave faster; from a rush they flip backward, duck and peek.
+- HOW: a seventh record in `fish/shell_ways.json`; the swing is `_do_tailwave` in `fish/shell_ways.gd`. Named by movement alone with the other six: 84 of 84 clips. No part cuts into another (0 of 182 looks).
+- Three near her: .37 ms a tick, limit .40.
+- Rough: how fast the tail swings (0.95 a second) is an estimate, no measured number was found. Filmed on the lagoon's rock, not beside the anemone. Not timed on the Mac, not looked at by night.
 ## The red cleaner shrimp with eggs looks after them (2 Jan 2027, crab and shrimp movement thread; Gary's card, 10:57 Bangkok: "Yes, put it in")
 - What you will see: she calls less than her mate and keeps her tail high. Her swimming legs beat in slow waves, the eggs sway with them, and every few seconds she lifts the whole tail and lets it down. Now and then one slim claw after the other reaches back under her, feels along the eggs and comes out to her mouth. After a fright she looks to them first.
 - HOW: record `cleaner_shrimp_eggs` ("like" her mate's) in `fish/shell_ways.json`, `_do_brood` and `_do_tend` in `fish/shell_ways.gd`.

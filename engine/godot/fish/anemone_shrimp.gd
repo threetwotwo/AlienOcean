@@ -1,7 +1,7 @@
 ## Anemone shrimp 0.1.0 (Thor amboinensis), about 9 cm here from brow to tail tip, as large as the other shrimps (a living one: 2): amber, with round pearl shields; lives in small groups at the foot of an anemone, tail carried high over its back, and waves it from side to side all the time.
 ## Made by creatures/shell/shrimp.py from records/thor_amboinensis.json. What it shows for each reason (fish/shell_animal.gd feel):
 ##   her: eyes and feelers turn to you, the tail waves faster; food: the small claws pick by turns; rival: tail higher, rises on its legs; fright: it ducks, tail folded over its head.
-## ESTIMATES, no measurement found: how fast it waves (1.1 s) and how far. Its movement record (fish/shell_ways.json) is the movement thread's.
+## ESTIMATES, no measurement found: how fast it waves (1.1 s) and how far. In the game it lives by its own record (fish/shell_ways.json); _act here is only what it does with AO_SHELL_WAYS=0.
 class_name AnemoneShrimp
 extends ShellAnimal
 
