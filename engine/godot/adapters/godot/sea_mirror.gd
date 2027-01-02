@@ -28,6 +28,7 @@ static var SAND_FP := 0.09      # m: with LIGHT the ground is painted in its far
 static var LOD_PX := 3.0
 static var FAR_M := 40.0
 static var shown := false        # the picture is there this frame (water_mirror_on over .5): SeaSurface picks the underside's program by it
+static var rough := false        # a storm's sea is on (WhiteWater.join): its waves break every image, nothing is drawn for it
 static var SHOW := true          # false: built but not drawn (pairs in one run, tools/water_levers.gd "planar")
 var _vp: SubViewport
 var _cam: Camera3D
@@ -103,7 +104,7 @@ func _process(_dt: float) -> void:
 	if cam: cam.cull_mask &= ~(1 << (MIRROR_LAYER - 1)); SeaFloorMap.hide_from(cam)
 	var deep := lvl - cam.global_position.y if cam else 0.0
 	# not from the air, not where no ray of the picture meets the surface (looking down at the sand), and not from so deep that the water hides the image
-	if cam == null or not SHOW or not is_finite(lvl) or deep < 0.0 or deep > DEEP_M or (deep > 1.0 and SeaSurface.out_of_view(cam, lvl, 0.8)):
+	if cam == null or not SHOW or rough or not is_finite(lvl) or deep < 0.0 or deep > DEEP_M or (deep > 1.0 and SeaSurface.out_of_view(cam, lvl, 0.8)):
 		RenderingServer.global_shader_parameter_set("water_mirror_on", 0.0); shown = false
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _n = 0
 		if _own: _own.visible = false

@@ -23,6 +23,7 @@ layout(set = 0, binding = 6, std140) uniform Ship {
 	vec4 Jet;       // JET, how far it leans out, w where it begins, w where it is full
 	vec4 More;      // how thick it leaves m, how uneven, -, -
 } P;
+layout(r32ui, set = 0, binding = 7) uniform uimage2D Add;      // the wake's map (look/wake_water.glsl): what falls on the water or is beaten white here goes on there. Its middle: More.zw, its size: Wind.w (0 = there is none)
 layout(push_constant, std430) uniform Push { int stage; int a; int b; int c; } Q;
 const int S = 96, AGES = 96;      // stations a side, rows. Columns: port and starboard bow wave, then the same stations of the two rails
 const int HALF = 2 * S;
@@ -45,7 +46,13 @@ float half_(vec2 q) {      // q: along, height (the ship's own m)
 }
 float along(float s) { return mix(P.Hull.y, P.Hull.x, pow(1.0 - s, 1.5)); }      // stations stand closer toward the bow
 
+bool laid(vec2 X, float much) {
+	if (P.Wind.w <= 0.0) return false; ivec2 n = imageSize(Add); vec2 u = ((X - P.More.zw) / P.Wind.w + 0.5) * vec2(n); ivec2 c = ivec2(floor(u)); if (any(lessThan(c, ivec2(3))) || any(greaterThan(c, n - 4))) return true; float r = 0.62 * float(n.x) / P.Wind.w;      // (a patch some .6 m round)
+	for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) { vec2 d = vec2(c + ivec2(i, j)) + 0.5 - u; float w = much * exp(-dot(d, d) / (r * r)); if (w > 0.02) imageAtomicMax(Add, c + ivec2(i, j), uint(1000.0 * w)); }
+	return true;
+}
 void whiten(vec2 X, float much, float runs) {
+	if (laid(X, much)) return;
 	ivec2 c = ivec2(((X - P.Map.xy) / P.Map.z + 0.5) * N); if (any(lessThan(c, ivec2(3))) || any(greaterThan(c, ivec2(N - 4.0)))) return;
 	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { ivec2 q = c + ivec2(i, j); float w = much * (i == 0 && j == 0 ? 1.0 : 0.7); vec4 f = imageLoad(foam, q); if (w > f.r || w > f.g) imageStore(foam, q, vec4(max(f.r, w), max(f.g, 0.75 * w), min(f.b, 0.3), max(f.a, runs))); }
 }
@@ -71,7 +78,7 @@ void roots(int x) {
 	vec3 v = vw + 0.55 * push * out_ + 0.12 * slip + jet * (up + P.Jet.y * out_ * (1.0 + 0.6 * un));      // (seen from the shore: the water stays where the sea has it, is shouldered aside and shot up; the ship drives on past it)
 	float on = smoothstep(P.Jet.z, P.Jet.w, push * (1.0 + 0.55 * un)) * smoothstep(0.03, 0.90, hw) * smoothstep(P.Hull.w + 0.01, P.Hull.w - 0.6, y);      // (no hull, or all of it under water: nothing to throw)
 	if (!first && y < P.Hull.w - 0.05) whiten(X + 0.35 * out_.xy, 0.92 * smoothstep(0.35, 2.4, push * (1.0 + 0.4 * un)), 2.5 + 0.3 * length(rel));      // (churned white all along the line where hull and sea rub, from the stem back: with clean water at its foot the wall stood there like a thing set down)
-	if (!first && x % S < 3) {      // the WASH: across the stern, a little behind it, uneven as the eddies are that the hull and its screw leave
+	if (!first && x % S < 3 && P.Wind.w <= 0.0) {      // the WASH: across the stern, a little behind it, uneven as the eddies are that the hull and its screw leave
 		for (int k = 0; k < 4; k++) { float g_ = (float(k) + 0.5) / 4.0, zz = P.Hull.x - 0.4 - 0.7 * float(x % S); vec3 b_ = isl(M * vec3(side * g_ * max(half_(vec2(P.Hull.x + 2.0, y)), 1.0), y, zz) + P.O.xyz); float lv; vec2 Xb = rest(b_.xy, lv); if (b_.z < lv + 1.2) churn(Xb, clamp(length(P.V.xyz) / 6.0, 0.0, 1.0) * (0.72 + 0.30 * n2(vec2(side * g_ * 3.0 + 11.0, T * 1.6)))); }
 	}
 	float vol = on * P.More.x * ds * max(jet, 0.5) * P.X.w;
