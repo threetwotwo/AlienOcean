@@ -9,6 +9,7 @@ layout(set = 0, binding = 2, std430) restrict buffer D { uint cell[]; };
 layout(set = 0, binding = 3, r32f) uniform restrict writeonly image3D thick;
 layout(set = 0, binding = 4) uniform sampler3D thick_;
 layout(set = 0, binding = 5, rgba16f) uniform restrict writeonly image3D left;
+layout(set = 0, binding = 6, rgba16f) uniform restrict writeonly image3D round_;      // what comes level from +x, -x, +z, -z: a silver side mirrors it
 layout(push_constant, std430) uniform Push { uint turn_; uint pad0; uint pad1; uint pad2; } pc;
 ivec3 spot(uint i) { return ivec3(i % u.n.x, (i / u.n.x) % u.n.y, i / (u.n.x * u.n.y)); }
 #ifdef STEP_LAY
@@ -31,8 +32,8 @@ float through(vec3 q, vec3 way) {      // m2 of fish to a m2 of light on the way
 	return sum * FAR;
 }
 void main() {
-	uint i = gl_GlobalInvocationID.x; if (i >= u.n.x * u.n.y * u.n.z) return; ivec3 c = spot(i); vec3 q = (vec3(c) + 0.5) / vec3(u.n.xyz); float sky = exp(-u.k.z * through(q, vec3(0.0, 1.0, 0.0))), side = 0.0;
-	for (int k = 0; k < 4; k++) { float t = 1.5708 * float(k) + 0.4; vec3 w = vec3(cos(t), 0.0, sin(t)); sky += exp(-u.k.z * through(q, vec3(0.66, 0.75, 0.66) * w + vec3(0.0, 0.75, 0.0))); side += exp(-u.k.z * through(q, w)); }
-	imageStore(left, c, vec4(exp(-u.k.y * through(q, u.sun.xyz)), sky / 5.0, side / 4.0, exp(-u.k.z * through(q, vec3(0.0, -1.0, 0.0)))));
+	uint i = gl_GlobalInvocationID.x; if (i >= u.n.x * u.n.y * u.n.z) return; ivec3 c = spot(i); vec3 q = (vec3(c) + 0.5) / vec3(u.n.xyz); float sky = exp(-u.k.z * through(q, vec3(0.0, 1.0, 0.0))); vec4 side;
+	for (int k = 0; k < 4; k++) { float t = 1.5708 * float(k) + 0.4; sky += exp(-u.k.z * through(q, vec3(0.66 * cos(t), 0.75, 0.66 * sin(t)))); vec3 w = k < 2 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0); side[k] = exp(-u.k.z * through(q, (k & 1) == 0 ? w : -w)); }
+	imageStore(left, c, vec4(exp(-u.k.y * through(q, u.sun.xyz)), sky / 5.0, dot(side, vec4(0.25)), exp(-u.k.z * through(q, vec3(0.0, -1.0, 0.0))))); imageStore(round_, c, side);
 }
 #endif

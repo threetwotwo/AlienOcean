@@ -32,7 +32,7 @@ func _ready() -> void:
 	var rec := Species.params(species_id); var aid: String = Body.styled_id(rec.get("asset", "")); var lk: Dictionary = (rec.get("look", {}) as Dictionary).duplicate(); lk.merge(look, true); asset = Body.load_species(aid, lk)
 	if asset.is_empty(): push_error("SchoolCrowd: no body for " + species_id); set_process(false); return
 	if body_m <= 0.0: body_m = asset.bl_m
-	var p := Species.params(species_id, body_m, overrides); if home_radius_m >= 0.0: p.R_home = home_radius_m / body_m
+	var p := Species.by_size(Species.params(species_id, body_m, overrides), count, overrides); if home_radius_m >= 0.0: p.R_home = home_radius_m / body_m
 	sim = Gpu.new(); sim.setup(p, count, seed_, body_m, global_position)
 	if path.size() >= 3: sim.set_path(Array(path).map(func(q): return (q - global_position) / body_m), (path_speed_m if path_speed_m > 0.0 else 0.9 * p.v0 * body_m) / body_m); sim.p.lead_n = maxi(1, roundi(lead_frac * count))
 	gait = Gait.new(Journey.record(String(rec.asset)).body, asset.swim, 1, 1); _dress(p); _individuals(); var scen := get_world_3d().scenario; var rs := RenderingServer
@@ -149,7 +149,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and is_inside_tree(): for k in _inst.size(): RenderingServer.instance_set_visible(_inst[k], is_visible_in_tree() and _cap[k] > 0 and _on)
 	if what != NOTIFICATION_PREDELETE: return
 	for q in _inst + _mm + ([_flush] if _flush.is_valid() else []): RenderingServer.free_rid(q)
-	_tex.texture_rd_rid = RID(); shade.off(); shade.tex.texture_rd_rid = RID(); if rd == null: return
+	_tex.texture_rd_rid = RID(); shade.off(); shade.tex.texture_rd_rid = RID(); shade.side_tex.texture_rd_rid = RID(); if rd == null: return
 	var sets := _sets.values(); var all := []; for q in [_pipe, _sh, _buf]: all.append_array(q.values())
 	all.append(_heads); var d := rd; var s := sim; var sh := shade; var due := _asked; var b6: RID = _buf.get(6, RID()); RenderingServer.call_on_render_thread(func() -> void:
 		if due and b6.is_valid(): d.buffer_get_data(b6, 0, 4)      # (waits for the chip, so that no answer is still on its way when the game closes: Godot crashed there)
