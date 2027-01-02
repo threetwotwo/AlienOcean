@@ -240,6 +240,9 @@ func _done() -> void:
 	else: idle = true
 
 ## One variant's shader values on a copy of the fish's materials: "name=value,fins:name=value" (body and fins, or the material named).
+func _value(t: String) -> Variant:      # one number, or a vector written 1/2/3
+	var n := t.split_floats("/"); return n[0] if n.size() == 1 else Vector2(n[0], n[1]) if n.size() == 2 else Vector3(n[0], n[1], n[2]) if n.size() == 3 else Vector4(n[0], n[1], n[2], n[3])
+
 func _set_terms(mm: MultiMesh, terms: String) -> void:
 	if terms == "": return
 	mm.mesh = mm.mesh.duplicate()
@@ -251,7 +254,7 @@ func _set_terms(mm: MultiMesh, terms: String) -> void:
 		while last.next_pass: last.next_pass = last.next_pass.duplicate(); last = last.next_pass
 		for kv in terms.split(",", false):
 			var key := kv.get_slice("=", 0); var of := key.get_slice(":", 0) if ":" in key else ""
-			if of == "" or (of == "eye" and eye) or (of != "eye" and (of == "fins") == fins): for q in CreatureMesh.materials_of(sm): q.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))
+			if of == "" or (of == "eye" and eye) or (of != "eye" and (of == "fins") == fins): for q in CreatureMesh.materials_of(sm): q.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, _value(kv.get_slice("=", 1)))
 
 ## AO_CLOSE_HEAD's parts; "act:SECONDS:breathe=0,feed=1.7,yawn=3" = a clip: the fish breathing all through, each act begun at its time, 24 pictures a second.
 func _heads() -> PackedStringArray:

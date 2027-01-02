@@ -299,6 +299,8 @@ def granules(P, size):
 
 
 LEAN_GROUP = 4.0      # how fast the common lean drifts along the skin (scales to a radian: a dozen on, it leans the other way)
+BLOCK_TOP, BLOCK_LONG = 0.28, 4.0      # measured on a giant trevally's photo (2 Jan): how far forward the top of a streak of light lies (x its height), and how much longer it is than broad
+BLOCK_DRIFT, BLOCK_WAVES = 0.55, ((1.0, 1.0, 211), (2.6, 0.8, 221))      # DEFAULT: the share of the slow drift; the waves along the trunk (length in blocks, share, seed)
 
 
 def lean(SIDS, own):
@@ -324,9 +326,15 @@ def lean_share(mirror, own=1.0):
     return own * (LEAN_SKIN + (1 - LEAN_SKIN) * np.clip(np.asarray(mirror, float) / LEAN_SILVER, 0, 1))
 
 
-def lean_together(P, size, deg):
-    """... and neighbours lean together (deg, degrees), drifting over LEAN_GROUP scales (size: a scale's length)."""
-    g = np.stack([field(P, 201 + c, LEAN_GROUP * size) for c in range(2)], -1); return np.radians(deg) * g / np.maximum(g.std(0), 1e-9)
+def lean_together(P, size, deg, block=None):
+    """... and neighbours lean together (deg, degrees), drifting over LEAN_GROUP scales (size: a scale's length). block: a muscle block's length along the trunk (SL). The skin lies on the blocks and bends
+    with each, so scales on one block lean alike and the light from above breaks over a silver side in short streaks along the muscle, top forward, crowded here and absent there (living giant and bluefin
+    trevallies, 2 Jan; a drift of round patches alone read as dandruff)."""
+    g = np.stack([field(P, 201 + c, LEAN_GROUP * size) for c in range(2)], -1)
+    if block:
+        along = np.stack([P[:, 0] + BLOCK_TOP * np.sqrt(P[:, 1] ** 2 + 4e-4), P[:, 1] / BLOCK_LONG, P[:, 2] / BLOCK_LONG], -1)
+        g = BLOCK_DRIFT * g / np.maximum(g.std(0), 1e-9) + sum(w * np.stack([field(along, n + c, k * block / 6.283) for c in range(2)], -1) for k, w, n in BLOCK_WAVES)
+    return np.radians(deg) * g / np.maximum(g.std(0), 1e-9)
 
 
 def grain(P, scale, seed=3, shown=None):
