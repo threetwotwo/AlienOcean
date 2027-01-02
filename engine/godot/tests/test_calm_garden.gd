@@ -102,4 +102,4 @@ func _finish() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.plugs_ms = ms; d.atlas_ms = 0.0
 	for q in g.level.plugs: if q.get("used_us") != null: d.atlas_ms = q.used_us / 1000.0 / maxf(q.ticks, 1)
 	d.parts = {}; for k: String in g.plug_us: if k != "all": d.parts[k] = g.plug_us[k] / 1000.0 / maxf(tick_n, 1)
-	d.place_ms = ms - d.atlas_ms; d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
+	d.place_ms = lives_ms / maxf(tick_n, 1) - d.atlas_ms; d.game_ms = ms - lives_ms / maxf(tick_n, 1); d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
