@@ -27,6 +27,18 @@
 - `look/creature_light.gdshaderinc` `cl_small_thing`: water takes a small thing's colour as it takes a small thing's, not a wall's; on for every fish (`creature_school_mesh.gd` SMALL_THING). A fish 3 m off keeps about 96 % of its own light, one 5 m off 91 %.
 - Tests: `tests/run_far_belong.sh` (FAULT=1: four planted), `tests/test_far_mesh.gd`, `sandboxes/grey_far/PASS.md` L8 to L14; both far suites run nightly. Tools: `tools/far_fish_lab.gd`, `tools/far_fish_measure.py`.
 
+## 0.6.0-dev (2 Jan 2027, calm garden thread): small groups nobody can see think less often; G10 names who takes the time
+- Why: the nightly run read 1.07 ms for the garden's own work a tick (G10, aim .60, fails from .90). Nothing broke: since 28 Dec the crab and shrimps on the anemones, the foxfaces, the triggerfish, a second clownfish family and the cleaner shrimp's finer body came in.
+- `school_node.gd` `due`: a small group (family, snappers, grazers, those that keep to one place) behind her camera, or farther off than it is drawn, is ticked once a thought, not 60 times a second. Whoever is within 5 m of her is always ticked (`_by_her`). `_tiny`: farther off than a hundred of its lengths it thinks at half the pace and is drawn as smoothly as before. `blockout_perch.gd`: one out of her picture moves as seldom as one far away.
+- Measured on one machine, one after the other: 1.37 before, 1.20 after; 3.7 and 3.4 times what Atlas takes in the same run. The rest is honest work of about ten groups of animals.
+- G10 measures what its name says now: only what the level brings (`stats.lives_ms`, as the caves' N11). Her bubbles, the sand marks and the sound, which every place has, were in it: about .25 of those 1.20 to 1.37 ms. They are printed beside it. All numbers above are in the old count.
+- `tests/run_calm_garden.sh` prints, under G10, what each part takes and how many times Atlas's share the whole is (that number swings less with the machine). `game_root.gd` `plug_us`: counted only for that test.
+
+## The squirrelfish opens its gill covers wide for its cleaner again (2 Jan 2027, fish maker thread)
+- What you will see: while the cleaner shrimp works on the squirrelfish its gill covers stand as far open as before its rebuild (.78 of their reach; since this morning only .55).
+- Cause: a fish with the linked mouth damps what a breath asks of its covers, and the game counted covers held open on purpose as a breath. `fish/head_motion.gd` now takes those whole (`asks_cover` in `fish/acting.gd`). Found by the crustacean thread.
+- Tests: `test_cleaner.gd` all five runs pass, `test_eats`, `test_kept_work`, `test_head_pass` pass. `test_head_turn.py`: the low eye's planted fault is planted again (the redrawn eye had needed no holding, so the test proved nothing).
+
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): a clear shrimp with golden eggs (Gary's card "Put this clear shrimp with golden eggs in the calm garden?", 2 Jan 05:49Z: "Yes, put her in")
 - What you will see: in the calm garden the clear shrimp that cleans fish carries one warm belly of golden eggs in clear glass; her tail holds together, its fan is wider, her red and white marks go from large to fine. New above, before below: look/clear_shrimp_jan2/new_and_today.jpg in the project files.
 - Body `assets/creatures/glass_shrimp/` from store shell/r13 (was r9): 58,696 / 8,634 / 3,852 triangles. `fish/glass_shrimp.gd`: `rim_light` 2.2 (was 1.5), her outline against dark water.
@@ -144,7 +156,6 @@
 - What you will see: the giant coral trees are as deep and dark in the shade as in the pictures of 29 Dec again. Caves, arches and the garden stay as they are.
 - CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
 - Checked by the giant coral thread in the whole forest: with the eye and without it the arrival is the same picture (middle lightness .401, darkest tenth .318 in both; before .576 and .488).
-
 
 - Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
 ## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
@@ -285,8 +296,6 @@
 - `tools/rock_cast/way_film.gd --path`: films a way of your own. Films for people: 24 real pictures a second; ffmpeg's minterpolate tears arms and near rock.
 - Mended with it: a dark flash half way through the First Cave's doors, in and out (dark for good if she stopped right there). The level's waves lie flat in the middle of a door, where they turn into the cave's, and `SunMap._any` read flat waves as "no sun map here", so the sun fell from `base` 7.5 to 1 for that step. Now it is asked of the level ("on"). Found by listing what changed from one picture to the next.
 - Tests: `test_level_light.gd` T27, T28, T29. Not timed on the Mac: the veil's pass runs for those few seconds only.
-
-
 
 ## 0.6.0-dev (1 Jan 2027, grass thread): her push little wider than herself
 - Gary asked for "Smaller still" (29 Dec 08:15Z); in on his card of 1 Jan 14:35Z ("Yes, put it in"). `look/leaf_chain.glsl` WEAK: water drags at a blade by its speed squared, so faint water beside her leaves the grass standing; `GrassField` WIDE .14, LEAD_M .25, WASH .4, `WaterSheet.spread` .1.
@@ -544,8 +553,6 @@
 - WHY: the skin's mirror faces the fish's own side, and which side that is was read off the sign of the normal. On the midline that is zero, so the right half's midline had the left half's mirror and the row of faces beside it turned through every direction between. `fish/creature_school.gdshader` `own_side` reads it there from the way the half's own map turns.
 - `tools/fish_close.gd` has the view `keel`, from below.
 
-
-
 ## 0.6.0-dev (29 Dec 2026, fish movement thread): the yellow boxfish and the longhorn cowfish swim their own way; a body that is a hard box
 - What you will see, once they are placed (nobody is yet): the boxfish whirrs along on its small fins, spins on the spot with its shut tail as a rudder, pecks in quick taps and backs out; the cowfish hangs over the sand, trims with its tail, tips on to its nose and blows the sand away with jets that rock it back, now and then three kicks of its tail and a long glide.
 - NEW for any species, by a word in its record (`core/m31_school/gaits.json`, words in `fish/GAIT.md`): `body.box` = nothing before the tail's stalk bends, whatever the fish does (`creature_school.gdshader boxed()`, `school_node.gd _box_uniforms`); turns that come in surges, a shell that swings against its tail (`turns`, `recoil`); `drift` = a fish that hangs is never still; `tail.burst`; `goes.snap`, `goes.keeps`; `eats.blows` = it blows its food free.
@@ -743,8 +750,6 @@
 - Root (what a shader is told): her jacket's cloth and her eyes went by whole steps over a body drawn between steps, 3 to 6 mm. `view_smoother.gd` 0.2.0 asks every part with `keep_step()` and `draw_between(f)`.
 - Root (Atlas): only his place was drawn between steps; now ears, eye, lids and hands too (`atlas.gd`).
 - Tests: `tests/test_mac_frames.gd` U1 to U4 and `tests/test_atlas_drawn.gd` run in real time at uneven pictures of 16 to 38 ms (`tests/mac_frame_times.json`), a harder case than the Mac: its ride was timed at the wrong moment and showed more unevenness than the game has.
-
-
 
 ## 0.6.0-dev (28 Dec 2026, film light thread): the eye closes toward the sun under water
 - What you will see: when she turns to the sun in open water, the broken bright window lies in darker, deeper blue water and the sun's rays stand out as a fan. Over a reef or sand close by nothing changes, nor turned away from the sun, at night or above the water.

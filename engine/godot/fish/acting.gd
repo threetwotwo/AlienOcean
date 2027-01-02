@@ -161,6 +161,9 @@ func face(i: int, d: Color) -> Color:
 	var op: Vector2 = _on[i].held
 	return Color(clampf(maxf(d.r, maxf(ch(i, JAW), op.x)), 0, 1), clampf(maxf(d.g, maxf(ch(i, THROAT), 0.7 * op.x)), 0, 1), clampf(maxf(d.b, maxf(ch(i, COVER), op.y)), 0, 1), d.a)
 
+## How far fish i holds its gill covers open on purpose (an `open` of its moment), 0 .. 1.
+func asks_cover(i: int) -> float: return clampf(_on[i].held.y, 0.0, 1.0) if _on.has(i) else 0.0
+
 ## Back (spiny, soft), belly and tail fins, for head.unpaired; only asked of a fish that feels something.
 func fins(i: int) -> Color: return Color(ch(i, SPINY), ch(i, SOFT), ch(i, BELLY), ch(i, TAIL))
 

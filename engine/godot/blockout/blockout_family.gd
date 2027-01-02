@@ -12,6 +12,7 @@ const Hatch := preload("res://blockout/blockout_hatch.gd")
 const WHO := ["Clownfish, the mother", "Clownfish, the father", "Clownfish, the third", "Clownfish, the smallest"]
 const HEIRS := ["Clownfish, once the father", "Clownfish, once the third", "Clownfish, once the smallest", "Clownfish, the newcomer"]
 const DARK := 60.0                      # lux on the sea: above this no eye would see the stirred light (as blockout_shift.gd)
+const UNSEEN_M := 40.0                  # farther off they are not drawn
 const NEAR_PX := 14.0                   # DEFAULT: four small fish may wear their finest bodies and faces from this length on screen (a school: 450)
 var family = Family.new(); var rec := {}; var school: FishSchool; var clutch; var _top := 0.0; var soft: SoftLife; var movers = LeafMovers.new()
 var stir = preload("res://blockout/blockout_stir.gd").new()      # the light they and she stir up by night, as in every night of this place
@@ -53,7 +54,7 @@ func _ready() -> void:
 	for i in family.fish.size(): if family.p.get("named", {}).has(str(i)): school.by_hand[i] = family.p.named[str(i)]
 	add_child(stir); add_child(school); var s = school.sim; s.brain = family
 	for i in family.fish.size(): s.L[i] = family.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (family.fish[i].pos - s.origin) / s.bl
-	movers.schools = [school]
+	movers.schools = [school]; school.also = PackedVector3Array([_at])      # (the anemone counts as one of them: while it is in her picture its arms move at every tick)
 	clutch = Hatch.new(); add_child(clutch); clutch.setup(family.eggs, family._flat(family.eggs - family.mid), family.flow, int(family.p.eggs_n), _top, float(rec.get("eggs_up", 0.55))); clutch.ripen(family.age); clutch.visible = family.age >= 0.0
 static func _v(a: Array) -> Vector3: return Vector3(a[0], a[1], a[2])
 func _find() -> void:                   # the game, once she is in it (her eyes and limbs are asked of her)
@@ -63,7 +64,8 @@ func _find() -> void:                   # the game, once she is in it (her eyes 
 func _limbs() -> Array: return _game.girl.parts() if _game != null and _game.girl != null else []
 
 func plug_tick(dt: float, services) -> void:
-	var u := Time.get_ticks_usec(); var a = services.actors.player(); var s = school.sim
+	var u := Time.get_ticks_usec(); dt = school.due(dt, _eye.distance_to(_at) > UNSEEN_M); if dt == 0.0: ticks += 1; return
+	var a = services.actors.player(); var s = school.sim
 	if _game == null: _find()
 	if a != null: _eye = _game.girl.eye_point() if _game != null else a.pos; s.her = _eye; s.her_v = a.pace; school.actors = [{"pos": _eye, "vel": a.vel, "radius": 0.2, "kind": "player"}]
 	if ticks % 15 == 0: family.night = smoothstep(3.2, -0.3, log(maxf(float(services.world_root.state.get("total", 1e4)), 1e-3)) / log(10.0))      # from the sky's light: 0 while the sun is up, 1 when it is dark
@@ -91,7 +93,7 @@ func _show(q: Array) -> void:
 	if near: asked[q[1]] = asked.get(q[1], 0) + 1
 	if school.head.show(i, q[1], q[2], Vector3.ZERO if q[3] == Vector3.ZERO else FishSchool.fish_basis(school.drawn_heading(i), school._bank[i]).inverse() * ((q[3] as Vector3) - pos)) and near: took[q[1]] = took.get(q[1], 0) + 1
 func _process(d: float) -> void:
-	if _eye.distance_to(_at) > 40.0: return
+	if _eye.distance_to(_at) > UNSEEN_M: return
 	var u := Time.get_ticks_usec(); var fr := Engine.get_physics_interpolation_fraction(); school.draw_now(fr / Engine.physics_ticks_per_second, d)
 	if _eye.distance_to(_at) < 12.0: movers.frame(d, fr, _eye, [_box], _box)
 	clutch.frame(fr)
