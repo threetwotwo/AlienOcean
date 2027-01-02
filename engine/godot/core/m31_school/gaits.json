@@ -180,7 +180,7 @@
     "tail": {"share": [1, 1], "at": [0, 1], "hz": 1.9, "amp": 0.6, "rest": 0.14, "rest_hz": 0.9},
     "side": {"way": "row", "hz": [1.6, 0, 1.6], "deg": 46, "rest": 24, "both": 0, "until": [0.45, 0.85], "steer": 14, "brake": 26}}},
   "ostracion_cubicus": {
-   "breath": {"is": "its shell cannot heave: the small mouth and the soft floor of the throat pump for it, quick and shallow, the gill only a slit", "hz": 2.6, "jaw": 0.55, "throat": 1.0, "cover": 0.3, "lag": 0.35, "work": 0.8},
+   "breath": {"is": "its shell cannot heave: the small round mouth puffs for it, quick and shallow and never quite shut, the soft floor of the throat follows, the gill only a slit", "hz": 2.6, "jaw": 0.6, "throat": 0.55, "cover": 0.3, "lag": 0.35, "work": 0.8, "rest": 0.28},
    "is": "a little box that whirrs: level as a tray whatever it does, never bends and never leans; buzzes a short way straight ahead, stops dead, spins on the spot with its shut tail as a rudder, goes straight up or down like a lift, backs out",
    "goes": {"rate": 225, "snap": 0.35, "keeps": 0.9, "up": 0.22, "down": 0.25, "noise": 0.05, "acts": {
     "buzz": {"w": 5, "s": [0.7, 1.4], "v": [1.4, 2.2], "turn": [0, 14], "then": "spin"},
