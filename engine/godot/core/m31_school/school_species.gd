@@ -49,6 +49,13 @@ static func records() -> Dictionary:
 static func species_ids() -> Array:
 	return records().species.keys()
 
+## What the number of fish changes (a record's `huge`: {"from": n, "to": n, key: value there}): a school of thousands is looser, and not all of them come to look at her. `own` = what the place itself says, which stays.
+static func by_size(p: Dictionary, n: int, own := {}) -> Dictionary:
+	var h: Dictionary = p.get("huge", {}); if h.is_empty(): return p
+	var k := smoothstep(log(float(h.from)), log(float(h.to)), log(maxf(n, 1.0)))
+	for q in h: if q != "from" and q != "to" and not own.has(q): p[q] = lerpf(float(p[q]), float(h[q]), k)
+	return p
+
 ## Parameters for a species, or for a bare preset name ("open", "lagoon", "mill"). body_m <= 0 = use the stand-in.
 static func params(id: String, body_m: float = -1.0, over: Dictionary = {}) -> Dictionary:
 	var R := records()

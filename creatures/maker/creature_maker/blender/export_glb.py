@@ -231,8 +231,15 @@ if H.shape[0] != RES:
 k = C['hamp'] * RES * C.get('s_uv', 0.94 / (C['xend'] + 0.02))
 from creature_maker.maps import slopes
 k_H = k; gx, gy = slopes(H, Mk, k)
-Nd = np.stack([-gx, -gy, np.ones_like(H)], -1); Nd /= np.linalg.norm(Nd, axis=-1, keepdims=True)
-t_ = NB_ + np.array([0, 0, 1.0]); u_ = Nd * np.array([-1, -1, 1.0])
+Nd = np.stack([-gx, -gy, np.ones_like(H)], -1); Nd /= np.linalg.norm(Nd, axis=-1, keepdims=True); Nl = Nd
+# a silver side breaks the light block of muscle by block of muscle, and that is broad enough to be seen some metres off: without it the school's own fish was one even sheet of white there (2 Jan; maps.py body_lean)
+_bl = os.path.join(OUT, 'body_lean.npy')
+if LK and os.path.exists(_bl):
+    from PIL import Image as _I
+    _bl = np.load(_bl)
+    if _bl.shape[0] != RES: _bl = np.stack([np.asarray(_I.fromarray(_bl[..., c_]).resize((RES, RES), _I.BILINEAR)) for c_ in range(2)], -1)
+    Nl = np.stack([_bl[..., 0] - gx, _bl[..., 1] - gy, np.ones_like(H)], -1); Nl /= np.linalg.norm(Nl, axis=-1, keepdims=True)
+t_ = NB_ + np.array([0, 0, 1.0]); u_ = Nl * np.array([-1, -1, 1.0])
 NRM = t_ * (t_ * u_).sum(-1, keepdims=True) / t_[..., 2:3] - u_
 NRM /= np.linalg.norm(NRM, axis=-1, keepdims=True)
 # bake specks: ISOLATED texels (more than 25 deg from all 8 neighbours: a ray that hit the wrong side) get their 3x3 median.
