@@ -5,6 +5,9 @@
 - `sandboxes/calm_garden/way_corals.json`, a third part of the level beside `scene.json` and `way_out.json` (profile "beside"), written by the new `tools/reef/plant_rock.py` 0.1.0 from `way_corals_plan.json`: each coral is asked for by a place near the rock, grows out of the skin found there, and is named if its foot does not hold. After a change of that rock: run it again with the same plan. Kinds the garden has already, no new files.
 - `tests/calm_garden_check.py`: the corals and moss of the parts beside a level are counted and looked at for their foot too (G8, G12); a part may be corals alone. `tools/blockout/quick_stills.gd`: AO_STAY=1 keeps the loaded level and waits for the next list of pictures (next.json), "parts" builds a part anew from another file: five tries of a coral group in one loading.
 
+## 0.6.0-dev (2 Jan 2027, speed thread): the hand-over count finds rest by itself
+- `handover_count` row HC4 looks at the six pictures just before she is taken to the next view, wherever that falls, so the row need not be moved each time the garden grows (found by the garden picture thread). 80 pictures are recorded, not 75.
+
 ## 0.6.0-dev (2 Jan 2027, ecosystem thread): silver fish under the last arch before the Canyons (Gary: "Only the silver fish")
 - What you will see: in the shade under the last arch on the long way out a school of silver sweepers hangs, all facing one way, and opens as she swims through. In the Canyons the manta wears its real skin in play; until now it swam there as the grey stand-in blocks (`blockout/blockout_visitor.gd` 0.2.0).
 - WHY: the film of the whole way (2 Jan, `plans/whole_way_jan2`) found 20 s with nothing alive there.
