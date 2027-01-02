@@ -1,10 +1,11 @@
 ## Way out test 0.1.0 (2 Jan 2027): the manta that crosses far out (blockout_passer.gd) and the sweepers under the arch on the way from the calm garden to the Canyons, in the real place among the real rocks. sandboxes/calm_garden/PASS.md, W1 to W9.
+## The manta swims in its trial place only (sandboxes/grey_passer: Gary took the sweepers alone, 2 Jan 2027); the sweepers are the garden's own.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_way_out.gd -- [--lots 6] [--first 1] [--stops 1]
 ## Pictures from the player's own camera: ... -- --film DIR --lot N [--cut A B] [--cut C D] [--every 3] [--size W H] [--stop X]   (X: the metre of x where she hangs still)
 extends SceneTree
 const Passer := preload("res://core/m35_lives/passer.gd")
 const Along := preload("res://tools/swim_along.gd")
-var a := {"--lots": "6", "--first": "1", "--film": "", "--only": "", "--lot": "1", "--every": "3", "--stop": "", "--from": "0", "--record": "res://sandboxes/calm_garden/profile.json"}; var cuts: Array = []; var size_ := Vector2i(1280, 720)
+var a := {"--lots": "6", "--first": "1", "--film": "", "--only": "", "--lot": "1", "--every": "3", "--stop": "", "--from": "0", "--record": "res://sandboxes/grey_passer/profile.json"}; var cuts: Array = []; var size_ := Vector2i(1280, 720)
 var m: KitPlay; var g: GameRoot; var ray; var hang; var bad := 0; var t := 0.0; var runs: Array = []; var r := {}; var k := 0; var x := 0.0; var still := 0.0; var along; var shot := 0; var n := 0; var rows := []
 func say(id: String, ok: bool, what: String) -> void: bad += int(not ok); print("PASS " if ok else "FAIL ", id, "  ", what)
 func _initialize() -> void:

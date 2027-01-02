@@ -27,7 +27,8 @@ Only Gary can judge that. These numbers find what would be in the way. * = our o
 | H4 | she passes it nearer than 2.2 m*, one over 5 cm nearer than 2.6 m* (first written: 2.2 for all; the cowfish wanders and came to 1.6 to 2.4) | smaller than a finger: farther off nobody sees it |
 | H5 | nothing between it and her eyes in over half of the looks nearer than 4 m | she can find it |
 
-## The way out to the Canyons: a manta far out, sweepers under the arch (2 Jan 2027, `tests/test_way_out.gd`)
+## The way out to the Canyons: sweepers under the arch (2 Jan 2027, `tests/test_way_out.gd`)
+Gary, 2 Jan: "Only the silver fish". The manta's rows (W1 to W7, W9) hold in its trial place, `sandboxes/grey_passer`; W8 is the garden's.
 What he would notice first: a big animal that pops in or out, swims through rock, runs on a rail, comes the same way each time, hangs in the water as a flat board, or jerks.
 | # | Number | Why |
 |---|---|---|
