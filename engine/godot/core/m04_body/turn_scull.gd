@@ -130,7 +130,7 @@ func pose(own: Dictionary, rig, get_floor, dt: float) -> Dictionary:
 		var at := sh + f * (d * lerpf(a, b, k) * ln)
 		if get_floor != null:
 			var fy: float = get_floor.call(at.x, at.z)
-			if is_finite(fy): var h := at.y - (fy + HAND_OVER); at.y += (0.5 * (h + sqrt(h * h + 0.0009)) - h) * smoothstep(0.0, 0.3, k)
+			if is_finite(fy) and fy < sh.y: var h := at.y - (fy + HAND_OVER); at.y += (0.5 * (h + sqrt(h * h + 0.0009)) - h) * smoothstep(0.0, 0.3, k)      # (1 Jan 2027: a knob of rock that hangs over her hand is no ground under it: her hand sprang 28 cm up for one tick)
 		at = _off(s, at, k)
 		# the elbow high: out and toward her back, leading
 		var pole := f * _pole(s, outer, up); var mid: Vector3 = (arm.mid as Vector3) - (sh + arm.eff) * 0.5; if mid.length() > 1e-3: pole = _elbow(s, sh, arm.eff, at, mid, pole, f.x, k)

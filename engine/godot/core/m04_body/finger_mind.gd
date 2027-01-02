@@ -38,6 +38,7 @@ var near := {}                         # per hand [point, normal] of the surface
 var want := {"L": 0.0, "R": 0.0}       # 0..1 how much her fingers want it
 var turned := {}                       # deg each knuckle is turned for it
 var along := {}                        # per hand 0..1: it runs along something (feel_along.gd)
+var past := {}                         # per hand: the way she goes past an edge her hand is on (feel_along.gd), or nothing
 var landed := {}                       # per hand 0..1: ... and lies on it; till then her fingers come in open, not bent (a bent finger points straight at it and is snapped back as its tip meets it)
 var comb := {}                         # per hand 0..1: it hangs into the tops of the grass; the leaves draw her fingers back, one lets go of a leaf, the next one takes one
 var combed := {"L": 0.0, "R": 0.0}     # m of grass it has gone through

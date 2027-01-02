@@ -504,6 +504,7 @@ var monkey_secs := 60.0
 var only := ""
 var fault := ""
 var fault_beside := false
+var fault_bare := false
 var out_path := ""
 var cases: Array = []
 var ci := -1
@@ -665,6 +666,8 @@ func _initialize() -> void:
 				# went another way with it, and that way brings her to the moment that shows x; alone, lvlglobal passes there
 				fault_beside = a[i + 1].ends_with("+lvlglobal")
 				fault = a[i + 1].trim_suffix("+lvlglobal")
+				# (2 Jan 2027) "x+noweight": the fault x drawn as it asks; with limb_weight.gd on, a hand that starts at full speed is taken up softly and x no longer shows. Alone, noweight passes there
+				fault_bare = fault.ends_with("+noweight"); fault = fault.trim_suffix("+noweight")
 			"--out": out_path = a[i + 1]
 			"--film": film = a[i + 1]
 			"--close": film_close = true
@@ -1024,6 +1027,7 @@ func _start_next() -> bool:
 	if fault == "waitaway": rig.world_foot_placer.wait_brought = false     # (drawn nightly 2) planted: a swing whose time is up waits over a landing its leg is carrying it away from (J76 on B14 15 deg at 120 Hz: turning round on the crest the foot hangs 2-3 cm beside its landing for 0.30 s)
 	if fault == "pitchmode": rig.pitch_walk = false     # (drawn nightly 2) planted: the walk pose's pitch moves the swinging ankle while the change of mode still draws her legs (J138 on B17 at 20 Hz: coming out of the swim a knee bends 616 deg/s)
 	if fault == "holdlead": Rig.hold_lead_held = false     # (drawn nightly 2) planted: the leg's hold reads the knee's share of the hip-extension limit from the spot asked for, not from where it holds the ankle (check_drawn D1 on B6: the swinging ankle stands still for a tick at 0.83 s, 56 mm)
+	if fault == "noweight" or fault_bare: rig.limbs_weigh = false     # (2 Jan 2027) planted: what sets a hand or a boot anew does so in one tick (check_drawn on the girl's B94: a hand turned over, 137 deg)
 	if fault == "swingsnap": rig.swing_mass = false     # (drawn nightly 2) planted: a held hand's upper-arm swing goes after what is asked at full speed from the first tick, either way (check_drawn D3 on the odd body's B90: the elbow 9 reversals within 0.5 s from 5.50 s)
 	if fault == "heelghost": rig.pitch_drawn = false     # (drawn nightly 2) planted: a swinging foot's ankle set for the pitch the placer plans, whatever the ankle's range let the foot be drawn with (check_drawn D1 on the measured body's B4: the knee 82 mm as a backward step lands)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)

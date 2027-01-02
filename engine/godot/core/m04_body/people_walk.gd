@@ -24,7 +24,9 @@ const TIP := 1.15              # rad: the most a boot is tipped over its toes
 const TOE_IN := 0.03; const TOE_OUT := 0.40; const SWIVEL := 0.55      # rad
 const TOE_LEN := 0.085       # m: her boot's toe beyond the ball of her foot, with a finger's room
 const PUSH_HL := 0.035       # s
-var kept := [Vector3.ZERO, Vector3.ZERO]
+var paces := [Vector3.ZERO, Vector3.ZERO]     # m/s: how each boot goes in the recording; one that is let go starts from standing, so from so much less
+const PASS_S := 0.12; const PASS_HL := 0.03       # s: so long before its way past the other boot it goes aside; and how soon
+var kept := [Vector3.ZERO, Vector3.ZERO]; var kept_to := [Vector3.ZERO, Vector3.ZERO]; var kept_v := [Vector3.ZERO, Vector3.ZERO]
 const DRAG := 0.02           # m: the most a boot's toes are drawn along behind her before it leaves the ground
 const USED_UP := 0.03        # s before a boot lands that its room over the ground is used up: the recording calls the contact up to a frame early, and held up until then it fell the last 5 to 8 cm in one tick, the knee snapping straight after it
 const FALL_V := 1.15        # m/s
@@ -184,11 +186,13 @@ func _off_wall(c: Vector3, toes: Vector3, at: Vector3, ray_) -> Vector3:
 func at_home() -> bool: return bool(con[0]) and bool(con[1]) and home[0] < 0.0 and home[1] < 0.0 and away[0] < HOME and away[1] < HOME
 
 ## feet: her boots (world Transform3D, ankle and frame), when she comes to the recordings from standing or landing
-func reset(f := -1.0, feet := [null, null]) -> void:
+## going: m/s, how those boots go. (2 Jan: one taken over in the air stood still at once, and stood on the ground at once if the recording's did. It goes on as it went and comes down where it is to stand)
+func reset(f := -1.0, feet := [null, null], going := [Vector3.ZERO, Vector3.ZERO]) -> void:
+	take_v = going.duplicate(); for s in 2: aloft[s] = (going[s] as Vector3).length() > ALOFT and (going[1 - s] as Vector3).length() < ALOFT
 	take = feet.duplicate(); foot_yaw = [NAN, NAN]; held = [Vector3.ZERO, Vector3.ZERO]; turn_off = [Vector3.ZERO, Vector3.ZERO]; vel_was = Vector3.INF; fast = 0.0; lean = 0.0; side_w = [0.0, 0.0]; flat_w = [0.0, 0.0]; off_t = [0.0, 0.0]; away = [0.0, 0.0]
 	frame = f if f >= 0.0 else 100.0
 	oq.fill(Vector3.ZERO); ow.fill(Vector3.ZERO); op = Vector3.ZERO; opv = Vector3.ZERO; oa = [Vector3.ZERO, Vector3.ZERO]; oav = oa.duplicate()
-	lock = [null, null]; of = oa.duplicate(); ofv = oa.duplicate(); last_w = [null, null]; gy = [NAN, NAN]; drop = 0.0; roll = [0.0, 0.0]; t_look = 1.0; home = [-1.0, -1.0]; ank_l = [null, null]; kept = [Vector3.ZERO, Vector3.ZERO]; hip_was = NAN
+	lock = [null, null]; of = oa.duplicate(); ofv = oa.duplicate(); last_w = [null, null]; gy = [NAN, NAN]; drop = 0.0; roll = [0.0, 0.0]; t_look = 1.0; home = [-1.0, -1.0]; ank_l = [null, null]; kept = [Vector3.ZERO, Vector3.ZERO]; kept_to = [Vector3.ZERO, Vector3.ZERO]; kept_v = [Vector3.ZERO, Vector3.ZERO]; hip_was = NAN
 
 ## One step. at: her place on the ground (world), yaw, vel (world), way: [place, yaw] of her in 0.2, 0.4 and 0.6 s; want: the velocity the stick asks for.
 ## len: {"thigh", "shin"} m. floor_at(x, z) -> y, normal_at(x, z) -> Vector3 or null.
@@ -270,11 +274,16 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if on > 0 and lock[s] == null and vs > 0.8 and (cur_hip(X, s) - (w + of[s])).dot(vel) > 0.30 * vs: on = 0
 		# nor while it is still up in the air because she changed over to a recording whose boot stands already: it comes down first
 		if on > 0 and lock[s] == null and lock[1 - s] != null and (oa[s] as Vector3).y > 0.018 and vs < WALK_RUN.x: on = 0; oa[s].y *= exp(-0.69314718 * dt / 0.04); oav[s].y = 0.0
+		if aloft[s] and take[s] == null and Vector2(of[s].x, of[s].z).length() < 0.04 and (of[s] as Vector3).y < 0.018 or off_t[s] > 0.35: aloft[s] = false
+		if aloft[s]: on = 0
 		var on_w: float = 1.0 if on > 0 else 0.0
 		var from_y := NAN
 		if take[s] != null:
 			var tk: Transform3D = take[s]; take[s] = null; from_y = tk.origin.y
 			of[s] = Vector3(tk.origin.x - w.x, tk.origin.y - at.y - a.y, tk.origin.z - w.z); ofv[s] = Vector3.ZERO
+			if aloft[s]:
+				var a2: Vector3 = (_at(frame + 0.5).ank[s] as Vector3) - (P.ank[s] as Vector3); a2.z *= stride; var goes: Vector3 = vel + R * a2 * 60.0 * pow(sr, 0.65)
+				ofv[s] = (take_v[s] as Vector3) - goes; of[s] = (of[s] as Vector3) - (ofv[s] as Vector3) * dt
 			turn_off[s] = _log(((tk.basis.orthonormalized() * (d.rb["foot" + sd] as Basis).orthonormalized().transposed()) * (W["foot" + sd] as Basis).transposed()).get_rotation_quaternion())
 		turn_off[s] *= exp(-0.69314718 * dt / 0.05)
 		# a stiff thick sole stands on its whole width: the person's ankle may roll in, her boot may not
@@ -314,13 +323,14 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			else: cur = cur.lerp(w, k) + Vector3(0, HOME_UP * sin(PI * u), 0); last_w[s] = w
 		elif on == 0 or far > FREE_FAR and (lock[s] == null or lock[1 - s] != null or vs >= WALK_RUN.x or far > FREE_FAR + 0.22):
 			if lock[s] != null:
-				of[s] = cur - w; ofv[s] = -((w - (last_w[s] as Vector3)) / dt) if last_w[s] != null else Vector3.ZERO; lock[s] = null
+				# (2 Jan: where it stands is where it is in this very tick, so less the step its speed makes in it, which comes next: without that every boot hopped 3 cm back as it left the ground)
+				ofv[s] = -((w - (last_w[s] as Vector3)) / dt) if last_w[s] != null else Vector3.ZERO; of[s] = cur - w - (ofv[s] as Vector3) * dt; lock[s] = null
 			x = _decay(of[s], ofv[s], clampf(land_t[s] * 0.3, 0.035, HL_FOOT), dt); of[s] = x[0]; ofv[s] = x[1]; cur = _off_wall(w + of[s], F[s] * (sole[2] as Vector3), at, ray_)
 		elif lock[s] == null or kind[s] != on:
 			if lock[s] == null: cur = _off_wall(_apart(cur + (kept[s] as Vector3) - (held[s] as Vector3), s, R), F[s] * (sole[2] as Vector3), at, ray_); short[s] = 0.0      # (it comes down where its leg could take it, not where it should have been)
 			lock[s] = cur + (F[s] as Basis) * (sole[on] as Vector3); kind[s] = on
 		var pace: Vector3 = (w - (last_w[s] as Vector3)) / dt if last_w[s] != null else vel
-		last_w[s] = w; con[s] = lock[s] != null and home[s] < 0.0; down_t[s] = down_t[s] + dt if con[s] else 0.0
+		paces[s] = pace; last_w[s] = w; con[s] = lock[s] != null and home[s] < 0.0; down_t[s] = down_t[s] + dt if con[s] else 0.0
 		if down_t[s] <= dt * 1.5: dragged[s] = 0.0
 		# the ground it stands on, or comes to
 		if floor_at != null:
@@ -344,7 +354,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		cur.y += gy[s]
 		# a boot that stands is ON the ground: heel or ball, whichever carries it (the recording has them up to 2 cm off)
 		if con[s]:
-			off_t[s] = 0.0; kept[s] = Vector3.ZERO
+			off_t[s] = 0.0; kept[s] = Vector3.ZERO; kept_to[s] = Vector3.ZERO; kept_v[s] = Vector3.ZERO
 			var st: Vector3 = (F[s] as Basis) * (sole[kind[s]] as Vector3); var hl := (F[s] as Basis) * (sole[1] as Vector3) - st; var bl := (F[s] as Basis) * (sole[2] as Vector3) - st; var g3: Vector3 = gn[s]
 			var y0: float = gy[s] - st.y - minf(hl.y + (g3.x * hl.x + g3.z * hl.z) / g3.y, bl.y + (g3.x * bl.x + g3.z * bl.z) / g3.y - toe_h)
 			if down_t[s] <= dt * 1.5 or up_kind[s] != kind[s]: up[s] = clampf(maxf(cur.y, (last_ank[s] as Vector3).y) - y0, -0.004, 0.04 if vs > WALK_RUN.x else 0.028) if down_t[s] <= dt * 1.5 else (ank[s] as Vector3).y - y0; up_kind[s] = kind[s]
@@ -357,9 +367,13 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.006 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], maxf(land_t[s] - USED_UP, 0.0))))
 			# past the standing leg it swings with room between the boots
 			if lock[1 - s] != null:
-				var aside: Vector3 = _apart(cur, s, R) - cur; kept[s] = aside if aside.length() > (kept[s] as Vector3).length() else kept[s]
+				# (2 Jan: asked only where the boot is now, the room came within two steps of 1/60 s: in a curve, where her boots cross, the swinging one jumped 12 cm aside. She sees to it PASS_S before)
+				for h in 3:
+					var c2 := cur + pace * (PASS_S * 0.5 * h); var aside: Vector3 = _apart(c2, s, R) - c2
+					if aside.length() > (kept_to[s] as Vector3).length(): kept_to[s] = aside
 			# (past it the way it was kept out dies away: let go at once it jumped back a hand's width in a tick)
-			cur = _off_wall(cur + (kept[s] as Vector3), (F[s] as Basis) * (sole[2] as Vector3), at, ray_); kept[s] = (kept[s] as Vector3) * exp(-0.69314718 * dt / PUSH_HL)
+			x = _decay((kept[s] as Vector3) - (kept_to[s] as Vector3), kept_v[s], PASS_HL, dt); kept[s] = (kept_to[s] as Vector3) + (x[0] as Vector3); kept_v[s] = x[1]
+			cur = _off_wall(cur + (kept[s] as Vector3), (F[s] as Basis) * (sole[2] as Vector3), at, ray_); kept_to[s] = (kept_to[s] as Vector3) * exp(-0.69314718 * dt / PUSH_HL)
 		ank[s] = cur; last_ank[s] = cur
 	# a leg too short for its standing boot lifts the heel; a swinging boot stays within reach
 	var L: float = (len_.thigh + len_.shin) * REACH; var fwd := R * Vector3(0, 0, -1)
@@ -380,9 +394,9 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 				var a1: Vector3 = b0 - (F[s] as Basis) * Basis(Vector3.RIGHT, -most) * pv; var v1 := a1 - h; var over := v1.normalized() * maxf(0.0, v1.length() - L - SINK); over.y = 0.0
 				ank[s] = (ank[s] as Vector3) - over; lock[s] = (lock[s] as Vector3) - over
 				dragged[s] += over.length()
-				if dragged[s] > DRAG: lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = Vector3.ZERO; ask = roll[s]      # (no further than that: then it leaves the ground, its other boot a few hundredths away)
+				if dragged[s] > DRAG: lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = -paces[s]; ask = roll[s]      # (no further than that: then it leaves the ground, its other boot a few hundredths away)
 			elif ask >= most:      # out of reach even on its toes: it is behind her and leaves the ground
-				lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = Vector3.ZERO; ask = roll[s]
+				lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = -paces[s]; ask = roll[s]
 		roll[s] += (ask - roll[s]) * (1.0 - exp(-dt / 0.03))
 		if roll[s] > 0.002:
 			var b1: Vector3 = ank[s] + (F[s] as Basis) * pv; F[s] = (F[s] as Basis) * Basis(Vector3.RIGHT, -roll[s]); ank[s] = b1 - (F[s] as Basis) * pv
@@ -396,7 +410,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if not con[s]: continue
 		var h: Vector3 = X["thigh_l" if s == 0 else "thigh_r"]; var v: Vector3 = ank[s] - h
 		if -v.y - sqrt(maxf(1e-4, L * L - v.x * v.x - v.z * v.z)) > DIP + absf(at.y - float(gy[s])) and (lock[1 - s] != null or vs >= WALK_RUN.x):
-			lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = Vector3.ZERO; h.y -= drop; v = ank[s] - h
+			lock[s] = null; con[s] = false; off_t[s] = 1e-4; of[s] = (ank[s] as Vector3) - (last_w[s] as Vector3); of[s].y = 0.0; ofv[s] = -paces[s]; h.y -= drop; v = ank[s] - h
 			if v.length() > L: ank[s] = h + v.normalized() * L
 	var need := 0.0
 	for s in 2:
@@ -417,6 +431,7 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 ## She comes to the walks from another recording (a jump's landing): from: what was drawn in its last two ticks, {"q", "pel", "ank"} in her own frame, and the
 ## s between them. The first look goes from that pose, in place and speed, as from any other place in the table.
 var from: Array = []; var from_dt := 0.0
+var take_v := [Vector3.ZERO, Vector3.ZERO]; var aloft := [false, false]; const ALOFT := 0.5      # m/s: a boot that goes so fast is in the air
 func take_over(feet: Array, last: Dictionary, before: Dictionary, dt: float) -> void:
 	reset(-1.0, feet); from = [last, before]; from_dt = dt; ank_l = last.ank.duplicate()
 

@@ -136,6 +136,11 @@ func lie_share() -> float:
 
 ## What her hand touches or reaches for as she swims past it (feel_along.gd), or INF.
 func touching() -> Vector3: return brig.along.touching() if not pose.is_empty() else Vector3.INF
+## ... and the hand she has up on a roof: where it is, and w: -1 her left, 1 her right, 0 none is.
+func overhead() -> Vector4:
+	var w: float = brig.along.overhead() if not pose.is_empty() else 0.0
+	if w == 0.0: return Vector4.ZERO
+	var h: Vector3 = (pose.skel["hand_l" if w < 0.0 else "hand_r"] as Transform3D) * Vector3(0, 0.12, 0); return Vector4(h.x, h.y, h.z, w)
 
 ## Where her body lies as she swims: the hips and the line from them through her chest (empty for the grey swimmer).
 ## The camera stays over that line; the look alone does not say it, her body follows a turn of the look 20 deg behind.
@@ -145,7 +150,7 @@ func lie_line() -> Array:
 	return [hips, ((pose.chestMat as Transform3D).origin - hips).normalized()]
 
 ## The lower edge of her jacket at her back, left, middle and right of it (the made girl's; her pelvis carries it): no lower the player's picture goes when it tilts to her hands.
-const HEM := [Vector3(-0.11, -0.078, 0.085), Vector3(0, -0.078, 0.103), Vector3(0.11, -0.078, 0.085)]
+const HEM := [Vector3(-0.11, -0.078, 0.085), Vector3(0, -0.078, 0.103), Vector3(0.11, -0.078, 0.085), Vector3(-0.155, -0.078, 0.0), Vector3(0.155, -0.078, 0.0)]      # (the last two at her sides: lens beside her under a roof)
 func jacket_hem() -> Array:
 	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return []
 	var P: Transform3D = pose.skel["pelvis"]; return HEM.map(func(q: Vector3) -> Vector3: return P * q)

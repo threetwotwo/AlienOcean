@@ -281,7 +281,7 @@ func _physics_process(_delta: float) -> void:
 	var wy: float = services.water_y(girl.body.global_position.x, girl.body.global_position.z)
 	if cam != null and mounts.is_mounted("camera"):
 		cam.request(_shot_for(girl.mode_name()))
-		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share(); cam.touch_at = girl.touching(); cam.hem = girl.jacket_hem()
+		cam.lie = girl.lie_share(); cam.lie_line = girl.lie_line(); cam.stand = girl.stand_share(); cam.touch_at = girl.touching(); cam.overhead = girl.overhead(); cam.hem = girl.jacket_hem()
 		var f: Dictionary = cam.tick(dt, girl.eye_point(), inp.look, wy)
 		world_root.set_fov(cam.fov)                 # CameraAttributesPhysical owns the field of view
 		girl.head_visible = f.show_head or cam.shot == "observe"      # the lens decides: her head goes when it is about to pass through it, not when the change to her eyes begins (she was seen from behind without a head for a quarter of a second, 27 Dec 2026)

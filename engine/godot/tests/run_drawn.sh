@@ -2,7 +2,9 @@
 # Drawn-frame checks on the other bodies (Gary 13 Dec: "fixes model agnostic, so nothing breaks when some newer model is
 # used"): the body stress suite on the MPFB mesh (AO_GIRL_BODY=mpfb) and on an odd-proportioned body (AO_BODY_ODD=1),
 # 60 Hz, each 119/119 and its drawn frames within tests/check_drawn_baseline.json. run_all.sh does the stand-in.
-# ~30 min per body on a 4-core cloud machine (the two run side by side). exit 0 = green.
+# (2 Jan 2027) and on the girl of the game (AO_GIRL_BODY=girl), who walks, runs and jumps by recordings and has her own
+# strokes, hands and boots: until then none of her frames was ever judged (776 steps of a joint over 4 cm or 40 deg).
+# 6 to 9 min per body on a 4-core cloud machine, in four parts side by side. exit 0 = green. KEEP=1 keeps the frames.
 set -u
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
@@ -11,32 +13,40 @@ mkdir -p "$OUT"; rc=0
 # (19 Dec) AO_GIRL_BODY=mpfb without the GLB quietly skins the stand-in (mannequin.gd falls back): the mpfb60 row would judge
 # the wrong body. The GLB is git-ignored and comes from the project files (assets.lock.json)
 [ -f assets/girl/route_a/girl_body.glb ] || { echo "FAIL mpfb60: assets/girl/route_a/girl_body.glb missing (python3 tools/fetch_assets.py)"; rc=1; }
+[ -f assets/girl/light/girl.glb ] || { echo "FAIL girl60: assets/girl/light/girl.glb missing (python3 tools/fetch_assets.py)"; rc=1; }
 run() {   # tag env...
-  local tag=$1; shift
-  rm -rf "$OUT/$tag"
-  env BS_SKEL_DUMP="$OUT/$tag" "$@" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 > "$OUT/$tag.txt" 2>&1
+  local tag=$1 i; shift
+  rm -rf "$OUT/$tag"; mkdir -p "$OUT/$tag"
+  for i in 0 1 2 3; do env BS_SKEL_DUMP="$OUT/$tag" "$@" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --shard $i/4 > "$OUT/$tag.$i.txt" 2>&1 & done; wait
+  cat "$OUT/$tag".[0-3].txt > "$OUT/$tag.txt"; rm -f "$OUT/$tag".[0-3].txt
 }
-run mpfb60 AO_GIRL_BODY=mpfb &
-run odd60 AO_BODY_ODD=1 &
-wait
-for tag in mpfb60 odd60; do
+for tag in ${BODIES:-girl60 mpfb60 odd60}; do
+  case $tag in girl60) run $tag AO_GIRL_BODY=girl;; mpfb60) run $tag AO_GIRL_BODY=mpfb;; odd60) run $tag AO_BODY_ODD=1;; esac
   grep "M04 body stress tick" "$OUT/$tag.txt"
   # (the odd body's cases still open on 15 Dec, tests/odd_body_open.txt: grips, bunk elbows and ride releases tuned on
   # one body's lengths; a case not on the list must pass, and a listed one that passes is reported to come off it)
   python3 - "$OUT/$tag.txt" "$tag" <<'PY' || { echo "FAIL body stress $tag"; rc=1; }
 import re, sys
 txt = open(sys.argv[1]).read()
-m = re.search(r"M04 body stress tick \d+: (\d+)/(\d+) PASS", txt)
+m = len(re.findall(r"M04 body stress tick \d+: (\d+)/(\d+) PASS", txt)) == 4     # (all four parts came to their end)
 fails = set(re.findall(r"^FAIL  (\S+)", txt, re.M))
 open_ = set(open("tests/odd_body_open.txt").read().split()) if sys.argv[2] == "odd60" else set()
 for c in sorted(fails - open_): print("FAIL %s %s (not on the open list)" % (sys.argv[2], c))
 for c in sorted(open_ - fails): print("XPASS %s %s: take it off tests/odd_body_open.txt" % (sys.argv[2], c))
 sys.exit(0 if m and not (fails - open_) else 1)
 PY
-  python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag | grep -E "^FAIL|^    D" | head -10
+  python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag | grep -A5 "^FAIL" | head -40
   python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag > /dev/null || { echo "FAIL drawn frames $tag"; rc=1; }
-  rm -rf "$OUT/$tag"
+  [ -n "${KEEP:-}" ] || rm -rf "$OUT/$tag"
 done
+# noweight (2 Jan 2027): what sets a hand or a boot anew does so in one tick, limb_weight.gd off, must FAIL the girl's B91c
+# (10.77 s coming off the sand: a hand turned over, 137 deg)
+if [ -f assets/girl/light/girl.glb ]; then
+  rm -rf "$OUT/fault"
+  env BS_SKEL_DUMP="$OUT/fault" AO_GIRL_BODY=girl "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault noweight --only "B91c" > /dev/null 2>&1
+  if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag girl60 > /dev/null; then echo "DRAWN PLANTED FAULT noweight NOT CAUGHT"; rc=1; else echo "Drawn planted fault noweight caught"; fi
+  rm -rf "$OUT/fault"
+fi
 # (21 Dec, drawn nightly 2: planted beside reachdrop. With her hips let down ahead of a swinging leg's reach, no harder
 # than a fall, carrykick alone is 33 mm, inside the case's debt; reachdrop alone passes the case clean, 17 mm)
 # (20 Dec) the vault's fall let go in one tick as she stops from a walk (carrykick: a change of its footholds or of the
@@ -65,8 +75,9 @@ if [ -f assets/girl/route_a/girl_body.glb ]; then
 fi
 # handkick: a reflex's hand at full speed from its first tick (the weight's rate capped, its gain of rate not) must FAIL
 # the odd body's B29 (8.53 s in the cave mouth: fingers 27-36 mm)
+# (2 Jan 2027: beside noweight; since a hand has weight, limb_weight.gd takes up such a start. noweight alone passes here)
 rm -rf "$OUT/fault"
-env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault handkick --only "B29 cave" > /dev/null 2>&1
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault handkick+noweight --only "B29 cave" > /dev/null 2>&1
 if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT handkick NOT CAUGHT"; rc=1; else echo "Drawn planted fault handkick caught"; fi
 rm -rf "$OUT/fault"
 # standroll: the pre-swing roll's clock running while she stands on staggered feet must FAIL the odd body's B81 (12.07 s,
