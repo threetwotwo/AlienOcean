@@ -74,6 +74,9 @@ func _run() -> void:
 		aw = Senses.update(aw, {"vision": Senses.vision(Vector3.FORWARD, off, girl_still, {"c": 0.2, "light": 1.0, "fov": deg_to_rad(300.0)}),
 			"lateral": Senses.lateral(off, girl_still), "hearing": Senses.hearing(off, girl_still, 95.0)}, 1.0 / 30.0)
 	_add("F2", "a still, quiet girl in the blind cone behind is not sensed", aw == 0.0, {"aw": aw})
+	# F15 who has seen her keeps an eye on her: 160 degrees off its nose she is unseen by a fish that knows nothing of her, seen by one that does; straight behind nobody sees her
+	var seen_at := func(deg: float, knows: float) -> float: return Senses.vision(Vector3.FORWARD, Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(deg)) * 5.0, {"radius": 0.3, "vel": Vector3.ZERO}, {"c": 0.2, "light": 1.0, "fov": deg_to_rad(300.0), "aw": knows})
+	_add("F15", "a fish that has seen her keeps an eye on her past the rim of its sight, one that has not does not", seen_at.call(160.0, 0.0) == 0.0 and seen_at.call(160.0, 0.5) == 1.0 and seen_at.call(175.0, 1.0) == 0.0 and seen_at.call(145.0, 0.0) == 1.0, {"160_unaware": seen_at.call(160.0, 0.0), "160_aware": seen_at.call(160.0, 0.5), "175_aware": seen_at.call(175.0, 1.0)})
 	# F3 lateral line
 	var mv := {"radius": 0.3, "half_len": 0.44, "vel": Vector3.FORWARD * 1.0}
 	var l15 := Senses.lateral(Vector3.BACK * 1.5, mv)
@@ -166,7 +169,7 @@ func _run() -> void:
 		var ctx := {"c": rng.randf_range(0.05, 1.0), "light": rng.randf(), "fov": deg_to_rad(300.0)}
 		var fwd := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 0.3), rng.randf_range(-1, 1)).normalized()
 		var off := Vector3(rng.randf_range(-30, 30), rng.randf_range(-5, 5), rng.randf_range(-30, 30))
-		var aw0 := rng.randf()
+		var aw0 := rng.randf(); ctx.aw = aw0
 		var slow := Senses.update(aw0, {"vision": Senses.vision(fwd, off, a, ctx), "lateral": Senses.lateral(off, a), "hearing": Senses.hearing(off, a, 95.0)}, 1.0 / 30.0)
 		var fast := Senses.update_fast(aw0, Senses.prepare(a, ctx), fwd, off, 1.0 / 30.0)
 		fast_worst = maxf(fast_worst, absf(slow - fast))
