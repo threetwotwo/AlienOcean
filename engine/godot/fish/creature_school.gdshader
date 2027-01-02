@@ -1195,7 +1195,7 @@ void fragment() {
 #ifdef FIN_THROUGH
 		through_ = see * shows * over_; see *= 1.0 - over_;
 #endif
-		EMISSION += see * shows * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
+		EMISSION += see * shows * creature_behind(INV_VIEW_MATRIX[3].xyz);
 	}
 #ifdef FIN_DIM
 	ALBEDO = 1.0 - cover * (1.0 - through_);      // (what is left of the picture behind; the fin's own light comes in the pass after this one)
@@ -1264,7 +1264,7 @@ void fragment() {
 		if (bxf.x >= 0.0) fl = bxf * cl_amb;
 		if (enclosed > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) fl = mix(fl, 0.5 * (fl + creature_fill_veiled(z, 0.5 - 0.5 * wn.y) * cl_amb), enclosed);
 		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
-			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
+			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, z, wl_v(z), -1.0) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
 			float in_open = smoothstep(IN_OPEN.x, IN_OPEN.y, creature_unlifted(dot(creature_share(vec3(0.0, 1.0, 0.0), z) + creature_share(level, z), vec3(0.1063, 0.3576, 0.0361))));
 			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
 			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
@@ -1349,7 +1349,7 @@ void fragment() {
 		vec3 eye = INV_VIEW_MATRIX[3].xyz, d = cl_wpos - eye; float L = max(length(d), 1e-3); vec3 left = exp(-w_c_eye() * L);
 		ALBEDO *= left; cl_dalb *= left; cl_mir.rgb *= left; EMISSION = EMISSION * left + (1.0 - through_) * w_glow(d / L, max(water_y - eye.y + sea_eye_wave, 0.0), L) * w_silt_glow(L) * place_speck(cl_wpos);
 		ALPHA = 0.0; PREMUL_ALPHA_FACTOR = cover;      // (adds only)
-		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * creature_water_env(cl_wpos, d / L); }
+		if (far_fin) { float least = min(through_.r, min(through_.g, through_.b)); ALPHA = cover * (1.0 - least); EMISSION += (through_ - least) * left * w_silt_gain(L) * creature_behind(eye); }
 	}
 #endif
 #endif

@@ -78,7 +78,7 @@ uniform float cl_f0 = 0.04;
 uniform float cl_small_thing = 0.0;
 // Two numbers set in the calm garden's first view (22 snappers 10 to 12 m off, sandboxes/grey_far/PASS.md L14), against the picture Gary approved (plans/look/dream_dec22 garden_big_shapes: a far
 // yellow fish is yellow-green, not orange). The view gives red back to everything for the reefs' sake (water_view_red); a small thing loses a sixth of that again, or an 11 m far snapper is orange.
-const float CL_SMALL_CLEAR = 0.5;      // the share of the place's clear first metres (water_silt) that holds for a small thing
+uniform float CL_SMALL_CLEAR = 0.5;      // the share of the place's clear first metres (water_silt) that holds for a small thing
 const float CL_SMALL_RED = 0.17;      // the share of red's true extra loss that it does not get back
 // what of its own light reaches the eye (x, y, z), before the haze over the whole picture. red: how much red it has left
 vec3 creature_kept(vec3 p, vec3 eye, out float red) {
@@ -151,12 +151,14 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 }
 // what a mirror at wpos reflects along r: open water's light there; in a place with its own grid less by what stands round it, and from below the place's own sand and rock (the open sea's
 // table knows one flat floor, not a canyon's 20 m deeper: a belly over it mirrored a floor that is not there and burnt white, 24 Dec)
-vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) {
-	if (reef_light_k.w < 0.0) return creature_water_env_open(wpos, r, env_tir) * creature_share(normalize(r), 0.0);
-	r = normalize(r); return mix(creature_place(r), creature_water_env_open(wpos, vec3(r.x, max(r.y, 0.0), r.z), 0.0) * creature_share(vec3(r.x, max(r.y, 0.0), r.z), max(water_y - wpos.y, 0.0)), smoothstep(-0.1, 0.15, r.y));
+vec3 creature_water_by(vec3 wpos, vec3 r, float env_tir, vec3 kw) {
+	if (reef_light_k.w < 0.0) return creature_water_open(wpos, r, env_tir, kw) * creature_share(normalize(r), 0.0);
+	r = normalize(r); return mix(creature_place(r), creature_water_open(wpos, vec3(r.x, max(r.y, 0.0), r.z), 0.0, kw) * creature_share(vec3(r.x, max(r.y, 0.0), r.z), max(water_y - wpos.y, 0.0)), smoothstep(-0.1, 0.15, r.y));
 }
+vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_by(wpos, r, env_tir, vec3(1.0)); }
+vec3 creature_behind(vec3 eye) { return creature_water_by(cl_wpos, cl_wpos - eye, 1.0, w_behind(distance(cl_wpos, eye))); }      // the water behind this spot of the creature, as the picture draws it beside it
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
-vec3 creature_in_water(vec3 own, vec3 eye) { if (cl_small_thing <= 0.0) return own; float red; vec3 k = creature_kept(cl_wpos, eye, red); return k.g > 0.995 ? own : own * k * vec3(red, 1.0, 1.0) + (1.0 - k) * creature_water_env_by(cl_wpos, cl_wpos - eye, 1.0); }
+vec3 creature_in_water(vec3 own, vec3 eye) { if (cl_small_thing <= 0.0) return own; float red; vec3 k = creature_kept(cl_wpos, eye, red); return k.g > 0.995 ? own : own * k * vec3(red, 1.0, 1.0) + (1.0 - k) * creature_behind(eye); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
 	if (cl_debug > 3.5) return vec3(sun_under(vec4(0.0), cl_wpos, sun_under_pixel_m(cl_wpos, inv_view, proj, vp), time_s, caustic_strength).g * 0.5);
