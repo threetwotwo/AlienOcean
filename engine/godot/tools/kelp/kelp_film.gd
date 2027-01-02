@@ -43,6 +43,8 @@ func _process(_d: float) -> bool:
 		eye.fov = float(o.get("fov", 60)); var z: Array = o.get("size", [960, 540]); root.size = Vector2i(z[0], z[1])
 		if o.has("mat"): for q in o.mat: var v = o.mat[q]; g.level.kelp.look(q, Vector3(v[0], v[1], v[2]) if v is Array else v)
 		if o.has("reload"): g.level.kelp.reload()
+		if o.has("fish"):      # how the fish at the parting looks, while it runs; what it wears now is printed
+			for c in g.find_child("Tempter", true, false).school.get_children(): if c is MultiMeshInstance3D and c.multimesh.mesh: for j in c.multimesh.mesh.get_surface_count(): var q: Material = c.multimesh.mesh.surface_get_material(j); if q is ShaderMaterial: print("F fish ", c.name, " ", j, " ", o.fish.keys().map(func(k_): return [k_, q.get_shader_parameter(k_)])); o.fish.keys().map(func(k_): q.set_shader_parameter(k_, o.fish[k_]))
 		if o.has("water"): for q in o.water: WorldRoot.level_water[q] = float(o.water[q]); WorldRoot.level_water.id = hash(WorldRoot.level_water); g.world_root.apply(eye.global_position.y)      # (light and stone may be tuned while it runs)
 		if o.has("stone"): for m in g.find_children("*", "GeometryInstance3D", true, false): if m.material_override is ShaderMaterial and m.material_override.get_shader_parameter("paint_k") != null: for q in o.stone: m.material_override.set_shader_parameter(q, Color(o.stone[q]) if o.stone[q] is String else o.stone[q])
 		if g.level.has("kelp"): g.level.kelp.visible = o.get("kelp", 1) > 0      # (0: what the place costs without it)

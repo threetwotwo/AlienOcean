@@ -4,6 +4,7 @@
 ## P7 a leaf lies against the stems of its plant: of its stretches under 6 mm of a stem's middle fewer than 0.3 %, counted in nine pictures over 3 s (AO_KELP_TOUCH=0: they are not told of the stems, it must fail)
 ## PLANT=1: the leaves are not told of the body, P3 must fail
 extends SceneTree
+const BULB := 0.046      # m: half a bulb's width on a leaf of size 1 (bulb_r in look/kelp_body.gdshaderinc); grows with the root of the leaf's size
 const Rope := preload("res://adapters/godot/kelp_rope.gd")
 const Leaf := preload("res://adapters/godot/kelp_leaf.gd")
 const Forest := preload("res://adapters/godot/kelp_forest.gd")
@@ -30,7 +31,7 @@ func _initialize() -> void:
 	calm /= m; var go := []; for k in lo: go.append(hi[k].distance_to(lo[k])); go.sort()
 	ok = _say("P1 longest error of a leaf %.4f" % worst, worst < 0.01) and ok; ok = _say("P2 a tip's way in 3 s: least fiftieth %.3f, middle %.3f, most %.3f m; biggest step a picture %.3f m; speed %.3f m/s" % [go[go.size() / 50], go[go.size() / 2], go[-1], jump, calm], go[go.size() / 50] > 0.02 and jump < 0.06) and ok
 	ok = _say("P7 stretches of leaf through a stem: %d of %d (%.2f %%)" % [cut.x, cut.y, 100.0 * cut.x / cut.y], cut.x * 1000 < cut.y * 3) and ok
-	var from := c - Vector3(2.5, 0, 0); var q0 := from; var deep := 0.0; var most := 0.0; var bad := 0; var all := 0; prev = {}; var seen := {}; var fold := 0.0; var step_ := 0.0
+	var from := c - Vector3(2.5, 0, 0); var q0 := from; var deep := 0.0; var most := 0.0; var bad := 0; var all := 0; prev = {}; var seen := {}; var fold := 0.0; var step_ := 0.0; var bulbs := 0; var bulb_in := 0; var fat := 0.0; var wide := 0.0
 	for f in 180:
 		t += dt; var q := from + Vector3(0.9 * f * dt, 0, 0); var A := Vector4(q.x + 0.3, q.y, q.z, 0.16); var B := Vector4(q.x - 0.4, q.y, q.z, 0.14); var rows := PackedVector4Array([A, B, Vector4(q0.x + 0.3, q0.y, q0.z, 0), Vector4(q0.x - 0.4, q0.y, q0.z, 0)]); q0 = q
 		if OS.get_environment("PLANT") == "1": r.step(dt, t, w)
@@ -43,9 +44,13 @@ func _initialize() -> void:
 			prev[k] = tip; if tip.distance_to(q) > 2.5: continue
 			fast = maxf(fast, z[3][5].length())
 			for i in range(2, 5): fold = maxf(fold, rad_to_deg((z[2][i + 1] - z[2][i]).angle_to(z[2][i] - z[2][i - 1])))
+			if z[4] > 0.9:
+				var o: Vector3 = Geometry3D.get_closest_point_to_segment(z[2][0], ba, bb); var size := 0.0; for i in 5: size += z[2][i].distance_to(z[2][i + 1]) / 1.75
+				var d0: float = 0.14 + 0.85 * BULB * sqrt(size) - o.distance_to(z[2][0]); bulbs += 1; fat = maxf(fat, d0); wide = maxf(wide, BULB * sqrt(size)); if d0 > 0.01: bulb_in += 1
 			for i in 5: var near := Geometry3D.get_closest_points_between_segments(z[2][i], z[2][i + 1], ba, bb); var d: float = 0.14 - near[0].distance_to(near[1]); all += 1; if d > 0.0: deep = maxf(deep, d); if d > 0.01: bad += 1
 		most = maxf(most, fast)
 	ok = _say("P3 deepest a leaf lay in her %.3f m, deeper than 1 cm: %d of %d" % [deep, bad, all], bad * 2000 < all) and ok
+	ok = _say("P8 deepest a bulb lay in her %.3f m (widest %.3f half across), deeper than 1 cm: %d of %d" % [fat, wide, bulb_in, bulbs], bulb_in * 200 < bulbs) and ok
 	ok = _say("P6 sharpest turn in a leaf %.0f degrees" % fold, fold < 120.0) and ok
 	for i in 120: t += dt; r.step(dt, t, w)
 	var after := 0.0; a = _live(lv.read()); for z in a: after += z[3][5].length() / a.size()
