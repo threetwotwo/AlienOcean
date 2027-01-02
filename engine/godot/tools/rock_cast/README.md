@@ -47,6 +47,8 @@ For a group of corals that stands on thin flat slabs: `low_beds.py` (record `low
 - Sand against it: lee at most .5 (`sand_bank.py`), more buries the steps.
 - A coral's foot on a slope shows its underside as a flat pad. `coral_seat.py` looks for level stone within 30 cm.
 
+**Layers gone soft** ("like stacked clay", the big cliff): `worn_beds.py <grown.npz> cuts/cliff_worn.json <out.npz>` on the grown field: large broken faces that may only take stone away (filling plastered the layers over), the grid's stairs taken out without rounding the edges, each layer a small step back with a thin crack. It also opens a gap further, crooked, with two or three unlike cuts. A `dune` over a thin foot: run `tests/test_way_out.py` after it, a dune in her way takes her water.
+
 **Dough** (soft swells that take the light everywhere alike, dead in the shade) is a fault of the shape, not of the maps: `broad_planes.py` parts the skin into cells of 1 to 3 m, lays each flat and turns it its own way, with a broken step between. Used on the stone wave (2.6 m, then 1.1 m) and on the start rocks (.95 m, .42 m). `rock_edges.py`: joints and knapped edges, softened only at the bite.
 
 `../blockout/quick_stills.gd`: real pictures of a garden from given places on a machine without a graphics card, before and after from exactly one stand (`AO_STANDS`); about 8 minutes to load, 2 to 4 for a picture.

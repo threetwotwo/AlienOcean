@@ -1,4 +1,4 @@
-## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"). AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
+## The game's sound 1.3.0 (29 Dec 2026, sound thread). A GameRoot plug, in since Gary's card of 29 Dec ("Yes, put it in"); the ship's start-up since the card of 29 Dec, 08:37Z. AO_SOUND_NEW=1: also what waits for a yes (recipes.json, "not_yet"); AO_SOUND_NEW=ship or touch: only the lot that waits for that one yes. AO_SOUND=0: silent; a run without a window is silent too, unless AO_SOUND=1. Three parts that know nothing of each other's trade:
 ##   SoundEar  (sound_ear.gd)                 the game as numbers and happenings
 ##   SoundMind (core/m41_sound/sound_mind.gd) which pieces of which recordings, when, how loud (recipes.json)
 ##   here                                     the voices and the mixing desk
@@ -19,7 +19,7 @@ static func there() -> bool: return FileAccess.file_exists(DIR + "grains.json")
 func _init() -> void: name = "GameSound"
 func _ready() -> void:
 	if not there(): push_warning("GameSound: assets/sound is not there (tools/fetch_assets.py), the game stays silent"); return
-	bank = JSON.parse_string(FileAccess.get_file_as_string(DIR + "grains.json")); var book: Dictionary = SoundMind.agreed(JSON.parse_string(FileAccess.get_file_as_string(RECIPES)), SoundEar.NEW)
+	bank = JSON.parse_string(FileAccess.get_file_as_string(DIR + "grains.json")); var book: Dictionary = SoundMind.agreed(JSON.parse_string(FileAccess.get_file_as_string(RECIPES)), SoundEar.NEW, OS.get_environment("AO_SOUND_NEW"))
 	var gone := SoundMind.known(book, bank); if not gone.is_empty(): push_warning("GameSound: no recordings for %s, these stay silent: run tools/fetch_assets.py" % [gone])
 	mind = SoundMind.new(book, bank, int(OS.get_environment("AO_SOUND_SEED")) if OS.get_environment("AO_SOUND_SEED") != "" else 29); _desk(book.buses)
 	for f: String in SoundMind.packs(book): _packs[f] = AudioStreamWAV.load_from_file(DIR + f + ".wav").data
@@ -58,6 +58,8 @@ func plug_ready(s) -> void:
 	var gr := get_parent(); if gr == null: return
 	ear.girl = gr.get("girl"); ear.bubbles = gr.get("bubbles"); ear.hour_fn = func() -> float: return s.clock.hours
 	var sea = gr.get("sea"); if sea is SeaSurface: ear.wave_fn = func(x: float, z: float) -> float: return sea.fft.height_at(x, z) if sea.visible else 0.0
+	var wr = gr.get("world_root"); ear.gale_fn = func() -> float: return pow(float(wr.sea_params().get("U10", 2.4)) / 0.836, 2.0 / 3.0) if is_instance_valid(wr) else 2.0
+	ear.rain_fn = func() -> float: var r = wr.get("rain") if is_instance_valid(wr) else null; return r.hard() if r != null and is_instance_valid(r) else 0.0
 	for n in get_tree().root.find_children("*", "Node3D", true, false): _came(n)
 	get_tree().node_added.connect(_came)      # (the fish of a place bring their own schools)
 	ear.atlas_fn = func(): var c := get_tree().get_first_node_in_group("companions"); return c.get("atlas") if c != null else null
