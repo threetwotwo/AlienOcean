@@ -1120,16 +1120,19 @@ void fragment() {
 		ROUGHNESS = sqrt(sqrt(r0 * r0 * r0 * r0 + aa_a2));
 	}
 	if (cl_small > 0.0) ROUGHNESS = max(ROUGHNESS, px_small_rough * cl_small);
-	float sv = 0.0; vec3 mir = vec3(0.0);
+	float sv = 0.0, dye = 0.0; vec3 mir = vec3(0.0);
 	if (silver > 0.0) {
 		// melanophores lie over the reflectors (the dark specks and the dark back block the mirror): the share falls with the
 		// coat's luminance (round 3 close-up: dark specks mirrored the water through the film tint and read brown)
 		// (more than 1: more mirror where there is mirror. The breath of silver in a red squirrelfish's scales stays as faint as it was)
-		sv = clamp(m * mix(min(silver, 1.0), silver, smoothstep(0.08, 0.3, m)), 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
+		// dye: how much of a pigment lies over the plates. Light goes through it on the way in and on the way out and comes back in its colour, and less of it: thrown back white, a sergeant major's yellow back was
+		// gone a few metres off (2 Jan). A fish's pigments are yellow, orange and red: they take the blue. Its blue is no pigment, it is the plates themselves, and they stay a mirror (a blue grey cheek)
+		dye = smoothstep(0.4, 0.8, 1.0 - ALBEDO.b / max(max(ALBEDO.r, ALBEDO.g), 1e-3));
+		sv = clamp(m * mix(min(silver, 1.0), silver, smoothstep(0.08, 0.3, m) * (1.0 - dye)), 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
 		mir = ALBEDO;
-		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12: a broadband mirror
-		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
+		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral * (1.0 - dye));   // round A12: a broadband mirror
+		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse) * (1.0 - 0.5 * dye);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
 	if (foot > 0.0) ALBEDO *= 1.0 - foot * flesh_body.y * mix(1.0 - flesh_body.z, 1.0, cl_small) * cl_up;
@@ -1208,7 +1211,7 @@ void fragment() {
 			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, a = acos(clamp(dot(tn, h), 0.0, 1.0)), b = acos(clamp(dot(sn, h), 0.0, 1.0));
 			float through = shine_shape.w * smoothstep(0.08, 0.45, sv);      // (only over plates that are there: a red squirrelfish has next to none, and went pink)
 			vec3 own = mir / max(max(mir.r, max(mir.g, mir.b)), 1e-3);
-			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) + shine_wide * exp(-4.0 * b * b)) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv)) * lip_sees;
+			EMISSION += silver_shine * skin * max(sv, through) * (w2 / wide2 * exp(-a * a / wide2) + shine_wide * exp(-4.0 * b * b)) * lit * mix(own, vec3(1.0), mix(0.35, 0.8, sv) * (1.0 - dye)) * lip_sees;
 		}
 	}
 	float clear = fin_clear > 0.0 ? fin_clear * 0.9 * smoothstep(0.62, 0.3, col.a) : 0.0;
