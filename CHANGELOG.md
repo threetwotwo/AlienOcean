@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The Canyons' floor is whole again before the cave, and one strange rock belongs (2 Jan 2027, caves thread)
+- What you will see: on the last 35 metres to the First Cave she swims over one bed of sand. Before, sharp scraps of grey rock and sand cut through each other. The big smooth grey rock on her left wears the same colour as the walls round it.
+- Root of the scraps: the tunnel is carved from one body of rock with a floor of its own, at the height of the place's ground. `tools/blockout/sand_over_floor.py` (new, with `mesh_dump.gd`) lets the sand win: it lies over that floor and runs on into the walls; benches that stand clear of it stay rock. 51 of 11,825 corals that would have stood in sand are out.
+- Root of the strange rock: it was the ground's own steep side where no wall covers it, in the lagoon's stone. A place's record may now say "ground": {"rock": [colour, its cracks]} (`blockout/blockout_level.gd`).
+- After a new build with canyons_level.py and canyon ground: run mesh_dump.gd, then sand_over_floor.py --way "81,-11;76,-16;70,-18;60,-22.5;54,-25.5;48,-26;43,-24.2".
+
 ## A pillar of dripstone in the First Cave's hall (2 Jan 2027, caves thread; waits for Gary)
 - What you will see: the big pillar beside her path is built of long folds with torn edges, and its foot runs out into the sand, a small broken stump beside it. The light and the dark stay as they were.
 - Root: the old one was a small dripstone stretched to almost twice its size. New tool `engine/godot/tools/rock_cast/column_grow.py` grows it at true size from `columns/first_cave.json`: strands, skirts that drip off a torn edge, a mound at the foot. The record says where the sand lies ("sand"): the wide foot was buried before.
