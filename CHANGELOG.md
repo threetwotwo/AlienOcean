@@ -11,6 +11,11 @@ day the milestone was reached.
 - Tests: test_ship_scars 23 (one new, with a planted fault), test_sub_model 34, ship body 13, thrift 8, programs 3, shader places 2.
 - Still rough: dents and torn patches do not have these layers yet. Not timed on the Mac (the hull's paint weighs 3.8 % more).
 
+## The Grandmother stands on thick main roots, with a finer web between (2 Jan 2027, giant coral thread; Gary's cards: "Mix the two", 02:55Z, and "Put the mix of thick and fine roots in the game?", 03:58Z: "Yes, put it in")
+- What you will see: a few thick braided roots come down out of her trunk, get thinner, fork and go into cracks of the rock; finer ones grow out of them and feel their way along the joints. The rock has risen beside each root, so it lies in it instead of on it, and the torn flat edges are gone. Trunk, crown, colour and the Sisters are as before.
+- Supersedes the roots of 28 Dec (`giants_r8`, `coral_trees_bed_r4`, `coral_trees_crust_r2`). Details: `engine/godot/CHANGELOG.md`.
+- Rough: close up, root and rock change colour in one line. Not checked: speed on the Mac.
+
 ## Nightly: run_all gets 4.5 h; a kill before the limit is named as one (2 Jan 2027, nightly tests thread)
 - run_all grew past the 3 h a suite gets (2 Jan: cut in M31 fish schools, no test hung). It now has AO_RUN_ALL_TIMEOUT, 16200 s by default.
 - A suite killed well before its limit (2 Jan: place_speed "Killed" after 255 s, out of memory) now reads "KILLED after N s (out of memory?)", not "TIMED OUT (hung)".

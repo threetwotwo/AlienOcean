@@ -6,6 +6,7 @@
 ## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over", "side" (m: after her, above, to her right) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "lift": it looks so many m above her, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
 ##                strokes, steered as a player steers her; saved as a "path" is
 ## a try's "her": {"at": [x, y, z], "face": [x, y, z], "speed": m/s}: the player's own girl stands (or swims on) there, for the size of things. She stays until a try says "her": null
+## a try's "meter": false = the light as before her eye adjusted to the shade (1 Jan 2027, WorldRoot.METER), true = as in play, settled at once
 ## a try's "kept": false = Godot's own sun shadows, true = the kept ones (adapters/godot/kept_shade.gd), and the picture waits until all of them are drawn: both from one load, all else alike
 extends "res://tools/blockout/place_keyframe.gd"
 
@@ -20,6 +21,7 @@ func _process(dt: float) -> bool:
 	if g != null and g.ready_done and m.kit != null and shot < tries.size():
 		var t: Dictionary = tries[shot]; var warm := int(a["--settle"] if shot == 0 else a["--again"])
 		if t.has("follow") and not t.has("path"): _way_of(t)
+		if t.has("meter") and n <= 1: WorldRoot.METER = t.meter; WorldRoot.METER_OPEN = 0.1; WorldRoot.METER_SHUT = 0.1
 		if t.has("her") and n <= 1: _her = t.her; _t = 0.0
 		if t.has("swim") and not t.has("path"): _swim_of(t)
 		if t.has("path"):
