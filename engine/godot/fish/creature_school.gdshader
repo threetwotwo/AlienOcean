@@ -103,6 +103,7 @@ uniform vec4 shine_shape = vec4(0.26, 2.2, 0.75, 0.3);
 uniform float shine_wide = 0.15;
 uniform float shine_spread = 0.3;
 uniform float silver_grey = 0.0;
+const float CALM_BELLY = 0.7;      // (under the middle of a side the plates lie smooth, the muscle blocks show over it: every living trevally, 2 Jan. With the blocks down to the keel a near fish's belly was crumpled grey paper)
 const float COVER_CLEAR = 0.75;      // (a coat whose strongest colour is as light as this hides nothing of the plates under it: black hides them, blue is the plates themselves)
 const float BLUE_PLATES = 0.5;      // (a blue grey cheek, a bluefin's blue scales: how much of their blue the plates' mirror keeps)
 const float BELLY_PLATES = -0.3;      // (the plates in a belly lean up the more, the further its skin turns under: the lightest part of a silver fish in open water, under a side of dark steel; Gary's school photo, L 59 belly, 46 side, 53 back)
@@ -1174,7 +1175,8 @@ void fragment() {
 			float k = max(mirror_aa * smoothstep(mirror_aa_px.x, mirror_aa_px.y, length(fwidth(pn))), cl_small);
 			pn = normalize(vec3(pn.x, pn.y * (1.0 - k), pn.z) + vec3(0.0, 1e-4, 0.0));
 		}
-		if (scale_mirror > 0.0) pn = normalize(pn + scale_mirror * (1.0 - cl_small) * (INV_VIEW_MATRIX * vec4(NORMAL - skin_n, 0.0)).xyz);      // (each scale's own lean)
+		float calm_ = 1.0 - CALM_BELLY * smoothstep(0.1, -0.3, (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).y);
+		if (scale_mirror > 0.0) pn = normalize(pn + scale_mirror * calm_ * (1.0 - cl_small) * (INV_VIEW_MATRIX * vec4(NORMAL - skin_n, 0.0)).xyz);      // (each scale's own lean)
 		if (dot(pn, vw) < 0.0) pn = -pn;   // the inner face (cull disabled)
 		float nv = clamp(dot(pn, vw), 0.0, 1.0);
 		vec3 f = mir * silver_gain;
@@ -1220,7 +1222,7 @@ void fragment() {
 			// (and above it the band ends: toward the back the plates lie under ever more pigment, and the top of every trevally on the photos is dark over its bright band)
 			const float WINDOW = 0.6, ZENITH = 0.9;
 			vec3 sn = (INV_VIEW_MATRIX * vec4(skin_n, 0.0)).xyz; sn = normalize(sn * vec3(1.0, sn.y < 0.0 ? BELLY_PLATES : 1.0 - shine_shape.z, 1.0)); if (dot(sn, vw) < 0.0) sn = -sn;
-			vec3 lean = shine_shape.y * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;
+			vec3 lean = shine_shape.y * calm_ * (NORMAL - skin_n); float foil_ = seat_eye.w > 0.0 && relief_fill > 0.0 && skin > 0.0 ? smoothstep(-6.0, -3.6, (rest.x - seat_eye.x) / seat_eye.w) : 0.0;
 			if (foil_ > 0.0) { vec2 c = texture(normal_tex, skin_uv, FOIL_BIAS).rg * 2.0 - 1.0; lean = mix(lean, shine_head * (TANGENT * c.x + BINORMAL * c.y) + 0.6 * (NORMAL - skin_n), foil_); }
 			vec3 tn = normalize(sn + (INV_VIEW_MATRIX * vec4(lean, 0.0)).xyz);
 			float w2 = shine_shape.x * shine_shape.x, wide2 = w2 + shine_spread * shine_spread, e_ = asin(clamp(reflect(-vw, tn).y, -1.0, 1.0)), a = 0.5 * (max(WINDOW - e_, 0.0) + max(e_ - ZENITH, 0.0)), b = 0.5 * max(WINDOW - asin(clamp(reflect(-vw, sn).y, -1.0, 1.0)), 0.0);
