@@ -27,7 +27,7 @@ func _her(dt: float) -> Dictionary:
 		s.set("atlas", atlas)      # he is the ship's eyes
 		if a.kind == "aboard" and a.aboard.vessel == s: var y: float = s.frame().basis.get_euler().y; yaw = y; return {"pos": s.frame().origin, "vel": s.velocity, "yaw": y, "look": -s.frame().basis.z, "busy": true, "hull": HULL}
 		if s.frame().origin.distance_to(p) < 25.0: others.append({"pos": s.frame().origin, "vel": s.velocity, "r": HULL})
-	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "busy": kit != null and (kit.want_up or kit.holding != null)}
+	return {"others": others, "pos": p, "vel": v, "move": move, "yaw": yaw, "look": l, "cam": c.global_position if c != null else null, "edge": tan(deg_to_rad(c.fov) * 0.5) * _game.get_viewport().get_visible_rect().size.aspect() if c != null else 0.0, "busy": kit != null and (kit.want_up or kit.holding != null)}
 
 var slowest_us := 0; var used_us := 0                  # what he has cost so far, for the garden's test (G11)
 func plug_tick(dt: float, services) -> void:
@@ -46,7 +46,10 @@ func _tick(dt: float, services) -> void:
 	_hold_still()
 
 ## She has filmed something he may not know yet (field_kit.gd): true = he takes it from here, and no line of text is needed.
-func met(s: Dictionary) -> bool: return atlas != null and begun and atlas.meets.met(s.species, s.id, float(s.get("radius", 0.1)) * 1.7)
+func met(s: Dictionary) -> bool:
+	for n in get_tree().get_nodes_in_group("observe_subjects"):
+		if String(n.name) == String(s.id) and n.has_method("atlas_one") and n.atlas_one("", s.get("pos", Vector3.ZERO)).is_empty(): return false      # a group of which he can't have one
+	return atlas != null and begun and atlas.meets.met(s.species, s.id, float(s.get("radius", 0.1)) * 1.7)
 
 ## The animal he is after, as it is now. Asked from right above where it was last, looking down: of a whole school the scene then answers with that very one.
 var _of: Node = null
@@ -54,12 +57,13 @@ func _new_one() -> Dictionary:
 	var q: Dictionary = atlas.meets.wants()
 	if q.is_empty(): _of = null; return {}
 	if q.at.is_finite() and is_instance_valid(_of):
-		var s: Dictionary = _of.observe_subject(q.at + Vector3.UP * 0.6, Vector3.DOWN); return _as_fish(s) if s.get("id", "") == q.id else {}
+		var s: Dictionary = _of.atlas_one(q.id, q.at) if _of.has_method("atlas_one") else _of.observe_subject(q.at + Vector3.UP * 0.6, Vector3.DOWN); return _as_fish(s) if s.get("id", "") == q.id else {}
 	if atlas.meets._wait > 0.0: return {}
 	var best := {}; var far := INF; var p: Vector3 = atlas.flight.pos
 	for n in get_tree().get_nodes_in_group("observe_subjects"):      # any calm one of its kind will do
 		for way: Vector3 in [_game.girl.eye_point().direction_to(p), -_game.cam.global_basis.z if _game.cam != null else Vector3.FORWARD]:
 			var s: Dictionary = n.observe_subject(_game.girl.eye_point(), way)
+			if s.get("species", "") == q.species and n.has_method("atlas_one"): s = n.atlas_one("", p)      # of a group: the one nearest to him
 			if s.get("species", "") == q.species and s.get("calm", 0.0) > 0.5 and s.pos.distance_to(p) < far: far = s.pos.distance_to(p); best = s; _of = n
 	if not best.is_empty() and _of.has_method("broadside"): best.head = _of.broadside(best.id); best.side = true      # (how it will hang while he looks at it)
 	return _as_fish(best)
@@ -81,9 +85,9 @@ func _process(dt: float) -> void:
 	var k = atlas.meets
 	if k.find != null and k.find != _lit:
 		_lit = k.find; var q := fish_of(); var school = q[0].get("school") if not q.is_empty() else null
-		if school != null:
-			if light == null: light = Light.new(); add_child(light)
-			light.begin(school, q[1])
+		if light == null and (school != null or not q.is_empty() and q[0].has_method("atlas_body")): light = Light.new(); add_child(light)
+		if school != null: light.begin(school, q[1])
+		elif not q.is_empty() and q[0].has_method("atlas_body"): var b: Dictionary = q[0].atlas_body(); light.begin_body(b.mesh, b.turn, q[1])
 	if _game.cam != null and _game.cam.get("lean_at") != null: _game.cam.lean_at = _to_see(k)
 	if light == null or light.level <= 0.0: return
 	if k.find == null: light.stop()
@@ -105,7 +109,12 @@ static func _as_fish(s: Dictionary) -> Dictionary:
 	return s
 
 ## The water moves him as it moves her
+## (asked every fourth tick and followed softly: a place's current hardly changes in between, and in the Canyons the question cost a fifth of all he costs)
+var _cur := Vector3.ZERO; var _cur_to := Vector3.ZERO
 func _current(p: Vector3, services) -> Vector3:
+	if ticks % 4 == 2 or ticks < 3: _cur_to = _current_at(p, services)
+	_cur = _cur_to if ticks < 3 else _cur.lerp(_cur_to, 0.25); return _cur
+func _current_at(p: Vector3, services) -> Vector3:
 	var w = services.water; return w.current(p, _game.clock.t) if w != null and w.has_method("current") and w.level > -999.0 else Vector3.ZERO
 
 ## the lid he may come down on: of the ship she sits in, and of the one he is still on when she has left it

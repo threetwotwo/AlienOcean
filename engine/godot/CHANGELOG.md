@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, companions thread): Atlas finds the way through rock, and leaves her the view
+- Asked for by the caves thread (Atlas into the Canyons) and by the thread that films the whole way.
+- `core/m39_companion/companion_flight.gd`: rock between them: takes the way she came (`_her_way`; stood behind a wall until she was 17 m off, now 3.7 m at most). Keeps up in a stream (`LATE`; 7.6 m behind before). While she swims on it keeps out at the edge of her picture (`WIDE`: 1.75 m aside instead of 1.0), all of it still in the picture (`_whole`; measured on the whole garden way: never cut, near the middle only at the start and beside the big fan), where there is water for that, and comes back to her shoulder when she stops: it hung right before what she swims to. Tests P9, P10.
+- `core/m39_companion/atlas_meets.gd`: the dart to a new species goes round her (`PAST_HER`; went through her). Test M15.
+- A group (a colony over a coral, a hanging cloud, flashlight fish) told Atlas only its middle, which is empty water, and a colony gave the scan's light no body: `atlas_one()`, `atlas_body()` in `blockout/blockout_colony.gd`, `blockout_hang.gd`, `blockout_lamps.gd`; `atlas_light.gd` `begin_body()`. Eels and sleeping sharks keep the line of text. Tests AL8, AL9, T8.
+- Cost in the cloud .22 to .25 ms a tick (.26 to .28 before). `tools/atlas_way.gd` follows Atlas on the Canyons' own visits.
+- Rough: animals in a shell are still scanned without the light. Not looked at in pictures, not timed on the Mac.
+
+
 ## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
 - What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
 - `creatures/shell/shrimp.py RECORD OUT --eggs`, record word `eggs` (README 1.9): her tail plates hang lower and wider round one soft body of eggs, seen through clear flanks. Without the word every shrimp keeps the shape it had. Replaces the beads under the hems.
