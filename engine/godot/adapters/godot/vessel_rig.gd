@@ -419,6 +419,7 @@ const CORE_K := 1.92      # of LAMP_SEEN: the core at its widest. In the blue ho
 const LIT_COLOUR := 0.4      # and so much of an eye used to lamps (world_root lamp_eye): what they do not reach keeps the evening's own quiet colours
 ## The picture both lamps throw (ship_lamps.gd disc). Godot throws a light's picture only if that light also keeps a map of shadows (it finds the place in the picture with the map's own matrix), so the lamps have one that nothing is drawn into:
 ## no layer casts in it and it darkens nothing. A viewport whose lamps shall shine needs room for such a map (positional_shadow_atlas_size over 0): without it they give no light at all there.
+## REAL SHADOWS TRIED AND LEFT OUT, 2 Jan 2027: one setting opens them (shadow_caster_mask = 1, shadow_opacity = 1). Beside a rock on bare sand one sees a long one; in the garden hardly any, as the lamps stand beside her eyes and nearly every shadow hides behind what throws it. They would draw the reef twice more in every picture of the night.
 static func _lamp_picture() -> ImageTexture:
 	var n := 256; var im := Image.create(n, n, false, Image.FORMAT_RGB8); var g := RandomNumberGenerator.new(); g.seed = 4
 	for y in n:

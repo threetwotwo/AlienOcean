@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## The ship's scrapes let go at bends and gaps, each with its own length and slant (2 Jan 2027, ships thread; waits for Gary's yes)
+- Why: the catalogue's judges, 2 Jan, on the deeper scrapes: better than before with both (66 to 54, 61 to 45), but "they run alike and parallel over several parts, like silver strokes laid on top", and the metal looks like liquid chrome. Damage stays rough and uneven (Gary).
+- `look/ship_scars.gdshaderinc`, scar_gouges: the smaller gouges are a fifth to four fifths as long as the worst one, and lie up to 5 degrees across it; each bites where the hull bulges toward the rock and lets go where it turns away, at a bend or before a gap; the rock presses harder and softer on its way, so a long one thins out and swells again. Metal less mirror-like (roughness .50 after .40, the groove's sides less steep).
+- Weight of the hull's paint: 20,674 instructions after 20,647. NOT timed on the Mac.
+- TRIED AND LEFT OUT: real shadows from the lamps (they hide behind what throws them, as the lamps stand beside her eyes; the reef would be drawn twice more; note in adapters/godot/vessel_rig.gd); a bright window of light in the glass ball (sat over her head like a cloud; the glass stays clear as Gary approved it).
+
 ## The ship's scrapes run out thin and go deeper; the reef's dust lies in straight streaks (2 Jan 2027, ships thread; in the main game on Gary's card of 21:23 Bangkok, "Yes, put it in")
 - Why: the catalogue's judges, 2 Jan, scrapes 64: "torn foil stuck onto the paint". Every gouge was as wide and as bare at its ends as in its middle, and the sheet round it stayed flat. Damage stays rough and uneven (Gary: "They look too perfect." to a thin clean version).
 - `look/ship_scars.gdshaderinc`, scar_gouges: how deep a gouge goes along its way (`run`): in over a fifth of it, out over more than half; metal shows only where it is deep, then primer, then paint worn thin; the smaller ones beside the worst one seldom reach the metal; under the worst one the sheet gives way in a broad shallow furrow (bends the light only, moves no points); torn flakes only where it is deep, primer darker, so that it no longer looks like metal.
