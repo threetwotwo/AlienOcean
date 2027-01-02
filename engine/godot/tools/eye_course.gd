@@ -57,8 +57,11 @@ func _next() -> bool:
 	if k != "meter": for r: Array in C.rooms: rooms.append({"what": "stand-in", "at": [r[0], -r[2], r[1] - float(C.deep)], "r": r[3], "edge": r[4], "water": {"ev": r[5] + GARDEN_EV}})
 	if OS.has_environment("ROOM"): rooms = JSON.parse_string(_env("ROOM", "[]"))      # a room of a level, tried on the stand-ins
 	WorldRoot.set_light({"light": _env("LIGHT", "calm_garden"), "sun": {"clouds": 0.0, "places": []}, "water": {"depth": float(C.deep)}.merged(C.get("dark", {})).merged(JSON.parse_string(_env("WATER", "{}")), true), "rooms": rooms}, Transform3D.IDENTITY, self)
-	if _env("MOOD", C.get("mood", "")) != "": SkyMap.DRAFTS = true; wr.set_sky_mood(_env("MOOD", C.get("mood", ""))); if OS.has_environment("UNDER"): wr.sky_mood = wr.sky_mood.duplicate(true); wr.sky_mood.under.merge(JSON.parse_string(OS.get_environment("UNDER")), true)      # other numbers for how the mood is seen from below
-	else: wr.hours = float(_env("HOUR", str(C.get("hour", 14.0))))
+	var mood: String = _env("MOOD", C.get("mood", ""))
+	if mood == "": wr.hours = float(_env("HOUR", str(C.get("hour", 14.0))))
+	else:
+		SkyMap.DRAFTS = true; wr.set_sky_mood(mood)      # it brings its hour
+		if OS.has_environment("UNDER"): wr.sky_mood = wr.sky_mood.duplicate(true); wr.sky_mood.under.merge(JSON.parse_string(OS.get_environment("UNDER")), true)      # other numbers for how the mood is seen from below
 	share.seen = 1.0; share._left = -1.0; for o in share._open: o.fill(1)
 	return true
 func _turn(q: Variant) -> float: return rad_to_deg(atan2(-wr._sun_w.x, -wr._sun_w.z)) + (180.0 if q == "away" else 0.0) if q is String else float(q)

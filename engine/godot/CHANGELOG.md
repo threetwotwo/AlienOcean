@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, light thread): the calm garden's way out takes the Canyons' light; rooms of the day only
+- `world_dress/light/calm_garden.json`: one room round the door to the Canyons (whole within 6 m of (108, 62), fading over 30 m): clearer, bluer water, a stronger sun ("beam"), cream sand (the floor's paint numbers go with the light, else the sand turns yellow green). It names no "ev", which would switch her adjusting eye off in the whole garden.
+- New for rooms: `"by_day": true` gives way to the level's own light as night falls. Without it this room made the moonlit sand twice as bright. `tests/test_level_light.gd` T34.
+- `tools/eye_course.gd`: LIGHT, WATER, ROOM, DEEP try a light record or a room on stand-ins. Mended: MOOD without UNDER drew the mood at 14:00, in full daylight.
 ## 0.6.0-dev (2 Jan 2027, grass thread): made against drawn knows the grass's new leaves (the game draws the same)
 - Red in the night of 2 Jan for the seagrass tiles (form .022 to .048, stroke 1.67). Root, in `tools/made_vs_drawn/booth.gd`: its own copy of a leaf had one width and the old twist, and "at rest" stopped the swell but not the meadow's slow waves (`life_u`, since 29 Dec). It now asks the grass's material for `twist` and `vary`, and stills those waves. 19 tiles green; planted faults still caught.
 - The far meadows' 342,183 leaves are not what the nightly runs out of memory on: 5.57 GB with them, 5.74 without (cloud, peak of the process).
