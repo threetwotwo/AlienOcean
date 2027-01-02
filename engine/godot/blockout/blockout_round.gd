@@ -19,7 +19,9 @@ func room_at(q: Vector3) -> float:            # the largest ball of free water r
 		if sp.intersect_shape(par, 1).is_empty(): lo = s.radius
 		else: hi = s.radius
 	return lo
-func feel() -> void: _set = true; round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
+func _free(a: Vector3, b: Vector3) -> bool:      # a way a hand wide either side of a fish
+	var s := SphereShape3D.new(); s.radius = 0.35; var par := PhysicsShapeQueryParameters3D.new(); par.shape = s; par.collision_mask = 1; par.transform.origin = a; par.motion = b - a; return get_world_3d().direct_space_state.cast_motion(par)[0] >= 1.0
+func feel() -> void: _set = true; round_.free = _free; round_.setup(PackedVector3Array(rec.way.map(_w)), int(rec.gate), room_at, int(rec.get("seed", 1)), rec.get("params", {}))
 
 func _ready() -> void:
 	name = "Round"; add_to_group("observe_subjects")
@@ -60,6 +62,7 @@ static func _mesh() -> Mesh:
 func plug_tick(dt: float, services) -> void:
 	if not _set: feel()
 	var u := Time.get_ticks_usec(); var a = services.actors.player(); if a != null: _eye = a.pos
+	var cam := get_viewport().get_camera_3d(); if cam != null: round_.gaze = -cam.global_basis.z
 	if school != null and school.sim != null and round_.mid().distance_to(_eye) < FAR + 2.0:
 		if not _fed: _feed()
 		school.sim.her = _eye; school.sim.her_v = a.pace if a != null else 0.0

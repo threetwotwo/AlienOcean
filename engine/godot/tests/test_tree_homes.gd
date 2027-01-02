@@ -9,7 +9,7 @@ var seen_s := {}; var contact := {}; var looks := {}; var fear := {}; var near_ 
 func _record() -> String: return "res://sandboxes/grey_tree_homes/%s.json" % ("batfish" if _bats() else "profile")
 func _bats() -> bool: return "--batfish" in OS.get_cmdline_user_args()      # the round of the batfish instead: she waits beside their gate
 func _initialize() -> void:
-	if _bats(): HOMES = {"round": [[[41.0, 6.5, -18.4], [36.8, 6.3, -19.8]], 2.0]}; WHO = {"batfish": "round"}
+	if _bats(): HOMES = {"round": [[[40.6, 4.2, -18.8]], 2.0]}; WHO = {"batfish": "round"}
 	super._initialize()
 func _p3(q: Array) -> Vector3: return w(q[0], q[1], q[2])
 func _plug(what: String):
@@ -26,7 +26,8 @@ func _calm() -> Array:
 	for h in HOMES:
 		l.append(["mark", h])
 		for q in HOMES[h][0]: l.append(["go", _p3(q), 0.3 if q == HOMES[h][0][-1] else 0.35, 0.6 if q == HOMES[h][0][-1] else 1.5])
-		l.append(["look_home", h, 32.0 if h != "round" else 90.0]); l.append(["mark", h + " done"])
+		l.append(["look_home", h, 32.0 if h != "round" else 75.0]); if h == "round": l.append(["along", 50.0])
+		l.append(["mark", h + " done"])
 	l.append(["end"]); return l
 func _rushed() -> Array:
 	var l := []
@@ -41,10 +42,31 @@ func _at_home(h: String) -> Vector3:
 	for k in WHO: if WHO[k] == h: for f in _fish(k): c += f.pos; n += 1
 	return c / maxi(n, 1)
 func _pad(t: float):
-	if m.kit == null or not g.ready_done or done or i >= plan.size() or plan[i][0] != "look_home": return super._pad(t)
-	var inp = Packet.new(); step_t += 1.0 / 60.0; _aim(inp, _at_home(plan[i][1]), 0.5); if step_t > float(plan[i][2]): _next()
+	if m.kit == null or not g.ready_done or done or i >= plan.size() or plan[i][0] not in ["look_home", "along"]: return super._pad(t)
+	var inp = Packet.new(); step_t += 1.0 / 60.0
+	if plan[i][0] == "along":            # as in test_grey_giants.gd: a little behind their middle, at their pace
+		var R = _plug("batfish").round_; var e := _aim(inp, R.at(R.c + 1.8) - Vector3.UP * 0.1, 0.7); var on: float = (R.at(R.c + 0.2) - g.girl.centre()).dot(R._dir(R.c)); inp.move = Vector2(0, clampf(0.17 + 0.25 * on, 0.0, 0.4) * (1.0 if e < 0.8 else 0.4))
+		if step_t > float(plan[i][1]): _next()
+		return inp
+	if _bats() and who == "calm" and _plug("batfish").round_.events.any(func(q): return q[1] == "leads on"): _next("they lead on"); return inp
+	_aim(inp, _at_home(plan[i][1]) if not _bats() or _plug("batfish").round_.state != 4 else _plug("batfish").round_._ring, 0.5); if step_t > float(plan[i][2]): _next()
 	return inp
+var ring := {"rest": 0.0, "from": -1.0, "five": 0.0, "pair": 9.0, "near": 9.0, "near_ring": 9.0, "near_at": "", "gate": 0}
+func _ring_row() -> void:            # R1 to R5: how they look her over
+	var R = _plug("batfish").round_; var cam: Camera3D = g.cam; var v := cam.get_viewport().get_visible_rect().size; var n := 0
+	if plan[mini(i, plan.size() - 1)][0] == "look_home" and ring.rest == 0.0: ring.rest = g.clock.t
+	if R.state == 4 and ring.from < 0.0: ring.from = g.clock.t - float(ring.rest)
+	for a in R.fish.size():
+		var p: Vector3 = R.fish[a].pos
+		for b in a: if R.fish[b].pos.distance_to(p) < 0.25 or g.clock.t > 15.0: ring.pair = minf(ring.pair, R.fish[b].pos.distance_to(p))
+		var dn: float = p.distance_to(g.girl.centre()); if dn < ring.near: ring.near = dn; ring.near_at = "%.0f s, state %d, she at %.1f m/s" % [g.clock.t, R.state, g.services.actors.player().pace]
+		if not R._in.is_empty(): ring.near_ring = minf(ring.near_ring, dn)
+		if cam.is_position_behind(p): continue
+		var u := cam.unproject_position(p); if Rect2(Vector2.ZERO, v).has_point(u) and cam.global_position.distance_to(p) < 6.0 and g.services.world.ray(cam.global_position, p + (cam.global_position - p).normalized() * 0.07).is_empty(): n += 1
+	if R.state == 4 and n >= 5: ring.five += 0.1
+	if plan[mini(i, plan.size() - 1)][0] == "along" and absf(R._gap(R.c, R.gate)) < 0.6: ring.gate = maxi(ring.gate, R.fish.filter(func(f): return f.pos.distance_to(g.girl.centre()) < 3.0).size())
 func _row() -> Array:
+	if _bats(): _ring_row()
 	var cam: Camera3D = g.cam; var v := cam.get_viewport().get_visible_rect().size; var her: Vector3 = g.girl.centre()
 	for k in WHO:
 		var one := 0.0
@@ -68,6 +90,9 @@ func _finish() -> void:
 		bad += say.call("T2 " + k, contact.get(k, 0) <= 0.002 * looks.get(k, 1) and looks.get(k, 0) > 0, "in the wood in %d of %d looks" % [contact.get(k, 0), looks.get(k, 0)])
 		if who == "calm": bad += say.call("T3 " + k, fear.get(k, 0) == 0, "%d frights" % fear.get(k, 0))
 		elif k != "batfish": bad += say.call("T3 " + k, fear.get(k, 0) > 0, "%d frights" % fear.get(k, 0))
+	if _bats() and who == "calm":
+		bad += say.call("R1", ring.from >= 0.0 and ring.from <= 60.0, "the ring begins %.0f s after she came to rest" % ring.from); bad += say.call("R2", ring.five >= 12.0 and biggest.get("batfish", 0.0) > 120.0, "five or more of them in her picture for %.0f s of it, the largest %.0f dots" % [ring.five, biggest.get("batfish", 0.0)])
+		bad += say.call("R3", ring.near_ring >= 1.0 and ring.near >= 0.7, "nearest to her %.2f m while they look her over, %.2f m on the whole visit (%s)" % [ring.near_ring, ring.near, ring.near_at]); bad += say.call("R4", ring.pair >= 0.25, "nearest to each other %.2f m" % ring.pair); bad += say.call("R5", ring.gate >= 3, "%d of them within 3 m of her at the gate" % ring.gate); print("what they did ", _plug("batfish").round_.events)
 	var ms := {}; for k in WHO: var n = _plug(k); if n != null and n.get("ticks") != null and n.ticks > 0: ms[k] = snappedf(n.tick_ms / n.ticks, 0.001)
 	var all := 0.0; for k in ms: all += ms[k]
 	bad += say.call("T4", all < 0.6, "%.2f ms a tick" % all)
