@@ -10,7 +10,7 @@ day the milestone was reached.
 - Pack balistoides_viridescens_nemo r1_jan2; species name titan_triggerfish. Read by eye off photos of living ones, which are not in the game or the repo.
 - Head-on, redone on his word: a round crown, a snout round at its tip, one even roll of grey lips, a narrower mouth with a few stout teeth.
 - Tracer, for every traced fish: a mark's zone holds its whole outline; cut at height 1.3 it left a hole at the tip of the snout (test_coats.py).
-- Maker, for every fish at its next build: thick lips bend evenly over their own thickness, and the fold behind them follows the true distance under the skin too; before, it left a notch under each corner of her lower lip (face.py, test_thick_lips.py). Six other fish: mouths move by at most .04 % of their length.
+- Maker, for every fish at its next build: thick lips bend evenly over their own thickness, and the fold behind them follows the true distance under the skin too; before, it left a notch under each corner of her lower lip (face.py, test_thick_lips.py). A record's mouth.chin (how plainly the jaw bones show under the skin) is heard now; it had been written down and never read. Six other fish: mouths move by at most .04 % of their length.
 - Rough: folded, the spine still stands up a little. Not seen in motion in the game's light, not timed on the Mac.
 
 ## The canyon wall on her way out is grown new, and no loose stone hangs in the water (2 Jan 2027, rock thread; Gary's card 14:24Z: "Yes, put it in")

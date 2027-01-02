@@ -18,3 +18,8 @@ def test_no_notch_under_the_corners_of_a_thick_lower_lip():
         line = x[i - 1] + (x[1] - x[0]) * a / (a - b)      # where the skin lies, a line across the lip
         turn = np.diff(np.degrees(np.arctan2(np.diff(line), 0.001)))
         assert np.abs(turn).max() < 12, (y, turn.round(1))
+
+
+def test_the_record_says_how_plainly_the_jaw_bones_show():
+    """mouth.chin was written in two records and never read: a leathery triggerfish had a deep furrow and two ridges under her chin"""
+    assert record.adapt(REC)['mouth']['chin'] == 0.15
