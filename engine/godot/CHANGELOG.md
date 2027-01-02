@@ -8,6 +8,23 @@
 - Tests: `test_shell_animals.gd` 0 failed, `test_shell_ways.gd -- sound glass_shrimp` 0 failed (nothing cuts in 247 looks), `run_grey_cleaner.sh`: her walk to a fish and back passes; its one failing line (K4, the squirrelfish opens its gill covers to .56 of their reach, .6 wanted) fails on main with the old shrimp too, since the nine fish of PR 1098: fish maker thread told.
 - Rough: the finest feelers break into dots from half a metre. Not seen at night, not timed on the Mac.
 
+## The dark desk in the ball has edges toward the sea (2 Jan, ships thread; in the main game on Gary's card of 12:46 Bangkok, "Yes, but pure black")
+- What you will see: from outside, the black desk before her is no longer one slab. The base and the two display cases come apart, yellow seams run where a case grows out of the base and along the front under its upper edge. The leather keeps its darkest black. From her seat it looks as before. Shape and place of everything are the same.
+- WHY: both judges of the catalogue, 2 Jan, on ship and ball in most views: "The dark desk lies across the glass ball as one flat, near-black shape and hides her."
+- ROOT CAUSE: every seam was drawn only where the hide faces her. (The hide is also darkened to .42, tools/small_sub/build.py; a version 2.2 times as light on the outer side was shown, and Gary chose the black.)
+- HOW (`look/cabin_finish.gdshaderinc`): `sea` = the hide that looks away from the ball's middle and not at her. There it wears the same sewn seams (`cf_sewn`) as her side.
+- LEARNT: in the ship's paint everything smoother than .5 takes five times the sun's shine (`step(ROUGHNESS, 0.5)` in light()): at .46 the hide had hard grey stains of sun. Hide stays over .5.
+- TESTS: test_sub_model 34, test_ship_body 13, test_ship_scars 23, test_shader_slots 2. Weight of the ship's paint on the M1: 19,424 to 19,611 instructions, 1.0 %.
+- Seen: front, both three-quarters, side, close, by moonlight, and through her eyes. NOT checked: time on the Mac; the blue hour.
+
+## Torn patches on the ship have the same layers as its gouges (2 Jan, ships thread; in the main game on Gary's card of 12:45 Bangkok, "Yes, put it in")
+- What you will see: where a hard blow tore the paint off, broad flakes of pale primer are left here and none there, dark undercoat shows under the upper edge, and the metal is a lighter, calmer grey: darker on the upper wall of the hollow, lighter on the lower one. Before: one flat plate of blue grey with many fine bright lines in it. Shape, size and place of every patch and dent stay as they were.
+- WHY: beside the new gouges the patches looked like another hand's work, flat and grey; Gary asked for "layers and refinement" on the damage, and "Too much noise" is his word of the same day on other surfaces.
+- HOW (`look/ship_scars.gdshaderinc ship_scars()`): `wide` runs from next to nothing to a quarter of the patch; `dark` (undercoat) only where the edge looks down; `hollow` = the slope of the dent against the way up, gives metal and primer their light and dark; metal mirrors .42 in place of .95, as in the gouges; the lines of the grinding wheel are twice as broad and half as strong.
+- TESTS: test_ship_scars 23, test_sub_model 34, test_shader_slots 2. Weight of the hull on the M1: 19,414 to 19,424 instructions.
+- Seen: one hard blow, small blows, the whole set of blows on all sides, the engines' front and back; by day, by moonlight, in the blue hour. NOT checked: time on the Mac.
+- CLOUD: when the machine was swapped while a thread waits, the software renderer may stop with "Illegal instruction": its saved programs were made for another processor. Give it a new folder: `MESA_SHADER_CACHE_DIR=/tmp/mesa_new`.
+
 ## 0.6.0-dev: the silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
 - What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
 - ROOTS: the gill slit follows the measured edge of the cover round its lower corner (`cage/gill.py`); the line along the side grows out of the gill (`maps.py`); in a bite the upper lip swings only as far as its skin has room for (`mouth_system.py` `lip_room`; before, a batfish's folded through itself); the gill's lining is no longer pushed out where the cover's edge rolls in (`cage/near.py` `_beneath`: a black speck on the batfish's cheek).
