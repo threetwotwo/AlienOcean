@@ -92,6 +92,7 @@ Same rafts as a rock's, a quarter the size, born where her pool says water is be
 - SL1: of its single drops fewer than one in ten is darker in its middle than at its rim (now 6 %; the glass balls of before: 57 %).
 - SL2: its fine spray is drops with air between them: from one spot to those 3 and 5 spots off the light changes by .40 of itself and more (now .55; the soft puffs of before: .18).
 - SL3: a minute later nothing of it is drawn.
+- SL4 (3 Jan 2027): the water's mirror is never tilted by the edge of what a body leaves. By picture, her leap at 2.55 s, 17:54 o'clock: dots that flash within her foam 268, drops and gleams (before 1,527; the game until then 900).
 - By picture (tools/wake_girl.gd, AT and CAM; DIVE=1 for the leap): threads are white, not grey tubes; old foam goes to lace from within; from below only air shows, no white ceiling; no white speckle in the sun's glitter.
 
 ## The storm: a big ship at Beaufort 11 (tools/storm_lab.gd)

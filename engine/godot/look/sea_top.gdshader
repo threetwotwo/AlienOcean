@@ -1,4 +1,4 @@
-// Sea seen from above 0.15.0 (what changed since 0.12.2 is told at its place below; 0.12.2, 28 Dec: a wave shows the hull it has climbed; 0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.15.1 (what changed since 0.12.2 is told at its place below; 0.12.2, 28 Dec: a wave shows the hull it has climbed; 0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -185,6 +185,9 @@ void fragment() {
 #else
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, sj0, sj1, sjl);
 #endif
+#ifdef SEA_WAKES
+	float caps_ = fo.foam;      // the sea's own whitecaps, before what bodies leave
+#endif
 #ifdef SEA_TOUCH
 	float wsh_ = wash_in(wi.xy), dry_ = 0.0, beat_ = 1.0; if (wsh_ > 0.0) { vec4 q = wash_read(wi.xy); dry_ = wsh_ * smoothstep(0.03, 0.0, q.y); beat_ = mix(1.0, min(1.2 * q.z, 0.68), wsh_); wsh_ *= q.z * wash_own(wi.xy, q.y) * smoothstep(0.0, 0.30, q.y);      // (to its edge the sheet runs out, and its white opens into lace and lets the stone through: full white to the last hair it was a flat chip with a cut edge)
 #ifdef SEA_BOIL
@@ -202,7 +205,7 @@ void fragment() {
 	N = normalize(N - vec3(rn_.xy * (1.0 - 0.8 * clamp(fo.foam, 0.0, 1.0)) * N.z, 0.0));      // on foam a drop only makes a dimple
 #ifndef WHITE_VEIL
 #ifdef SEA_WAKES
-	N = mix(sea_foam_bump(N, fo.foam, still), N, fo.body.w);
+	N = mix(sea_foam_bump(N, caps_, still), N, fo.body.w);      // 0.15.1: only the sea's own whitecaps; what a body leaves brings its own slope. Taken from that too, block by block, every rim of it was a row of white dashes against an evening sky
 #else
 	N = sea_foam_bump(N, fo.foam, still);
 #endif
@@ -268,6 +271,7 @@ void fragment() {
 	// what lies deeper is shifted the more, the deeper it lies
 	float over_ = max(wi.z - lv, 0.0), ta = V.z > 1e-4 ? over_ / V.z : 1e5, tb = 0.0;
 	vec3 ws = wi - V * ta, ph = wi;
+	float d_ = 0.0;
 	for (int k = 0; k < 3; k++) {
 		vec2 uv = SCREEN_UV;
 		if (k > 0) {
@@ -280,6 +284,10 @@ void fragment() {
 		}
 		float d = textureLod(depth_tex, uv, 0.0).r;
 		if (d < 1e-7) break;                                // the sky or the far sea: nothing drawn under the water here
+		// 0.15.1 (3 Jan 2027): the last step sets out from how far off the spot before it lay. Comes it down on something clearly nearer, or on the very edge of it, that is another thing, whose own bend puts it elsewhere: the spot before stays. (There the picture is read at one dot, or half the near thing's colour runs in.) Taken all the same,
+		// every body in clear water had a thin dark dotted line beside it, its outline cast where nothing was
+		if (k == 2) { vec4 e4 = textureGather(depth_tex, uv); if (max(max(e4.x, e4.y), max(e4.z, e4.w)) > 1.08 * d_) { vec2 n_ = vec2(textureSize(screen_tex, 0)); uvh = (floor(uvh * n_) + 0.5) / n_; break; } }
+		d_ = d;
 		vec4 v = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, d, 1.0);
 		vec3 ps = sea_isl((INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz) - cam;   // where it is drawn, from the eye
 		ps.z += sea_seen_sink(length(ps.xy), cam.z - water_y - sea_bend.y);               // (sea_seen draws the far floor that much lower)
@@ -522,7 +530,7 @@ void fragment() {
 	g_all = 0.20 * vec3(1.0, 0.95, 0.86) * g_mean + 6.0 * g_mean * tw * gate_ * gate_ * sea_sparkle; refl *= mix(vec3(1.0), vec3(0.95, 1.02, 0.84), gale * clear_);      // (small sparks on a soft shine: every ripple was a white flake with a hard edge)
 #endif
 #ifdef SEA_WAKES
-	g_all *= 1.0 - 0.9 * grain_film(wi.xy);
+	{ float film_ = grain_film(wi.xy); g_all *= 1.0 - 0.9 * film_; refl *= 1.0 - 0.85 * film_; }      // (0.15.1: a skin of bubbles breaks the sky's mirror too: in the evening the bright sky glared through her foam)
 #endif
 	refl += g_all / (1.0 + sea_glint_soft * dot(g_all, vec3(0.2126, 0.7152, 0.0722)) * R * water_exposure / GLINT_TOP);
 #ifndef WHITE_VEIL      // (a storm's sky is closed: no moon)

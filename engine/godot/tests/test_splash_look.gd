@@ -1,6 +1,7 @@
-## What flies above a splash, as a picture (look/splash_drops, splash_sheet, splash_mist), 2 Jan 2027: one blow of a swimmer's dive on black, no sea drawn. core/m40_splash/PASS.md SL1 to SL3
+## What flies above a splash, as a picture (look/splash_drops, splash_sheet, splash_mist), 2 Jan 2027: one blow of a swimmer's dive on black, no sea drawn. core/m40_splash/PASS.md SL1 to SL4
 ##   SL1 no rings: hardly a drop is darker in its middle than at its rim (glass balls with a rim were rings on bright water)
 ##   SL2 no smoke: its fine spray is drops with air between them, not a soft grey cloud     SL3 nothing drawn when nothing was thrown
+##   SL4 no row of white dashes round her foam against an evening sky (read from the sea's own text; by picture with tools/wake_girl.gd HOURS=17.9)
 ##   xvfb-run godot --path . --rendering-driver vulkan -s res://tests/test_splash_look.gd
 extends SceneTree
 var bad := 0; const W := 960; const H := 720; const AGES := [0.10, 0.16, 0.24, 0.34]
@@ -45,4 +46,5 @@ func _run() -> void:
 	s._drops.visible = true; s._sheet.visible = true; for v in await _light(): stray = maxf(stray, v)
 	_say("SL1", lit > 60 and hollow < 0.10 * lit, "%d single drops, %.0f %% of them darker in the middle than at the rim (under 10)" % [lit, 100.0 * hollow / maxf(lit, 1)])
 	_say("SL2", much > 50.0 and rough > 0.40 * much, "fine spray: from one spot to those round it the light changes by %.2f of itself (.40 and more; the smoke of before had .18; light in all %.0f)" % [rough / maxf(much, 1e-3), much])
-	_say("SL3", stray < 0.01, "a minute later the brightest spot is %.3f" % stray); print("SPLASH LOOK ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
+	_say("SL3", stray < 0.01, "a minute later the brightest spot is %.3f" % stray); var sea := FileAccess.get_file_as_string("res://look/sea_top.gdshader"); var own := sea.find("touch_foam(fo,"); var caps := sea.find("float caps_ = fo.foam;")
+	_say("SL4", caps > 0 and caps < own and sea.contains("mix(sea_foam_bump(N, caps_, still), N, fo.body.w)"), "the slope taken from one block of dots to the next is of the sea's own whitecaps only, never of what a body leaves"); print("SPLASH LOOK ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
