@@ -2718,7 +2718,7 @@ def test_style_hue_turns_the_pigment_and_leaves_pale_skin():
     from creature_maker import ao_style as S
     from creature_maker.record import adapt
     def coat(h):
-        r = adapt(REC, dict(hue_deg=h)); P = r['paint']; P['back'] = S.lab_rgb(np.array([55.0, -2.0, 50.0])).tolist(); P['belly'] = S.lab_rgb(np.array([75.0, 1.0, 3.0])).tolist(); S.own_colours(r, S.PROFILES['nemo']); return S.lab(P['back']), S.lab(P['belly'])
+        r = adapt(REC, dict(hue_deg=h)); P = r['paint']; P['back'] = S.lab_rgb(np.array([55.0, -2.0, 50.0])).tolist(); P['belly'] = S.lab_rgb(np.array([75.0, 1.0, 3.0])).tolist(); S.own_colours(r, S.profile('nemo')); return S.lab(P['back']), S.lab(P['belly'])
     (b0, w0), (b1, w1) = coat(0.0), coat(-8.0); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
     assert abs(hue(b1) - hue(b0) + 8) < 1.5 and abs(b1[0] - b0[0]) < 1.5 and np.abs(w1 - w0).max() < 1.0, (b0, b1, w0, w1)
 
@@ -2728,7 +2728,7 @@ def test_a_silver_white_species_keeps_its_cool_white():
     from creature_maker import ao_style as S
     from creature_maker.record import adapt
     def coat(k):
-        r = adapt(REC, dict(cream=k) if k is not None else {}); P = r['paint']; P['back'] = S.lab_rgb(np.array([80.0, -8.0, 70.0])).tolist(); P['belly'] = S.lab_rgb(np.array([82.0, -2.0, -4.0])).tolist(); S.own_colours(r, S.PROFILES['nemo']); return S.lab(P['back']), S.lab(P['belly'])
+        r = adapt(REC, dict(cream=k) if k is not None else {}); P = r['paint']; P['back'] = S.lab_rgb(np.array([80.0, -8.0, 70.0])).tolist(); P['belly'] = S.lab_rgb(np.array([82.0, -2.0, -4.0])).tolist(); S.own_colours(r, S.profile('nemo')); return S.lab(P['back']), S.lab(P['belly'])
     (b, w), (b1, w1), (b2, w2) = coat(None), coat(1.0), coat(0.2)
     assert np.abs(w - w1).max() < 0.1 and 5.5 < w[2] < 8.0 and 0.5 < w2[2] < 2.5 and abs(w2[0] - w[0]) < 1.5 and np.abs(b2 - b).max() < 0.1, (w, w1, w2, b, b2)
 

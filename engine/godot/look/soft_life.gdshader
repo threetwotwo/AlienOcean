@@ -24,6 +24,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_screen.gdshaderinc"
+global uniform vec4 sea_god;      // .y: the frame screen noise steps with (WorldRoot.noise_frame)
 #include "res://look/water_sway.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
 
@@ -362,7 +363,7 @@ void fragment() {
 void light() {
 #ifdef CROWN
 	// its own arms do not cut the sun with hard edges: the light sinks into the crown and loses itself there. Only what stands outside it throws a shadow on it
-	float sun_att = LIGHT_IS_DIRECTIONAL && kept_v.w > 0.5 ? ATTENUATION * kept_free(wpos + water_sun_w * sun_way.y, 0.03, FRAGCOORD.xy) : SUN_ATT(wpos);
+	float sun_att = LIGHT_IS_DIRECTIONAL && kept_v.w > 0.5 ? ATTENUATION * kept_free(wpos + water_sun_w * sun_way.y, 0.03, FRAGCOORD.xy, sea_god.y) : SUN_ATT(wpos);
 #else
 	float sun_att = SUN_ATT(wpos);
 #endif

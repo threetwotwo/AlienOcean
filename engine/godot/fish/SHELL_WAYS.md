@@ -13,8 +13,15 @@ Prior work: the fish method (`GAIT.md`: one record a species, a test that names 
 
 - Films in colour: `tools/shell_in_lagoon.gd` with `"ways": true` or `"today": true`; the cleaner on its fish: `tools/blockout/cleaner_shot.gd` (AIM=guest).
 
+## Several close to her
+From two within 1.8 m of her they take turns with the whole of it (`blockout_shells.gd`, `ShellAnimal.pose(..., light)`): of two, the nearer every second tick, the other every fourth; of three or more, each every fourth. In the ticks between (`ShellWays.between`) the tail's wave, hands at work and the legs under the hips move on, and body and tail go on as they went (`_go`, `_lean`, `_curls`): without that a swaying body moved in steps, 0.62 mm of change a tick against 0.10. Skipping the legs there made the feet tremble. Three anemone shrimps: 1.25 ms a tick without turns, .34 with (limit .40). The red cleaner and the mother together: .45 (test P5 does not stand beside that pair; the harlequin pair's limit is .6).
+`folds` in a `body` record = how far its eyes lie down in fright (0 where the face has no room).
+
+## A mother (`cleaner_shrimp_eggs`)
+`"like": "cleaner_shrimp"` in a record = another kind's, but for what it says itself. A body in a folder of its own ("cleaner_shrimp/eggs/") takes the record KIND_FOLDER if there is one (`ShellAnimal.move_as`). `brood` = swimming legs in slow deep waves, the egg pieces (bones eggsa..) with them, tail carried high, lifted and let down every fourth beat; `tend` = one second claw after the other along the underside of her eggs as they are drawn, then to the mouth. She has no `brush` (it cut into the eggs), crouches half as deep, and looks to her eggs first after a fright. W7: 4 of 320 looks (her mate's moves on her body: 12 of 326).
+
 ## Pass numbers (`tests/test_shell_ways.gd`)
-Named by movement alone in one body, 95 of 100, none under 90 (now 71 of 72; all six given one record: 6 of 72). Hands within 0.15 units of their place in 90 of 100 ticks. No joint over 30 units/s or 35 degrees in 1/60 s outside a tail flip. Standing feet slip under 0.05 mm. Never still: body, a hand and a feeler each move in every half second. Under 0.5 ms a tick (cloud: 0.2 to 0.3).
+Named by movement alone in one body, 95 of 100, none under 90 (28 Dec 71 of 72; 2 Jan, seven kinds with the anemone shrimp, 84 of 84; all six given one record: 6 of 72). Hands within 0.15 units of their place in 90 of 100 ticks. No joint over 30 units/s or 35 degrees in 1/60 s outside a tail flip. Standing feet slip under 0.05 mm. Never still: body, a hand and a feeler each move in every half second. Under 0.5 ms a tick (cloud: 0.2 to 0.3).
 The naming rule was changed once: the first (nearest neighbours) had a fault in its loop and got 37 of 72; the present one weighs each number by how well it tells kinds apart, on clips it has not learned from.
 
 Blind judges on still frames 1/12 s apart, one body: 3 of 6, 1 of 6, then 4 of 6 (boxer and harlequin mixed up). New against today, own bodies: better in 5, 4, then 6 of 6. A last pass came after that and was not judged. Scores of the new ones stayed at 37 to 62 of 100.
@@ -36,7 +43,9 @@ A frozen pose; a turn without steps; hands that miss the mouth; a tail flip that
 | Combing a feeler | drawn through the mouth limbs in under a second, three times at most | Bauer 1977 |
 | Harlequin | pulls tissue from a sea star with small claws | Micronesica 1973 |
 | Eyes | held still while the body moves, then jump on | PMC6532708 |
+| Mother and eggs | fans with the swimming legs, more as the eggs ripen, day and night; most likely cleans them with the second legs | Lysmata boggessi, doi.org/10.1007/s00227-019-3579-0 (abstract). Fans and flaps the whole tail: spiny lobster, doi.org/10.1186/s40850-016-0006-6. How fast (1.1 a second) is an ESTIMATE |
 | Tail flip | 0.4 to 1.1 m/s | Crangon studies |
+| Anemone shrimp | tail arched up over the back and swung as a sign, also as it walks; darts 10 to 15 cm; grazes slime; 1 to 2, up to 11 to 18 on one anemone; a frightened one flips its tail to get home | animaldiversity.org Thor_amboinensis; tfhmagazine.com, Thor amboinensis. How often it swings (0.95 a second) is an ESTIMATE |
 Everything else is an ESTIMATE. An animator's cleaner shrimp ("Mysis Shrimp (V1)", ucdavisterc, CC BY 4.0) was only compared with, not used.
 
 ## Rough

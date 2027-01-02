@@ -33,3 +33,19 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(mind.mid) > maxf(mind.wide.x, mind.wide.z) + 20.0: return {}
 	var f: Dictionary = mind.focus(eye, fwd); if f.is_empty(): return {}
 	f.merge({"id": name, "species": species, "name": rec.get("label", "Glassy sweepers")}); return f
+
+## One fish of it, for Atlas's scan: the middle that observe_subject() tells of is empty water. id = "": one that hangs in the open, nearest to `near`; else that very one.
+func atlas_one(id: String, near: Vector3) -> Dictionary: return one_of(self, mind, species, rec.get("label", "Glassy sweepers"), id, near)
+static func one_of(node: Node, m, sp: String, label_: String, id: String, near: Vector3) -> Dictionary:
+	var s = node.school.sim if node.school != null else null; var i := -1
+	if s == null or s.pos.is_empty() or s.x.is_empty(): return {}
+	if id == "":
+		var far := INF
+		for q in m.pos.size():
+			var d: float = m.pos[q].distance_squared_to(near)
+			if d < far and _fled(m, q) == 0: far = d; i = q
+	elif id.begins_with(String(node.name) + "_"): i = int(id.get_slice("_", id.get_slice_count("_") - 1))
+	if i < 0 or i >= m.pos.size(): return {}
+	var long: float = s.L[i] * s.bl * node.school._p_size[i]
+	return {"id": "%s_%d" % [node.name, i], "species": sp, "name": label_, "pos": s.origin + s.x[i] * s.bl, "head": (s.e[i] as Vector3).normalized(), "long": long, "radius": long * 0.6, "calm": 1.0 - _fled(m, i), "doing": "hanging"}
+static func _fled(m, i: int) -> int: return int(m.flees[i] != 0) if m.get("flees") != null else 0

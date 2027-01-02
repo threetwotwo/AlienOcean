@@ -15,6 +15,11 @@ render_mode blend_premul_alpha, unshaded, depth_draw_never, cull_back, shadows_d
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/ship_cast.gdshaderinc"
 #include "res://look/ship_pane.gdshaderinc"
+#ifdef WET      // over the sea: rain and sea water on the glass (adapters/godot/wet_body.gd)
+#define WET_GLASS
+#include "res://look/sky_dome.gdshaderinc"
+#include "res://look/wet.gdshaderinc"
+#endif
 uniform float worn_k = 1.0;      // how plainly one sees scratches (look/ship_pane.gdshaderinc)
 uniform float inner = 0.96;      // where the ring begins, of the ball's radius (vessel_rig.gd WINDOW, WALL, SHOWN)
 uniform float from = 0.76; uniform float full = 0.95; uniform float mirror = 0.85;      // high up, where the sea's bright window lies in it
@@ -68,5 +73,9 @@ void fragment() {
 	vec3 up = reflect(V, N); col += soft * (l + sky_k * smoothstep(0.82, 0.97, up.y) * smoothstep(1.0, 0.7, c) * (1.0 - under));
 	col += cast_light(soft) * made * cast_joint(normalize(on_ball), px_n) * smoothstep(1.0, 0.93, s) * under;
 	if (pane_n > 0) { vec2 h = pane_lines(on_ball, length(fwidth(on_ball)) * 0.7, normalize(normalize(water_sun_w - V) * mat3(MODEL_MATRIX))) * smoothstep(1.0, 0.90, s) * worn_k; col += soft * (0.30 * h.x + 0.9 * h.y) * under; }
-	ALBEDO = col * water_exposure * whole; ALPHA = clamp(k + l * 0.4, 0.0, 1.0) * whole;
+	float hides = clamp(k + l * 0.4, 0.0, 1.0);
+#ifdef WET
+	mat3 own_ = mat3(MODEL_MATRIX); vec3 n_ = N * own_; vec4 w_ = wet_glass(n_ * R, n_, own_, V, far * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(sqrt(c), 0.35)) * smoothstep(-0.02, 0.03, wpos.y - wet_sea_y(wpos)); col = col * (1.0 - w_.a) + w_.rgb; hides = mix(hides, 1.0, w_.a);
+#endif
+	ALBEDO = col * water_exposure * whole; ALPHA = hides * whole;
 }
