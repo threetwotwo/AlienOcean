@@ -33,6 +33,7 @@ var stuck := 0.0
 var worst_stuck := 0.0
 var rock_cam := 0.0
 var tick_ms := 0.0
+var lives_ms := 0.0                       # of it: the level's own animals
 var tick_n := 0
 var last_p := Vector3.ZERO
 
@@ -230,7 +231,7 @@ func _row() -> Array:                     # what else this level is measured by
 
 func _physics_process(dt: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
-	tick_ms += float(g.stats.phase_ms.get("plugs", 0.0)); tick_n += 1
+	tick_ms += float(g.stats.phase_ms.get("plugs", 0.0)); lives_ms += float(g.stats.lives_ms); tick_n += 1
 	var p: Vector3 = g.girl.centre()
 	if g.last_inp != null and g.last_inp.move.length() > 0.2 and m.kit.holding == null and p.distance_to(last_p) < 0.1 * dt: stuck += dt
 	else: stuck = 0.0
@@ -308,7 +309,9 @@ func _depth_off() -> float:
 	return worst
 func _finish() -> void:
 	if _over: return
-	var r := {"who": who, "secs": g.clock.t, "marks": marks, "events": m.kit.events, "clips": m.kit.log_.clips(), "samples": m.kit.log_.samples(), "stuck_s": worst_stuck, "cam_in_rock_s": rock_cam, "rows": rows, "rest": rest, "plug_ms": tick_ms / maxf(tick_n, 1), "depth_off": _depth_off(), "shots": shots}
+	var atlas := 0.0      # Atlas beside her has his own limit: he goes where she goes, so he is no part of a place
+	for q in g.level.plugs: if is_instance_valid(q) and q.get("used_us") != null: atlas = q.used_us / 1000.0 / maxf(q.ticks, 1)
+	var r := {"who": who, "atlas_ms": atlas, "secs": g.clock.t, "marks": marks, "events": m.kit.events, "clips": m.kit.log_.clips(), "samples": m.kit.log_.samples(), "stuck_s": worst_stuck, "cam_in_rock_s": rock_cam, "rows": rows, "rest": rest, "plug_ms": tick_ms / maxf(tick_n, 1), "lives_ms": lives_ms / maxf(tick_n, 1), "depth_off": _depth_off(), "shots": shots}
 	print("GREY GARDEN %s: %.0f s, clips %s, samples %s, stuck %.1f s, camera in rock %.1f s" % [who, g.clock.t, m.kit.log_.clips(), m.kit.log_.samples(), worst_stuck, rock_cam])
 	for k in marks: print("  ", k)
 	for e in m.kit.events: print("  ev ", e)

@@ -96,7 +96,8 @@ var _applied_hours := -INF
 var _applied_under := false
 var plankton: Plankton = null
 var _plugs: Array = []                         # [[node, mount]] in registration order
-var stats := {"tick_ms": 0.0, "max_tick_ms": 0.0, "phase_ms": {}}
+var stats := {"tick_ms": 0.0, "max_tick_ms": 0.0, "phase_ms": {}, "lives_ms": 0.0}      # lives_ms: what the level itself brought of the plugs (its animals), without the game's own (her bubbles, sand marks, sound, open sky)
+var _lives := {}
 
 func _init() -> void:
 	name = "GameRoot"
@@ -149,7 +150,7 @@ func _ready() -> void:
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	if SandMarks.ON: var sand := SandPlug.new(); add_child(sand); register_plug(sand)      # sand that keeps marks (AO_SAND_MARKS=0: none)
-	for n in level.get("plugs", []): register_plug(n)
+	for n in level.get("plugs", []): _lives[n] = register_plug(n)
 	if GameSound.ON and GameSound.there(): sound = GameSound.new(); add_child(sound); register_plug(sound)      # the game's sound (AO_SOUND=0: none)
 	if Plankton.ON: plankton = Plankton.new(); add_child(plankton); plankton.live_in(self)      # plankton that glows where something swims, in the dark (AO_PLANKTON=0: none)
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
@@ -268,9 +269,10 @@ func _physics_process(_delta: float) -> void:
 	_mark("fauna", tp)
 	# plugs
 	tp = Time.get_ticks_usec()
+	var lives := 0
 	for pm in _plugs:
-		if pm[1] == "" or mounts.is_mounted(pm[1]): pm[0].plug_tick(dt, services)
-	_mark("plugs", tp)
+		if pm[1] == "" or mounts.is_mounted(pm[1]): var tl := Time.get_ticks_usec(); pm[0].plug_tick(dt, services); if _lives.has(pm[0]): lives += Time.get_ticks_usec() - tl
+	_mark("plugs", tp); stats.lives_ms = lives / 1000.0
 	# camera, then the girl drawn with the camera's head / alpha choice
 	tp = Time.get_ticks_usec()
 	var wy: float = services.water_y(girl.body.global_position.x, girl.body.global_position.z)
