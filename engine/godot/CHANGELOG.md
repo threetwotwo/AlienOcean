@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, speed thread): the measuring tool says what the game holds in memory
+- `tools/perf_runner/place_time.gd` prints PLACE MEMORY when the place is built, when it is loaded and at each view. The calm garden, built, in the cloud: 3,951 MB on the card (pictures 3,267), 1,421 code and data. The 23 GB at which drawn runs of the whole garden are killed in the cloud are mostly the software renderer's programs. What a Mac takes for programs is not measured yet.
+
 ## 0.6.0-dev (2 Jan 2027, speed thread): the kept shade is ready when a place has loaded, on slow machines too
 - `adapters/godot/kept_shade.gd` at_once: while a place loads, things are gathered without play's limit of 4 ms a picture. A cloud machine needed more than the 200 pictures it had for the calm garden ("0 tiles drawn while loading"), so its films and stills began on Godot's own shadow map, which leaves out a high roof near the eye (SUN_PANCAKE_M 1 m). The Mac was never slow enough (256 tiles in each run). Stills after a jump still need about 90 pictures.
 
