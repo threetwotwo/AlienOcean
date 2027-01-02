@@ -1,6 +1,7 @@
 ## The giant corals' workbench (27 Dec 2026): tools/blockout/place_keyframe.gd, kept open. The forest takes 8 minutes to load on a cloud machine, a new skin or a regrown giant only a few seconds: say them in a try (--live).
 ## a try's "giant": {"who": name, "shader": true = read look/giant_coral.gdshader again, "parts": folder/name of newly baked blocks (coral_trees_bake.gd), "set": {value of the skin: number or [r, g, b]}, "life": a level's record: its small corals instead}
 ## a try's "rocks": {value of the big rocks' skin (look/rock_surface.gdshader): number, or "rrggbb"; "crust": the line of tools/rock_cast/crust_map.py; "shader": true = read it again}
+## a try's "tree": {value of the smaller trees' skin (look/coral_tree.gdshader): number}; "corals": {value of the small corals on their feet (look/seabed_surface.gdshader): number}
 ## a try's "path": {"keys": [[second, at, look, wide], ...], "fps": 30}: a swim instead of a picture, every step saved as <out>/<name>/0000.jpg; the sea runs on. A soft curve goes through the keys.
 ## a try's "follow": {"way": [[second, [x, y, z]], ...], "behind": seconds, "wide", "fps"}: the player's own girl swims along the way and the camera swims it after her (saved as a "path" is)
 ## a try's "swim": {"way": [[x, y, z], ...], "cams": [{"from": metres along the way, then "behind", "over", "side" (m: after her, above, to her right) or "eye": [x, y, z] (it stands and turns with her), "ahead": m, "lift": it looks so many m above her, "wide"}, ...], "every", "push": 0 to 1}: she swims it herself, with her own
@@ -113,6 +114,9 @@ func _coral(t: Dictionary) -> void:
 		if t.rocks.has("crust") and g.level.get("forest") != null: load("res://blockout/blockout_level.gd")._crust(g.level.forest._giant(), t.rocks.crust)
 		_stone(g, t.rocks, {})
 	var q: Dictionary = t.get("giant", {}); var fs: CoralForest = g.level.get("forest")
+	if fs != null:
+		for k: String in t.get("tree", {}): fs.mat.set_shader_parameter(k, t.tree[k])
+		for k: String in t.get("corals", {}): for m: ShaderMaterial in [fs._life, fs._far, fs._skin]: if m != null: m.set_shader_parameter(k, t.corals[k])
 	if q.is_empty() or fs == null: return
 	var mat := fs._giant(); var tree: MeshInstance3D = fs.named[q.get("who", "grandmother")]
 	var skins: Array[ShaderMaterial] = [mat]; for k in fs.polyps: skins.append(fs.polyps[k].material_override)

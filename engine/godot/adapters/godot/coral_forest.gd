@@ -25,6 +25,7 @@ var _life: ShaderMaterial
 var _skin: ShaderMaterial
 var _far: ShaderMaterial          # the same, for corals large enough to be drawn past LIFE_END
 var _fine := LIFE_FINE
+var _close := {}                  # "glow_close": {"corals": [near, full, far m], "trees": full}: what their pigments give back close to her (look/reef_light.gdshaderinc pigment_gives); without the word as much as far off
 var _own_glow := 1.0              # the pigments' share on corals that wear a picture's own paint ("own_glow"): six times it, as on the others, turned rose fans neon
 var _shade_m := INF             # m: levels first shown past this throw no shadow ("shade_m"): on a wall full of corals each one is drawn once more for every step of the sun's shadow, and those that hang on it would streak it black from top to foot
 var _young: MeshInstance3D
@@ -48,7 +49,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		each.append(mi)
 		if t.size() > 5 and String(t[5]) != "": named[t[5]] = mi
 	for b: Array in rec.get("hidden_from", []): _hid.append(Rect2(b[0], b[1], b[2] - b[0], b[3] - b[1]))
-	_seen = float(rec.get("seen", INF)); _fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); var skin := float(rec.get("skin", 0.0)); _own_glow = float(rec.get("own_glow", 1.0)); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y, skin)
+	_seen = float(rec.get("seen", INF)); _fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); var skin := float(rec.get("skin", 0.0)); _own_glow = float(rec.get("own_glow", 1.0)); _close = rec.get("glow_close", {}); mat.set_shader_parameter("fluor_full", float(_close.get("trees", 0.0))); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y, skin)
 	if rec.has("sapling"):
 		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = CornerOrder.mesh(load(dir.path_join(q[0] + ".res"))); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
@@ -78,6 +79,7 @@ func _plant(rows: Array, file: String, surface_y: float, skin := 0.0) -> void:
 	if skin > 0.0:      # "skin": 1 = the picture's corals wear the calm garden's living skin (look/coral_life.gdshaderinc): each colony its own tone, a dark heart, a pale growing edge, relief up close
 		_skin = _far.duplicate(); _skin.set_shader_parameter("life_k", skin); _skin.set_shader_parameter("velvet_k", skin); _skin.set_shader_parameter("life_heart", Vector2(0.10, 0.15)); _skin.set_shader_parameter("life_root", 0.3)      # (their dark hearts are traced, tools/blockout/coral_depth.gd: the skin's own guess on top made the roots black)
 		_skin.set_shader_parameter("life_fuzz", 0.0); _skin.set_shader_parameter("life_glow", 0.0)      # no velvet in here: it darkens the skin to under half and gives the light back only where the sun shines on its hairs. In these caves nothing did, and every coral went dark and blue (26 Dec)
+	for m: ShaderMaterial in [_life, _far, _skin]: if m != null and not _close.is_empty(): m.set_shader_parameter("fluor_near", float(_close.corals[0])); m.set_shader_parameter("fluor_full", float(_close.corals[1])); m.set_shader_parameter("fluor_far", float(_close.corals[2]))
 	for m: ShaderMaterial in [_life, _far, _skin]: ProgramFit.fit(m)      # without the parts these corals never use (tests/test_place_speed.gd PS3)
 	for q: Array in rows:
 		if kit.has(q[0]): group.get_or_add("%s|%d|%d" % [q[0], floori(float(q[1][0]) / CHUNK), floori(float(q[1][1]) / CHUNK)], []).append(q)
