@@ -14,6 +14,8 @@ const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that c
 ## tau: s, how slowly its arms come back; reach: how near (m) a touch counts; core: the firm part as a capsule [radius, height] (m); wall: the light left on its body where the mesh says none comes (0.35 = not worked out); wet: the sheen of its skin (leather coral: nearly none)
 const KINDS := {
 	"anemone_magnifica": {"close": 1.6, "lod": [3.2, 9.0], "share": [0.42, 0.16], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12, "rooted": 1.0, "crown": [0.20, 0.33, 0.22, 0.205, 0.80, 0.46, 0.20, 0.075, 1.04]},
+	# blue carpet anemone: a folded sheet of short fingers (creatures/soft/carpet.py). crown: only the second number counts: m at size 1 beyond which a shadow is somebody else's
+	"anemone_carpet": {"close": 1.2, "lod": [4.6, 10.0], "share": [0.34, 0.10], "size": [1.573, 1.672], "tau": 0.40, "reach": 0.36, "core": [0.0, 0.0], "far": 60.0, "wall": 0.12, "carpet": true, "stain": [0.42, 0.46, 0.86], "crown": [0.10, 0.20, 0.12, 0.36, 1.0, 1.0, 0.2, 0.0, 1.0]},
 	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0, "wall": 0.12},
 	"leather_toadstool": {"paint": 0.492, "lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
@@ -50,11 +52,11 @@ static func available(kind: String) -> bool:
 
 ## The skin's program. Only a kind that pulses gets the one with the pulse in it: that line names TIME, and Godot draws whatever does so in its vertex() twice in every picture, now and a picture ago.
 ## Until 28 Dec 2026 every anemone and feather star was drawn twice for it (58 animals in the calm garden), and not one of those pulses.
-static func program(pulses: bool, sat_in := false, crowned := false) -> Shader:
+static func program(pulses: bool, sat_in := false, crowned := false, carpet := false) -> Shader:
 	var plain: Shader = preload("res://look/soft_life.gdshader")
 	if crowned:      # a great anemone: lit as one soft body, and it closes like a purse
-		if not _crowns.has(sat_in): var p := Shader.new(); p.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define CROWN" + ("\n#define SITS" if sat_in else "")); p.set_meta("made_from", plain.resource_path); _crowns[sat_in] = p
-		return _crowns[sat_in]
+		var key := [sat_in, carpet]; if not _crowns.has(key): var p := Shader.new(); p.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define CROWN" + ("\n#define CARPET" if carpet else "") + ("\n#define SITS" if sat_in else "")); p.set_meta("made_from", plain.resource_path); _crowns[key] = p
+		return _crowns[key]
 	if sat_in:      # who sits there is asked for at every corner and every point: only the one animal somebody sits in pays for it. Kept, so that it is built while the place loads
 		if not _sat.has(pulses): var p := Shader.new(); p.code = plain.code.replace("shader_type spatial;", "shader_type spatial;\n#define SITS" + ("\n#define PULSES" if pulses else "")); p.set_meta("made_from", plain.resource_path); _sat[pulses] = p
 		return _sat[pulses]
@@ -71,7 +73,7 @@ static func _load(kind: String) -> void:
 	for i in files.size():
 		var scene: Node = (load(DIR % kind + files[i]) as PackedScene).instantiate()
 		gs.append((scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh); scene.free()
-		var m := ShaderMaterial.new(); m.shader = program(K.has("pulse"), false, K.has("crown"))
+		var m := ShaderMaterial.new(); m.shader = program(K.has("pulse"), false, K.has("crown"), K.has("carpet"))
 		if i != 2:
 			var j := 0 if i == 3 else i      # the close level thins out exactly as the near one does, so the two are alike where one takes over from the other
 			m.set_shader_parameter("lod_a", K.lod[j] * 0.6); m.set_shader_parameter("lod_b", K.lod[j] * 0.97)
@@ -79,6 +81,7 @@ static func _load(kind: String) -> void:
 		if K.has("shade"): m.set_shader_parameter("shade_k", K.shade)
 		m.set_shader_parameter("shade_far", float(K.get("shade_far", 0.0))); m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35))); m.set_shader_parameter("wet", float(K.get("wet", 0.35))); m.set_shader_parameter("rooted", float(K.get("rooted", 0.0)))
 		if K.has("crown"): var C: Array = K.crown; m.set_shader_parameter("crown", Vector4(C[0], C[1], C[2], C[3])); m.set_shader_parameter("foot_r", C[4]); m.set_shader_parameter("purse", Vector4(C[5], C[6], C[7], C[8]))
+		if K.has("stain"): m.set_shader_parameter("stain", Vector3(K.stain[0], K.stain[1], K.stain[2]))
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
 
@@ -173,7 +176,7 @@ func _send(m: ShaderMaterial, t: float) -> void:
 func sit(i: int) -> Dictionary:
 	var o: Dictionary = animals[i]; var K: Dictionary = KINDS[o.kind]; var q := {"i": i, "mats": [], "plain": [], "on": false, "said": {}}
 	for j in _mats[o.kind].size():
-		var m: ShaderMaterial = _mats[o.kind][j].duplicate(); m.shader = program(K.has("pulse"), true, K.has("crown")); WaterSway.join(m, K.tau); q.mats.append(m)
+		var m: ShaderMaterial = _mats[o.kind][j].duplicate(); m.shader = program(K.has("pulse"), true, K.has("crown"), K.has("carpet")); WaterSway.join(m, K.tau); q.mats.append(m)
 	sitters.append(q); sit_on(q, true); return q
 ## ... and only while he is near enough to be seen
 func sit_on(q: Dictionary, yes: bool) -> void:

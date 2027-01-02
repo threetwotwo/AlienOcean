@@ -187,6 +187,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 		var n = load("res://blockout/blockout_family.gd").new(); n.setup(rec.family, surface_y, height); parent.add_child(n); out.plugs.append(n)
 		if rec.has("perch"):                     # ... and who sits on that anemone (blockout_perch.gd)
 			var q = load("res://blockout/blockout_perch.gd").new(); q.setup(rec.perch, n, OS.get_environment("PERCH_WHO")); parent.add_child(q); out.plugs.append(q)
+	for more in rec.get("families", []):         # more such homes, each with its own fish and its own kind of anemone (record as "family")
+		var n = load("res://blockout/blockout_family.gd").new(); n.setup(more, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("meeting"):                       # a loose group of snappers, and the one that comes to look at her (blockout_meeting.gd)
 		var n = load("res://blockout/blockout_meeting.gd").new(); n.setup(rec.meeting, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("graze"):                         # a school that grazes the sunlit stones (blockout_graze.gd)

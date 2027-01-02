@@ -34,5 +34,5 @@ static func into(life: SoftLife, kind: String, dir: String) -> int:
 		if c is MeshInstance3D and SoftLife._meshes[kind].has(c.mesh): n += 1
 	for q in life.sitters:      # (the one somebody lives on has skins of its own)
 		if life.animals[q.i].kind != kind: continue
-		for j in q.mats.size(): q.mats[j].shader = SoftLife.program(SoftLife.KINDS[kind].has("pulse"), true, SoftLife.KINDS[kind].has("crown")); _try(q.mats[j])
+		for j in q.mats.size(): q.mats[j].shader = SoftLife.program(SoftLife.KINDS[kind].has("pulse"), true, SoftLife.KINDS[kind].has("crown"), SoftLife.KINDS[kind].has("carpet")); _try(q.mats[j])
 	return n
