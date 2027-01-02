@@ -51,6 +51,8 @@ For a group of corals that stands on thin flat slabs: `low_beds.py` (record `low
 
 **A rock across from a layered one** (`cuts/tall_event.json`, `cuts/door_rock.json`, both --cell .08, then `worn_beds.py` with `cuts/door_worn.json`): the same beds on both sides of the way read as one rock the way cut through. `base` = one thick bed under everything: thin beds just above the sand read as folds of cloth. Afterwards `rubble_out.py` brings back the stones its wider foot swallowed.
 
+**An arch** (`cuts/arch_event.json --cell .08`, then `worn_beds.py` with `cuts/arch_worn.json`): the same slanted beds run through foot, span and leg. `whole` must cover the thin span, or the joints shave it off. `slits` closes the short upright gaps between two blocks; `"joints" 0` in the field file for `stone_skin.py`: on a face that lies flat along a joint the skin draws it as a short wavy line, a worm. A piece that replaces another in its row needs its own moss film named there, or none (the arch has none: flat on its smooth foot the film looks like camouflage paint): the old one's map lands on the new one's layout as stray green specks.
+
 **Dough** (soft swells that take the light everywhere alike, dead in the shade) is a fault of the shape, not of the maps: `broad_planes.py` parts the skin into cells of 1 to 3 m, lays each flat and turns it its own way, with a broken step between. Used on the stone wave (2.6 m, then 1.1 m) and on the start rocks (.95 m, .42 m). `rock_edges.py`: joints and knapped edges, softened only at the bite.
 
 `../blockout/quick_stills.gd`: real pictures of a garden from given places on a machine without a graphics card, before and after from exactly one stand (`AO_STANDS`); about 8 minutes to load, 2 to 4 for a picture.
