@@ -29,6 +29,7 @@ func setup(mid_: Vector3, wide_: Vector3, face_: Vector3, seed_: int, params := 
 			if near > far: far = near; best = q
 			if far > pow(float(p.gap) * 1.6, 2.0): break
 		home.append(best); pos.append(best); vel.append(Vector3.ZERO); _aim.append(Vector3.ZERO); _keen.append(2.5); _hold.append(0.0); _ph.append(_rng.randf() * TAU); flees.append(0); faces.append(face)
+	for i in n: pos[i] = rocked(i)      # they begin where the water has carried them, not in the middle of their sway: all set off at once to catch up with it
 
 ## Where the water carries a spot now: a slow wave that goes through the cloud, so that neighbours move together.
 func rocked(i: int) -> Vector3:

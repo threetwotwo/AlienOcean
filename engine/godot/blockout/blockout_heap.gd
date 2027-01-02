@@ -89,6 +89,7 @@ var _held := 0.0
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); _held += dt
 	if a != null and _held < 3.5 * dt and not heap.sharks.is_empty() and a.pos.distance_to(heap.sharks[0].body.pos) > FAR: return
+	if _held < 1.5 * dt and heap.sharks.all(func(s): return s.state == Heap.SLEEP): return      # asleep only their gills move: every second step
 	dt = _held; _held = 0.0
 	var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); if heap.width.is_empty(): feel_walls()
 	_eye = a.pos if a != null else _eye
