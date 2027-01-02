@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## Ordinary kelp, rough place for the first island (test only, 2 Jan 2027, kelp thread; Gary: "Right direction. Can be more tasteful and inspiring.")
+- `kelp_forest.gd`: leaves far off are straps of two points, no longer one diamond (spikes). A place can ask for its own leaf look (`look` in kelp.json); `floor_far` in `kelp_body.gdshaderinc` keeps far leaves from going black (0 = as before, so the maze is unchanged).
+- `grow_kelp.py --heart`: one old giant, a broad column of its own that stops at the surface, with the sun's way to it kept open.
+- All five kelp tests pass; maze still drawn again, no change seen. Rough: the giant's foot is dark. Not timed on the Mac.
 ## Kelp maze (test place only): the batfish's clearing at the dead end (2 Jan 2027, kelp thread; Gary on the fish: "Yes looks Pretty good")
 - First a boulder with an anemone, tubes and corals; Gary: "Nope." "Looks out of place". Now a clearing of what a kelp forest has: sunlit sand, low stones, young kelp; the batfish goes round it. Its own light (`rooms` in the profile): inside, the colours come back out of the green.
 - `tools/kelp/kelp_lay.gd`: where every stem hangs and lies once solved; `grow_maze.py --lay` cuts a window along the sun's way from it. `scene_place.gd`: a place "beside" may hold live anemones ("soft").

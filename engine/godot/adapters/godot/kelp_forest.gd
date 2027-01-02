@@ -33,7 +33,8 @@ static func leaf_piece(rows: int, cols: int, sides: int, bulb_rows: int, kite :=
 			for q in prof: for i in sides + 1: put.call(Vector2(0, q), at, Color(0.5, 1.0, float(i) / sides))
 			quads.call(v, prof.size(), sides + 1); v += prof.size() * (sides + 1)
 		for j in rows: for i in cols: var h := float(j) / (rows - 1); put.call(Vector2(2.0 * i / (cols - 1) - 1.0, pow(h, 1.1)), at, Color(1, clampf((rows - 9) / 9.0, 0.0, 1.0), 0))
-		if kite: for q in [0, 2, 3, 3, 2, 4]: st.add_index(v + q)      # a leaf far off or in a shadow: its two ends are points
+		if kite and rows == 4: for q in [0, 2, 3, 2, 4, 3, 3, 4, 5, 4, 6, 5]: st.add_index(v + q)      # far off, but seen: a strap with two points (as one diamond it was a spike, 2 Jan)
+		elif kite: for q in [0, 2, 3, 3, 2, 4]: st.add_index(v + q)      # a leaf far off or in a shadow: its two ends are points
 		else: quads.call(v, rows, cols)
 		v += rows * cols
 	return st.commit()
@@ -53,9 +54,9 @@ func setup(r: Dictionary, surface_y: float) -> void:
 func _ready() -> void:
 	if not on: return
 	var tab := []; stems = PackedFloat32Array(); mat = ShaderMaterial.new(); mat.shader = load("res://look/kelp.gdshader"); near_mat = ShaderMaterial.new(); near_mat.shader = load("res://look/kelp_near.gdshader"); var skin: Image = (load("res://look/kelp_leaf.png") as Texture2D).get_image(); skin.generate_mipmaps(); look("leaf_skin", ImageTexture.create_from_image(skin)); var inner: Image = (load("res://look/kelp_leaf_in.png") as Texture2D).get_image(); inner.generate_mipmaps(); look("leaf_in", ImageTexture.create_from_image(inner))
-	var pieces := [leaf_piece(19, 5, 14, 6), leaf_piece(15, 3, 5, 4), leaf_piece(11, 3, 3, 3), leaf_piece(8, 2, 2, 0), leaf_piece(3, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
+	var pieces := [leaf_piece(19, 5, 14, 6), leaf_piece(15, 3, 5, 4), leaf_piece(11, 3, 3, 3), leaf_piece(8, 2, 2, 0), leaf_piece(4, 2, 2, 0, true), leaf_piece(3, 2, 1, 0, true), leaf_piece(3, 2, 1, 0, true, 4)];      # (the last holds 4 leaves for 9, each wider: for whole blocks of forest far off, and their shade)
 	var cells := {}; var bands := {}; var n := 0
-	var big := leaf_of(rec); look("leaf_wide", big.y)
+	var big := leaf_of(rec); look("leaf_wide", big.y); for q: String in rec.get("look", {}): look(q, rec.look[q])      # (what a place asks of its leaves, e.g. "floor_far")
 	for pi in (rec.plants as Array).size():
 		var p: Dictionary = rec.plants[pi]
 		for s: Array in p.stems:

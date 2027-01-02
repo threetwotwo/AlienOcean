@@ -44,6 +44,7 @@ uniform float sunward = 2.2;         // murky water is brightest towards the sun
 uniform float face_k = 0.62;            // how much of the sun the skin itself sends back: kelp is a dark thing, what is bright in it is light that has come through
 uniform vec3 drinks = vec3(0.26, 0.46, 5.0);      // what a millimetre or so of kelp takes out of the light that goes through it: blue at once, green slowly, red hardly. So a thin place glows yellow, a thick one amber, two leaves deep brown
 uniform float soft_skin = 0.6;          // how much of the skin's fine lean the light inside forgets: it has spread by the time it comes out
+uniform float floor_far = 0.0;         // how far a leaf more than 4.5 m off keeps the same least light as a near one (0 = it may go black in deep shade; 1 = all of it: water open all round, kelp as single pillars)
 uniform float leak = 0.13;            // what comes down through the leaves over a leaf: they are thin, their shade is gold, not dark
 uniform float wet = 0.35;             // the bright water overhead in its wet skin, on every ridge that looks up
 uniform float gloss = 0.12;          // the mirror in it: more, and every leaf seen flat wears the pale sky
@@ -188,7 +189,7 @@ void fragment() {
 	float above = mix(0.55, 1.25, smoothstep(-0.9, 0.9, faced_)), behind = smoothstep(-0.55, 0.75, look_.y); vec3 under_ = back * mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_));      // (the water's own light comes from above: a side turned down is darker, and a leaf or a bulb is seen to be round)
 	float shade_ = mix(1.0, fold, 0.5) * (0.24 + 0.76 * deep_ * mix(0.5, 1.0, open_)), dim_ = shade_ * above * mix(1.0, lit_now, 0.35); vec3 tint_ = mix(vec3(1.0), v_pass, 0.5);
 	// the fold, the plant round it, the side turned down and the leaves over it all darken a leaf: each is right, multiplied they made it black. Together they never take more than the water all round gives back
-	if (leaf) { float had = dim_ * dot(tint_, vec3(0.3, 0.6, 0.1)); dim_ *= mix(1.0, sqrt(had * had + 0.36) / max(had, 1e-3) / sqrt(1.36), near_w); }
+	if (leaf) { float had = dim_ * dot(tint_, vec3(0.3, 0.6, 0.1)); dim_ *= mix(1.0, sqrt(had * had + 0.36) / max(had, 1e-3) / sqrt(1.36), max(near_w, floor_far)); }
 	EMISSION += back * c * skin_k * dim_ * tint_;
 	EMISSION += under_ * ( v_pass * mix(v_pass, vec3(1.0), 0.6) * glow_through * near_k * lit_now * (mix(0.35, 1.0, behind) + sunward * pow(max(dot(look_, water_sun_w), 0.0), 2.0)));      // it has come through leaves above already: coloured twice
 	{ vec3 V = normalize(CAMERA_POSITION_WORLD - wpos), m = normalize(mix(n, normalize(nrm), 0.72)); m *= m.y < 0.0 ? -1.0 : 1.0; float up_ = 0.12 * smoothstep(0.0, 0.8, reflect(-V, m).y) + 2.4 * smoothstep(0.80, 0.98, reflect(-V, m).y), fres = (leaf ? 0.10 : 0.16) + 0.85 * pow(1.0 - abs(dot(V, m)), 4.0); EMISSION += back * mix(vec3(0.6), c / max(max(c.r, c.g), 1e-3), 0.55) * up_ * fres * wet * (1.0 - far_) * mix(0.5, 1.0, open_); }

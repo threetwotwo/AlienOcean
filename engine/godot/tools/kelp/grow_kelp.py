@@ -23,7 +23,7 @@ X0, Y0, NX, NY, CELL = -70.0, -70.0, 281, 281, 0.5
 WAY = np.array([[4, -46], [1, -32], [-4, -20], [-3, -8], [1, 3], [5, 14], [3, 26], [-4, 40]], float)      # her way: the groove
 GLADE = (1.0, 3.0, 7.5)                                                                                      # the clearing: x, y, radius
 SUN = (-0.136, 0.291, 0.947)
-if a.heart: WAY = np.array([[2, -46], [1, -20], [0, 0], [0, 8], [-1, 40]], float); GLADE = (0.0, 4.0, 11.0)
+if a.heart: WAY = np.array([[2, -46], [1, -20], [0, 0], [0, 8], [-1, 40]], float); GLADE = (0.0, 4.0, 7.5)
 CURRENT = (0.14, 0.06)                                                                                       # m/s at the surface: across the ribs, a little up the slope
 x = X0 + CELL * np.arange(NX); y = Y0 + CELL * np.arange(NY); X, Y = np.meshgrid(x, y)
 def noise(s, k): n = gaussian_filter(rng.standard_normal((NY, NX)), s / CELL, mode='wrap'); return n / n.std() * k
@@ -71,7 +71,7 @@ rock = top > -90; gz = np.where(rock, top, S0); sx = np.hypot(*np.gradient(gz, 0
 # plants settle: the best place first, each keeps others off, the older the wider
 score = np.where(rock & (sx < 1.1), 1.0, 0.0) * (0.6 + 0.4 * rng.random(GX.shape)) * np.clip((off_way(GX, GY) - 1.8) / 1.2, 0, 1) * np.clip((np.hypot(GX - GLADE[0], GY - GLADE[1]) - GLADE[2]) / 1.5, 0, 1); edge = np.clip((34 - np.abs(GX)) / 8, 0.15, 1) * np.clip((42 - np.abs(GY)) / 6, 0.15, 1); score *= edge
 if a.heart:      # pillars: three to five plants whose crowns share one stretch of rock, open water of 7 m and more between pillar and pillar
-    PIL = np.array([[-8, -19], [9, -17], [-14, -6], [14, -3], [-14.5, 9], [14.5, 11], [-8, 20], [8, 21], [-22, 0], [22, 5], [-20, 20], [20, 22], [0, 29], [-19, -22], [20, -20], [-27, 11], [28, -8]], float); score *= np.exp(-(np.min([np.hypot(GX - u, GY - v) for u, v in PIL], axis=0) / 1.7) ** 2)
+    PIL = np.array([[-8, -19], [9, -17], [-14, -6], [14, -3], [-14.5, 9], [14.5, 11], [-8, 20], [7, 9], [12, 24], [-22, 0], [22, 5], [-20, 20], [20, 22], [0, 29], [-19, -22], [20, -20], [-27, 11], [28, -8]], float); score *= np.exp(-(np.min([np.hypot(GX - u, GY - v) for u, v in PIL], axis=0) / 1.7) ** 2)
 plants = []; base_n = 0
 for i in range(a.plants):
     j = np.unravel_index(np.argmax(score * (0.75 + 0.25 * rng.random(score.shape))), score.shape)
@@ -101,13 +101,15 @@ def open_roof(plants):
                 if any((at[0] - h[0]) ** 2 + (at[1] - h[1]) ** 2 < h[2] ** 2 for h in holes): s[2] = d + max(q, 0.6); break
 if not a.heart: open_roof(plants)
 else:      # the old giant, her landmark: on the far side of the heart, twice the stems of any other
-    k = min(range(len(plants)), key=lambda i: math.hypot(plants[i]['at'][0] - 8, plants[i]['at'][1] - 21)); g_ = plants[k]; g_['r'] = .8; old = list(g_['stems'])
-    for q in range(3):
-        for t in old: b = rng.uniform(0, 6.283); rr = rng.uniform(.15, .55); g_['stems'].append([rr * math.cos(b), rr * math.sin(b), -g_['at'][2] * rng.uniform(1.05, 1.12) + rng.uniform(8, 16), rng.uniform(0, 6.283), rng.uniform(1.1, 1.45), 1.0, rng.uniform(.26, .38), 0.0])
+    k = min(range(len(plants)), key=lambda i: math.hypot(plants[i]['at'][0] - 7, plants[i]['at'][1] - 9)); g_ = plants[k]; g_['r'] = 1.1; g_['stems'] = []
+    for q in range(84): b = rng.uniform(0, 6.283); rr = 1.35 * math.sqrt(rng.random()); g_['stems'].append([rr * math.cos(b), rr * math.sin(b), -g_['at'][2] * (rng.uniform(.9, 1.03) if q % 4 else rng.uniform(.45, .85)), rng.uniform(0, 6.283), rng.uniform(1.15, 1.5), 1.0, rng.uniform(.26, .38), 0.0])      # (it reaches the surface and stops: a crown, no roof, so it stands in the sun itself)
 if a.lay:
     L_ = json.load(open(a.lay)); S_ = np.array(SUN) / np.linalg.norm(SUN); A_ = np.array([GLADE[0], GLADE[1], -DEPTH]); all_ = [s for p in plants for s in p['stems']]; assert len(L_) == len(all_), 'solve this forest first'; cut = 0
     for s, l_ in zip(all_, L_):
-        q = np.array(l_) - A_; t = q @ S_; r_ = np.linalg.norm(q - np.outer(t, S_), axis=1); hit = np.nonzero(r_ < 4.6)[0]
+        q = np.array(l_) - A_; t = q @ S_; r_ = np.linalg.norm(q - np.outer(t, S_), axis=1); hit = np.nonzero(r_ < 4.2)[0]
+        if not any(s is u for u in g_['stems']):      # and nothing else hangs between the giant and the sun, from its middle up
+            q = np.array(l_) - np.array([g_['at'][0], g_['at'][1], -13.0]); t = q @ S_; r_ = np.linalg.norm(q - np.outer(t, S_), axis=1); h2 = np.nonzero((t > 0) & (r_ < 4.5))[0]; hit = np.array(sorted([*hit[:1], *h2[:1]]))
+        else: hit = []
         if len(hit): s[2] = max(s[2] * hit[0] / (len(l_) - 1) - .8, 1.5); cut += 1
     print('stems cut for the great opening', cut)
 # what stands over whom: leaves at the surface, downstream of their feet, seen along the sun
@@ -117,6 +119,6 @@ for p in plants:
     for s in p['stems']: s[7] = round(cover, 3); s[:] = [round(float(v), 3) for v in s]
 raw = np.round(Z * 100).astype('<i2').tobytes(); open(os.path.join(a.out, 'ground.b64'), 'w').write(base64.b64encode(raw).decode())
 json.dump({'schema': 'scene-place/1', 'what': 'the ribs of rock the kelp holds on to: written by tools/kelp/grow_kelp.py', 'ground': [] if a.map else ['res://assets/world/kelp_forest/kelp_sand.glb'], 'pools': [], 'stones': stones, 'rubble': [], 'clear': [], 'dunes': []}, open(os.path.join(a.out, 'rocks.json'), 'w'), separators=(',', ':'))
-json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': 0.35, 'eddy': 0.15, 'depth': DEPTH, 'leaf': 0.76, 'leaf_wide': .31, 'plants': plants}, open(os.path.join(a.out, 'kelp.json'), 'w'), separators=(',', ':'))
+json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': 0.35, 'eddy': 0.15, 'depth': DEPTH, 'leaf': 0.76, 'leaf_wide': .31, 'plants': plants, **({'look': {'floor_far': 1.0}} if a.heart else {})}, open(os.path.join(a.out, 'kelp.json'), 'w'), separators=(',', ':'))
 L = [s[2] for p in plants for s in p['stems']]; on = [min(np.min(np.abs(r.far(np.array([[p['at'][0], p['at'][1], p['at'][2]]]), M, at))) for r, M, at in rows) for p in plants]
 print('stones %d, rock %.0f m2 | plants %d, stems %d, %.1f km of stem, about %d leaves | K7 furthest foot from rock %.2f m | nearest plant to her way %.1f m' % (len(stones), rock.sum() * .16, len(plants), len(L), sum(L) / 1000, sum(L) * 4, max(on), min(off_way(p['at'][0], p['at'][1]) for p in plants)))
