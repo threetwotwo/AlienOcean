@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (2 Jan 2027, crustacean thread): a clear shrimp with golden eggs (Gary's card "Put this clear shrimp with golden eggs in the calm garden?", 2 Jan 05:49Z: "Yes, put her in")
+- What you will see: in the calm garden the clear shrimp that cleans fish carries one warm belly of golden eggs in clear glass; her tail holds together, its fan is wider, her red and white marks go from large to fine. New above, before below: look/clear_shrimp_jan2/new_and_today.jpg in the project files.
+- Body `assets/creatures/glass_shrimp/` from store shell/r13 (was r9): 58,696 / 8,634 / 3,852 triangles. `fish/glass_shrimp.gd`: `rim_light` 2.2 (was 1.5), her outline against dark water.
+- `creatures/shell/`: record word `forms` (female, male; `shrimp.py` and `crab.py RECORD OUT --form female`), eggs in a body of glass (`cloud`, `taper`), eggs as round balls (`ball`), a mother crab's eggs under her tail (`bowl()` in crab.py). README 2.0 to 2.2. Without these words every animal keeps the shape it had. The pairs themselves are in no place yet.
+- `tools/shell_shot.gd`: MATE, FIRST, APART, MATE_SIZE: two bodies of a kind on one slab.
+- Tests: `test_shell_animals.gd` 0 failed, `test_shell_ways.gd -- sound glass_shrimp` 0 failed (nothing cuts in 247 looks), `run_grey_cleaner.sh`: her walk to a fish and back passes; its one failing line (K4, the squirrelfish opens its gill covers to .56 of their reach, .6 wanted) fails on main with the old shrimp too, since the nine fish of PR 1098: fish maker thread told.
+- Rough: the finest feelers break into dots from half a metre. Not seen at night, not timed on the Mac.
+
 ## The dark desk in the ball has edges toward the sea (2 Jan, ships thread; in the main game on Gary's card of 12:46 Bangkok, "Yes, but pure black")
 - What you will see: from outside, the black desk before her is no longer one slab. The base and the two display cases come apart, yellow seams run where a case grows out of the base and along the front under its upper edge. The leather keeps its darkest black. From her seat it looks as before. Shape and place of everything are the same.
 - WHY: both judges of the catalogue, 2 Jan, on ship and ball in most views: "The dark desk lies across the glass ball as one flat, near-black shape and hides her."
