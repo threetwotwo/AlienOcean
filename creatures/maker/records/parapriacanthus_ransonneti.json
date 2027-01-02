@@ -44554,6 +44554,7 @@
      "dorsal_u": 53.1
     }
    },
+   "nape": 0.17,
    "show": 0.45
   },
   "soft": [
@@ -44701,6 +44702,7 @@
     },
     "style.pure": 0.7,
     "skin.type": "silvery",
+    "scales.nape": 0.17,
     "paint.ground.mirror": 0.7,
     "paint.as_seen": true,
     "skeleton.eye.pupil": 0.48,

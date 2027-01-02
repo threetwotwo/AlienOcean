@@ -5955,6 +5955,7 @@
   },
   "style.pure": 0.7,
   "skin.type": "silvery",
+  "scales.nape": 0.17,
   "paint.ground.mirror": 0.7,
   "paint.as_seen": true,
   "skeleton.eye.pupil": 0.48,
