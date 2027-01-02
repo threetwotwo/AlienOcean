@@ -1061,6 +1061,10 @@
   "skeleton.median.d2.baseBand": {
    "w": 0.22
   },
+  "skeleton.pelvic.baseBand": {
+   "w": 0.036,
+   "from": "its fleshy foot as large as on the grown fish (4 % of the body): the fins are longer than the body, and a foot of the usual eighth of the fin stood out as a sleeve"
+  },
   "skeleton.median.an.baseBand": {
    "w": 0.22
   },
