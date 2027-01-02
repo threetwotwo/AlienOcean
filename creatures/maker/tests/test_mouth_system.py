@@ -13,7 +13,7 @@ HERE = os.path.join(os.path.dirname(__file__), '..', 'records')
 LIPS_CROSS = 19      # MEASURED 29 Dec 2026, the clownfish's folds over its corner; five of six fish have 0 to 4. Before the lips rested on each other: up to 246
 AT_CORNER = dict(platax_teira=28)      # MEASURED 2 Jan 2027: a batfish's short deep mouth folds over its corner in a few more places (26, all behind the corner); its lip through the skin above it was 110
 DEEP_CROSS = 16      # ... folds at the gullet, out of sight
-FISH = tuple(os.environ['MOUTH_FISH'].split(',')) if os.environ.get('MOUTH_FISH') else ('lutjanus_kasmira', 'caranx_melampygus', 'abudefduf_vaigiensis', 'thalassoma_lunare', 'amphiprion_ocellaris', 'acanthurus_triostegus', 'platax_teira')
+FISH = tuple(os.environ['MOUTH_FISH'].split(',')) if os.environ.get('MOUTH_FISH') else ('lutjanus_kasmira', 'caranx_melampygus', 'abudefduf_vaigiensis', 'thalassoma_lunare', 'amphiprion_ocellaris', 'acanthurus_triostegus', 'platax_teira', 'rhinecanthus_aculeatus')
 
 
 def mouth(name):
