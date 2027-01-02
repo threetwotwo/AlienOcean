@@ -2,7 +2,7 @@
 // How a big school is drawn 0.1.0 (2 Jan 2027): every fish's pose, its level and its row in that level's list are worked out on the graphics chip, from the school that thinks there (core/m31_school/school_step.glsl).
 // The pose is school_node.gd's _look and _pose with gait.gd's far(), line for line; the levels are its pick_level and pick_far; the lists are the Unreal era's Tier pass (schools/plugin/SchoolWorld_v8): a limit to each
 // level, biggest on screen first. What is written are Godot's own MultiMesh rows, so the fish wear their own shader unchanged, and each row has where that same fish was a picture ago beside it: true motion for FSR.
-//   POSE  all fish;  CUT  the sizes from which each level is given, for the next picture;  LAY  one level's rows (turn 0 which half of the list is today's; 1 the rows; 2 how many)
+//   CAST  the fish between her and the sun as a plain list for the sun's own shadow (turn 1: emptied), simple bodies, seen or not;  POSE  all fish;  CUT  the sizes from which each level is given, for the next picture;  LAY  one level's rows (turn 0 which half of the list is today's; 1 the rows; 2 how many)
 #if defined(STEP_CUT)
 layout(local_size_x = 1) in;
 #else
@@ -30,7 +30,9 @@ layout(set = 0, binding = 0, std140) uniform Now {
 	vec4 h3;          // u_min, near px, far px 1, far px 2
 	vec4 v;           // level px 0, 1; their distances
 	uvec4 cap;        // near, 0, 1, far 1
-	uvec4 cap2;       // far 2, far 3, stamp, -
+	uvec4 cap2;       // far 2, far 3, stamp, how many may throw a shadow of their own
+	vec4 her;         // the one on whom the nearest fish throw their own shadows, how far round her way to the sun (m; 0 = nobody)
+	vec4 sun;         // toward the sun under water, how far up (m)
 } u;
 layout(set = 0, binding = 1, std430) restrict readonly buffer A { Fish old_[]; };
 layout(set = 0, binding = 2, std430) restrict readonly buffer B { Fish fish[]; };
@@ -107,5 +109,14 @@ void main() {
 	float s = u.a.z * mix(0.82, 1.18, fract(kd.a.y * 91.7)), fan = 0.13 * (0.65 * sin(TAU * (s / 7.3 + fract(float(i) * 0.618034))) + 0.35 * sin(TAU * (s / 2.9 + fract(float(i) * 0.381966 + 0.2))));
 	float belly = max(1.0 - smoothstep(0.4, 1.4, v), 0.55 * smoothstep(0.15, 0.6, abs(p.m.z))) * (1.0 - row[i].x.w);      // (head_motion.gd belly: laid back at a cruise, out in a turn)
 	imageStore(heads, ivec2(at, y + 15), vec4(0.0, 0.0, belly, 0.0)); imageStore(heads, ivec2(at, y + 10), vec4(1.0, float(i % u.n.y), 0.0, 0.0)); imageStore(heads, ivec2(at, y + 20), fold); imageStore(heads, ivec2(at, y + 25), vec4(l <= 2u ? p.m.w * u.b2.y - p.m.z * u.b2.x : 0.0, fan, 0.0, 0.0));
+}
+#endif
+
+#ifdef STEP_CAST
+void main() {
+	uint i = gl_GlobalInvocationID.x; if (pc.turn_ == 1u) { if (i < 4u * u.cap2.w) mm[i] = vec4(0.0); if (i == 0u) lev[6] = 0u; return; }      // (a row of noughts is a fish without size)
+	if (i >= u.n.x || u.her.w <= 0.0) return; vec3 d = vec3(row[i].now[0].w, row[i].now[1].w, row[i].now[2].w) - u.her.xyz;
+	if (distance(d, u.sun.xyz * clamp(dot(d, u.sun.xyz), 0.0, u.sun.w)) > u.her.w) return;
+	uint at = atomicAdd(lev[6], 1u); if (at < u.cap2.w) for (uint c = 0u; c < 4u; c++) mm[4u * at + c] = row[i].now[c];
 }
 #endif

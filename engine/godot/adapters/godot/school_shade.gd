@@ -15,7 +15,7 @@ func start(d: RenderingDevice, give := true) -> void:
 		var src := RDShaderSource.new(); src.language = RenderingDevice.SHADER_LANGUAGE_GLSL; src.source_compute = "\n".join(lines).replace("#version 450\n", "#version 450\n#define STEP_%s\n" % s)
 		var spv := rd.shader_compile_spirv_from_source(src); if spv.compile_error_compute != "": push_error("school_shade.glsl %s: %s" % [s, spv.compile_error_compute]); bad = true; return
 		_sh[s] = rd.shader_create_from_spirv(spv, "school shade " + s); _pipe[s] = rd.compute_pipeline_create(_sh[s])
-	_u = rd.uniform_buffer_create(80); _cells = rd.storage_buffer_create(4 * all); var q := RDTextureFormat.new(); q.texture_type = RenderingDevice.TEXTURE_TYPE_3D; q.width = N.x; q.height = N.y; q.depth = N.z
+	_u = rd.uniform_buffer_create(112); _cells = rd.storage_buffer_create(4 * all); var q := RDTextureFormat.new(); q.texture_type = RenderingDevice.TEXTURE_TYPE_3D; q.width = N.x; q.height = N.y; q.depth = N.z
 	q.usage_bits = RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
 	q.format = RenderingDevice.DATA_FORMAT_R32_SFLOAT; _thick = rd.texture_create(q, RDTextureView.new()); q.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT; _left = rd.texture_create(q, RDTextureView.new()); rd.texture_clear(_left, Color(1, 1, 1, 1), 0, 1, 0, 1)
 	var sm := RDSamplerState.new(); sm.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sm.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; for k in ["u", "v", "w"]: sm.set("repeat_" + k, RenderingDevice.SAMPLER_REPEAT_MODE_CLAMP_TO_EDGE)
@@ -29,9 +29,9 @@ func hold(box: AABB) -> void:
 	at = ((box.get_center() - Vector3(N) * wide * 0.5) / wide).round() * wide
 
 ## on the drawing thread, after the school's step. fish: its buffer; sun: toward the sun under water
-func run(fish: RID, count: int, origin: Vector3, bl: float, alpha: float, sun: Vector3) -> void:
+func run(fish: RID, count: int, origin: Vector3, bl: float, alpha: float, sun: Vector3, her := Vector4.ZERO, up := 0.0) -> void:
 	if bad or _box.size == Vector3.ZERO: return
-	var b := PackedInt32Array([N.x, N.y, N.z, count]).to_byte_array(); b.append_array(PackedFloat32Array([at.x, at.y, at.z, wide, sun.x, sun.y, sun.z, alpha, origin.x, origin.y, origin.z, bl, AREA, stops.x, stops.y, 0.0]).to_byte_array()); rd.buffer_update(_u, 0, 80, b)
+	var b := PackedInt32Array([N.x, N.y, N.z, count]).to_byte_array(); b.append_array(PackedFloat32Array([at.x, at.y, at.z, wide, sun.x, sun.y, sun.z, alpha, origin.x, origin.y, origin.z, bl, AREA, stops.x, stops.y, 0.0, her.x, her.y, her.z, her.w, sun.x, sun.y, sun.z, up]).to_byte_array()); rd.buffer_update(_u, 0, 112, b)
 	var cells := ceili(N.x * N.y * N.z / 64.0); var l := rd.compute_list_begin(); _do(l, "LAY", fish, cells, 1); _do(l, "LAY", fish, ceili(count / 64.0), 0); _do(l, "FILL", fish, cells); _do(l, "MARCH", fish, cells); rd.compute_list_end()
 ## on the game's thread: tells the shaders
 func tell(sun: Vector3) -> void:

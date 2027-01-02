@@ -3,7 +3,7 @@
 //   LAY  every fish lays its cross-section into the eight cells round it;  (turn 1: the cells emptied)   FILL  the cells as a picture, m2 of fish to a m3;   MARCH  from every cell toward the sun and ten other ways
 layout(local_size_x = 64) in;
 struct Fish { vec4 pv; vec4 ep; vec4 cs; vec4 tt; vec4 own; vec4 aw; vec4 was; };
-layout(set = 0, binding = 0, std140) uniform Now { uvec4 n; vec4 at; vec4 sun; vec4 o; vec4 k; } u;      // cells, fish; lowest corner, a cell's width (m); toward the sun, alpha; origin, bl; cross-section (bl2), what of it stops the sun, the sky, -
+layout(set = 0, binding = 0, std140) uniform Now { uvec4 n; vec4 at; vec4 sun; vec4 o; vec4 k; vec4 her; vec4 ray; } u;      // cells, fish; lowest corner, a cell's width (m); toward the sun, alpha; origin, bl; cross-section (bl2), what of it stops the sun, the sky, -
 layout(set = 0, binding = 1, std430) restrict readonly buffer B { Fish fish[]; };
 layout(set = 0, binding = 2, std430) restrict buffer D { uint cell[]; };
 layout(set = 0, binding = 3, r32f) uniform restrict writeonly image3D thick;
@@ -15,6 +15,7 @@ ivec3 spot(uint i) { return ivec3(i % u.n.x, (i / u.n.x) % u.n.y, i / (u.n.x * u
 void main() {
 	uint i = gl_GlobalInvocationID.x; if (pc.turn_ == 1u) { if (i < u.n.x * u.n.y * u.n.z) cell[i] = 0u; return; }
 	if (i >= u.n.w) return; Fish q = fish[i]; float r = u.o.w * q.own.x; vec3 g = (u.o.xyz + mix(q.was.xyz, q.pv.xyz, u.sun.w) * u.o.w - u.at.xyz) / u.at.w - 0.5; ivec3 b = ivec3(floor(g)); vec3 f = g - vec3(b);
+	if (u.her.w > 0.0) { vec3 d = u.at.xyz + (g + 0.5) * u.at.w - u.her.xyz; r *= sqrt(smoothstep(0.7, 1.0, distance(d, u.ray.xyz * clamp(dot(d, u.ray.xyz), 0.0, u.ray.w)) / u.her.w)); }      // (these throw a true shadow: fish/school_draw.glsl CAST)
 	for (int k = 0; k < 8; k++) { ivec3 s = ivec3(k & 1, (k >> 1) & 1, k >> 2), c = b + s; if (any(lessThan(c, ivec3(0))) || any(greaterThanEqual(c, ivec3(u.n.xyz)))) continue;
 		vec3 w = mix(1.0 - f, f, vec3(s)); atomicAdd(cell[c.x + int(u.n.x) * (c.y + int(u.n.y) * c.z)], uint(w.x * w.y * w.z * r * r * u.k.x * 65536.0)); }
 }
