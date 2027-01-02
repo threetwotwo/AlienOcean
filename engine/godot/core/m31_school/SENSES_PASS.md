@@ -25,6 +25,7 @@ until it has sensed her; once one has, the existing startle cascade carries the 
 | F14 | Rock blocks sight (round 3, 12 Dec) | still, quiet girl 15 m away behind a wall (test ray hook), school tethered on the other side, 10 s, day, clear | aware share <= 5 % walled, >= 80 % open; <= 4 rays per actor per step |
 | S28 | Occlusion rays on real Jolt (test_school.gd) | 120 fish, a rock wall between them and a hovering girl, occ_rays 4 vs 0, 2 reps | fish hidden with the wall, none without; main thread added <= 0.05 ms a frame |
 | F11 | Cost (cloud CPU) | 120 fish, 1 actor, 300 steps, senses on vs off | added <= 1.0 ms a step (mean) |
+| F15 | Keeps an eye on her | a still girl 5 m off, 145, 160 and 175 degrees off its nose, to a fish that knows nothing of her and to one that does | 160: unseen by the first, seen by the second; 175: unseen by both; 145: seen |
 
 Stand-in values (labelled, R15): the noise source levels and the hearing threshold are literature ranges, not recordings
 of our girl; HARD_PROBLEMS row "fish senses: real noise levels". Line of sight: 4 rays per actor per step round-robin (a 120-fish school re-tested every second). The light curve (log lux squared) is a stand-in.
