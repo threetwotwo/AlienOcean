@@ -8,6 +8,7 @@ usage: crab.py RECORD OUT [--seed N] [--shape]      frame, files and bones as sh
 """
 import json
 import numpy as np
+import coats
 from kit import A, curve, leaf, lerp, noise, outward, sheet, ss, tube, unit, _fn
 from shrimp import Shrimp, THORNS, main, side
 
@@ -17,7 +18,7 @@ def curve_all(H, t):
 
 class Crab(Shrimp):
     @property
-    def SOLIDS(s): return {'thorax': ['thorax'], **({'polyp' + q: ['polyp' + q] + ['polyp%d%s' % (i, q) for i in range(1, 7)] for q in ('_l', '_r')} if 'polyp' in s.r else {'clawc' + q: ['clawc' + q, 'clawe' + q] for q in ('_l', '_r')} if s.r['limbs']['claw'].get('flat') else {})}
+    def SOLIDS(s): return {'thorax': ['thorax'], **({'eggsa': ['eggsa']} if 'eggs' in s.r else {}), **({'polyp' + q: ['polyp' + q] + ['polyp%d%s' % (i, q) for i in range(1, 7)] for q in ('_l', '_r')} if 'polyp' in s.r else {'clawc' + q: ['clawc' + q, 'clawe' + q] for q in ('_l', '_r')} if s.r['limbs']['claw'].get('flat') else {})}
     def hull(s):
         """sections from left to right, each the middle one drawn in: front, back, top, low = how far it reaches at each distance from the middle"""
         from scipy.interpolate import CubicSpline
@@ -88,6 +89,7 @@ class Crab(Shrimp):
             for sd in (1, -1):
                 at = A([x, y * sd]) + wide * np.clip(g.normal(size=(n, 2)), -1.6, 1.6); D = np.linalg.norm(P[None, ..., :2] - at[:, None, None], axis=-1) + 9. * (N[None, ..., 2] < (.45 if fine else .15)) + .5 * np.maximum(P[..., 2].max() - .05 - P[..., 2], 0)[None]; k = D.reshape(n, -1).argmin(1); s.hairs('tuft%d%d' % (i, sd), 'thorax', P.reshape(-1, 3)[k] - .004 * N.reshape(-1, 3)[k], N.reshape(-1, 3)[k] * (.3 if fine else 1.) + ([.02, .14 * sd, .95] if fine else [.25, .1 * sd, .9]), long, (.12, .10 * sd, 0), .16, *(fine or [.0034]))
         if 'flap' in r: s.flap(r['flap'])
+        if 'eggs' in r: s.bowl(r['eggs'])
         for sd, q in ((1, '_l'), (-1, '_r')):
             sh = (lambda n: None) if sd > 0 else (lambda n: n + '_l')
             e = r['eye']; e0, e1 = side(e['root'], sd), side(e['at'], sd); rr = e['r']; d = unit(side(e['way'], sd)) if 'way' in e else unit(e1 - e0); bone('eye' + q, 'thorax', e0); two = e.get('joint', .45); bone('eyeb' + q, 'eye' + q, lerp(e0, e1, two)); full = np.linalg.norm(e1 - e0) + rr; h = 1 - 2 * rr / full
@@ -142,6 +144,21 @@ class Crab(Shrimp):
         s.add('flap', f, 40, 30, (nm, list(at)), 'flap', thin=.25, dens=.9, least=(8, 8), info=dict(rings=n))
         for i, (line, r) in enumerate(w.get('fan', [])):
             for sd, q in ((1, '_l'), (-1, '_r')) if i else ((1, ''),): m = 'flapfan%d' % i; s.add(m + q, tube([side(p, sd) for p in line], w.get('blade', .012), r, (0, 1, 0), 2., (.12, .22)), 10, 12, nm[-1], 'flap', share=None if sd > 0 else m + '_l', thin=.6, dens=.8, least=(4, 5), info=dict(rings=0))
+    def bowl(s, w):
+        """a mother crab's eggs, one round mass between her breast and the tail that holds it from below: at = its middle (x, z), half = half its length, width and height, top = how much narrower it is up where the legs leave the body, tip = how much its front hangs lower; r, colour, bead as a shrimp's eggs (coats.clutch).
+        Every egg stands out of it as a ball (stand: how far, of its half width), so that the outline is a row of pearls; the rest of its roundness is in the skin. Bone eggsa"""
+        (cx, cz), (a, b, h), r = w['at'], w['half'], w['r']; s.bone('eggsa', 'thorax', [cx, 0, cz + h]); n_ = lambda c: np.sign(c) * np.abs(c) ** .88
+        def g(u, v):      # u = from her right to her left, v 0 = behind, .25 = under her, .5 = in front, .75 = its top
+            y = -np.cos(np.pi * A(u, float)); k = np.sqrt(np.clip(1 - np.abs(y) ** 2.3, 0, 1)); q = A(v, float) * 2 * np.pi; c, d = -n_(np.cos(q)), -n_(np.sin(q)); Z = cz + h * d * k - w.get('tip', 0.) * c * k; X = cx + a * c * k; up = ss(d * k, -.1, 1.); P = np.stack([X, b * y * (1 - w.get('top', .3) * up), Z], -1); return P + unit(P - A([cx, 0, cz])) * (w.get('rough', .02) * noise(P * 4.5, s.seed + 76))[..., None]      # (never an even bowl: hundreds of eggs in bunches)
+        from scipy.spatial import cKDTree
+        R_ = np.random.default_rng(s.seed + 77); Q = g(np.arccos(1 - 2 * R_.random(60000)) / np.pi, R_.random(60000)); near = cKDTree(Q); free = np.ones(len(Q), bool); big = noise(Q * 9., s.seed + 78); at = []
+        for i in range(len(Q)):
+            if free[i]: at.append(i); free[near.query_ball_point(Q[i], r * 1.80 * np.exp(.16 * big[i]))] = False
+        E = Q[at]; tree = cKDTree(E); ball = lambda P: np.sqrt(np.clip(1 - (tree.query(P.reshape(-1, 3))[0].reshape(P.shape[:-1]) / (1.02 * r)) ** 2, 0, 1)) * r; mid = A([cx, 0, cz])
+        def f(u, v): P = g(u, v); return P + unit((P - mid) / A([a, b, h]) ** 2) * (w.get('stand', .5) * ball(P))[..., None]
+        o_ = dict(seed=s.seed, r=r, at=E, rise=0., ball=True, bead=w.get('bead', 2.), colour=w['colour'])
+        def paint(P, u, v, g_=None): B_ = g(u, v); C, _ = coats.clutch(B_, u, v, o_); return C, (1.15 - w.get('stand', .5)) * ball(B_)
+        s.add('eggs', f, 78, 72, 'eggsa', 'egg', thin=.28, dens=2.4, least=(14, 14), info=dict()); s.S[-1].paint = paint if s.coat else (lambda P, u, v, *q: (np.full(P.shape, .5), 0 * u))
     def shield(s, n, own, sd, sh, a, b, d, w, info, finger):
         """one piece of a limb that is a broad plate: hi, lo = how far it reaches out from its line, away from the body and toward it; thick; face = the way its upper side looks; notch = [from, to, depth], where the finger lies in the lower edge"""
         nrm = unit(side(w['face'], sd)); nrm = unit(nrm - d * (nrm @ d)); out = np.cross(nrm, d) * sd; L = np.linalg.norm(b - a); hi, lo, th, bend = _fn(w['hi']), _fn(w['lo']), _fn(w['thick']), w.get('bow', .0); ax = curve([a - d * w.get('tuck', .05), lerp(a, b, .5) + out * bend * L + nrm * w.get('arch', .02) * L, b])

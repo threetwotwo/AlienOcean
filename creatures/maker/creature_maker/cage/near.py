@@ -212,18 +212,22 @@ def _gill_shut(V, VN, faces, tags, took=None):
     return D
 
 
-def _beneath(V, faces, tags, S, rows, on_skin):
+def _beneath(V, faces, tags, S, rows, on_skin, out=None):
     """a gill pocket's walls lie under the skin they line AS IT IS NOW: the body's skin has gone in under the shut cover, a hair deeper than the form, and its lining, kept under the form alone, stood up to 0.0017 out
     of it. With the cover down nobody sees that; lifted, it was a thin red strip beside the slit (trevally, snapper, moon wrasse, 29 Dec). rows: openings.gill_rows (row 0 the rim; the first half of each the
-    cover's side, the second the body's), S: near points from cage points. Each wall asks only the skin of its own side, told by the way along the skin. -> V"""
+    cover's side, the second the body's), S: near points from cage points. Each wall asks only the skin of its own side, told by the way along the skin.
+    out: each point's way out of the form. Skin that looks back in is the cover's rolled edge: asked too, `under it` was out of the fish, and at the slit's narrow end one point of the lining was pushed through the
+    cover (a black speck on the batfish's pale cheek, 2 Jan 2027). -> V"""
     n = len(V); V = V.copy(); sk = [f for f, t in zip(faces, tags) if t in SKIN_TAGS]; e = np.array([(a, b) for f in sk for a, b in zip(f, f[1:] + f[:1])]); share = lambda ids: np.asarray(S @ np.isin(np.arange(S.shape[1]), ids).astype(float)).ravel()
-    N = vnormals(V, sk) if len(rows) else None
+    N = vnormals(V, sk) if len(rows) else None; faces_out = np.ones(n, bool) if out is None or N is None else (N * out).sum(1) > 0
     for R in rows:
         R = np.asarray(R); h = R.shape[1] // 2; halves = (R[:, 1:h], R[:, h + 1:]); rim = [np.where((share(q[0]) > 0.9) & on_skin)[0] for q in halves]
         if not all(len(q) for q in rim): continue
         A = csr_matrix((np.linalg.norm(V[e[:, 0]] - V[e[:, 1]], axis=1) + 1e-9, (e[:, 0], e[:, 1])), shape=(n, n)); way = [dijkstra(A, directed=False, indices=q, min_only=True, limit=4 * ROUND) for q in rim]; deep_ = [share(q[1:]) for q in halves]
         for k in (0, 1):
-            w = np.where((deep_[k] > 0.3) & (deep_[k] > deep_[1 - k]) & ~on_skin)[0]; own = np.where((way[k] < way[1 - k]) & np.isfinite(way[k]))[0]; own = np.setdiff1d(own, rim[1 - k]); t, edge = cKDTree(V[own]), cKDTree(V[rim[k]])
+            w = np.where((deep_[k] > 0.3) & (deep_[k] > deep_[1 - k]) & ~on_skin)[0]; own = np.where((way[k] < way[1 - k]) & np.isfinite(way[k]))[0]; own = np.setdiff1d(own, rim[1 - k]); own = own[faces_out[own]]
+            if not len(own) or not len(w): continue
+            t, edge = cKDTree(V[own]), cKDTree(V[rim[k]])
             for _ in range(4):
                 d, a = t.query(V[w], k=4); q = 1 / (d + 1e-4); q *= d < ROUND; q /= np.maximum(q.sum(1, keepdims=True), 1e-9); m = (N[own][a] * q[..., None]).sum(1); m /= np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
                 up = (((V[w][:, None] - V[own][a]) * N[own][a]).sum(-1) * q).sum(1) + np.minimum(0.5 * edge.query(V[w])[0], UNDER); V[w] -= np.where(d[:, 0] < ROUND, np.maximum(up, 0), 0)[:, None] * m
@@ -501,7 +505,7 @@ def build(C, V0, form, face):
         if grid is not None and grid['covers']:      # (where the skin's next row lies far from a cover's edge the skin between is one long flat face, a chord under the form's curve: the lining behind it goes as much deeper)
             E_, K_ = (np.concatenate([V[np.asarray(G)[r_][np.asarray(t_) > 0]] for G, t_ in zip(grid['covers'], turned)]) for r_ in (0, -1)); d_, k_ = cKDTree(E_).query(V[w]); long_ = np.linalg.norm(K_ - E_, axis=1)[k_]; deep = deep + SLACK * np.clip(1 - d_ / np.maximum(1.5 * long_, 1e-9), 0, 1) * long_
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
-        V = _beneath(V, faces, tags, S, C['openings'].get('gill_rows') or [], on_skin)
+        V = _beneath(V, faces, tags, S, C['openings'].get('gill_rows') or [], on_skin, grad(face.sd, V))
     much = float(getattr(form, 'EY', {}).get('soft', 1.0)); eyed = np.zeros(len(V), bool)
     floor = np.zeros(len(V0)); floor[[v for r in C['openings']['eye_rings'] for v in r[-1]]] = 1
     if much > 0: V, eyed = orbit_skin(C, V, on_skin, much, S @ floor > WALL, getattr(form, 'EY', {}).get('brow'), vnormals(V, [f for f, t in zip(faces, tags) if t in SKIN_TAGS]))
@@ -548,13 +552,20 @@ FILM_TURN = 80.0      # (radians in a body length) = engine/godot/fish/creature_
 FILM_EVEN = 0.0015      # DEFAULT (SL): how evenly the turn is read: finer than a lip's edge, coarser than the small triangles round a nostril
 
 
-def film_tight(V, VN, faces, tags, per=1.0):
+FILM_PIT = (2.0, 0.15)   # DEFAULT (radii of a nostril, share): so far round a nostril the clean line is only this strong
+
+
+def film_tight(V, VN, faces, tags, per=1.0, pits=()):
     """how tightly the skin turns at each point, 0 = a flank .. 1 = an edge: where the wet film on it mirrors a clean line. The game read this off each triangle by itself, and round a nostril, where they are small and
-    uneven, one mirrored the lamp and the next did not: a torn white fringe (hawkfish and foxface from very near, 29 Dec). per: the fish's whole length (SL)"""
+    uneven, one mirrored the lamp and the next did not: a torn white fringe (hawkfish and foxface from very near, 29 Dec). per: the fish's whole length (SL).
+    pits: the nostrils (cage.json nostrils {side, x, y, r}). The game draws the lamp in the film as a line of one breadth; on a rim as fine as a hair that is a white crumb under every nostril, where a living one's glint is
+    too small to see (blind judge on trevally and moon wrasse, 1 Jan)"""
     F = [f for f, t in zip(faces, tags) if t in SKIN_TAGS]; i, j = np.array([(f[a], f[a - 1]) for f in F for a in range(len(f))]).T; n = len(V); dp, dn = np.linalg.norm(V[i] - V[j], axis=1), np.linalg.norm(VN[i] - VN[j], axis=1)
     way = np.bincount(np.r_[i, j], np.r_[dp, dp], n); k = np.nonzero(way > 0)[0]; turn = np.bincount(np.r_[i, j], np.r_[dn, dn], n)[k] / way[k]; big = (way[k] / np.bincount(np.r_[i, j], minlength=n)[k]) ** 2      # (each point counts by the skin it stands for)
     d, q = cKDTree(V[k]).query(V[k], k=min(64, len(k)), distance_upper_bound=3 * FILM_EVEN); on = np.isfinite(d); q = np.where(on, q, 0); w = np.exp(-(np.where(on, d, 0) / FILM_EVEN) ** 2) * on * big[q] * ((VN[k][:, None] * VN[k][q]).sum(2) > 0)
-    out = np.zeros(n); out[k] = (w * turn[q]).sum(1) / np.maximum(w.sum(1), 1e-30) * per; return 1 - 1 / (1 + (out / FILM_TURN) ** 4)
+    out = np.zeros(n); out[k] = (w * turn[q]).sum(1) / np.maximum(w.sum(1), 1e-30) * per; tight = 1 - 1 / (1 + (out / FILM_TURN) ** 4)
+    for p in pits: d = np.where(V[:, 2] * p['side'] > 0, np.hypot(V[:, 0] - p['x'], V[:, 1] - p['y']) / p['r'], np.inf); u = np.clip(d - FILM_PIT[0], 0, 1); tight = tight * (FILM_PIT[1] + (1 - FILM_PIT[1]) * u * u * (3 - 2 * u))
+    return tight
 
 
 def paint_stays(C, V0, V, faces, uv, tags, up, free):

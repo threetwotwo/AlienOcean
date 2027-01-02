@@ -181,7 +181,7 @@ void fragment() {
 		if (god_k > 1.5) { vec3 gs = god_sum_view(cam, d, L, FRAGCOORD.xy, VIEWPORT_SIZE.y); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
 		else
 #endif
-		ALBEDO = max(crossed * w_silt_gain(Lt) + (glow + god) * water_exposure, vec3(0.0));
+		ALBEDO = max(crossed * w_silt_gain(Lt) + w_side_gold(glow + god, d) * water_exposure, vec3(0.0));
 #ifdef HAZE_SHALLOW
 		const float uw = 0.0;
 #else
@@ -191,7 +191,7 @@ void fragment() {
 			float Lu = depth <= 1e-7 ? 1e4 : L;
 			vec3 su = depth <= 1e-7 ? vec3(0.0) : scene;
 			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified_from(eye, d, Lu, ph) * here) : vec3(0.0);
-			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified_from(eye, d, Lu, ph) * here + gu) * water_exposure, vec3(0.0)), uw);
+			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + w_side_gold(w_unified_from(eye, d, Lu, ph) * here + gu, d) * water_exposure, vec3(0.0)), uw);
 		}
 #endif
 		if (water_fog_spectral > 0.0 && god_k < 1.5) {   // also rays past the drawn geometry (no hard line where it ends)
@@ -201,7 +201,7 @@ void fragment() {
 			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
 			// than the sand haze round them: a dark band along the horizon)
 			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d, phh = w_lobe_at(v_lobe, dot(dh, water_sun_w));
-			vec3 far_f = mix(w_glow_from(v_sun, v_sky * w_sky_side(dh), dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw) * here * water_exposure;
+			vec3 far_f = w_side_gold(mix(w_glow_from(v_sun, v_sky * w_sky_side(dh), dh, z0, 1e4, phh) * w_silt_glow(1e3), w_unified_from(eye, dh, 1e4, phh), uw), dh) * here * water_exposure;
 			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
 			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
 			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));

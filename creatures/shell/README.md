@@ -153,3 +153,44 @@ Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perc
 - Its soft shade lies on the skin between the arms (`shade_on`), not on the arms: laid over them it was a dark staircase.
 - White on cream is lost from a metre: the crab's coat went from straw to clean porcelain (`china`), its red drops stay. Dark between the arms does the rest.
 - Look for the seat with the neighbours in mind: each clownfish has its own place to hide. Ask the family where (`nest`), and sit between two of them.
+
+## A tail held straight up (1.8, 2 Jan 2027, the anemone shrimp Thor amboinensis, second body)
+- The first body lay exactly on the outline of one photograph and Gary said "Not yet, keep improving": that animal held its tail half down, and our fan stood open: one thick cigar at a slant with a feather duster. Lay twenty photographs side by side as THUMBNAILS and trace the carriage the species is known by, not the sharpest picture.
+- What makes it this kind, in the order the eye takes it: a low level head; a notch; a tail that goes straight up, humped over the third plate, each plate narrower than the last; a fan shut to a point. All of it is `tail.top`, `tail.hem` and `fan.shut`; no new geometry. Back shell as long as it is deep; legs 1.3 units tall, or it crawls.
+- `fan.shut` = lancets that lie round one another like a bud (`out`, `sink` = where their roots stand; `tilt` 2.2 turns the outer pair on edge). Its bands are painted along the fan's own axis, not along each blade, or they break into a chequer.
+- `tail.arch` = degrees the tail is bent up at each place where two plates meet, for a photograph of another carriage; `swim.local` = swimmerets that hang from their own plate; the fan's upper side is the back's side whichever way the tail points.
+- The flesh inside (`organs`, `fill`) stays narrower than the narrowest plate that lies over it there; before, it showed in zigzags at the seams of a slim tail.
+- Marks (`_shields`) are measured along the bend of the skin, and only on their own side: measured flat, a shield on the back ran down the whole flank.
+- Marbling = drops of cream that run together on a dark ground (`_drops`); clouds and winding lines both read as stains. Painted for the garden's sun: twice as dark as it looks right on the grey stage.
+- Chestnut, not orange: light through amber flesh gives all the orange it needs. Colours were chosen in the calm garden (tools/place_look.gd, FRESH_SHELL).
+- Amber is not a window for thin limbs: `clearness` .22. A white eye with a black dot is a toy's: `look.iris` = a coloured ring round the pupil. First feelers between the eyes are two pipes across the face: splay them out below the eyes.
+
+## A mother with her eggs (1.9)
+- The plates carry the eggs, they do not hang under them: over her eggs every plate's hem reaches lower and stands wider, and one soft body of eggs fills that cradle from wall to wall. So her outline alone says it: a deep round belly between chest and tail.
+- Record word `eggs` = {from, to: along the tail's knots; low, full: one number a knot, how far the hem hangs lower (units) and how much wider the plate stands; past: how far the eggs bulge out between the hems; fill: how near they come to the walls; r: an egg's half width; colour: [where light gathers, yolk, the deep between two]}; built with `--eggs`, without it the same record gives the same animal without them. About 1,200 triangles.
+- `chest` = how much lower her back shell hangs behind, so that chest and belly are one curve; the hems of the last two plates hang lower too, or the belly ends in a hard corner under the tail (three judges of three).
+- The flanks over the eggs are clear (coat `ring`: what hangs past the flesh is solid gold elsewhere, a film here), so the eggs lie IN her and go soft toward her hems.
+- Over them the red runs as one even band to the last piece, her own flesh ends clear instead of dense, the pale rims of the plates fade: each of these was a hard line across the eggs ("wires").
+- Single eggs are in the skin of that body: seeds as far apart as an egg is wide, each a low dome, its neighbour parted by a weak line. What is weak near by is calm from afar. (1.8 had 1,500 true beads on a bed under the hems: a bag of hard pearls that belonged to nobody, and noise from two metres. Gary: "Not yet, keep improving".)
+- Her own flesh keeps its old place above them (`tB0`, `tW0`); the small swimming legs hang on the new hems, a quarter shorter: their tips show.
+- Gary on the calm one: "Can the eggs be more prominent". What did it, beside a living mother: the eggs yellow green against her orange chest (the plates over them hold no amber of their own now), the red band a little narrower over them, the belly a quarter deeper, an egg .034 wide and `bead` 1.9 (1: a calm mass, 2: one can count them from near by). `high`, `mid`: how far up toward her back they go, how low their widest line lies.
+- Bones eggsa, eggsb .. one under each plate, for the movement thread: she fans them.
+
+## She and he (2.0, 2 Jan 2027, after Gary's "Let's add sexual dimorphism as well")
+- Record word `forms` = {female: {..}, male: {..}}: words laid over the kind's own (`other()`); `{"*": .9}` = nine tenths of the kind's number, or of each in a list. `shrimp.py RECORD OUT --form female`; the body goes to `assets/creatures/<kind>/female/`. The form's `sex` is what the coat asks (`o['shrimp'].r.get('sex')`).
+- Only what a source shows for the species is built. Banded coral shrimp: she is larger and carries blue green eggs. Harlequin shrimp: she is larger and her belly plates are blue and violet, his are bare. Cleaner shrimps (Lysmata) are both at once: no pair to make.
+- Size alone is seen only where both stand side by side. Each needs a sign of its own, and where the legs do not hide it: her blue plates hang below the flank as leaves with a crisp edge; smeared over the flank they read as dirt.
+- `tools/shell_shot.gd` MATE=male/ puts both on one slab.
+
+## Eggs in a body of glass (2.1, the clear shrimp's next body)
+- `eggs.cloud` (0..1): how much of the light behind them the eggs hold; they thin out toward their rim. `taper` [front, back]: how much of its length each end takes to close. Drawn with the organs, before the marks on her plates: drawn after them they cut every red mark to crumbs.
+- Glass is read by its marks. Marks from large to fine in one field (56 of them), the large ones on the plates' hems, clear glass between: that is the kind's sign at a glance. All of one size is a pattern, all soft is a stain.
+- A hump filled with orange (flesh, liver and eggs in one haze) is no glass. Keep the top of the hump empty: one sees the sea through it, and that says clear better than any rim.
+- A wholesale change lost against the old body a third time (soft marks, beige legs: 51 against 50). What won was the old body's legs, banding and hump with the new marks, eggs and fan.
+- Anemone shrimp, she: larger, dark red eggs behind clear flanks under the saddle of her back, the white shields stay over them, and the belly hangs deeper than the chest (photograph of a living mother: iNaturalist 180904236, brianmayes, measuring only). Males are smaller: the same body, `size` in the place's file.
+
+## A mother crab (2.2, the boxer crab)
+- Record word `eggs` of a crab (`crab.py`, `bowl()`): one round mass between her breast and the tail folded under it. `at`, `half` (length, width, height), `top` (narrower up where the legs leave), `tip` (its front hangs lower), `rough` (never an even bowl), `r`, `stand` (how far each egg stands out), `colour`, `bead`. With it goes `flap`, the broad tail of a female that holds them. Bone eggsa.
+- `ball` (coats.clutch): eggs are round and touch, the dark is only what lies between three of them. Without it they are pressed together like cells: read as orange peel or corn.
+- Gaps too dark: polka dots. Eggs too large: a bowl of berries. A pale rim under them: a real bowl. Fine, dense, a little irregular, tucked up so that legs and breast overlap them: a mother (photographs of living ones, measuring only: iNaturalist 20093613, 20292848, 396874244, 19296226).
+- Her red belly is the first thing one sees from two metres, more than any change of her coat.

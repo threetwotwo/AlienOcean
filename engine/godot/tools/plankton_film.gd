@@ -43,6 +43,7 @@ func _physics_process(dt: float) -> bool:
 		if scene == "ship":
 			v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), AT + Vector3(0, -minf(3.5, DEEP * 0.4), 0)); g.add_child(v); g.register_plug(v)
 			var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); var a = g.girl.body.motor.act; a.aboard = ab; a.kind = "aboard"; a._go("seated")
+		if _env("STONES", "") != "": var sp := ScenePlace.new(); sp.part = true; g.add_child(sp); sp.setup(_env("STONES", ""), [], 0.0)      # STONES=file: a scene-place/1 file (adapters/godot/scene_place.gd) of stones on the floor, heights as in the world
 		if CAST.has(scene): _herd()
 		if scene == "atlas" and g.get_tree().get_nodes_in_group("companions").is_empty(): var p = load("res://adapters/godot/atlas_plug.gd").new(); g.add_child(p); g.register_plug(p)
 		if _env("MOOD", "star_night") != "": g.world_root.set_sky_mood(_env("MOOD", "star_night")); g.clock.set_hours(g.world_root.hours)

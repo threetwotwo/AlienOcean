@@ -58,6 +58,16 @@ func begin(school, i: int) -> void:
 	for s in msh.get_surface_count(): parts.append(msh.surface_get_arrays(s))
 	_task = WorkerThreadPool.add_task(_make.bind(parts, i), false, "AtlasLight")
 
+## the same for a body that is not a school's: turn = from its own form to 1 long, nose to +X
+func begin_body(msh: Mesh, turn: Transform3D, i: int) -> void:
+	_wait(); _going = true; level = 1.0; _t = 0.0; _made = {}; points.mesh = null; var parts := []; var am := ArrayMesh.new(); skin.mesh = am; var nb := turn.basis.orthonormalized()
+	for s in msh.get_surface_count():
+		var A := msh.surface_get_arrays(s); var o := []; o.resize(Mesh.ARRAY_MAX); o[Mesh.ARRAY_VERTEX] = turn * (A[Mesh.ARRAY_VERTEX] as PackedVector3Array); o[Mesh.ARRAY_NORMAL] = Transform3D(nb, Vector3.ZERO) * (A[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+		var ix = A[Mesh.ARRAY_INDEX]
+		if ix == null or ix.is_empty(): ix = PackedInt32Array(range(o[Mesh.ARRAY_VERTEX].size()))
+		o[Mesh.ARRAY_INDEX] = ix; parts.append(o); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o)
+	_task = WorkerThreadPool.add_task(_make.bind(parts, i), false, "AtlasLight")
+
 func stop() -> void: _going = false
 
 func _exit_tree() -> void: _wait()

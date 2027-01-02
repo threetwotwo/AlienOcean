@@ -360,6 +360,7 @@ def adapt(path, style=None):
     if out['nostrils']: P('nostrils', 'record.nostrilA / nostrilP u, y, r, depth, rim')
     G = R['skeleton']['gills']
     margin = [[a * f, b * f] for a, b in G['opercle']['margin']]
+    if margin[0][1] < margin[-1][1]: margin = margin[::-1]      # (top first, whichever way it was traced)
     sub = [[p[0] * f, p[1] * f] for p in dget(G, 'subopercle', [], 'skeleton.gills')]
     # the head ends at the cover's rear edge (that is what head length, gill.u, is measured to): a drafted cover that stops short of it left the slit in the
     # middle of the head (angelfish 3 % SL, 23 Dec). Its rear part is carried back to it, its front, on the preopercle, stays
@@ -373,7 +374,9 @@ def adapt(path, style=None):
     # more forward than down. The forward part is the ventral margin (it scrambled a y-sorted rear edge; and on a deep belly
     # the subopercle's lowest point is its front end, not the corner)
     k = next((m for m in range(1, len(sub) - 1) if sub[m + 1][0] - sub[m][0] < -abs(sub[m + 1][1] - sub[m][1])), len(sub) - 1)
-    rear = sorted(margin + [p for p in sub[:k + 1] if p[1] < margin[-1][1]], key=lambda p: -p[1])
+    # in the order it was traced, never sorted by height: a sweeper's edge runs all but level under its cheek and climbs a little to its front end, and sorted it jumped to and fro (a sliver of the gill's lining
+    # stood in sight at its throat, 29 Dec)
+    rear = margin + [p for p in sub[:k + 1] if p[1] < margin[-1][1]]
     preop = [[p[0] * f, p[1] * f] for p in G['preopercle']]
     # the cover's step when the record gives none: 0.6 % SL, and no more than COVER_STEP_HW of the head's half-width at the cover's
     # rear edge (a bone plate is thin against the head it lies on)
@@ -385,7 +388,7 @@ def adapt(path, style=None):
     if nt: out['cover']['preop_notch'] = dict(at=[nt['at'][0] * f, nt['at'][1] * f], depth=nt['depth'] * f, width=nt['width'] * f); P('preopercle notch', 'record.skeleton.gills.preopercle_notch')
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin
-    out['cover']['edge_all'] = sorted(margin + [p for p in sub if p[1] < margin[-1][1]], key=lambda p: -p[1])
+    out['cover']['edge_all'] = margin + [p for p in sub if p[1] < margin[-1][1]]
     P('opercle plate', 'record.skeleton.gills.opercle.margin + subopercle (to the lower corner)'); P('preopercle plate', 'record.skeleton.gills.preopercle')
     # under the head the free edge runs on forward (subopercle, interopercle, branchiostegal membrane) and ends on the
     # isthmus at the interopercle's front end: the apex of the gill V
@@ -540,6 +543,7 @@ def adapt(path, style=None):
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
                          type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
                          touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
+    if get(S, 'grow.lateral_line.path_SL', None, need=False): out['scales']['ll_path'] = [[float(v) for v in q] for q in S['grow']['lateral_line']['path_SL']]      # the line's own course (maps.line_off)
     # where the head is scaled: 1, only its upper half 0.5, or bare 0 (record scales.grow.regions; a wrasse's whole head is bare skin, and until 25 Dec every head was drawn scaled)
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
     if get(S, 'net', None, need=False) is not None: out['scales']['net'] = float(S['net'])          # (how plainly the pigment draws them; unset: as plainly as they stand up)
@@ -575,7 +579,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_foot = {}; fins_own_hue = []; fins_wedge = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_split = {}; fins_fringe = {}; fins_worn = {}; fins_hem = {}; fins_ray = {}; fins_root = {}; fins_foot = {}; fins_own_hue = []; fins_wedge = {}; fins_heart = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -610,6 +614,8 @@ def adapt(path, style=None):
         if one('fringe') is not None: fins_fringe[mk] = float(one('fringe')); fins_worn[mk] = int(one('worn') or 0)      # (0 .. 1: a tail's worn edge of loose ray tips, fins.tail_fringe; worn: which one of all the ways it can wear, a whole number: no two fish wear alike)
         if one('split') is not None: fins_split[mk] = float(one('split'))      # (0 few broad rays .. 1 many fine strands: fins.tail_lines)
         if one('ray'): fins_ray[mk] = np.asarray(lab_to_lin(one('ray')), float).tolist()
+        # heart: {lab, rays: [from, to] share of the rays from the foremost, over: [from, to] share of their length, soft}: a tongue of another pigment along the rays (the red heart of a moon wrasse's blue side fin, the yellow in the hollow of its tail)
+        if one('heart'): r_ = one('heart'); fins_heart[mk] = dict(rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), rays=[float(q) for q in r_['rays']], over=[float(q) for q in r_['over']], soft=float(r_.get('soft', 0.06)))
         if one('root'): r_ = one('root'); fins_root[mk] = dict(rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), reach=float(r_['reach']), soft=float(r_.get('soft', 0.1)), rays=float(r_.get('rays', 1.0)))
         if one('foot'):      # (a side fin's fleshy foot, cage/near_fins.pair_skin: over: the part of the way up it over which the root's own colour comes in; bands: lines across it, along the rays' heads, at and w shares of the way up, past 1 on the rays)
             r_ = one('foot'); fins_foot[mk] = dict({'over': [float(q) for q in r_['over']]} if r_.get('over') else {}, bands=[dict(rgb=np.asarray(lab_to_lin(b['lab']), float).tolist(), at=float(b['at']), w=float(b['w']), much=float(b.get('much', 1.0))) for b in r_.get('bands') or []])
@@ -640,9 +646,10 @@ def adapt(path, style=None):
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
     out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray_film=fins_ray_film, fins_split=fins_split, fins_fringe=fins_fringe, fins_worn=fins_worn, fins_hem=fins_hem, fins_ray=fins_ray, fins_root=fins_root, fins_foot=fins_foot, fins_tip=fins_tip, fins_own_hue=fins_own_hue, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
-                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
+                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), mirror=float(np.clip(G0.get('mirror', 1.0), 0, 1)), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'), to_mouth=float(np.clip(G0.get('to_mouth', 0.0), 0, 1)),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
     if fins_wedge: out['paint']['fins_wedge'] = fins_wedge
+    if fins_heart: out['paint']['fins_heart'] = fins_heart
     if G0.get('living'): out['paint']['living'] = G0['living']      # (pale skin of cells, each a tone of its own: coat/pigment.ground)
     if get(R, 'paint.as_seen', None, need=False): out['paint']['as_seen'] = True      # (its colours are what the game's picture is to show, not paints: ao_style.own_colours, garden_light)
     # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge

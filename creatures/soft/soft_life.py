@@ -21,6 +21,9 @@ def mix(a, b, t): return a * (1 - t) + b * t
 # fold: how much the margin waves, and in how many waves; ruffle: smaller folds of the outer edge alone: how high (share of the radius), how many; lip: how thick the fleshy edge is (m), it closes round, not sharp as a dish; drop: how far the margin hangs down (share of the radius); arms: length, thickness (radius), how
 # thick the end is against the middle; folds: how many the soft wall of the body lies in, and how deep (share of the radius): it holds water, not bone, so it never stands smooth; splay: lean of the outermost arms (rad); comb: how far the water's last push still leans neighbouring arms one way.
 SPECIES = {
+    # blue carpet anemone (Stichodactyla): one thick sheet, far wider than the rock it holds, lies in plump folds set all over with short fingers; cobalt ends, grey violet below, dark hollows where the clownfish hide. carpet: carpet.py
+    "anemone_carpet": dict(disc=.36, arms=dict(n=6800, len=.036, r=.0040, end=1.20, taper=.16), comb=.85, wild=.13, carpet=dict(seed=24, size=.30, wide=.1227, high=.098, swell=.034, dome=.032, lobes=10, uneven=1.1, fall=.06, lean=.060, rough=.16, bays=.19, locks=.45, patchy=.20, seat="calm_garden_cream_mound", long=(1.18, 1.0), off=(-.03, .06), hang=(0., .035), hollows=((.12, .34, .26), (-.42, -.25, .20))),
+        paint=dict(body=("#3b2a4a", "#5a4470"), disc="#5b4a86", arm=("#4a2e58", "#2f3f9e", "#2f5fe4", "#8ab4ff"), worn="#7a62b4", mottle=.75, deep=.75), close=(1., (0., .50, .87, .955), 5, .016), lod=[(1., (0., .58, .94), 4, .022), (.34, (0., .90), 3, .034), (.096, (0., .86), 3, .030)]),
     # magnificent anemone (Radianthus magnifica), as the film draws it and as it lives: a tall crown of many slim arms that lean together in locks, each lit through, on a bold smooth body with a flared lip.
     # crown: how the arms stand (crown_arms): foot, tip = how far those at the margin lean out where they begin and where they end; lock = how many arms lean their ends together, and how far; hook = how much an arm's last third curls; curl = the share
     # that curls right over; hang = the share of the margin's arms that hang over the lip. bulb: how much wider the end is, waves: how unevenly thick an arm is. purse: how it folds in: the lip's radius (share of the disc's), its height (m), how deep the disc sinks (m), the belly
@@ -169,7 +172,9 @@ def body_of(S, seed, m=24, k=10):      # the body without its folds, coarse: wha
 LIGHT = {}; n_rays = int(os.environ.get("RAYS", 32))
 def build(name, lod=0, seed=1, fine=None):
     """-> dict of arrays, one row a vertex, and the triangles. fine = (share of the arms, rings, sides, disc sides, disc rings) for a picture"""
-    S = SPECIES[name]; a = S["arms"]; close = 0 if fine or lod != "close" else S["close"][-1]; share, nr, ns, m, k = fine or (S["close"][:-1] if close else S["lod"][lod]); pt = S["paint"]; V = dict(p=[], n=[], root=[], h=[], foot=[], tip=[], L=[], ph=[], ox=[], oz=[], slope=[], col=[], open=[], rank=[], axis=[]); F = []; nv = 0
+    S = SPECIES[name]; a = S["arms"]
+    if "carpet" in S: return carpet_build(S, seed, S["close"] if lod == "close" else S["lod"][lod])
+    close = 0 if fine or lod != "close" else S["close"][-1]; share, nr, ns, m, k = fine or (S["close"][:-1] if close else S["lod"][lod]); pt = S["paint"]; V = dict(p=[], n=[], root=[], h=[], foot=[], tip=[], L=[], ph=[], ox=[], oz=[], slope=[], col=[], open=[], rank=[], axis=[]); F = []; nv = 0
     def put(P, N, C, root=0., h=0., foot=0., tip=0., L=0., ph=0., ox=0., oz=0., slope=0., open_=1., rank=0., axis=0.):
         nonlocal nv; c = len(P)
         for q, v, w in (("p", P, 3), ("n", N, 3), ("root", root, 3), ("h", h, 0), ("foot", foot, 2), ("tip", tip, 2), ("L", L, 0), ("ph", ph, 0), ("ox", ox, 0), ("oz", oz, 0), ("slope", slope, 0), ("col", C, 3), ("open", open_, 0), ("rank", rank, 0), ("axis", axis, 2)): V[q].append(np.broadcast_to(np.asarray(v, float), (c, w) if w else (c,)))
@@ -217,6 +222,32 @@ def build(name, lod=0, seed=1, fine=None):
     V = {q: np.concatenate(v) for q, v in V.items()}; V["tri"] = np.concatenate(F); V["col"] = np.clip(V["col"], 0, 1)
     out = facing(V); assert out > .97, f"{name} level {lod}: only {out:.2f} of the skin faces outward"; return V
 
+def carpet_build(S, seed, level):
+    """a carpet anemone at one level (share of the fingers, places along one where it has a ring, sides, how fine the skin is). Beside a finger's corners stand how much of the sky and of every other direction is open there:
+    UV2 = mean of all directions, how strongly it leans to one; NORMAL = that one (a finger's own normal the game works out from its lean)"""
+    import carpet
+    seed = S["carpet"].get("seed", seed); G = carpet.grown(S, seed); a = S["arms"]; share, at, ns, step = level; pt = S["paint"]; c0, c1, c2, c3 = (rgb(q) for q in pt["arm"]); dk = rgb(pt["disc"]); b0, b1 = (rgb(q) for q in pt["body"]); n = int(((np.arange(G["n"]) + .5) / G["n"] < share - 1e-4).sum()); size = 1 / share ** .42; k = np.arange(n); far = 1 - share; c2 = mix(c2, rgb(pt.get("worn", pt["arm"][2])), .45 * far); c3 = mix(c3, c2, .75 * far); dk = mix(dk, c1, far)      # (from afar single ends are not seen, only their mean colour)
+    h = np.r_[np.repeat(at, ns), 1.]; th = np.r_[np.tile(np.arange(ns) / ns * 6.2832, len(at)), 0.]; m = len(h); rad = lambda h: profile(a, h); hi, lo = np.minimum(h + .004, 1.), np.maximum(h - .004, 0.); r_ = rad(h if ns > 4 else np.minimum(h, .93)); r_[-1] = 1e-6; ox, oz = r_ * np.cos(th) * size, r_ * np.sin(th) * size
+    one = np.ones((n, m)); H = h * one; foot, tip = (np.repeat(G[q][:n, None], m, 1) for q in ("foot", "tip")); L = G["L"][:n, None] * one; dr = np.clip((rad(hi) - rad(lo)) * size / (hi - lo) / G["L"][:n, None], -3., 1.); dr[:, -1] = -4.
+    t = dirs(lean(foot, tip, H)); P = G["R"][:n, None] + curve(foot, tip, L, H) + turn_to(t, ox * one, oz * one)
+    w = np.stack([np.interp(h, G["hs"], np.eye(4)[j]) for j in range(4)], -1); O, V0 = G["O"][:n] @ w.T, G["V0"][:n] @ w.T; V1 = np.einsum("nkd,mk->nmd", G["V1"][:n], w); v = np.linalg.norm(V1, axis=-1)
+    C = mix(mix(c0, c1, ss(h, .10, .60)[:, None]), mix(c2, c3, ss(h, .86, .98)[:, None]), ss(h, .45, .95)[:, None])[None] * (1 + (G["tone"][:n, None, None] - .5) * A([.34, .26, .12])); C = mix(C, mix(mix(c0, c1, .25), rgb(pt.get("worn", pt["arm"][1])), ss(h, .2, .9)[:, None])[None], (pt.get("mottle", 0.) * (1 - ss(G["tone"][:n], .10, .62)))[:, None, None])      # some parts of it are a duller violet brown, as on living ones
+    deep = G["low"](G["R"][:n])[:, None, None] * pt.get("deep", 0.); C = mix(C, rgb(pt.get("worn", pt["arm"][1]))[None, None] * C.mean(-1, keepdims=True) * 2.1, .45 * deep) * (1 - .55 * deep) * mix(1., .50 + .50 * ss(G["O"][:n, 2], *np.quantile(G["O"][:, 2], [.08, .55])), far)[:, None, None]; C = mix(C, C.mean(-1, keepdims=True) * A([1.02, .92, 1.25]), .38 * far)      # (from afar fewer, thicker fingers fill the hollows: there the dark between them is in the paint)
+    f = []
+    for i in range(len(at) - 1):
+        for j in range(ns): p, q = i * ns + j, i * ns + (j + 1) % ns; f += [(p, p + ns, q + ns), (p, q + ns, q)]
+    e = (len(at) - 1) * ns; f += [(e + j, m - 1, e + (j + 1) % ns) for j in range(ns)]; F = (A(f)[None] + (k * m)[:, None, None]).reshape(-1, 3)
+    flat = lambda q, w=1: np.broadcast_to(q, (n, m) + ((w,) if w > 1 else ())).reshape((-1, w) if w > 1 else -1)
+    # its skin: the upper face, and the same sheet's under side a finger's thickness below, closed at the rim
+    X, T, rim = carpet.disc(step / S["carpet"]["size"]); B, up = G["f"](X); B = carpet.eased(B, T, rim, .6 * (far > .8)); N = carpet.normals(B, T); q = np.linalg.norm(X, axis=1); low = B - N * (.010 * (1 - ss(q, .93, 1.) * .5))[:, None] - A([0, .012, 0]) * ss(q, .9, 1.)[:, None]; nb = len(B)
+    o = G["ask"](B + N * (.004 + .030 * far))[0]; skin = mix(mix(b0, dk, .5), mix(c1, c2, .35), (far * .85 * ss(up, .1, .8))[:, None]); ring = np.stack([rim, np.roll(rim, -1)], -1); edge = np.concatenate([np.stack([ring[:, 0], ring[:, 1] + nb, ring[:, 1]], -1), np.stack([ring[:, 0], ring[:, 0] + nb, ring[:, 1] + nb], -1)])
+    T2 = np.concatenate([T, T[:, ::-1] + nb, edge]); BP = np.concatenate([B, low]); BN = np.concatenate([N, -N]); wall = np.r_[np.zeros(nb), np.ones(nb)]; BO = np.r_[o, o * .5]; BC = np.concatenate([skin, np.repeat(b1[None], nb, 0)])
+    z = lambda *s_: np.zeros((len(BP),) + s_); cat = lambda a_, b_: np.concatenate([a_, b_])
+    V = dict(p=cat(P.reshape(-1, 3), BP), n=cat((V1 / (v[..., None] + 1e-9)).reshape(-1, 3), BN), root=cat(flat(G["R"][:n, None], 3), z(3)), h=cat(flat(H), z()), foot=cat(foot.reshape(-1, 2), z(2)), tip=cat(tip.reshape(-1, 2), z(2)), L=cat(flat(L), z()), ph=cat(flat(G["ph"][:n, None]), z()), ox=cat(flat(ox), z()), oz=cat(flat(oz), z()),
+        slope=cat(flat(dr), z()), col=np.clip(cat(C.reshape(-1, 3), BC), 0, 1), open=cat(flat(O), BO), rank=cat(flat((k[:, None] + .5) / G["n"]), z()), axis=cat(np.stack([V0, v], -1).reshape(-1, 2), np.stack([np.r_[up, up], wall], -1)), tri=np.concatenate([F, T2 + n * m]))
+    g = np.cross(P.reshape(-1, 3)[F[:, 1]] - P.reshape(-1, 3)[F[:, 0]], P.reshape(-1, 3)[F[:, 2]] - P.reshape(-1, 3)[F[:, 0]]); axis_ = np.repeat(P.mean(1), len(f), 0); mid = P.reshape(-1, 3)[F].mean(1)
+    out = float((((mid - axis_) * g).sum(1) > 0).mean()); assert out > .9, f"only {out:.2f} of the fingers' skin faces outward"; return V
+
 def write(path, V, name):
     """GLB: NORMAL, COLOR_0 = paint (sRGB) + how open to the light; TEXCOORD_0 = rank (arms_of), slope of the arm's skin; _2.._7 = CUSTOM0..2 of Godot:
     CUSTOM0 = the arm's root xyz, h; CUSTOM1 = foot lean xz, tip lean xz (on the body: the colour of its polyps' heads rgb, how furred it is); CUSTOM2 = length (0 = body, does not bend), phase, skin offset x z round the arm; TEXCOORD_1 = the lean of the hand an arm belongs to (0 = none)"""
@@ -235,7 +266,7 @@ def write(path, V, name):
     with open(path, "wb") as o: o.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(buf)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + buf)
 
 if __name__ == "__main__":
-    out = sys.argv[1]
+    out = sys.argv[1]; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     for sp in sys.argv[2:] or SPECIES:
         os.makedirs(os.path.join(out, sp), exist_ok=True)
         for i in [*range(3)] + ["close"] * ("close" in SPECIES[sp]): V = build(sp, i); write(os.path.join(out, sp, "soft%s.glb" % ("_close" if i == "close" else "" if i == 0 else "_LOD%d" % i)), V, sp); print(sp, i, len(V["tri"]), "triangles", len(V["p"]), "vertices", "size", np.ptp(V["p"], 0).round(3))

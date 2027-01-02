@@ -39,6 +39,8 @@ func _ready() -> void:
 		add_child(l); _pool.append(l); _heart.append(lamps.pos[i * lamps.n / POOLS]); _full.append(0.0)
 	_draw_all(1.0)
 
+const NEAR := 8.0                        # m from the edge of their room: farther off they live at half the beat and glide on between, as blockout_hang.gd
+var _beat := 0.0
 var _held := 0.0      # s since it last thought
 
 ## The water round each light glows a little. Drawn after the underwater view, which repaints the whole screen: before 28 Dec the glow was gone whenever the eye stood outside the room's box.
@@ -71,6 +73,8 @@ func _many(mesh: Mesh, mat: Material, count: int, custom: bool) -> MultiMesh:
 func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); awake = a == null or a.pos.distance_to(_mid) < _wide + FAR
 	if awake and school != null and school.sim != null:      # it thinks at the beat of what draws it, no oftener (as blockout_hang.gd)
+		if _beat == 0.0: _beat = school._beat_s
+		school._beat_s = _beat * (2.0 if a != null and a.pos.distance_to(_mid) > _wide + NEAR and not lamps.state.has(Lamps.DARK) else 1.0)
 		_held += dt; if _held < school._beat_s - 1e-4 and not school.sim.pos.is_empty(): return
 		dt = _held; _held = 0.0
 	if awake: lamps.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), a.pace if a != null else 0.0)
@@ -122,3 +126,6 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	var f: Dictionary = lamps.focus(eye, fwd)
 	if f.is_empty() or f.pos.distance_to(eye) > 16.0: return {}
 	f.merge({"id": name, "species": species, "name": label}); return f
+
+## One fish of it, for Atlas's scan (see blockout_hang.gd)
+func atlas_one(id: String, near: Vector3) -> Dictionary: return preload("res://blockout/blockout_hang.gd").one_of(self, lamps, species, label, id, near)
