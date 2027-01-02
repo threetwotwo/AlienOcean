@@ -124,6 +124,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float, lit := Call
 	for q: String in rec.get("beside", []):
 		var b := ScenePlaceS.new(); b.part = true; b.at_side_of = out.get("place"); b.field = fp; b.stone_paint = Vector3(float(paint.get("paint", 1.0)), float(paint.get("deep", 1.0)), float(paint.get("floor", 0.0))); b.stone_sand = String(paint.get("sand", "")); b.stone_form = float(paint.get("form", 0.0)); b.stone_sand_shade = float(paint.get("sand_shade", 0.8)); b.stone_pits = float(paint.get("pits", 1.0)); b.stone_near = String(paint.get("near", "")); b.stone_shade = float(paint.get("shade", 1.0))
 		parent.add_child(b); b.setup(String(rec.get("_dir", "res://")).path_join(q), [], surface_y); out.beside.append(b)
+		if b.soft != null: out.plugs.append(b)      # its anemones live
 	var stones: Array[ShaderMaterial] = []; if rec.has("ledges"): stones = _ledges(parent, rec.ledges, surface_y)
 	for q: String in g.get("sheets", []): _sheet(parent, q, surface_y, g.get("sheet_paint", []))
 	if ScenePlaceS.cheap and parent.is_inside_tree():      # what wears the game's sand here: the fine sheets, then the ground under them (a place of its own has done its own: scene_place.gd)

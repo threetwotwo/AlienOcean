@@ -54,15 +54,13 @@ func setup(path: String, ground: Array, surface_y: float) -> void:
 	var own_sand: Dictionary = d.get("stone_sand", {}); stone_sand = String(own_sand.get("sand", stone_sand)); stone_sand_shade = float(own_sand.get("sand_shade", stone_sand_shade))      # a part's own "stone_sand" {"sand", "sand_shade"}: the garden's cream lay round the feet along the way out like scraps of paper (29 Dec 2026)
 	stamp = d.get("sand", at_side_of.stamp if at_side_of != null else {}); FirstPicture.rest(get_tree()); _ground(ground + d.get("ground", []), stamp); _cheap_sand(); FirstPicture.rest(get_tree()); sand_slope = float(stamp.get("sand_slope", 1.0)); _stones(d.stones, d.get("rubble", [])); FirstPicture.rest(get_tree())
 	if part and d.has("reef") and OS.get_environment("AO_BESIDE_REEF") != "0": var own_ := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own_      # what grows on this part's own rocks (kit/moss.py); AO_BESIDE_REEF=0 leaves it out, to time it
+	if part and d.has("soft"): _soft(d.soft)
 	if CaveTufts.ON:
 		for f: String in d.get("tufts", []): var t := CaveTufts.stand(path.get_base_dir().path_join(f)); if t != null: add_child(t)      # soft growth in the gaps of its heaps (tools/reef/kit/cave_tufts.py)
 	KeptShade.take.call_deferred(self)
 	if part: name = "Beside_" + path.get_file().get_basename(); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", name, " ", stats); return
 	var own := GlbLoader.lods; GlbLoader.lods = false; ReefCell.swing = ReefCell.swing_of(float(d.get("fans_swing", 0.0))); _reef(d.reef); GlbLoader.lods = own; FirstPicture.rest(get_tree())      # (corals bring their own far levels)
-	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
-	for s in d.soft:
-		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
-	stats.soft = n; stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", stats)
+	_soft(d.soft); stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", stats)
 
 ## [mesh, its place in the file] of what is drawn, and the bodies' blocks (points in the file's frame).
 static func _read(file: String, tangents := false) -> Dictionary:
@@ -268,6 +266,13 @@ const BENDS := 0.15            # each colony is bent on its own, no point by mor
 var _screen := PackedVector3Array()
 func _to_screen(mi: MeshInstance3D) -> void:
 	var it: PackedVector3Array = _of_stone(mi, "screen %s" % SCREEN_ERR, ShadowCopy.inner.bind(mi.mesh, mi.transform.basis.x.length(), SCREEN_ERR)); _screen.append_array(mi.transform * it)
+
+## Soft corals and anemones, alive.
+func _soft(list: Array) -> void:
+	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
+	for s in list:
+		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
+	stats.soft = n
 
 func _reef(list: Array) -> void:
 	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""; ReefCell.swing = 0.0); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
