@@ -17,7 +17,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '..', 'rock_cast'), os.path.join(HERE, '..', 'reef_rock')]
 from isle_build import Rock
-ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('pieces'); ap.add_argument('--seed', type=int, default=4); ap.add_argument('--plants', type=int, default=170); a = ap.parse_args(); rng = np.random.default_rng(a.seed)
+ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('pieces'); ap.add_argument('--seed', type=int, default=4); ap.add_argument('--plants', type=int, default=170); ap.add_argument('--map', default='', help='a .npy of heights on this grid: the island\'s own ground in place of the made slope'); a = ap.parse_args(); rng = np.random.default_rng(a.seed)
 
 X0, Y0, NX, NY, CELL = -70.0, -70.0, 281, 281, 0.5
 WAY = np.array([[4, -46], [1, -32], [-4, -20], [-3, -8], [1, 3], [5, 14], [3, 26], [-4, 40]], float)      # her way: the groove
@@ -32,6 +32,8 @@ def off_way(px, py):      # m from the middle of her way
     return d
 W = off_way(X, Y); G = np.hypot(X - GLADE[0], Y - GLADE[1])
 Z = -17.6 + 0.045 * Y + noise(9, 0.35) + noise(3, 0.06) - 0.5 * np.exp(-(W / 3.5) ** 2) - 0.25 * np.exp(-(G / 6) ** 4)
+DEPTH = 17.6
+if a.map: Z = np.load(a.map) + noise(9, 0.2) + noise(3, 0.05) - 0.5 * np.exp(-(W / 3.5) ** 2); DEPTH = round(float(-np.median(Z[np.hypot(X, Y) < 25])), 1)
 def sand(px, py): i = (np.asarray(px) - X0) / CELL; j = (np.asarray(py) - Y0) / CELL; i0 = np.clip(i.astype(int), 0, NX - 2); j0 = np.clip(j.astype(int), 0, NY - 2); u = i - i0; v = j - j0; return (Z[j0, i0] * (1 - u) + Z[j0, i0 + 1] * u) * (1 - v) + (Z[j0 + 1, i0] * (1 - u) + Z[j0 + 1, i0 + 1] * u) * v
 
 # the ribs: rock laid along lines that run with her way, 7 m apart, some stretches missing, each piece sunk
@@ -101,7 +103,7 @@ for p in plants:
     d2 = (top_at[:, 0] - p['at'][0]) ** 2 + (top_at[:, 1] - p['at'][1]) ** 2; cover = float((top_at[:, 2] * np.exp(-d2 / 3.6 ** 2)).sum() / 330.0)
     for s in p['stems']: s[7] = round(cover, 3); s[:] = [round(float(v), 3) for v in s]
 raw = np.round(Z * 100).astype('<i2').tobytes(); open(os.path.join(a.out, 'ground.b64'), 'w').write(base64.b64encode(raw).decode())
-json.dump({'schema': 'scene-place/1', 'what': 'the ribs of rock the kelp holds on to: written by tools/kelp/grow_kelp.py', 'ground': ['res://assets/world/kelp_forest/kelp_sand.glb'], 'pools': [], 'stones': stones, 'rubble': [], 'clear': [], 'dunes': []}, open(os.path.join(a.out, 'rocks.json'), 'w'), separators=(',', ':'))
-json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': 0.35, 'eddy': 0.15, 'depth': 17.6, 'leaf': 0.76, 'leaf_wide': .31, 'plants': plants}, open(os.path.join(a.out, 'kelp.json'), 'w'), separators=(',', ':'))
+json.dump({'schema': 'scene-place/1', 'what': 'the ribs of rock the kelp holds on to: written by tools/kelp/grow_kelp.py', 'ground': [] if a.map else ['res://assets/world/kelp_forest/kelp_sand.glb'], 'pools': [], 'stones': stones, 'rubble': [], 'clear': [], 'dunes': []}, open(os.path.join(a.out, 'rocks.json'), 'w'), separators=(',', ':'))
+json.dump({'schema': 'kelp/1', 'current': CURRENT, 'bed': 0.35, 'eddy': 0.15, 'depth': DEPTH, 'leaf': 0.76, 'leaf_wide': .31, 'plants': plants}, open(os.path.join(a.out, 'kelp.json'), 'w'), separators=(',', ':'))
 L = [s[2] for p in plants for s in p['stems']]; on = [min(np.min(np.abs(r.far(np.array([[p['at'][0], p['at'][1], p['at'][2]]]), M, at))) for r, M, at in rows) for p in plants]
 print('stones %d, rock %.0f m2 | plants %d, stems %d, %.1f km of stem, about %d leaves | K7 furthest foot from rock %.2f m | nearest plant to her way %.1f m' % (len(stones), rock.sum() * .16, len(plants), len(L), sum(L) / 1000, sum(L) * 4, max(on), min(off_way(p['at'][0], p['at'][1]) for p in plants)))
