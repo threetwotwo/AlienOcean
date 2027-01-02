@@ -736,8 +736,10 @@ func _draw_model() -> bool:
 	for l in _lamps: var c := MeshInstance3D.new(); c.mesh = cone; c.material_override = _beam; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.visibility_range_end = 40.0; c.custom_aabb = AABB(Vector3(-11, -11, -13.5), Vector3(22, 22, 14)); body.add_child(c); _cones.append(c)      # (beside the lamp, not in it: it glows in the water by day too, when the lamp itself is off)
 	_make_specks()
 	var box := {}      # the three weights of a part share the near one's box: their turns go by the distance to its middle, and with boxes of their own there were distances where none was drawn
+	var mid: Node3D = null
 	for lod in 3:
 		var n: Node3D = first if lod == 0 else _scene(lod)
+		if lod == 1: mid = n
 		if n == null: return true
 		body.add_child(n); var room := Node3D.new(); room.name = "Room"; body.add_child(room); _rooms.append(room)
 		if lod == 0: _dash = glow.call(DASH_AT, Color(0.90, 1.0, 0.94), 1.2); room.add_child(_dash)      # it turns with the ball, as the dash does
@@ -760,6 +762,8 @@ func _draw_model() -> bool:
 			if String(mi.name) in ["wheel_l", "wheel_r", "wheel_t"]: _turns[String(mi.name)] = _turns.get(String(mi.name), []) + [mi]
 			if lod == 0 and String(mi.name).begins_with("key_"): _part[String(mi.name)] = mi; _part[String(mi.name) + "_at"] = mi.position
 			if lod == 0 and String(mi.name) == "on_end": _part.on_end = mi      # the light in the lever's end goes with it
+	var light: Array = mid.find_children("*", "MeshInstance3D", true, false) + _rooms[1].find_children("*", "MeshInstance3D", true, false)
+	WetBody.of(body, [mats.hull, mats.hull1, mats.hull2, mats.shell], 0.11, light).drops(); WetBody.ball(_rooms[0], [mats.glass, mats.glass.next_pass], 0.10, WINDOW)      # rain and sea water on hull and glass when she lies at the surface; costs nothing under water
 	for lod in [1, 2]: _join(lod)
 	if _lived.has(rec.id): scars.retold(_lived[rec.id])      # the same ship in the next place
 	if scars.changed: _show_scars()
