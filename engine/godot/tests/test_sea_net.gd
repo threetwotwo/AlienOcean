@@ -5,8 +5,9 @@ var bad := 0; var w := WorldRoot.new(); var cam := Camera3D.new(); var n := 0; v
 const EYES := [[18.0, 20.0, -0.15, 0.0], [14.0, 200.0, -0.05, 0.1], [45.0, 75.0, -0.5, 0.0], [60.0, 310.0, -1.5, 0.0], [-12.0, 20.0, 0.45, 0.0], [-12.0, 140.0, 0.1, 0.35], [-30.0, 250.0, 1.5, 0.0], [0.5, 40.0, 0.0, 0.0]]      # m over the still level, heading, pitch and roll (radians)
 func _ok(id: String, ok: bool, what: String) -> void: print("PASS " if ok else "FAIL ", id, " ", what); bad += 0 if ok else 1
 func _initialize() -> void:
-	root.size = Vector2i(480, 270); SkyMap.SIZE = Vector2i(512, 128); w.tide_on = false; w.floor_y = -4000.0; root.add_child(w); root.add_child(cam); w.attach_camera(cam); root.add_child(w.make_surface()); cam.position.y = w.water.level + 12.0; cam.far = 20000.0
-	w.apply(cam.position.y); w.set_sky_mood("storm", false); s = w._surface; whole = SeaSurface.ring_mesh(SeaSurface.NQ * WhiteWater.net, SeaSurface.LEVELS - int(log(WhiteWater.net) / log(2.0)), SeaSurface.D0)
+	root.size = Vector2i(480, 270); SkyMap.SIZE = Vector2i(512, 128); w.tide_on = false; w.motes = false; w.floor_y = -4000.0; root.add_child(w); root.add_child(cam); w.attach_camera(cam); root.add_child(w.make_surface()); cam.position.y = w.water.level + 12.0; cam.far = 20000.0
+	w.apply(cam.position.y); w.set_sky_mood("storm", false); s = w._surface; if w.rain: w.rain.set_now(0.0)      # (it compares two pictures taken one after the other: falling rain and drifting specks are never twice the same, 2 Jan 2027)
+	whole = SeaSurface.ring_mesh(SeaSurface.NQ * WhiteWater.net, SeaSurface.LEVELS - int(log(WhiteWater.net) / log(2.0)), SeaSurface.D0)
 func _look(k: int) -> void:
 	var e: Array = EYES[k]; var y: float = w.water.level + e[0]; if absf(e[0]) < 1.0: y += s.fft.height_at(3.0, 5.0)
 	cam.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(e[1])) * Basis(Vector3.RIGHT, e[2]) * Basis(Vector3.BACK, e[3]), Vector3(3.0, y, 5.0)); w.apply(y)

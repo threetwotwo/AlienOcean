@@ -3,6 +3,8 @@
 ##   RW4 a round rock: higher before it than beside it and behind it, drains wholly between waves     RW5 no step where the pool meets the sea     RW6 a ledge with the deep beside it: where the sheet falls off it the sea has no hole (2 Jan: up to a metre deep, in the film from the sunny side)
 ##   A body that moves (Gary, 2 Jan: "Climbing surfaces"), a raft of 12 x 5 m: RW7 at 5 m/s over a still sea its deck stays dry and the sea round it has neither holes nor towers     RW8 what lies on its deck behind a low wall goes along with it, and piles up forward when it brakes
 ##   RW9 it comes up from 2 m under: the water runs off it and no spike is left standing
+##   RW10 what it beats white becomes foam in the touched water's own map (look/sea_touch_wake.glsl): there where the pool is white, none without a pool, and old foam outlives the white that made it. FOAM=1: only this
+##   RW11 a hull told as balls holds no water: whatever lies on her can run down to her side
 ##   xvfb-run godot --path . --rendering-driver vulkan -s res://tests/test_rock_wash.gd
 extends SceneTree
 const N := RockWash.N; var bad := 0; var w: RockWash; var got := {}
@@ -33,8 +35,35 @@ func _one(t: float, read: bool) -> void:
 	var rd := RenderingServer.get_rendering_device(); w._step(rd, t)
 	if read: got[int(round(t * 30.0))] = [rd.texture_get_data(w._im.now, 0).to_float32_array(), rd.texture_get_data(w._im.top, 0)]
 func _run() -> void:
-	await process_frame; if OS.get_environment("RAFT") == "": _stones()
+	await process_frame; if OS.get_environment("FOAM") != "": _foams(); _hollows(); print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0); return
+	if OS.get_environment("RAFT") == "": _stones(); _foams(); _hollows()
 	_raft(); print("ROCK WASH ", "FAIL" if bad else "PASS"); quit(1 if bad else 0)
+func _hollows() -> void:
+	var r := RockWash.new(); var q := PackedFloat32Array(); for x in 4: for z in 3: q.append_array([x * 0.7 - 1.05, 0.1 * sin(5.0 * x + 3.0 * z), z * 0.7 - 0.7, 0.5])
+	r._heaps(q, Vector2.ZERO, 3.6); var f := r._form; var pits := 0; var on := 0
+	for iy in range(1, N - 1): for ix in range(1, N - 1):
+		var j := iy * N + ix; var h := f[j * 4]; if h < -90.0: continue
+		on += 1; var low := INF; for d: int in [-1, 1, -N, N]: low = minf(low, f[(j + d) * 4])
+		pits += 1 if low > h + 1e-5 else 0
+	var gap: float = f[(int((0.35 / 3.6 + 0.5) * N) * N + N / 2) * 4]      # (midway between four of them, where none reaches)
+	_say("RW11", on > 5000 and pits == 0 and gap > -90.0, "a hull of 12 balls: %d hollows in %d places; between four of them she stands at %.2f m" % [pits, on, gap])
+func _foams() -> void:
+	var p := TouchPool.new(); RenderingServer.force_sync(); p.scale = 4.0; p.wide = 4.8; p.law = Vector4(TouchPool.LAW.x, 0.76, 16.0, 0.16); var size := 24.0
+	var none := [0.0]; for k in 30: p.step(1.0 / 30.0)
+	RenderingServer.force_sync(); for v in p.read("white", 1): none[0] = maxf(none[0], absf(v))
+	w = RockWash.new(); w.at = Vector4(0, 0, size, 1); var om := TAU / 4.0; w.depth = 9.81 / (om * om); w.test = Vector4(0.5, om * om / 9.81, om, 1); w.way = Vector2.RIGHT; var b := PackedFloat32Array(); b.resize(N * N)
+	for j in N * N: var x := (float(j % N) + 0.5) / N * size - 0.5 * size; var y := (floorf(float(j) / N) + 0.5) / N * size - 0.5 * size; b[j] = maxf(2.5 - 1.5 * maxf(Vector2(x, y).length() - 4.0 + 2.5 / 1.5, 0.0), -w.depth)
+	w.bed_from(b, size, w.depth); RockWash.now = w; var at_ := [0.0, 0.0]
+	for k in 270: RenderingServer.call_on_render_thread(_one.bind(k / 30.0, k == 269)); p.step(1.0 / 30.0); if k % 10 == 0: RenderingServer.force_sync()
+	RenderingServer.force_sync(); var f := p.read("white", 1); var t: PackedByteArray = got[269][1]; var L: float = TouchPool.SIZE[1] * 4.0; var all := 0.0
+	for j in N * N:
+		if t.decode_half(j * 8 + 4) < 0.5 or t.decode_half(j * 8 + 2) < 0.2: continue
+		var x := (float(j % N) + 0.5) / N * size - 0.5 * size; var y := (floorf(float(j) / N) + 0.5) / N * size - 0.5 * size; if maxf(absf(x), absf(y)) > 0.4 * size: continue
+		at_[0] += 1.0; at_[1] += 1.0 if f[(posmod(int(floorf(y / L * N)), N) * N + posmod(int(floorf(x / L * N)), N)) * 4] > 0.15 else 0.0
+	for k in range(0, f.size(), 4): all += f[k] * pow(L / N, 2.0)
+	got.clear(); w.leave(); RenderingServer.force_sync(); for k in 60: p.step(1.0 / 30.0)
+	RenderingServer.force_sync(); var rest := 0.0; f = p.read("white", 1); for k in range(0, f.size(), 4): rest += f[k] * pow(L / N, 2.0)
+	_say("RW10", none[0] < 1e-4 and at_[0] > 20.0 and at_[1] > 0.8 * at_[0] and rest > 0.3 * all and rest < all, "where the pool is white the map has foam in %.0f %% of %d places; %.0f m2 in all, %.0f two seconds after the pool is gone; without one %.4f" % [100.0 * at_[1] / maxf(at_[0], 1.0), int(at_[0]), all, rest, none[0]])
 func _stones() -> void:
 	var rough := func(x: float, y: float) -> float: return 2.0 - 0.9 * Vector2(x, y).length() + 0.3 * sin(3.0 * x) * sin(2.3 * y)
 	var most := [0.0]; _go(rough, 16.0, 0.0, 4.0, 3.0, func(_t: float, s: PackedFloat32Array, _u: PackedByteArray) -> void: for j in range(0, N * N, 7): most[0] = maxf(most[0], absf(s[j * 4 + 1]) + absf(s[j * 4 + 2])))

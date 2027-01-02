@@ -18,13 +18,13 @@ vec3 rock_sheet(vec3 w, vec3 n) {
 	float lip = 0.0, near_ = 0.0; { vec4 b = textureLod(wash_top, u_ + o * 2.2 / 256.0, 0.0); near_ = y - b.w; lip = b.z * smoothstep(-0.40, -0.10, near_) * smoothstep(0.12, 0.40, b.y); }; wh *= smoothstep(-0.12, 0.05, y - q.w) * (0.55 + 0.75 * texture(wash_skin, vec2(w.x + w.z, w.y * 1.7) / 7.3).r);      // (what stands under water is not painted: the sea itself is white there)
 	wh = max(wh, lip * smoothstep(0.12, 0.00, near_ - 0.16 * texture(wash_skin, vec2(w.x, w.z) / 1.3).g));      // (only where there is water enough for the net to be seen: else a row of white teeth hung on dry stone. Right at the water the stone is nearly as white as the sea beside it, up to an uneven line: the net's own edge is a row of straight cuts)
 	wh *= mix(0.35, 1.0, smoothstep(5.0, 22.0, wash_at.z));      // (a fall of a hand's height takes hardly any air: a small rock runs clear and dark where a great one runs white)
-	wh = min(wh, 0.64);      // (never a closed coat: water that thin always shows the stone between its strings, see the photo. Closed it lay there like snow)
+	wh = min(wh, 0.56);      // (never a closed coat: water that thin always shows the stone between its strings, see the photo. Closed it lay there like snow)
 	vec3 r = w - vec3(wash_at.x, wash_more.z, -wash_at.y); float fall = r.y + 1.9 * wash_more.x, ax = n.x * n.x, az = n.z * n.z, s = 0.0;
 	if (wh > 0.02) {
-		float sc = clamp(26.0 / wash_at.z, 0.7, 4.0); vec2 k = vec2(1.9, 0.30) * sc; s = (rs_lace(vec2(r.z, fall) * k, wh) * ax + rs_lace(vec2(r.x, fall) * k + 0.5, wh) * az) / max(ax + az, 1e-4);
+		float sc = clamp(26.0 / wash_at.z, 0.35, 4.0); vec2 k = vec2(1.9, 0.30) * sc; s = (rs_lace(vec2(r.z, fall) * k, wh) * ax + rs_lace(vec2(r.x, fall) * k + 0.5, wh) * az) / max(ax + az, 1e-4);
 		if (flat_ > 0.01) { float go = wash_more.x / 0.35, f0 = fract(go), f1 = fract(go + 0.5); vec2 v = clamp(g.yz, vec2(-3.0), vec2(3.0)) * 0.35; s = mix(s, mix(rs_lace((vec2(r.x, -r.z) - v * f0) * 1.5 * sc + floor(go) * 0.37, wh), rs_lace((vec2(r.x, -r.z) - v * f1) * 1.5 * sc + floor(go + 0.5) * 0.37 + 0.2, wh), abs(1.0 - 2.0 * f0)), flat_); }      // (strings and holes are as fine as the rock is small: one size for all lay on a small rock as chalk. It runs along with the water: two turns of the pattern, each gone before it is torn)
 	}
-	s *= smoothstep(0.02, 0.20, wh) * mix(0.40, 0.95, smoothstep(0.10, 0.60, wh));      // (and the thinner it runs the more stone shines through: at one white all over the strings were strokes of chalk)
+	s *= smoothstep(0.02, 0.20, wh) * mix(0.28, 0.80, smoothstep(0.10, 0.56, wh));      // (and the thinner it runs the more stone shines through: at one white all over the strings were strokes of chalk)
 	return in_ * vec3(s, film, 0.0);
 }
 #endif

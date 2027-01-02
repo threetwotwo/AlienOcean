@@ -44,12 +44,25 @@ func ride_balls(balls: Array, x: Transform3D, size: float, water_y: float) -> vo
 func _heaps(q: PackedFloat32Array, c: Vector2, wide: float) -> void:
 	var b := PackedFloat32Array(); b.resize(N * N); b.fill(-99.0); var k: float = float(N) / wide; var half: float = 0.5 * float(N) - 0.5; var n: int = q.size(); var i: int = 0
 	while i < n:
-		var r: float = q[i + 3]; var cx: float = (q[i] - c.x) * k + half; var cy: float = (-q[i + 2] - c.y) * k + half; var y: float = q[i + 1]; var rk: float = r * k; i += 4
+		var r: float = 0.88 * q[i + 3]; var cx: float = (q[i] - c.x) * k + half; var cy: float = (-q[i + 2] - c.y) * k + half; var y: float = q[i + 1]; var rk: float = r * k; i += 4
 		for iy: int in range(maxi(ceili(cy - rk), 0), mini(floori(cy + rk), N - 1) + 1):
 			for ix: int in range(maxi(ceili(cx - rk), 0), mini(floori(cx + rk), N - 1) + 1):
 				var dx: float = (float(ix) - cx) / k; var dy: float = (float(iy) - cy) / k; var s: float = r * r - dx * dx - dy * dy; if s < 0.0: continue
 				var h: float = y + sqrt(s); var j: int = iy * N + ix; if h > b[j]: b[j] = h
-	_formed(b, wide)
+	_formed(_drained(b), wide)
+## a hull sheds water: between balls lie hollows she does not have, and the puddle in each stood through her skin as a patch of sea (2 Jan 2027, found by the rain thread on the sub's engine). Each hollow is filled to where it runs over (Planchon and Darboux 2001).
+## (And the balls a little smaller than she is told, or the sea stands off her by what they stick out)
+func _drained(b: PackedFloat32Array) -> PackedFloat32Array:
+	var w_: PackedFloat32Array = b.duplicate(); for iy: int in range(1, N - 1): for ix: int in range(1, N - 1): w_[iy * N + ix] = 1e6      # (the sea comes in from the rim: a gap between balls that it cannot reach is hull too)
+	for turn: int in 12:
+		var moved := false
+		for a: int in range(1, N - 1):
+			var iy: int = a if (turn & 1) == 0 else N - 1 - a
+			for c: int in range(1, N - 1):
+				var j: int = iy * N + (c if (turn & 2) == 0 else N - 1 - c); var h: float = w_[j]; var g: float = b[j]; if h <= g: continue
+				var m: float = maxf(minf(minf(w_[j - 1], w_[j + 1]), minf(w_[j - N], w_[j + N])), g); if m < h: w_[j] = m; moved = true
+		if not moved: break
+	return w_
 ## a body that bends (a swimmer): told as up to 16 balls in the world at every step; middle = where the pool stands, moved on at speed v. Small, so its pool is half as fine
 var _balls := PackedFloat32Array()
 func wade(p: PackedVector3Array, r: PackedFloat32Array, middle: Vector3, v: Vector3, size := 0.0, water_y := 0.0) -> void:

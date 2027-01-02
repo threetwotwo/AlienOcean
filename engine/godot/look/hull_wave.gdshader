@@ -34,7 +34,7 @@ void vertex() {
 	k_ = length(da) / max(float(jd - ju) * row.w * 8.0, 1e-3); if (sd > 1) { w_.y = smoothstep(0.0, 0.0022, whole); }
 	POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(w, 1.0)); if (whole < 1e-6) POSITION = vec4(0.0, 0.0, -2.0, 1.0);
 	vec3 L = normalize(water_sun_air); float beam_ = water_sun_lux * max(L.y, 0.0), clear_ = smoothstep(0.08, 0.45, beam_ / max(beam_ + PI * water_sky_nits, 1e-3));
-	vec3 up_ = sky_dome_nits(vec3(0.0, 1.0, 0.0)), side_ = 0.5 * (sky_dome_nits(normalize(vec3(0.8, 0.5, 0.3))) + sky_dome_nits(normalize(vec3(-0.8, 0.5, -0.3)))); vec3 sk = 0.55 * up_ + 0.45 * side_; sk = mix(sk, vec3(sky_white(sk)), 0.75);
+	vec3 up_ = sky_dome_nits(vec3(0.0, 1.0, 0.0)), side_ = 0.5 * (sky_dome_nits(normalize(vec3(0.8, 0.5, 0.3))) + sky_dome_nits(normalize(vec3(-0.8, 0.5, -0.3)))); vec3 sk = 0.55 * up_ + 0.45 * side_; sk = sky_on_white_at(sk, 0.75, 0.20);
 	sun_ = step(0.0, L.y) * water_sun_lux * vec3(1.0, 0.95, 0.86) / PI; sky_ = sk * mix(3.0, 2.3, clear_); low_ = sk * mix(vec3(0.92, 1.05, 1.06), vec3(1.30, 1.42, 1.42), clear_); white_ = mix(vec3(0.94, 0.955, 0.95), vec3(1.0, 0.975, 0.92), clear_); soft_ = mix(0.45, 0.66, clear_); glass_ = mix(vec3(0.075, 0.215, 0.215), vec3(0.05, 0.30, 0.26), clear_);      // (white water sends light on from drop to drop: in the shade of a sunny day it is a pale blue white, never stone)
 }
 void fragment() {
