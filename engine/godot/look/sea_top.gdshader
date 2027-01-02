@@ -296,7 +296,7 @@ void fragment() {
 	float Ed = water_sun_lux * max(water_sun_air.y, 0.0) * face + PI * water_sky_nits * skyf;   // lux into the water here
 	// 0.7.0: past the reef the water is the open ocean's, not the lagoon's (an atoll's lagoon water is its own; out over
 	// the drop-off the deep's royal blue takes over as the floor falls away: the deep read near-black navy from the air)
-	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
+	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_ocean_share(H));
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
 #ifdef WHITE_VEIL
 	// (0.20.0; Gary: "Color") air beaten into the top metres makes a gale's water milky: it sends back five times the light of a calm deep sea, and by then it is blue-green

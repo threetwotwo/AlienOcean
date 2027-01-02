@@ -16,11 +16,13 @@ global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in th
 #endif
 // The open world's own floor (open world streaming thread, 4 Dec 2026): when the game draws the streamed world, the floor beyond
 // is the world height record itself (core/world/world_height.gd, the same heights the streamed ground is built from), sampled as a
-// depth map: water_depth_rect = (x0, z0, step m, texels per side; 0 = off), texel i at x0 + i * step. Past the map: the ocean.
+// depth map: water_depth_rect = (x0, z0, step m, texels per side; 0 = off), texel i at x0 + i * step. Past the map it falls away to the ocean.
 global uniform sampler2D water_depth_map : filter_linear, repeat_disable;
 
 // core/world/bathymetry.gd depth(), wall_m(), pass_w(), line for line (0.3.0: the stress-test sectors; keep the two the same)
 float sea_bathy_ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+// how much of the water is the open ocean's and not the lagoon's, over a floor h m down. A level that is one sea everywhere ("one_water") says it itself, or its water changes colour down every slope
+float sea_ocean_share(float h) { return water_one_water >= 0.0 ? water_one_water : sea_bathy_ss(20.0, 120.0, h); }
 float sea_bathy_wall_m(float th) {      // the sector's wall run (m): 86, 60, 30, 10 deg, 45 deg + the pass; water_bathy.w = sector 0's angle
 	const float WM[5] = float[5](3.0, 25.0, 75.0, 245.0, 43.0);
 	float a = mod((th - water_bathy.w) / 6.2831853 * 5.0, 5.0);
@@ -40,8 +42,11 @@ float sea_bathy_depth(vec2 xz) {        // m under the still surface, the floor 
 	float H0 = max(water_y - water_floor_y, 0.5);
 	if (water_depth_rect.w > 0.5) {
 		vec2 t = (xz - water_depth_rect.xy) / water_depth_rect.z;
-		if (any(lessThan(t, vec2(0.0))) || any(greaterThan(t, vec2(water_depth_rect.w - 1.0)))) return water_ocean_depth;
-		return max(textureLod(water_depth_map, (t + 0.5) / water_depth_rect.w, 0.0).r, 0.5);
+		// Past the map the floor falls away from the depth at its edge to the ocean's over PAST_M. It used to be the ocean at once: a level whose
+		// ground ends in sight had an upright edge in its water, brighter on one side (the climb to the Cathedral, 2 Jan 2027: 45 m, then 1,000)
+		vec2 q = clamp(t, vec2(0.0), vec2(water_depth_rect.w - 1.0)); const float PAST_M = 250.0;
+		float h = max(textureLod(water_depth_map, (q + 0.5) / water_depth_rect.w, 0.0).r, 0.5);
+		return q == t ? h : h * pow(max(water_ocean_depth / h, 1.0), sea_bathy_ss(0.0, PAST_M, length(t - q) * water_depth_rect.z));
 	}
 	float R = water_bathy.z;
 	if (R <= 0.0) return H0;
