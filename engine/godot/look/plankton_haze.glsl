@@ -77,6 +77,6 @@ void main() {
 	float p2 = 0.10 + 0.90 * min(pow(pat / sum, 1.9), 3.0);
 	float skin = smoothstep(0.25, 0.7, hug / sum), heart = smoothstep(0.03, 0.20, frs) * smoothstep(0.4, 2.4, p2) * (1.0 - 0.9 * skin) * smoothstep(0.4, 1.4, far - deep / sum);      // (and not between the eye and a body: its shape stays dark)
 	// the hottest folds of the torn water go far past the rest: what makes cyan and white of them (look/agx_post living()). Not what hugs a body: that was a fat white ring round each dolphin
-	p2 *= (above ? mix(2.6, 0.5, skin) : 1.0) + 9.0 * heart * S.sea.y;      // (from over the sea nothing tells where a body is: what shines at its skin stood as a round spot on its back)
+	p2 *= (above ? mix(2.6, 0.5, skin) : 1.0) + (above ? 17.0 : 9.0) * heart * S.sea.y;      // (from over the sea nothing tells where a body is: what shines at its skin stood as a round spot on its back)
 	imageStore(to, q, vec4(p2 * 0.57 * S.gain.x * (1.0 - exp(-frs / 0.11)) + p2 * S.gain.y * (1.0 - exp(-trl / 0.13)), seen, 0.0, 0.0));
 }
