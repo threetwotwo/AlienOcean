@@ -29,6 +29,17 @@ vec3 plate_lit(vec3 p) {
 }
 // which way they face under a skin that faces n (world), turned to the eye (vw: the way to it); stand: how upright they stand in a back (shine_shape.z; below 0 they lean further than it)
 vec3 plate_face(vec3 n, vec3 vw, float stand) { n.y = n.y < 0.0 ? BELLY_LEAN * smoothstep(0.0, 0.5, -n.y) * max(length(n.xz), 1e-4) : n.y * (1.0 - stand); n = normalize(n); return dot(n, vw) < 0.0 ? -n : n; }
+// How much of their light can be there. n: the skin, face: the plate, vw: the way to the eye. Two things, both 1 from the side:
+// - what a plate throws to the eye came in on the far side of it; where that way leads through the fish's own body there is no light. So a belly is bright from the side and dark from below, and its form shows.
+//   Without this every belly over her head threw the bright surface down, one even pale blue (the trevally wall, 2 Jan 2027). Soft: flesh and the plates beside it pass some on
+// - plates that stand upright in a belly seen from straight below stand edge-on
+const vec2 BODY_WAY = vec2(-0.45, 0.2);      // DEFAULT: (sine over the skin) none of it, all of it
+// what shines there instead: the wet skin itself shows what it faces, in plain grey (with the plates' cream and the sand's warm light in it, a belly over sand was tan; 2 Jan 2027)
+vec3 plate_edge(vec3 env) { return 0.8 * dot(env, PLATE_LUMA) * PLATE_CAST; }
+float plate_seen(vec3 n, vec3 face, vec3 vw) {
+	if (dot(n, vw) < 0.0) n = -n;
+	return smoothstep(BODY_WAY.x, BODY_WAY.y, dot(reflect(-vw, face), n)) * smoothstep(0.0, 1.0, clamp(dot(face, vw) / max(dot(n, vw), 0.15), 0.0, 1.0));
+}
 // How much of it they throw to the eye: it comes in through a window over the fish, wide as far as the surface lets it through (41 degrees over the level line), and as bright from every side. How far a plate
 // has to lean further up to throw some of it to the eye is the same whichever way the fish heads; laid out from the eye's own side only, a fish that turned or came head-on was a matt grey (Gary, 2 Jan)
 // (and above it the band ends: toward the back the plates lie under ever more pigment, and the top of every trevally on the photos is dark over its bright band)
