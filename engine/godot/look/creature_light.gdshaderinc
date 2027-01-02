@@ -71,6 +71,23 @@ uniform float cl_spec_own = 0.5;
 // interface gives 0.0006; slime and scale edges scatter more. The fish take 0.012 (ESTIMATE): in air's 0.04 the sun drew hard white blobs on a
 // snapper's snout, wet plastic (22 Dec).
 uniform float cl_f0 = 0.04;
+// A SMALL THING IN WATER (1 Jan 2027, small fish thread; Gary: "fish looks pasted"). Four fifths of what water scatters only leaves its way by a few degrees (look/water_physics DE_F), and the view counts that
+// light as still on its way: right for a reef, which gets from its left what it loses to its right. A fish 11 m off is a degree wide: its light is spread over the water round it and the water's over the fish.
+// So it keeps exp(-b f L) of its own light and takes the rest from the water behind it. cl_small: 0 = as a wall, 1 = this. It comes in with distance as all haze of the place does (water_silt): the first metres
+// stay clear. Written for bodies with their own fill (cl_own_fill); fragment(): EMISSION = creature_in_water(EMISSION, INV_VIEW_MATRIX[3].xyz) at the end; light() takes its share by itself.
+uniform float cl_small_thing = 0.0;
+// Two numbers set by eye, ART. The share of the clear first metres: beside Gary's own photo of a trevally school (28 Dec; look/fish_close_dec23/your_trevally_school_28dec.jpg), where a fish 2 m off is crisp
+// and one 8 m off is half water (0.5 until 2 Jan 2027, when the water behind a fish was still the wrong one and more of it turned low fish grey; 0.2 for an hour: a sergeant major's yellow back went pale at arm's length and a half). The view gives red back to everything for the reefs' sake
+// (water_view_red); a small thing loses a sixth of that again, or an 11 m far snapper is orange (the garden's first view, sandboxes/grey_far/PASS.md L14; plans/look/dream_dec22 garden_big_shapes).
+const float CL_SMALL_CLEAR = 0.4;      // the share of the place's clear first metres (water_silt) that holds for a small thing
+const float CL_SMALL_RED = 0.14;      // the share of red's true extra loss that it does not get back
+// what of its own light reaches the eye (x, y, z), before the haze over the whole picture. red: how much red it has left
+vec3 creature_kept(vec3 p, vec3 eye, out float red) {
+	red = 1.0; if (cl_small_thing <= 0.0 || cl_own_fill < 0.5 || p.y >= water_y || eye.y >= water_y) return vec3(1.0);
+	float L = distance(p, eye), y = water_silt.y * CL_SMALL_CLEAR, e = y > 0.0 ? exp(-L / y) : 0.0; vec3 way = water_b * L; if (y > 0.0) way -= w_thin() * y * (2.0 * (1.0 - e) - 0.5 * (1.0 - e * e));
+	red = exp(-cl_small_thing * CL_SMALL_RED * water_view_red * max(water_a.r - water_a.g, 0.0) * (L - water_silt.y * (1.0 - exp(-L / max(water_silt.y, 1e-3)))));
+	return exp(-cl_small_thing * DE_F * w_de() * max(way, vec3(0.0)));
+}
 // cl_env_tir (round A12): creature_water_env adds the surface's total-internal-reflection mirror of the water below outside Snell's
 // window (0 = today's: only the glow up to the surface).
 uniform float cl_env_tir = 0.0;
@@ -135,11 +152,16 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 }
 // what a mirror at wpos reflects along r: open water's light there; in a place with its own grid less by what stands round it, and from below the place's own sand and rock (the open sea's
 // table knows one flat floor, not a canyon's 20 m deeper: a belly over it mirrored a floor that is not there and burnt white, 24 Dec)
-vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) {
-	if (reef_light_k.w < 0.0) return creature_water_env_open(wpos, r, env_tir) * creature_share(normalize(r), 0.0);
-	r = normalize(r); return mix(creature_place(r), creature_water_env_open(wpos, vec3(r.x, max(r.y, 0.0), r.z), 0.0) * creature_share(vec3(r.x, max(r.y, 0.0), r.z), max(water_y - wpos.y, 0.0)), smoothstep(-0.1, 0.15, r.y));
+vec3 creature_water_by(vec3 wpos, vec3 r, float env_tir, vec3 kw) {
+	r = normalize(r); bool own = reef_light_k.w >= 0.0; float up = max(r.y, 0.0); vec3 open = creature_water_open(wpos, vec3(r.x, own ? up : r.y, r.z), own ? 0.0 : env_tir, kw);      // (asked once, or a near fish carries all of it twice)
+	if (!own && reef_light_org.w <= 0.5) return open;
+	vec3 here = creature_place(r);
+	return own ? mix(here, open * here / creature_fill_open(max(water_y - wpos.y, 0.0), 0.5 + 0.5 * up, 1.0), smoothstep(-0.1, 0.15, r.y)) : open * here;
 }
+vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_by(wpos, r, env_tir, vec3(1.0)); }
+vec3 creature_behind(vec3 eye) { return w_side_gold(creature_water_by(cl_wpos, cl_wpos - eye, 1.0, w_behind(distance(cl_wpos, eye))), normalize(cl_wpos - eye)); }      // the water behind this spot of the creature, as the picture draws it beside it (a low sun's gold as well)
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
+vec3 creature_in_water(vec3 own, vec3 eye) { if (cl_small_thing <= 0.0) return own; float red; vec3 k = creature_kept(cl_wpos, eye, red); return k.g > 0.995 ? own : own * k * vec3(red, 1.0, 1.0) + (1.0 - k) * creature_behind(eye); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
 	if (cl_debug > 3.5) return vec3(sun_under(vec4(0.0), cl_wpos, sun_under_pixel_m(cl_wpos, inv_view, proj, vp), time_s, caustic_strength).g * 0.5);
@@ -169,6 +191,9 @@ void light() { float sun_att = SUN_ATT(cl_wpos);
 	// take ATTENUATION whole; the sun is unchanged.
 	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, sun_att, cl_shadow) : sun_att;
 	if (LIGHT_IS_DIRECTIONAL) k *= cl_pl4.w;
+#ifndef CL_KEPT      // (defined: the includer has taken it out of its colour and its shine already, once in fragment(). Here it is asked for the sun and for each kind of lamp, 800 of a near fish's instructions)
+	if (cl_small_thing > 0.0) { float red; k *= creature_kept(cl_wpos, INV_VIEW_MATRIX[3].xyz, red); k.r *= red; }
+#endif
 	vec3 li = att * LIGHT_COLOR * k;   // cl_shadow 1 = today's
 	float nd = nl;
 	if (cl_bands > 0.5) {

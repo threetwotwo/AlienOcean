@@ -117,6 +117,14 @@ vec3 w_silt_gain(float L) {   // x what a thing L m away keeps of its light: the
 	float e = exp(-L / water_silt.y);
 	return exp(w_thin() * (1.0 - DE_F * w_de()) * water_silt.y * (2.0 * (1.0 - e) - 0.5 * (1.0 - e * e)));
 }
+// The water BEHIND a thing L m away, where the thing lets it through or is itself scattered into it (a fin's web, a far fish): x this, written as light of the thing. look/underwater_view then lays over it
+// what it lays over every thing (its red given back, the clear first metres) and the sum is the water drawn beside it. Without it such light came out a fifth too bright and twice too red (2 Jan 2027)
+vec3 w_behind(float L) {
+	float red = water_view_red * max(water_a.r - water_a.g, 0.0); vec3 k = vec3(exp(-red * (water_red_to > 0.0 ? min(L, 0.5 * (L + water_red_to)) : L)), 1.0, 1.0);
+	if (water_silt.y <= 0.0) return k;
+	float q = 1.0 / water_silt.y, e = exp(-L * q); vec3 c = w_c_obj();
+	return k * (1.0 - w_thin() / max(water_b, vec3(1e-6)) * c * (2.0 * e / (c + q) - e * e / (c + 2.0 * q))) / w_silt_gain(L);
+}
 // The sun's scattering lobe at depth z0 (look thread, Gary 5 Dec "end of tunnel" at 250 m looking up): the HG g = W_G lobe is
 // one scattering of the sun's beam, but past the neutral layer the beam is scattered b x path times on its way down
 // (ocean blue b 0.054 /m: ~14 times by 250 m), and n HG(g) scatterings in a row spread as HG(g^n) (their Legendre moments
@@ -259,10 +267,10 @@ vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
 // How far (0 to 1) the level's floor is no floor for a ray: 0 while the eye is above it and the ground there lies no more than a metre lower, 1 when the eye has sunk 4 m
 // past it or the ground there lies 12 m lower.
 float w_no_floor(float z0, float there) { float h = water_y - water_floor_y; return max(smoothstep(-0.05, 4.0, z0 - h), smoothstep(1.0, 12.0, there - h)); }
+float w_sea_depth(vec3 d, float z0, float L, float none) { return mix(clamp((z0 + max(-d.y, 0.0) * min(L, w_glow_reach()) - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none); }      // (the first of the two below)
 // the open sea's share of the water that lights a ray L m long: by how deep the water lies that lights it (zend), and by how far the ground this way has fallen away
 float w_sea_share(vec3 d, float z0, float L, float none) {
-	float zend = z0 + max(-d.y, 0.0) * min(L, w_glow_reach());
-	return max(mix(clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none), w_open(d) * min(L / w_glow_reach(), 1.0));
+	return max(w_sea_depth(d, z0, L, none), w_open(d) * min(L / w_glow_reach(), 1.0));
 }
 float w_floor_dist_at(vec3 d, float z0, float fell) {      // fell: m the ground lies under the level's floor
 	float H = max(water_y - water_floor_y + fell, z0 + 0.05);
