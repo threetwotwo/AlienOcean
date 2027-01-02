@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _next() -> bool:
 	if a != null: a.free(); a = null
 	at += 1; if at >= who.size(): quit(); return false
-	var kind := who[at]; var body: String = opt.get("wears", kind); a = load("res://fish/%s.gd" % body).new(); root.add_child(a); a.dress("", int(opt.get("seed", "1"))); a.ground = func(p: Vector3, _u: Vector3) -> Vector3: return Vector3(p.x, 0, p.z)
+	var kind := who[at]; var body: String = opt.get("wears", kind); var of: String = ShellWays.file().kinds.get(body, {}).get("like", body); a = load("res://fish/%s.gd" % of).new(); root.add_child(a); a.dress("" if of == body else body.trim_prefix(of + "_") + "/", int(opt.get("seed", "1"))); a.ground = func(p: Vector3, _u: Vector3) -> Vector3: return Vector3(p.x, 0, p.z)
 	a.eye_at = func() -> Vector3: return a.global_position
 	if not opt.has("coat"):
 		var mat := StandardMaterial3D.new(); mat.albedo_color = Color(0.72, 0.72, 0.70); mat.roughness = 0.75
