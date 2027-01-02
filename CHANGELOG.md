@@ -10,6 +10,10 @@ day the milestone was reached.
 - Maker, for every fish at its next export: a close-set row of teeth fills its gum (`fill`), near teeth begin at the midline (each jaw had a gap in its middle), ivory is no longer lilac (`interior.TOOTH_WARM`).
 - Packs: rhinecanthus_aculeatus_nemo r7_jan2, platax_teira_nemo r4_jan2. The maker changed, so `creature_maker stable` counts the others as made by an older one until they are built again; their looks do not change.
 - Rough: the triggerfish's teeth show more than on living ones, whose lips hide them; a dark smudge stands where the batfish's hind bar meets its back fin. Not seen in motion, not timed on the Mac.
+## Gold around the setting sun under water; specks that catch the beams by day (2 Jan 2027, motes thread; Gary's card 07:58Z: "Yes, put both in")
+- What you will see: at sunset, looking toward the sun from under water, its glow is gold, with a little rose at its edge, and the water everywhere else stays blue and green (it was green up to the sun). Sunset specks are fewer, smaller and paler. By day specks light up where a sunbeam crosses them. The coral trees have a few specks of their own.
+- How: a few metres down the water has taken all red out of its own light, so no multiplier gives gold, only green. "under.gold" of a mood [r, g, b, how much, how close to the sun] is a tint near the sun as it stands in the water (look/water_physics w_side_gold), on the haze and on the surface from below alike. Between gold and blue it goes by rose: mixed straight they make grey.
+- Weighed for the M1 Pro: haze and sea from below about 1 percent more instructions. Not timed or seen on the Mac.
 
 ## The Canyons have room under their time limit again; test_told_alone passes (2 Jan 2027, caves thread)
 - A tenth less a tick in the Canyons (C8 0.96 where the same slow machine gave 1.07 to 1.09): her camera asks all that lives on every second step, sleeping sharks and far flashlight fish live at half the beat, still pools of air under rock are left alone.

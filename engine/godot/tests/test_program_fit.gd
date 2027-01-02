@@ -3,16 +3,21 @@
 ##   PF3 two materials with the same answers share one program  PF4 a switch turned on afterwards with set_value comes back into the program
 ##   PF5 in a school every surface drawn has its fitted program, and none has lost its colour map
 ##   PF6 the corals' shader as well, and a fan's copy of a fitted coral gets the fan's skin back
+##   PF7 none of these programs is refused by the compiler (2 Jan 2027: a second include of creature_light in a shared text was, in every fitted fish, while all the above passed)
 ## --fault switch: PF2's 0.4 is written in too (must fail)
 ##   godot --headless --path . -s res://tests/test_program_fit.gd
 extends SceneTree
-var bad := 0
+class Ear extends Logger:      # Godot says it in its log alone
+	var refused := 0; var first := ""
+	func _log_error(_f: String, _file: String, _line: int, code: String, why: String, _e: bool, kind: int, _b: Array[ScriptBacktrace]) -> void:
+		if kind == Logger.ERROR_TYPE_SHADER: refused += 1; first = first if first != "" else code + " " + why
+var bad := 0; var ear := Ear.new()
 func _ok(id: String, yes: bool, what: String) -> void:
 	print("PASS " if yes else "FAIL ", id, " ", what); if not yes: bad += 1
 
 func _init() -> void: _go.call_deferred()
 func _go() -> void:
-	WorldRoot.declare_globals()
+	OS.add_logger(ear); WorldRoot.declare_globals()
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var said := PackedStringArray()
 	for m in RegEx.create_from_string("(?m)^//! fit:(.*)$").search_all(sh.code): said.append_array(m.get_string(1).split(" ", false))
 	var names: Dictionary = ProgramFit._text(sh).names; var missing := Array(said).filter(func(n): return not names.has(n))
@@ -39,4 +44,5 @@ func _go() -> void:
 	var fan := coral.duplicate() as ShaderMaterial; ProgramFit.set_value(fan, "sheet_k", 1.0); var had: Dictionary = ProgramFit._text(sea).names
 	_ok("PF6", had.size() == 14 and "const float hide_k = float(0.0)" in coral.shader.code and "const float velvet_k = float(0.0)" in coral.shader.code and "const float own_k = float(0.0)" in coral.shader.code and "const float life_k = float(0.0)" in coral.shader.code and "const float sheet_k = float(0.0)" in coral.shader.code and "\nuniform float skirt_k" in coral.shader.code and "const float sheet_k = float(1.0)" in fan.shader.code and coral.shader != fan.shader and fan.get_shader_parameter("skirt_k") == 0.55
 		and String(coral.shader.get_meta("made_from")).ends_with("seabed_surface.gdshader"), "a coral's program has no sea fan's skin, its copy for a fan has it")
+	_ok("PF7", ear.refused == 0, "%d programs refused by the compiler %s" % [ear.refused, ear.first])
 	print("PROGRAM_FIT %s" % ("OK" if bad == 0 else "FAIL")); quit(mini(bad, 1))
