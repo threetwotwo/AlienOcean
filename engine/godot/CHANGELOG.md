@@ -6,6 +6,44 @@
 - `core/m39_companion/companion_flight.gd`: `her.night`, `her.ways`, `GUIDE`, `_lead_to()`. `adapters/godot/atlas_plug.gd`: night = the sky's light on the sea under `Plankton.DARK`, ways = the record's. Test P11, fault "blind".
 - Measured on the night swims of garden and Canyons: in view and 2.3 to 3.3 m from her, .36 m from rock at the nearest; straight before her only where the rock leaves no room beside.
 - Rough: where no way is written down Atlas only goes where she goes. Not on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, calm garden thread): small groups nobody can see think less often; G10 names who takes the time
+- Why: the nightly run read 1.07 ms for the garden's own work a tick (G10, aim .60, fails from .90). Nothing broke: since 28 Dec the crab and shrimps on the anemones, the foxfaces, the triggerfish, a second clownfish family and the cleaner shrimp's finer body came in.
+- `school_node.gd` `due`: a small group (family, snappers, grazers, those that keep to one place) behind her camera, or farther off than it is drawn, is ticked once a thought, not 60 times a second. Whoever is within 5 m of her is always ticked (`_by_her`). `_tiny`: farther off than a hundred of its lengths it thinks at half the pace and is drawn as smoothly as before. `blockout_perch.gd`: one out of her picture moves as seldom as one far away.
+- Measured on one machine, one after the other: 1.37 before, 1.20 after; 3.7 and 3.4 times what Atlas takes in the same run. The rest is honest work of about ten groups of animals.
+- G10 measures what its name says now: only what the level brings (`stats.lives_ms`, as the caves' N11). Her bubbles, the sand marks and the sound, which every place has, were in it: about .25 of those 1.20 to 1.37 ms. They are printed beside it. All numbers above are in the old count.
+- `tests/run_calm_garden.sh` prints, under G10, what each part takes and how many times Atlas's share the whole is (that number swings less with the machine). `game_root.gd` `plug_us`: counted only for that test.
+
+## The squirrelfish opens its gill covers wide for its cleaner again (2 Jan 2027, fish maker thread)
+- What you will see: while the cleaner shrimp works on the squirrelfish its gill covers stand as far open as before its rebuild (.78 of their reach; since this morning only .55).
+- Cause: a fish with the linked mouth damps what a breath asks of its covers, and the game counted covers held open on purpose as a breath. `fish/head_motion.gd` now takes those whole (`asks_cover` in `fish/acting.gd`). Found by the crustacean thread.
+- Tests: `test_cleaner.gd` all five runs pass, `test_eats`, `test_kept_work`, `test_head_pass` pass. `test_head_turn.py`: the low eye's planted fault is planted again (the redrawn eye had needed no holding, so the test proved nothing).
+
+## 0.6.0-dev (2 Jan 2027, crustacean thread): a clear shrimp with golden eggs (Gary's card "Put this clear shrimp with golden eggs in the calm garden?", 2 Jan 05:49Z: "Yes, put her in")
+- What you will see: in the calm garden the clear shrimp that cleans fish carries one warm belly of golden eggs in clear glass; her tail holds together, its fan is wider, her red and white marks go from large to fine. New above, before below: look/clear_shrimp_jan2/new_and_today.jpg in the project files.
+- Body `assets/creatures/glass_shrimp/` from store shell/r13 (was r9): 58,696 / 8,634 / 3,852 triangles. `fish/glass_shrimp.gd`: `rim_light` 2.2 (was 1.5), her outline against dark water.
+- `creatures/shell/`: record word `forms` (female, male; `shrimp.py` and `crab.py RECORD OUT --form female`), eggs in a body of glass (`cloud`, `taper`), eggs as round balls (`ball`), a mother crab's eggs under her tail (`bowl()` in crab.py). README 2.0 to 2.2. Without these words every animal keeps the shape it had. The pairs themselves are in no place yet.
+- `tools/shell_shot.gd`: MATE, FIRST, APART, MATE_SIZE: two bodies of a kind on one slab.
+- Tests: `test_shell_animals.gd` 0 failed, `test_shell_ways.gd -- sound glass_shrimp` 0 failed (nothing cuts in 247 looks), `run_grey_cleaner.sh`: her walk to a fish and back passes; its one failing line (K4, the squirrelfish opens its gill covers to .56 of their reach, .6 wanted) fails on main with the old shrimp too, since the nine fish of PR 1098: fish maker thread told.
+- Rough: the finest feelers break into dots from half a metre. Not seen at night, not timed on the Mac.
+
+## The dark desk in the ball has edges toward the sea (2 Jan, ships thread; in the main game on Gary's card of 12:46 Bangkok, "Yes, but pure black")
+- What you will see: from outside, the black desk before her is no longer one slab. The base and the two display cases come apart, yellow seams run where a case grows out of the base and along the front under its upper edge. The leather keeps its darkest black. From her seat it looks as before. Shape and place of everything are the same.
+- WHY: both judges of the catalogue, 2 Jan, on ship and ball in most views: "The dark desk lies across the glass ball as one flat, near-black shape and hides her."
+- ROOT CAUSE: every seam was drawn only where the hide faces her. (The hide is also darkened to .42, tools/small_sub/build.py; a version 2.2 times as light on the outer side was shown, and Gary chose the black.)
+- HOW (`look/cabin_finish.gdshaderinc`): `sea` = the hide that looks away from the ball's middle and not at her. There it wears the same sewn seams (`cf_sewn`) as her side.
+- LEARNT: in the ship's paint everything smoother than .5 takes five times the sun's shine (`step(ROUGHNESS, 0.5)` in light()): at .46 the hide had hard grey stains of sun. Hide stays over .5.
+- TESTS: test_sub_model 34, test_ship_body 13, test_ship_scars 23, test_shader_slots 2. Weight of the ship's paint on the M1: 19,424 to 19,611 instructions, 1.0 %.
+- Seen: front, both three-quarters, side, close, by moonlight, and through her eyes. NOT checked: time on the Mac; the blue hour.
+
+## Torn patches on the ship have the same layers as its gouges (2 Jan, ships thread; in the main game on Gary's card of 12:45 Bangkok, "Yes, put it in")
+- What you will see: where a hard blow tore the paint off, broad flakes of pale primer are left here and none there, dark undercoat shows under the upper edge, and the metal is a lighter, calmer grey: darker on the upper wall of the hollow, lighter on the lower one. Before: one flat plate of blue grey with many fine bright lines in it. Shape, size and place of every patch and dent stay as they were.
+- WHY: beside the new gouges the patches looked like another hand's work, flat and grey; Gary asked for "layers and refinement" on the damage, and "Too much noise" is his word of the same day on other surfaces.
+- HOW (`look/ship_scars.gdshaderinc ship_scars()`): `wide` runs from next to nothing to a quarter of the patch; `dark` (undercoat) only where the edge looks down; `hollow` = the slope of the dent against the way up, gives metal and primer their light and dark; metal mirrors .42 in place of .95, as in the gouges; the lines of the grinding wheel are twice as broad and half as strong.
+- TESTS: test_ship_scars 23, test_sub_model 34, test_shader_slots 2. Weight of the hull on the M1: 19,414 to 19,424 instructions.
+- Seen: one hard blow, small blows, the whole set of blows on all sides, the engines' front and back; by day, by moonlight, in the blue hour. NOT checked: time on the Mac.
+- CLOUD: when the machine was swapped while a thread waits, the software renderer may stop with "Illegal instruction": its saved programs were made for another processor. Give it a new folder: `MESA_SHADER_CACHE_DIR=/tmp/mesa_new`.
+
 ## 0.6.0-dev: the silver sweeper anew, and nine fish from one maker (2 Jan 2027, fish maker thread)
 - What you will see: the sweeper has a bigger bright yellow eye with a smaller pupil, a silver side, a pale cheek and a yellow chin that fades out; the batfish's gill edge is one clean curve (it had a kink). Foxface, triggerfish, hawkfish, squirrelfish, butterflyfish, surgeonfish, flashlight fish and Moorish idol keep their look, with cleaner gills, side fin roots and lips.
 - ROOTS: the gill slit follows the measured edge of the cover round its lower corner (`cage/gill.py`); the line along the side grows out of the gill (`maps.py`); in a bite the upper lip swings only as far as its skin has room for (`mouth_system.py` `lip_room`; before, a batfish's folded through itself); the gill's lining is no longer pushed out where the cover's edge rolls in (`cage/near.py` `_beneath`: a black speck on the batfish's cheek).

@@ -90,13 +90,13 @@ func _pool_at(p: Vector3) -> Pool:
 	return null
 
 ## air that finds no way up from here: the pool of this hollow, or a new one at its highest point
-## (The rock does not move: where a climb from each CELL ends is remembered. Felt afresh for every bubble, 32 to 112 rays each, it was two fifths of all that bubbles cost in a cave: 1 Jan 2027)
+## (The rock does not move: where a climb from each CELL ends is remembered. Felt afresh for every bubble, 32 to 112 rays each, it was two fifths of all that bubbles cost in a cave: 1 Jan 2027. A climb that comes to a known cell goes on from what is known, and every cell on its way is kept: 2 Jan)
 const CELL := 0.05       # m
 const KEPT := 3000
 var _tops := {}          # cell -> [the highest place from there, whether the climb was done]
 func _gather(p: Vector3, a: float, t: float) -> void:
 	var cell := Vector3i((p / CELL).round()); var known = _tops.get(cell)
-	var r := 0.12; var there := false
+	var r := 0.12; var there := false; var way: Array[Vector3i] = [cell]
 	if known != null: p = known[0]; there = known[1]
 	for k in (14 if known == null else 0):
 		var best := p
@@ -106,10 +106,12 @@ func _gather(p: Vector3, a: float, t: float) -> void:
 		if best == p:
 			r *= 0.5
 			if r < 0.02: there = true; break
-		p = best
+		p = best; var on := Vector3i((p / CELL).round()); var was = _tops.get(on)
+		if was != null and was[1]: p = was[0]; there = true; break      # from here the way is known
+		way.append(on)
 	if known == null:
 		if _tops.size() >= KEPT: _tops.clear()
-		_tops[cell] = [p, there]
+		for c in (way if there else [cell]): _tops[c] = [p, there]      # (a climb cut short leads only from where it began: a cell that led to itself would send its bubble round for ever)
 	if not there and _pool_at(p) == null:      # a long way up still: on it goes (a pool on a slope would run out at its lower side for ever)
 		var at := p - Vector3(0, a * 0.55, 0); var slot := bub.slide(-1, at, Vector3.ZERO, a, 0.02, t, bub.rng.randf()); _put([t + 0.001, slot, t, null, at, 0, a, bub.rng.randf(), false]); return
 	var pool := _pool_at(p)

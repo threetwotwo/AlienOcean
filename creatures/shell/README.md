@@ -175,3 +175,22 @@ Gary, 29 Dec: "Wait for an anemone home". `engine/godot/adapters/godot/soft_perc
 - Her own flesh keeps its old place above them (`tB0`, `tW0`); the small swimming legs hang on the new hems, a quarter shorter: their tips show.
 - Gary on the calm one: "Can the eggs be more prominent". What did it, beside a living mother: the eggs yellow green against her orange chest (the plates over them hold no amber of their own now), the red band a little narrower over them, the belly a quarter deeper, an egg .034 wide and `bead` 1.9 (1: a calm mass, 2: one can count them from near by). `high`, `mid`: how far up toward her back they go, how low their widest line lies.
 - Bones eggsa, eggsb .. one under each plate, for the movement thread: she fans them.
+
+## She and he (2.0, 2 Jan 2027, after Gary's "Let's add sexual dimorphism as well")
+- Record word `forms` = {female: {..}, male: {..}}: words laid over the kind's own (`other()`); `{"*": .9}` = nine tenths of the kind's number, or of each in a list. `shrimp.py RECORD OUT --form female`; the body goes to `assets/creatures/<kind>/female/`. The form's `sex` is what the coat asks (`o['shrimp'].r.get('sex')`).
+- Only what a source shows for the species is built. Banded coral shrimp: she is larger and carries blue green eggs. Harlequin shrimp: she is larger and her belly plates are blue and violet, his are bare. Cleaner shrimps (Lysmata) are both at once: no pair to make.
+- Size alone is seen only where both stand side by side. Each needs a sign of its own, and where the legs do not hide it: her blue plates hang below the flank as leaves with a crisp edge; smeared over the flank they read as dirt.
+- `tools/shell_shot.gd` MATE=male/ puts both on one slab.
+
+## Eggs in a body of glass (2.1, the clear shrimp's next body)
+- `eggs.cloud` (0..1): how much of the light behind them the eggs hold; they thin out toward their rim. `taper` [front, back]: how much of its length each end takes to close. Drawn with the organs, before the marks on her plates: drawn after them they cut every red mark to crumbs.
+- Glass is read by its marks. Marks from large to fine in one field (56 of them), the large ones on the plates' hems, clear glass between: that is the kind's sign at a glance. All of one size is a pattern, all soft is a stain.
+- A hump filled with orange (flesh, liver and eggs in one haze) is no glass. Keep the top of the hump empty: one sees the sea through it, and that says clear better than any rim.
+- A wholesale change lost against the old body a third time (soft marks, beige legs: 51 against 50). What won was the old body's legs, banding and hump with the new marks, eggs and fan.
+- Anemone shrimp, she: larger, dark red eggs behind clear flanks under the saddle of her back, the white shields stay over them, and the belly hangs deeper than the chest (photograph of a living mother: iNaturalist 180904236, brianmayes, measuring only). Males are smaller: the same body, `size` in the place's file.
+
+## A mother crab (2.2, the boxer crab)
+- Record word `eggs` of a crab (`crab.py`, `bowl()`): one round mass between her breast and the tail folded under it. `at`, `half` (length, width, height), `top` (narrower up where the legs leave), `tip` (its front hangs lower), `rough` (never an even bowl), `r`, `stand` (how far each egg stands out), `colour`, `bead`. With it goes `flap`, the broad tail of a female that holds them. Bone eggsa.
+- `ball` (coats.clutch): eggs are round and touch, the dark is only what lies between three of them. Without it they are pressed together like cells: read as orange peel or corn.
+- Gaps too dark: polka dots. Eggs too large: a bowl of berries. A pale rim under them: a real bowl. Fine, dense, a little irregular, tucked up so that legs and breast overlap them: a mother (photographs of living ones, measuring only: iNaturalist 20093613, 20292848, 396874244, 19296226).
+- Her red belly is the first thing one sees from two metres, more than any change of her coat.

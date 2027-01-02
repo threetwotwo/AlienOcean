@@ -13,6 +13,7 @@ ledges full of life, open blue at the end? Only Gary can judge that. These numbe
 | C7 | 3,000 to 14,000 corals*, something growing in the cave (its own rocks' cup corals and tufts count), no coral there that needs the sun | light decides who lives where |
 | C8 | the new parts cost under 1 ms a tick (cloud machine, quiet) | |
 | C9 | the First Cave's chimney is open: of 61 lines up the shaft at most 2 meet rock, for her and for the sun | |
+| C11 | Atlas follows her here (profile.json "companion") and costs under 0.5 ms a tick more, as in the calm garden (G11); C8 counts the place without him. His way is measured by tools/atlas_way.gd | |
 | KEY | the key frame shot in the game (tools/blockout/place_keyframe.gd, world_dress/keyframes/canyons.json) stands up to the Blender picture beside it: a judge who does not know which is which finds no clear loser; then Gary | his rule of 24 Dec: a place is finished only then |
 
 ## Results

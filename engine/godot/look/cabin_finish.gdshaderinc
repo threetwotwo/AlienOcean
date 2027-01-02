@@ -59,6 +59,15 @@ void cabin_finish(vec3 p, vec3 n, float open, inout vec3 base, inout vec2 sur, i
 		// along the base, a hand behind its inner edge, from the way ahead to the armrests and round their ends; where a case grows out of the base it ends in the seam that joins them
 		else if (root > 0.0) { float r = length(p.xz), side = smoothstep(0.279, 1.047, abs(th)), at = 0.930 + 0.035 * side; cf_sewn(r - at, th * at, vec3(p.x, 0.0, p.z) / r, vec3(-p.z, 0.0, p.x) / r, 2.0, base, sewn, hide); }
 		cf_joined(root, g_root, base, sewn, hide);
+		// THE SIDE TOWARD THE SEA (2 Jan 2027, the catalogue's judges: "The dark desk lies across the glass ball as one flat, near-black shape and hides her"): every seam faced her, so from outside nothing told case from base. Out there the same black hide (Gary: "Yes, but pure black")
+		// wears the same seams: where a case grows out of the base, and one long one along the front under its upper edge
+		float sea = smoothstep(0.05, 0.45, dot(n, normalize(vec3(p.x, 0.0, p.z)))) * (1.0 - smoothstep(0.15, 0.35, kn.z));
+		if (sea > 0.01) {
+			vec3 b0 = base, l0 = sewn; float r = length(p.xz), side = smoothstep(0.279, 1.047, abs(th)), d2 = p.y - (-0.345 + 0.085 * side);
+			if (abs(root) < 0.030) { vec3 on = normalize(cross(n, g_root) + 1e-5); cf_sewn(-root, abs(on.y) > 0.75 ? p.y : th * r, -g_root, on, 1.0, base, sewn, hide); }
+			else if (root > 0.0) cf_sewn(d2, th * r, vec3(0.0, 1.0, 0.0), vec3(-p.z, 0.0, p.x) / r, 2.0, base, sewn, hide);
+			base = mix(b0, base, sea); sewn = mix(l0, sewn, sea);
+		}
 		// its grain, seen from close by; from further off only that light breaks on it
 		vec3 a = abs(n); vec2 w = kn.z > 0.55 ? k.xy : a.y > a.x ? p.xz : p.zy; float near = 1.0 - smoothstep(0.0009, 0.0024, far); vec4 h = near > 0.0 ? cf_hide(w / 0.0042) : vec4(0.0, 0.0, 0.7, 0.5);
 		vec3 tilt = kn.z > 0.55 ? back * vec3(h.xy, 0.0) * m : a.y > a.x ? vec3(h.x, 0.0, h.y) : vec3(0.0, h.y, h.x); lean += sewn + tilt * 0.34 * near * hide;

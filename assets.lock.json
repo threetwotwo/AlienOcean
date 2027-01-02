@@ -44845,23 +44845,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body.glb",
-   "md5": "cf23b2787824aa4b4f8eb23cdf5bb4ec",
-   "bytes": 8018556,
-   "store": "project files assets/creatures/shell/r9/glass_shrimp.tar",
+   "md5": "0923ff6a9f7ec7e706c4a50dbb9537f3",
+   "bytes": 7508020,
+   "store": "project files assets/creatures/shell/r13/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD1.glb",
-   "md5": "9d6108ed39e3926df5d0134a3ef2e5e7",
-   "bytes": 605256,
-   "store": "project files assets/creatures/shell/r9/glass_shrimp.tar",
+   "md5": "6c13428d13ee2b33601f8d369d39e04e",
+   "bytes": 615448,
+   "store": "project files assets/creatures/shell/r13/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
    "path": "engine/godot/assets/creatures/glass_shrimp/body_LOD2.glb",
-   "md5": "d4a92b7b41bbdc53a07a4c5ea7860612",
-   "bytes": 340080,
-   "store": "project files assets/creatures/shell/r9/glass_shrimp.tar",
+   "md5": "ff4349742ca0032ed0de004f355a0dc0",
+   "bytes": 341988,
+   "store": "project files assets/creatures/shell/r13/glass_shrimp.tar",
    "built_by": "creatures/shell/shrimp.py urocaridella_antonbruunii"
   },
   {
@@ -50396,9 +50396,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cave/sand_out.glb",
-   "md5": "f0ba998b7290914fe765beca90c86022",
-   "bytes": 2707724,
-   "store": "project files assets/world/new_first_cave_r4/new_first_cave_r4.tar",
+   "md5": "fc9d8084878a059b5c4445c290a87142",
+   "bytes": 2741168,
+   "store": "project files assets/world/new_first_cave_r6/new_first_cave_r6.tar",
    "built_by": "engine/godot/tools/rock_cast/sand_waves.py"
   },
   {
