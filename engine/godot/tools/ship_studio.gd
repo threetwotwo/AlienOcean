@@ -1,6 +1,6 @@
 ## The ship in a picture that waits for orders (thread "Design and build the ships", 1 Jan 2027): one start, then about five seconds a picture, each with its own view, hour, settings and shaders. tools/ship_look.gd starts anew for every try (two minutes).
 ## ORD=dir holds 0.json, 1.json ...; they are carried out in turn, the picture goes to OUT/<out>.png. {"quit":1} ends it, and so does half an hour without orders.
-##   {"out": name, "view": a view of ship_look.gd, or "cam": [[x,y,z],[x,y,z]] = eye and aim in the ship's own axes, "fov": degrees, "wait": pictures drawn before it is kept (5; after a new hour 14), "hour": 18.2, "lamps": true,
+##   {"out": name, "view": a view of ship_look.gd, or "cam": [[x,y,z],[x,y,z]] = eye and aim in the ship's own axes, "fov": degrees, "scars": knocks as in SCARS of ship_look.gd (a new coat first), "wait": pictures drawn before it is kept (5; after a new hour 14), "hour": 18.2, "lamps": true,
 ##    "set": {"hull"|"shell"|"glass"|"within"|a name in VesselRig.mats: {setting: number or list}}, "reload": ["res://look/x.gdshader"] = read again what you just changed, "code": {"res://look/x.gdshader": "/tmp/old.gdshader"} = this text instead,
 ##    "skin": dir = the paint sheets small_sub_{0,1}_{n,m}.png from there (tools/small_sub/repaint.py), "glob": {global setting: value}, "do": an expression with v (the ship) and g (the game)}
 ## Two of them side by side, one in a copy of the main version, give before and after from the same places. SETTLE=2 s of play before the first. ROCKS, PLACE, SUB, HOUR, W, HH as in ship_look.gd.
@@ -53,6 +53,7 @@ func _process(_d: float) -> bool:
 	if o.has("do"): var ex_ := Expression.new(); ex_.parse(o.do, ["s", "v", "g"]); print("DID ", ex_.execute([self, v, g], self))
 	for q in o.get("glob", {}): RenderingServer.global_shader_parameter_set(q, _val(o.glob[q]))
 	if o.has("lamps"): v.lamps_on = o.lamps
+	if o.has("scars"): _knock(o.scars)
 	if o.has("hour"): g.world_root.hours = floorf(g.world_root.hours / 24.0) * 24.0 + float(o.hour); g.clock.set_hours(g.world_root.hours); g._applied_hours = -99.0
 	v_view = o.get("view", v_view); v_cam = o.get("cam", []); v_fov = float(o.get("fov", 0.0))
 	RenderingServer.render_loop_enabled = true; left = int(o.get("wait", 5)); return false
