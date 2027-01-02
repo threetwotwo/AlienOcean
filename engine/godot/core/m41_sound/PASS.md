@@ -33,6 +33,9 @@ What Gary would notice first if it were fake:
 20. A sonar that pings like a submarine film. A low struck note on the music's scale, and what it meets answers higher when near.
 21. Atlas floats like a balloon. Ears that trim with a soft flap, a lens that turns when he looks closely, a push of water when he hurries, and three different touches as he docks: rail, arms, pin.
 22. Hundreds of single bubbles behind a machine: that is a hiss. Its trail is one cloud, told by the wash; a few speak.
+23. Rain that is a wall of hiss, like a radio between two stations; that starts like a switch; or that sounds like rain on leaves, on a roof or on a street. Single drops ring on water near her, the far ones are one soft breath that comes and goes in gusts, and the roar joins only in a downpour.
+24. The same rain over and under water. Above: soft drops, her crown, the far sea. Under it: small ringing plinks at the ceiling, softer with every metre, nearly gone at ten. Going under, one gives way to the other at once.
+25. Rain that is heard and not seen, or seen and not heard. It follows the one number the picture draws it by (Rain.hard()).
 
 | Check | Number | Where |
 |---|---|---|
@@ -44,7 +47,7 @@ What Gary would notice first if it were fake:
 | The ear: gulps in order, one dive is one dive, a trembling mark starts a sound once | yes | S6 |
 | Voices | at most 40 of 48, none stolen | S7 |
 | In the game; silent with AO_SOUND=0 and in a run without a window (unless AO_SOUND=1) | yes | S8 |
-| A sound that waits for Gary's yes (recipes.json, "not_yet") is not in the game, and what he approved keeps its lines; AO_SOUND_NEW=1 plays all | yes | S15 |
+| A sound that waits for Gary's yes (recipes.json, "not_yet") is not in the game, and what he approved keeps its lines; AO_SOUND_NEW=1 plays all, AO_SOUND_NEW=ship or touch only the lot of that name ("lot" beside the mark) | yes | S15 |
 | Files older than the recipes: only the sounds without a recording are silent, with a warning | yes | S15 |
 | Atlas's words: on the music's scale, never the same way twice running, never over each other | within 12 cents, 0, 0 | S9 |
 | His motor climbs with his rotors; higher coming, lower going; a cut of the camera is no flight | yes | S10 |
@@ -52,6 +55,9 @@ What Gary would notice first if it were fake:
 | What is large in the picture is heard in front, what is behind the lens is not; her breath sinks as she grows small in it; the rest steps back while Atlas shows something | yes, 3 dB | S12 |
 | What she touches: a landing once, not at rest nor trembling; as long as it slides; a steep face is rock; into the leaves; nothing when she hangs free | yes | S13 |
 | The ship: its start-up name by name, once each, in the clock's order; one click a notch, silent at rest; 7.2 blades a second at full; nothing while it hovers unmanned | yes | S14 |
+| Rain: silent when none falls; louder with how hard it rains, light to hard; drops and her crown only over the sea, plinks and the rain from below only under it; softer with depth; the glass only from the seat and only while it stands out of the sea | yes, 6 to 16 dB, 10 dB or more in 9 m | S16 |
+| Rain in the whole mix: with a downpour against without, over the sea | 3 LU louder at most; no more sharp ticks than without it; the rain alone passes MX5 and MX6 | tools/sound/rain_story.gd, without and alone |
+| Rain and music: in a downpour the rain itself lies less than MX13's 5 dB under our music, so with music it steps back 10 dB instead of 5 | 10 dB | recipes.json |
 | The start-up: every step within .1 s of what is seen; the chord at the end the loudest, no more than 12 dB over the cabin at rest | yes | start-up film, tools/sound/ship_story.gd |
 | Engines from her seat: over the cabin's own air while it drives, under her breath at rest | yes | each alone |
 | Heard through all the rest: hands in the leaves, on sand, on rock | 80 % of the times | HC |
@@ -80,14 +86,19 @@ How to work on it
 - A minute, no picture: `tools/sound/garden_story.gd` (headless, keeps what the ear heard: AO_SOUND_TRACK), then `tools/sound/heard.sh TRACK OUT home "breath gulp limbs jets splash life waves atlas words"` as often as you like after changing recipes.json: the mix, every kind alone and without it, both checks.
 - The page for Gary: `tools/sound/samples.gd` (a sample for each sound), `tools/sound/score.sh TRACK OUT phone` (each layer alone, its loudness ten times a second), then plans/sound/manifesto_build.py in the project files; its SOUNDS.json holds each sound's state and Gary's words.
 - The ship, 47 s with everything on it (climb in, start-up, drive, boost, dive, sonar, lamps, Atlas docks, the quiet watch, astern, climb out): `tools/sound/ship_story.gd` (headless, about 90 s).
+- The rain, 36 s (under it, up into it while it grows, under it again; SHIP=0.7 from the ship's seat): `tools/sound/rain_story.gd` (headless, about 25 s).
 - One kind of sound cut anew: `ONLY=relay,notch python3 -I tools/sound/grains.py RAW OUT` (a second).
 - Ordinary sand, no garden: `tools/sound/track_girl.gd`.
-- New recordings: maker and licence into `tools/sound/sources.json`, what to cut into `cuts.json`, then `grains.py RAW OUT` and `credits.py`. Raw ones: project files assets_src/sound/raw_r4_dec29.tar.
+- New recordings: maker and licence into `tools/sound/sources.json`, what to cut into `cuts.json`, then `grains.py RAW OUT` and `credits.py`. Raw ones: project files assets_src/sound/raw_r6_dec29.tar and raw_r8_rain_jan2.tar.
 - Claude measures; it cannot hear. Gary's ears are the judge.
 
-Not there yet: caves (their echo), storms, music itself, voices of the fish.
+Not there yet: caves (their echo), the storm's own wind and breaking waves, music itself, voices of the fish.
+
+The ship's film (2 Jan 2027, 46 s), a third critic beside the picture: spin-up, boost, astern, switches, dock and inside against outside all work. Its faults, mended before Gary saw it: the dive asked for 1.4 and was heard as less than cruising (+3 dB now, 26 against 29), Atlas lost 6 dB just as he flew over her head, a knock through the hull 9 dB over the rest, 22 bubbles in one second as she climbed out (14 in two now), a quiet watch only 2.4 dB under an ordinary drive (4.3 now). Left: 3.6 s of boost and dive stand as one wall (MX12 wants 3), and the slowed inner screw of a turn is hardly told.
 
 ## What is in, what waits (29 Dec 2026)
 - In: the second version (card of 05:53Z) and, since the card of 08:37Z "Put the ship's start-up, with its sound, in the main game?", every ship sound that plays in the film shown there (plans/ships/r34/startup_film.mp4): relay, engines, displays, lines, bars, ready, off, the lever, the lid, sitting down, going out, drips, and what goes on in the ship (engines, wash, hull, small motors, cabin).
-- Waits ("not_yet" in recipes.json, 36 whole sounds and 13 changed lines): what she touches, suit and bag, boost, sonar, lamps and the other keys, knocks, vents, how the ship greets her, Atlas's dock, Atlas's ears, lens and push, Atlas's voice inside the cabin, strokes heard a little sooner.
+- In since 2 Jan 2027 (card of 01:10Z, "Put the ship's thrusters, switches and Atlas's body sounds in the game?" "Yes, put it in", film plans/sound/ship_jan2/ in the project files): boost, sonar, lamps and the other keys, knocks, vents, how the ship greets her, Atlas's dock, ears, lens and push, his voice inside the cabin; engines that settle when the ship cruises and rise in a boost and a dive, a quieter quiet watch, Atlas heard as he flies by out of the picture ("atlas_by"), half the single bubbles when many come at once.
+- Waits ("not_yet" in recipes.json, all of lot "touch"): what she touches, suit and bag, strokes heard a little sooner. AO_SOUND_NEW=touch plays it.
+- In since 2 Jan 2027 (card of 00:47Z, "Put the sound of the rain in the game?" "Yes, put it in"): the rain over and under the sea, on her and on the ship, and the storm's own wind ("gale").
 - After a yes: take "not_yet": true out of that line (or put the lines of "not_yet": {...} in the place of the old ones), nothing else.

@@ -4,6 +4,77 @@
 - `world_dress/garden_seagrass.json`: 3,319 small leaves in the sand pocket behind the wave, 0.50 m from the nearest rock (longest leaf 0.27 m); the patch at the way out is unchanged.
 - `tools/lagoon_dress/patch_ground.gd` measures what lies under a patch; `grow_kinds.py` 0.5.0 `--patch` keeps off rock and corals by it, and grows paddle alone with noodle radius 0.
 - Both patches lie in 7 full pieces instead of 35 squares (50 sets for the Mac instead of 245, same leaves). `handover_count` with them in passes whole (128 pictures): 46.6 KB at most, as without; 9 sets at rest. Work a tick: .88 ms with, .88 without (four runs in turn).
+## 0.6.0-dev (2 Jan 2027, crustacean thread): a red cleaner shrimp that carries her eggs (Gary's card "Put this red cleaner shrimp with eggs in the game?", 2 Jan 03:00Z: "Yes, put her in"; "Can the eggs be more prominent. Going in the right direction")
+- What you will see: at the two leaning trees a second red cleaner shrimp stands a forearm's length from the first, with a deep yellow green belly of eggs under the red. Beside a living mother: look/shrimp_with_eggs_jan2/red_cleaner_eggs_beside_life.jpg in the project files.
+- `creatures/shell/shrimp.py RECORD OUT --eggs`, record word `eggs` (README 1.9): her tail plates hang lower and wider round one soft body of eggs, seen through clear flanks. Without the word every shrimp keeps the shape it had. Replaces the beads under the hems.
+- Body `assets/creatures/cleaner_shrimp/eggs/` (store shell/r12); `blockout/blockout_shells.gd`: word `form` in a "shells" file = another body of the same kind; `world_dress/coral_trees_shells.json` has her spot.
+- `tests/test_shell_animals.gd` tries her body too (row `cleaner_shrimp/eggs`, 300 triangles more at the middle level). `test_shells_place.gd`: all four there pass, .37 ms a tick beside the boxer crab (limit .40; .34 without her).
+- `fish/shell_hair.gdshader` answers the screen-shade gate with `own_shade` (its own shade was there already, the gate had no word of it): same picture, G1 green again.
+- Rough: she moves like the other one. She does not fan her eggs yet, and when she brushes herself a small claw goes 3 mm into them for a moment (movement thread next). About twice life size. Not seen at night, not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): the first pictures of play hand the finished place over no more
+- Found by the rock thread: two pictures of the calm garden took 61 and 69 KB (a Mac's buffer holds 64). They are the first two of PLAY: pictures that every material reads were named only when the loading was over ("deferred"), and for the shade, the sun's edges and the shafts once at the 16 x 16 of our own loading pictures and once at the true size. Each time every material under water went to the graphics card anew.
+- Cure: `FirstPicture.hand_out` (named at once: the sea's waves, the reef's light, the shafts' beam, the plankton's water), `FirstPicture.small` (the screen's effects stay out of a loading picture), `prepare(size)` in `cortao_effect`, `sun_screen_effect`, `god_rays_effect`, `sea_mirror_effect`, called by `GameRoot._take_level` before the place is built; `KitPlay` settles how large it draws first (`Graphics.picture`). AO_SCREEN_FIRST=0 = as before.
+- RULE: a picture that nearly every material reads is named before the place's materials exist, and with `FirstPicture.hand_out`, not `call_deferred`. `tools/perf_runner/handover_count` only sees it when PICTURES reaches past the first picture of play (the garden's packing of pictures can hold that back to number 135 to 160).
+- Counted in the grey place. The whole garden runs out of memory in the cloud just before that picture, so there it is not counted yet.
+## 0.6.0-dev (2 Jan 2027, garden picture thread): the calm garden's clock stands at 14:36, like the Canyons and the First Cave behind it (asked by the caves thread, agreed with the light thread)
+- What you will see: nothing new in the garden. Going through its door the clock no longer goes back half an hour (15:06 to 14:36); the hour may only go forward.
+- Looked at first: six approved views at both hours in one run, then the stone wave and the clownfish home at each hour at two moments 25 s apart. Which coral lies in the drifting shade changes within 25 s at one hour about as much as between the hours; colour, mood and form stay. `sandboxes/calm_garden/profile.json` "hour" 14.6, was 15.1. Nothing is baked by the hour.
+- `tools/blockout/quick_stills.gd`: `{"hour": 14.6, "tick": 1200}` in a view's fifth part draws hours of one place in one run, under the same waves.
+- Not checked: with the kept shadows drawn, and on the Mac.
+
+## The shade in the First Cave no longer jumps (2 Jan, film light thread; found in the whole-way film)
+- What you will see: swimming through the cave, the soft light on shaded rock and sand changes smoothly. Before, it jumped from one picture to the next where a room of the cave begins or ends.
+- CAUSE: Godot's even light is kept as exposed already (`env.ambient_light_energy`), and only `WorldRoot.apply` wrote it. While her eye opened (up to 1.4 stops since PR 1050) all shade stood still, then caught up in one picture at the next apply. `view_adapt` carries it along now, and tells the corals' own light (`look/own_light.gd`). `tests/test_level_light.gd` T33.
+- Measured at the passage into the hall, mean brightness of 255: 40.0 to 47.3 in one picture before, 49.9 to 47.2 now; settled pictures are the same to a tenth. Toward the sun in the garden's water (grey stand-ins): no difference to the eye.
+- Rough: the other three places of the film are not drawn again one by one; the real cave without the corals outside.
+
+## 0.6.0-dev (2 Jan 2027, speed thread): a new asset file never keeps the old one's answer
+- `adapters/godot/kept.gd`: a kept answer is stamped also with what Godot says it has read in of the file (the `.md5` note beside the reading). Before, a game started between a new file's coming and its import kept the OLD fish under the NEW file's date for good: the longhorn cowfish then did not come at all ("Invalid access to property or key 'src'"). Once after this change the answers made from imported files are made anew, so one start is longer. Test KT5. Cost about 20 us a file.
+- `tools/perf_runner`: views `carpet` (blue carpet anemone) and `shrimp` (three anemone shrimps), both in new31's list; sight checked with rays. Not timed on the Mac.
+
+## 0.6.0-dev (2 Jan 2027, crustacean thread): anemone shrimps in the calm garden (Gary's card "Put these new anemone shrimps in the calm garden?", 2 Jan 00:48Z: "Yes, put them in")
+- `fish/anemone_shrimp.gd` 0.1.0, body in `assets/creatures/anemone_shrimp` (store shell/r11, built by `creatures/shell/shrimp.py thor_amboinensis`); BODIES `anemone_shrimp` in `blockout/blockout_shells.gd`; `world_dress/calm_garden_shells.json`, `"shells"` in `sandboxes/calm_garden/profile.json`.
+- Cheaper for every kind in a shell: `fish/shell_animal.gd` asks where the hips are once a pose, its mood every third tick, its contact shade every third when it stands, its solids every second; `blockout_shells.gd` asks the ground only after a step (test_shells_place P5: three near her .64 -> .38 ms a tick, limit .40).
+- `tests/run_shells.sh` also runs the calm garden's file; P5 takes the least of six rounds.
+- `tools/place_look.gd` FRESH_SHELL=kind: a new body in an open place without opening it again.
+- Rough: its movement is a stand-in (movement thread next).
+
+## Her adjusting eye no longer washes out the coral trees (2 Jan, film light thread; found by the giant coral thread)
+- What you will see: the giant coral trees are as deep and dark in the shade as in the pictures of 29 Dec again. Caves, arches and the garden stay as they are.
+- CAUSE: that place gets 2.3 stops of its brightness in the finish ("film_ev"), and the eye's meter read the picture before it. `adapters/godot/world_root.gd` `meter_finish()` counts them now. Not where rooms name their stops (the First Cave): there the room's word decides how far it opens, as Gary picked it. `tests/test_level_light.gd` T32.
+- Checked by the giant coral thread in the whole forest: with the eye and without it the arrival is the same picture (middle lightness .401, darkest tenth .318 in both; before .576 and .488).
+
+
+- Rough: how the trees look with it is not drawn yet; this machine is too small for the whole forest.
+## 0.6.0-dev (1 Jan 2027, ecosystem thread): a digging triggerfish in the calm garden (Gary's card "Put the digging triggerfish in the calm garden?", 1 Jan 22:47Z: "Yes, put it in")
+- `core/m35_lives/digger.gd` 0.4.0: when she hangs still it swims up beside her, takes its place there and looks her over with one eye, then the other, then digs long close to her, in a pale cloud; a rush (faster than 1.5 m/s, by her pace) sends it into its hole, from which it peeps. Its way home asks for free water. `study()`, `broadside()` for Atlas's scan; `gaze`: where she looks.
+- `blockout/blockout_dwell.gd`: each jet digs a dish with a rim into the game's own sand (`adapters/godot/sand_marks.gd` `blow`); the cloud is thicker, with a body; while it digs, `observe_subject()` says `calls`.
+- It leans its back away from her while it digs (`leans()`), blows its sand outward, and the cloud has clumps (`blockout_silt.gdshader` `rough`).
+- LOADING: the garden's animals are handed to the card in two goes (`blockout_level.gd`): 30 of 64 KB at most, was 51.
+- Rough: small in her camera while it digs, smaller when it peeps out. Not looked at or timed on the Mac.
+- `world_dress/calm_garden_digger.json` baked again. `tests/test_dwell_garden.gd --stop digger --who slow|rushed`: D11.
+## Night from the ship is as dark as night in the water, and the ship stays orange in it (2 Jan, ships thread; in the main game on Gary's card of 05:37 Bangkok, "Yes, put it in")
+- What you will see: in shallow water the night round the ship is darker, the lamps draw a clear pool of light on the sand, the two displays are 40 % dimmer, and the hull is orange instead of grey brown. By day nothing changes.
+- WHY: Gary, 2 Jan 01:16 Bangkok, on the night picture: "Why is night so bright". Cause: since 28 Dec her eye opened to the dark while she sat in the ship (`dark_eye`): 1.55 stops on open sand under a plain night sky, 2.57 in the garden at 18:30, half a stop under the game's own skies. And from dusk on the light has no red left, so orange paint had nothing to show and the sea's blue shine lay on top as grey.
+- EYE: `VesselRig.eye_most()` sets `WorldRoot.dark_most`: none in shallow water, wide (4 stops) in the deep from 30 to 80 m, under a roof of rock and in the quiet watch. Agreed with the light thread, whose meter takes the larger of the two.
+- DISPLAYS: `SubCockpit.night`, down to .6 in the dark.
+- PAINT: `look/painted_shell.gdshader` `hue_k`, `own_light()`: coloured paint is lit by as much light as there is, in a light that still has its red (the idea of `skin_hue` for her skin). White, black and bare metal stay in the sea's own light; the sky's bright window in the lacquer keeps 40 % of it. `VesselRig.own_hue()` sets it by `gloom()`. Easy to lower: `HUE` (how far), `HUE_W` (how bright). The more red the light still has, the less help the paint takes, down to half (`HUE_HAS`, `HUE_LESS`): share of red to blue over .7 at the blue hour in the garden, .5 to .7 there by moonlight; with all of it the hull stood in the blue hour louder than her suit. The light thread leaves the blue hour as it is.
+- LEARNT: judge night and dusk under the game's skies, `set_sky_mood("moon_night")` and `("blue_hour")`: an hour without a mood is one the game never shows. And `tools/ship_studio.gd` "set" of a value that the ship sets itself does not hold where the light keeps changing (the garden): take "today" from a copy of the main version.
+- TESTS: test_sub_model 34 (new SM20, SM21, each with a planted fault), test_ship_body 13, test_ship_thrift 8, test_still_programs 3, test_shader_slots 2, the quiet watch played through 12. Weight of the hull on the M1: about 5 % more (18,493 to 18,695 instructions for the last step).
+- test_ship_thrift now says at once when it is started without `--fixed-fps 60`: its T2 then failed though nothing was wrong.
+- NOT checked: the ship far down, time on the Mac.
+
+## 0.6.0-dev (1 Jan 2027, crustacean thread): the great anemone anew
+- Gary 1 Jan 16:24Z on the one before: "Anemone Is Not good enough". Card "Put this new anemone in the calm garden?" = "Yes, put it in" (1 Jan 22:35Z).
+- `creatures/soft/soft_life.py` 0.6.0, kind `anemone_magnifica`: a broad folded body that grips the rock; 400 arms, twice as long as before (.205 m, were .092) that rise as one calm crown with a parting and bend in a shared S. New record words `crown`, `purse` (README). 37,408 / 5,904 / 768 triangles, 99,952 within 1.6 m (was 87,360 within 2.2 m).
+- `look/soft_life.gdshader`, `#define CROWN` (`SoftLife.program`, KINDS `crown`): the sun sinks into the crown instead of being cut by each arm, arms are paler along their edge and let light through, grains and blotches in the skin within 1.6 m, a velvet wall with small pale knobs; folded in, the body closes like a purse round a tuft of arms (`to_purse`).
+- `look/kept_shade.gdshaderinc`: `kept_free(where, radius, frag)`: asks the kept sun shade only for what stands outside a given ball.
+- `soft_perch.gd`, `blockout_perch.gd`: a seat on the lip of a crown (`on_lip`): the crab stands on the flesh in front of the arms; seat in the calm garden now round 20, rise 23, turned 20. `blockout_family.gd`: record word `crown_up` (.17 the old body, .29 this one).
+- Tools: `tools/place_look.gd` (still pictures of a whole real place, its animals awake, stays open for orders), `tools/soft_fresh.gd` (a soft animal's new body and skin read anew while a stage or place stays open).
+- Tests: `test_soft_life.gd` 0.5.0 (third lean, 110,000 triangles for a crown before the lens, its wall lit between two shades), `test_soft_perch.gd` SP6, `test_shader_slots.gd` (the crown's two programs).
+- Weighed for an M1: fragment 9,246 instructions, 8,330 before (all cases: 15,129, 13,999), vertex 2,111 (1,781).
+
 ## 0.6.0-dev (1 Jan 2027, light thread): her eye adjusts both ways by what she sees, ON (Gary 1 Jan 18:29Z: "Both ways, by what she sees")
 - `WorldRoot.METER` is on (`AO_EYE_METER=0` = off). `EyeMeter` reads 32 x 18 points of the unfinished picture ten times a second, and only where an eye could open: under a roof (`sky_seen`, levels with a `SkyShare`), by day, above 20 to 50 m. Where a level's rooms name an "ev", up to that. It opens in 1.6 s, closes in .9 s (63 % of the way), and never closes past what a place is set for, so no open view changes.
 - With an eye used to the dark (`dark_eye`, the ship's) the larger of the two counts, not their sum.

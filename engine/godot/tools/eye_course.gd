@@ -54,7 +54,7 @@ func _next() -> bool:
 	var rooms := []
 	if k != "meter": for r: Array in C.rooms: rooms.append({"what": "stand-in", "at": [r[0], -r[2], r[1] - float(C.deep)], "r": r[3], "edge": r[4], "water": {"ev": r[5] + GARDEN_EV}})
 	WorldRoot.set_light({"light": "calm_garden", "sun": {"clouds": 0.0, "places": []}, "water": {"depth": float(C.deep)}.merged(C.get("dark", {})), "rooms": rooms}, Transform3D.IDENTITY, self)
-	if _env("MOOD", C.get("mood", "")) != "": SkyMap.DRAFTS = true; wr.set_sky_mood(_env("MOOD", C.get("mood", "")))
+	if _env("MOOD", C.get("mood", "")) != "": SkyMap.DRAFTS = true; wr.set_sky_mood(_env("MOOD", C.get("mood", ""))); if OS.has_environment("UNDER"): wr.sky_mood = wr.sky_mood.duplicate(true); wr.sky_mood.under.merge(JSON.parse_string(OS.get_environment("UNDER")), true)      # other numbers for how the mood is seen from below
 	else: wr.hours = float(_env("HOUR", str(C.get("hour", 14.0))))
 	share.seen = 1.0; share._left = -1.0; for o in share._open: o.fill(1)
 	return true

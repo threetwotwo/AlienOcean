@@ -5,5 +5,6 @@
 extends Node
 func _exit_tree() -> void:
 	if OS.get_environment("AO_QUIT_CLEAN") == "0": return
+	Kept.stop()      # the picture being packed is finished first
 	WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(_last, false, "last in line"))
 static func _last() -> void: pass
