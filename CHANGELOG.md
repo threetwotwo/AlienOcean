@@ -12,6 +12,28 @@ day the milestone was reached.
 - Learnt: half a millimetre of form on a finger is not seen, one and a half is; over that it turns bony, and bony hands look old.
 - Tests: test_girl_hands 49, test_girl_touch 37, test_girl_gentle 9 (new Q4: no finger is ever straight; planted fault `-- --fault=paddle`), and all the girl's other tests.
 
+## No more dark blotches on her suit in the shade of rock (2 Jan 2027, caves thread)
+- Gary, 2 Jan 2027 00:15 Bangkok: "Girl looks weirdly shaded in the top picture" (the First Cave's way out); 05:45, on the card: "Yes, put it in".
+- What you will see: in the shade of a rock her suit is one even cloth. Before, the rims of her folds shone orange and the rest stood beside them as brown-black patches. In open water nothing changes.
+- Root: a side that turns from the sun keeps a fixed share of it, so that her own shadow does not count twice. It kept that share also where rock takes the sun away. Now it asks the kept shadow picture of what stands still, in which she is not (`look/kept_shade.gdshaderinc` sun_round; girl_light, girl_hair; `round_k` 0 = before).
+- `place_keyframe.gd` tries: "hers" sets values on the game's girl, "still": true keeps her pose from try to try.
+
+## The First Cave's rocks keep their form out of the sun (2 Jan 2027, caves thread)
+- What you will see: up close and in the shade, moss stands up in soft cushions and the stone is a little crisper. Nothing changes in other places.
+- Root: relief (the moss's tufts, the rock's baked bumps) bent only the sun's light; the soft light knew the broad form alone, and in a cave most rock lies out of the sun. Now it falls on both (`look/rock_surface.gdshader` shade_form). The finest tufts looked woven in it and leave three times as early; a moss edge is drawn no steeper than `moss_steep` .3, or it stood there as small stairs.
+- Per level: `"stones": {"form": 1}` in its profile; `AO_STONE_FORM=0` = as before. About 1 % more work per dot of moss rock (m1_weight).
+
+## Moon wrasse's blue and red side fin, trevally's finer blue spots, one belly fin (2 Jan 2027, close fish thread; Gary 1 Jan 23:18Z "All three" on "Put the new moon wrasse, trevally and cleaner silver in the game?")
+- Moon wrasse (r15_fins_jan2, before r14): the side fin is a blue paddle with a red heart along its rays, the yellow of the tail lies in its hollow, toward the rear edge. New in the maker for any fin: `paint.fins.<fin>.heart` (another pigment along the rays, from one ray to another, over part of their length).
+- Trevally (r26_spots_jan2, before r25): blue scales smaller, paler and apart; the brow's colour runs down to the mouth where a white smear lay on the lip (`paint.ground.to_mouth`, `maps.over_mouth`); the side fin's yellow comes in ray by ray out of a silver root.
+- Every close fish: where two belly fins overlap, the farther one no longer stands inside the nearer as a darker shape with a hard edge. ROOT CAUSE: a clear fin takes its share from what stands behind it, and both fins did, in the order the mesh holds them. Now the farther fin gives its light only where it shows alone (`creature_school.gdshader`, `far_fin`). Check FT5 in `test_fins_through.gd`: from left and right .74 of the belly fins' dots looked otherwise, .06 since.
+- Every fish at its next build: no white crumb of light under each nostril (`cage/near.film_tight`, pits).
+- Every silver fish, near and far: no mint green on a belly or a low fin over pale sand. ROOT CAUSE: a mirror looked at the sand through the water's true loss of red, while the eye sees the sand itself with its red given back (`w_c_eye`, 22 Dec); so the same sand was pink beside the fish and green on it. Now a fish's mirror sees it as the eye does (`look/water_light_read.gdshaderinc`, and the full maths in `water_light_direct.gdshaderinc`). Trevally's belly: Lab a -10.8 before, -3.1 since. Seen beside the old on trevally, silver sweeper and squirrelfish.
+- Close silver is as soft as far silver (`mirror_lobe` .65 on the near body, was one sharp ray): each leaning scale showed either sand or open water and the side flaked where the two meet.
+- The soft mirror's looks stand still in the water (six at fixed heights, weighed by the skin's lean) instead of leaning with it: no jump from open water to sand along a silver side, and a side can carry two to three times the metal (`creature_school.gdshader`).
+- Checked: test_water_light_table, test_shader_slots, test_shader_numbers, test_fins_through, test_fish_shade, test_near_maps, test_school_maps, the maker's own tests. School: all but S32 (look/spray_parcels.gdshader, in main before this, PR 1014). Not checked: the garden's corals level (too big for the cloud machine), the speed on the Mac (near silver skin asks for the water's light six times a pixel, once before).
+- Still rough: the wrasse's bars are too even, the trevally shines less than living ones (next).
+
 ## Her hair, cleaned up (2 Jan 2027, girl model thread)
 - Gary, 2 Jan: "Clean up the hair". Card, 2 Jan 06:00 Bangkok: "Yes, put it in".
 - What you will see: the same hair, moving the same way. Close up no more torn lines where two bundles cross, no pale splinters on her crown, the curl grows out of her crown by itself with no torn bits round its foot, no pale stump behind her right ear cup, no chips of hair along the headband.
