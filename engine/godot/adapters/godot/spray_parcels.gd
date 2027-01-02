@@ -63,7 +63,7 @@ func _step(rd: RenderingDevice, t: float) -> void:      # (render thread, after 
 
 ## a row of SeaTouch's (a body broke the surface: where, how wide a ring, how fast, how steep): the wider and the harder, the more parcels
 const FRAYS := 700000.0      # bits of a ship's sheet looked at a second
-const STRIKES := 900000.0      # spots of a rock's pool looked at a second
+const STRIKES := 1600000.0      # spots of a rock's pool looked at a second
 ## a rock in the surf keeps it awake (SeaTouch, every step)
 func awake() -> void: _until = maxf(_until, fft.time_s + 8.0)
 var _stone := RID(); var _of := RID(); var _sets := Callable()

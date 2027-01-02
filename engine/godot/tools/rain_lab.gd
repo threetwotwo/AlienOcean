@@ -38,7 +38,7 @@ func _things() -> void:
 		a.position = Vector3(3.4, S + float(_env("ATLAS", "0.75")), 1.2); a.rotation.y = 0.9; (WetBody.of(a, [m], 0.025).drops(50, 10))
 func _scan(first := false) -> void:
 	for f in DirAccess.get_files_at("res://look"):
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f.begins_with("foam_grains") or f in ["sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or not (f.begins_with("rain") or f.begins_with("wet") or f.begins_with("spray") or f.begins_with("foam_grains") or f in ["sea_touch_white.gdshaderinc", "sea_top.gdshader", "sea_under.gdshader", "painted_shell.gdshader", "ship_ball.gdshader", "ship_ball_within.gdshader", "girl_light.gdshader", "girl_hair.gdshader", "rock_surface.gdshader"]): continue
 		var c := FileAccess.get_file_as_string("res://look/" + f); if seen_.get(f, "") == c: continue
 		seen_[f] = c; if not first: load("res://look/" + f).code = c; for q in WetBody._coats: WetBody._coats[q].code = q.code.replace("shader_type spatial;", "shader_type spatial;\n" + WetBody.DEFINE)
 		if not first: print("LAB read ", f)

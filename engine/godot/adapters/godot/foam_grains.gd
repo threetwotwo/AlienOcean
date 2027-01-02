@@ -3,7 +3,7 @@
 ##   FoamGrains.new()  step(rd, time, solver)  sleep()  leave()
 ## Globals: grain_map (layers / 8, how young), grain_at (middle island x, y; size m; 0 = there is none, 1 .. 2 = there is one, and where its bubbles are in their turn), grain_ride (how far the water there has come, twice)
 class_name FoamGrains extends RefCounted
-const M := 2048; const H := 1024; const F := 256; const MIPS := 6; const TURN := 0.85; const COUNT := (M * M + M * M / 64) * 4
+const M := 2048; const H := 1024; const F := 256; const MIPS := 6; const TURN := 0.7; const COUNT := (M * M + M * M / 64) * 4
 static var on := OS.get_environment("AO_FOAM_GRAINS") != "0";
 var many := 262144; var life := 9.0; var layers := 3.2; var hole := 0.7; var push := Vector4(0.13, 0.20, 0.02, 0.22)
 var map := Texture2DRD.new(); var rode := Texture2DRD.new(); var at := Vector4.ZERO; var steps := 0

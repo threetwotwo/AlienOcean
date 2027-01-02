@@ -47,10 +47,12 @@ layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(set = 0, binding = 1) uniform sampler2D field;
 layout(set = 0, binding = 2) uniform sampler2D ride_was;
 layout(rgba16f, set = 0, binding = 3) uniform restrict writeonly image2D ride;
-const float TURN_ = 0.85;      // (adapters/godot/foam_grains.gd has the same)
+const float TURN_ = 0.7;      // (adapters/godot/foam_grains.gd has the same)
 void main() {
 	ivec2 p = ivec2(gl_GlobalInvocationID.xy); vec2 uv = (vec2(p) + 0.5) / float(F), x = at.xy + (uv - 0.5) * at.z, v = textureLod(field, uv, 0.0).xy; float dt = at.w, h = fract(wash.w / TURN_ + 0.45 * sin(1.7 * x.x + 0.6 * x.y) + 0.45 * sin(1.9 * x.y - 0.9 * x.x + 1.3)), g = fract(h + 0.5);
-	vec4 o = was.w > 0.5 ? vec4(0.0) : textureLod(ride_was, (x - v * dt - was.xy) / was.z + 0.5, 0.0) + vec4(v, v) * dt; if (h < dt / TURN_) o.xy = vec2(0.0); if (g < dt / TURN_) o.zw = vec2(0.0); imageStore(ride, p, o);
+	{ vec2 m = v; for (int k = 0; k < 8; k++) { float a = 0.7854 * float(k) + 0.3; m += textureLod(field, uv + (k % 2 == 0 ? 0.55 : 0.28) * vec2(cos(a), sin(a)) / at.z, 0.0).xy; } v = m / 9.0; }      // (the tile goes with the water of a whole metre, as a raft does: by each spot's own speed it was combed into hair where a rush runs beside still water)
+	vec4 o = was.w > 0.5 ? vec4(0.0) : textureLod(ride_was, (x - was.xy) / was.z + 0.5, 0.0) + vec4(v, v) * dt;      // (added up where one stands, not where the water came from: where two streams meet that had a seam, and the tile along it was a saw)
+	 if (h < dt / TURN_) o.xy = vec2(0.0); if (g < dt / TURN_) o.zw = vec2(0.0); imageStore(ride, p, o);
 }
 #endif
 

@@ -93,11 +93,11 @@ void main() {
 	// Is there a rock in the surf? Where the sea is stopped by the stone its water shoots up: that is where spray is born, as fast as the water itself comes up and somewhat faster (a jet up a wall outruns the wave that made it), leaning back to sea
 	if (P.Wash.w > 0.0 && rnd(s) * P.Thrown.z < P.Wash.w) {
 		ivec2 q = ivec2(0); vec4 c = vec4(0.0); float hard = 0.0; bool up_ = false;      // (eight looks: only one spot in fifty shoots up)
-		for (int k = 0; k < 8; k++) { ivec2 q_ = ivec2(rnd(s) * 256.0, rnd(s) * 256.0); vec4 c_ = imageLoad(wash_flow, q_); float h_ = smoothstep(0.8, 2.8, c_.w), luck = rnd(s); if (!up_ && luck < h_) { up_ = true; q = q_; c = c_; hard = h_; } }
+		for (int k = 0; k < 8; k++) { ivec2 q_ = ivec2(rnd(s) * 256.0, rnd(s) * 256.0); vec4 c_ = imageLoad(wash_flow, q_); float h_ = smoothstep(0.7, 2.3, c_.w), luck = rnd(s); if (!up_ && luck < h_) { up_ = true; q = q_; c = c_; hard = h_; } }
 		if (!up_) return;
 		vec2 x = P.Wash.xy + ((vec2(q) + vec2(rnd(s), rnd(s))) / 256.0 - 0.5) * P.Wash.z; float u = min(c.w, 9.0), f = rnd(s); vec3 e = vec3(rnd(s), rnd(s), rnd(s)) + vec3(rnd(s), rnd(s), rnd(s)) - 1.0;
 		uint w_ = pcg(uint(floor(P.Wind.w * 2.5)) * 31u + uint(int(floor(x.x / 0.7)) + 4096) * 977u + uint(int(floor(x.y / 0.7)) + 4096) * 7919u); float tongue = float(w_ & 255u) / 255.0;      // (a few tongues lead)
-		vec3 v = vec3(-0.25 * c.yz + e.xy * 0.22 * u, u * mix(0.45, 1.0 + 1.3 * tongue * tongue, f) ); float kd = rnd(s) < 0.65 * smoothstep(3.0, 6.0, u) ? 0.0 : 50.0, k = rnd(s);      // (2 Jan 2027, by a photo of surf on rock: what one sees of a burst is single drops of one to four centimetres, a thin veil behind them. Mostly mist, it was a puff of smoke)
+		vec3 v = vec3(-0.25 * c.yz + e.xy * 0.22 * u, u * mix(0.45, 1.05 + 2.1 * tongue * tongue * tongue, f) ); float kd = rnd(s) < 0.65 * smoothstep(3.0, 6.0, u) ? 0.0 : 50.0, k = rnd(s);      // (2 Jan 2027, by a photo of surf on rock: what one sees of a burst is single drops of one to four centimetres, a thin veil behind them. Mostly mist, it was a puff of smoke)
 		// (the storm's metre-wide clouds only where the sea is thrown up as in a storm: off a rock in a fair sea they crossed the picture as a fan of strokes)
 		imageStore(A, at, vec4(x, c.x + 0.05 + v.z * rnd(s) * dt, 0.0)); imageStore(B, at, vec4(v, k < 0.12 * smoothstep(0.3, 0.9, hard) ? 12.0 + kd : k < 0.52 ? 8.06 + 1.7 * pow(rnd(s), 2.5) + kd : k < 0.86 ? -mix(0.35, 2.2, rnd(s)) - kd : 1.0 + 7.0 * pow(rnd(s), 2.0) + kd)); return;
 	}
