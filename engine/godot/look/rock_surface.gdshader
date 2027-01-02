@@ -34,9 +34,9 @@ uniform float use_bake_bc = 0.0;
 // a rock of the cast (tools/rock_cast), which may lie on any side: its map holds no colour, only R = how high on the living body (seam 0 .. crown 1), G = its tone, B = the share of the quiet kind. The colour is the
 // place's (three shades of the ruling kind, three of its quiet kin) and the light follows the world's up, so what grows is always on top, whichever side that is
 uniform sampler2D bake_rc : hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform float use_rc = 0.0;
+uniform float use_rc = 0.0; uniform float shade_form = 0.0;      // 1 = the soft light falls on every bump the sun falls on (a cave: most of it lies out of the sun); 0 = on the broad form alone
 #ifdef MOSS      // what grows on a rock in a dim place (tools/reef/kit/cave_moss.py): a program of its own (scene_place.gd _mossy), so no other rock carries it. The fourth channel of the rock's own map: .5 = bare, above it turf, below it crust, the farther the thicker. Small stones lie any side up: moss_up is that value for whatever faces up
-uniform float moss_k = 1.0; uniform float moss_up = 0.0; uniform float moss_high = 0.04; uniform float moss_fine = 1.0; uniform sampler2D moss_map : filter_linear_mipmap, repeat_disable; uniform float moss_own = 0.0;      // 1 = this rock has a map of its own for it, as the fourth channel (tools/reef/kit/moss.py: the thin film that runs out from under raised moss)
+uniform float moss_k = 1.0; uniform float moss_up = 0.0; uniform float moss_high = 0.04; uniform float moss_fine = 1.0; uniform float moss_steep = 0.3; uniform sampler2D moss_map : filter_linear_mipmap, repeat_disable; uniform float moss_own = 0.0;      // 1 = this rock has a map of its own for it, as the fourth channel (tools/reef/kit/moss.py: the thin film that runs out from under raised moss)
 const float MOSS_NEAR = 9.0, MOSS_MOST = 0.9;
 uniform vec3 moss_turf = vec3(0.112, 0.104, 0.045); uniform vec3 moss_turf_deep = vec3(0.040, 0.040, 0.019);
 const vec3 MOSS_CRUST = vec3(0.130, 0.069, 0.069), MOSS_CRUST_DEEP = vec3(0.060, 0.025, 0.027);
@@ -266,11 +266,12 @@ void fragment() {
 		float ma = moss_up > 0.0 ? mix(0.5, moss_up, smoothstep(0.05, 0.65, up0) * smoothstep(0.26, 0.62, 0.55 * skirt_field(wpos.xz * 1.7 + wpos.yy) + 0.20 * skirt_field(wpos.xz * 7.0 + wpos.yy * 5.0) + 0.25 * rc0.g)) : moss_own > 0.5 ? texture(moss_map, UV).r : rc_own.a;
 		float thick = abs(2.0 * ma - 1.0), turf = step(0.5, ma), near = turf * smoothstep(MOSS_NEAR, 0.5 * MOSS_NEAR, d);
 		// close by it stands up from the stone: soft cushions, fine tufts on them, and a rounded edge. Nothing of it is reckoned farther off
-		float tuft = 0.5; vec3 mx = dFdx(wpos), my = dFdy(wpos); float pm = moss_fine * sqrt(max(dot(mx, mx), dot(my, my)));      // how much rock one dot of the picture covers, metres
+		float tuft = 0.5; vec3 mx = dFdx(wpos), my = dFdy(wpos); float pm = moss_fine * (1.0 + 2.0 * shade_form) * sqrt(max(dot(mx, mx), dot(my, my)));      // how much rock one dot of the picture covers, metres (three times as careful where the soft light falls on the tufts too: in it the finest looked woven)
 		// each size of tuft leaves before a dot is as wide as half of it: finer than that the slope between two dots is chance, and the sunny side broke into light and dark dots (2 Jan 2027)
 		if (near > 0.0 && thick > 0.02) { vec3 q = wpos * 11.0, fit = 1.0 - smoothstep(vec3(0.5), vec3(1.8), pm * vec3(60.0, 230.0, 700.0)); tuft = 0.5 + 0.35 * fit.x * (moss_field(q) - 0.5); if (fit.y > 0.0) tuft += 0.45 * fit.y * (moss_field(q.yzx * 3.7 + 2.1 * moss_field(q * 1.9)) - 0.5) + 1.6 * fit.y * (tile_h - 0.5); if (fit.z > 0.0) tuft += 0.35 * fit.z * (moss_field(q * 9.3 + 3.0 * moss_field(q.zxy * 5.1)) - 0.5); }
 		float has = smoothstep(0.04, 0.75, thick + 0.5 * near * (tuft - 0.5) * smoothstep(0.02, 0.2, thick)), tone = clamp(0.5 + 1.6 * (rc0.g - 0.5) + 0.5 * (rc0.r - 0.4) + (1.7 - 0.8 * near) * (thick - 0.76) + 0.9 * near * (tuft - 0.5), 0.0, 1.0);
-		if (near > 0.0) { float h = moss_high * near * smoothstep(0.0, 0.6, has) * (0.5 + 0.5 * thick + 0.8 * (tuft - 0.5)); vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx); float det = dot(dpx, r1); NORMAL = normalize(abs(det) * NORMAL - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2)); }
+		if (near > 0.0) { float h = moss_high * near * smoothstep(0.0, 0.6, has) * (0.5 + 0.5 * thick + 0.8 * (tuft - 0.5)); vec3 r1 = cross(dpy, NORMAL), r2 = cross(NORMAL, dpx); float det = dot(dpx, r1); vec3 lean = dFdx(h) * r1 + dFdy(h) * r2; lean /= sqrt(1.0 + shade_form * dot(lean, lean) / max(moss_steep * moss_steep * det * det, 1e-20)); NORMAL = normalize(abs(det) * NORMAL - sign(det) * lean);      // where thin moss ends its edge is a cliff finer than a dot, read two dots at a time: in the soft light it stood there as small stairs. No steeper than moss_steep
+		 }
 		alb *= 1.0 - 0.22 * near * smoothstep(0.0, 0.30, thick) * (1.0 - has);      // the stone right beside it lies in its shade
 		alb = mix(alb, mix(mix(MOSS_CRUST_DEEP, MOSS_CRUST, tone), mix(moss_turf_deep, moss_turf, tone), turf) * mix(0.55, 1.0, ao_c), moss_k * MOSS_MOST * has);
 	}
@@ -308,6 +309,10 @@ void fragment() {
 	if (wide_k > 0.5) SPECULAR = 0.05;   // stone against water mirrors a tenth of what stone in air does (index 1.5 to 1.33: 0.4 %, not 4 %); at Godot's 4 % the bright water lay on shaded stone as a navy film (24 Dec)
 	float aob = orm.r * mix(1.0, (reef_light_k.w < 0.0 ? 0.35 + 0.65 * COLOR.a : 1.0) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen); a place with its own light grid knows that already
 	float z = max(water_y - wpos.y, 0.0);
+	if (shade_form > 0.0) {      // the soft light too falls on the whole surface: the moss's tufts and the rock's own baked forms bent only the sun, so out of the sun a wall close by was smooth as clay (2 Jan 2027)
+		vec2 m = (NORMAL_MAP.xy * 2.0 - 1.0) * NORMAL_MAP_DEPTH; vec3 full = normalize(TANGENT * m.x + BINORMAL * m.y + NORMAL * sqrt(max(1.0 - dot(m, m), 0.04)));
+		wn = normalize(wn + shade_form * ((INV_VIEW_MATRIX * vec4(full, 0.0)).xyz - wn));
+	}
 #ifdef CRUST      // (the light from all round falls on the crust's broad form, as on the coral's skin, and on every bump of the stone)
 	if (grown > 0.5) wn = normalize(wnorm);
 	float up = grown > 0.5 ? 0.5 + 0.5 * wn.y : w_up(wn), living = grown;

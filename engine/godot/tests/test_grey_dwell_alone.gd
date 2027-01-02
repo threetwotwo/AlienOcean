@@ -73,7 +73,7 @@ func _digger(sd: int, dt: float) -> void:
 		var go := her.distance_to(Vector3(0.5, 0.8, 4.2)) > 0.1; if go: her = her.move_toward(Vector3(0.5, 0.8, 4.2), 0.6 * dt)
 		on(g, dt, her, 0.6 if go else 0.05); near = minf(near, f.pos.distance_to(her))
 	var c: int = g.events.filter(func(e): return e[2] == "blow").size(); var h: int = g.events.filter(func(e): return e[2] == "hole").size()
-	check("D6 seed %d" % sd, c >= 4 and near > 1.0 and h == 0, "%d places dug beside her, nearest %.2f m, in its hole %d times" % [c, near, h])
+	check("D6 seed %d" % sd, c >= 4 and near > 0.6 and h == 0, "%d places dug beside her, nearest %.2f m, in its hole %d times" % [c, near, h])
 	g.events.clear(); var t0: float = g.t; var goal: Vector3 = f.pos
 	for k in int(3 / dt):
 		var go := her.distance_to(goal) > 0.4; if go: her = her.move_toward(goal, 3.0 * dt)

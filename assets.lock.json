@@ -34681,30 +34681,30 @@
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_0.res",
-   "md5": "4b934a77a57351b3b8f14ab502d13109",
-   "bytes": 994999,
-   "store": "project files assets/girl/hair_r9.tar",
+   "md5": "5a7a0985b7709ee13397066a463a0db6",
+   "bytes": 993012,
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_1.res",
-   "md5": "4fd4bb3859412271c65c9433d58c667d",
-   "bytes": 322836,
-   "store": "project files assets/girl/hair_r9.tar",
+   "md5": "55fc4a4b6600cadbaa0ec00cefb4b5f4",
+   "bytes": 312767,
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_hair_2.res",
-   "md5": "165bbaa96bdfcd1a040ac360049e987d",
-   "bytes": 158543,
-   "store": "project files assets/girl/hair_r9.tar",
+   "md5": "ffb3ffa6ea1df61c9c7ade6c2cc3fd42",
+   "bytes": 155521,
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/locks.py + tools/girl_hair_build.gd"
   },
   {
    "path": "engine/godot/assets/girl/hair/girl_touch.bin",
    "md5": "0c38dafc9ef28162d4e47b50e421666a",
    "bytes": 3116664,
-   "store": "project files assets/girl/hair_r9.tar",
+   "store": "project files assets/girl/hair_r10.tar",
    "built_by": "engine/godot/tools/girl_light/touch.py + tools/girl_hair_build.gd"
   },
   {
@@ -40358,51 +40358,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "0abfbe8f7afbf8db4beca2b284e878a5",
-   "bytes": 28294624,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "4c747b697bcd6d91b15815956e34ac03",
+   "bytes": 28336344,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "00a195fcf9d790f3e3deccd6d1dcef64",
-   "bytes": 2499096,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "aa356819ef162977970736560022b691",
+   "bytes": 2504456,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "f049676f24bcffc61082a1c83bdc7c0f",
+   "md5": "bf65dcefb96680291e52193ee3dda60a",
    "bytes": 518472,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "157401debf07f9a2e2808cc36d0bef1e",
+   "md5": "51a6d4ebd3d9537824ae6207950b9764",
    "bytes": 410012,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "4918298281fef90f514484af90fdbcfe",
-   "bytes": 250148,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "2fb0e7942ab1c45c85a1ccc1c72e6222",
+   "bytes": 251544,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
    "md5": "6ee2ed221c62ed10f86bd56f9fcea2e6",
    "bytes": 106246,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "6250dfc46e68d697a192857336099d3b",
-   "bytes": 43004,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r25_silver_jan1.tar",
+   "md5": "ac2701117e5ed405f580adb6c837104a",
+   "bytes": 43896,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r26_spots_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -40456,51 +40456,51 @@
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_near.glb",
-   "md5": "c33d40c9a524b1137bac24442a5dcaf4",
-   "bytes": 19535388,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "7ab62854da0a87a1a10020e9e2e69375",
+   "bytes": 19531488,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish.glb",
-   "md5": "9db81ba27d8f1ce08e8d9c30ac00445a",
-   "bytes": 2608468,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "d362f8ca6545b7715ac47f61f2840266",
+   "bytes": 2606240,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD1.glb",
-   "md5": "ecd4c6c9b41a77153e912236883eeac4",
-   "bytes": 491404,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "9f11b52da250f020ca57bdd88017f4be",
+   "bytes": 491408,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_LOD2.glb",
-   "md5": "f825dfbcca065569267ba909eefe0741",
+   "md5": "15f024db27f1497a472566fdd0e24e20",
    "bytes": 391580,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_base.png",
-   "md5": "bd6b394323c3e26ed0e0fc26dfa19a1b",
-   "bytes": 67722,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "d20ee870812a6913a8db67548b0734f4",
+   "bytes": 67232,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_normal.png",
    "md5": "403155aa639f1989b434791a5ed7d3eb",
    "bytes": 20755,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/thalassoma_lunare_nemo/fish_far_orm.png",
-   "md5": "a1c555560c5bb7c26d3223b9ce1351da",
-   "bytes": 21004,
-   "store": "project files assets/creatures/thalassoma_lunare_nemo/r14_body_jan1.tar",
+   "md5": "d605e2758c0b427801a0d67c4337f750",
+   "bytes": 21023,
+   "store": "project files assets/creatures/thalassoma_lunare_nemo/r15_fins_jan2.tar",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -50959,6 +50959,111 @@
    "md5": "8bd6d341bd362b41b27bbc33f57117ce",
    "bytes": 11640,
    "store": "project files assets/world/rocks_tall_r1/rocks_tall_r1.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_gate/way_gate_sand.glb",
+   "md5": "1b284f17f450fead000e86946ab3d1da",
+   "bytes": 4381528,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/way_gate/way_gate_sand.sand",
+   "md5": "b86d2601f0d8d4ff0f754bee8b2dfec5",
+   "bytes": 766100,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/sand_near.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_d.glb",
+   "md5": "4308594e7ff1509afc6476723f66f3b9",
+   "bytes": 8119388,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_d.sdf",
+   "md5": "dd7d73f53ae7e0b184580fbb1a6e5724",
+   "bytes": 1328480,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_d.glb",
+   "md5": "4308594e7ff1509afc6476723f66f3b9",
+   "bytes": 8119388,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_d.sdf",
+   "md5": "dd7d73f53ae7e0b184580fbb1a6e5724",
+   "bytes": 1328480,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_RC5.png",
+   "md5": "352a5406055c2205d8187088037ad4b3",
+   "bytes": 16941420,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_N5.png",
+   "md5": "4ea01482b61323f21a3bd1e393fd3d7b",
+   "bytes": 22672441,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_d_ORM5.png",
+   "md5": "35218fd324282ef046b4f3811578acb4",
+   "bytes": 8851127,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/rock_cast/stone_skin.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/film_1_v303.png",
+   "md5": "9e6f1c323b8e9928c8f2c2c52c53cc89",
+   "bytes": 24512,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303.glb",
+   "md5": "e89c731fd4fb94558736d7ee0aade004",
+   "bytes": 941024,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l1.glb",
+   "md5": "87aa7e6f5581a500406ff201e72c2818",
+   "bytes": 325712,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l2.glb",
+   "md5": "def844e854c80324c465a263f9fa0fc2",
+   "bytes": 117432,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l3.glb",
+   "md5": "910c1e64f110ab1e24226cc886b826e2",
+   "bytes": 82104,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
+   "built_by": "engine/godot/tools/reef/kit/moss.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_creeper_moss_arch_v303_l4.glb",
+   "md5": "55cf19c32430f6575b8d81aa7e5c988f",
+   "bytes": 82104,
+   "store": "project files assets/world/rocks_arch_r2/rocks_arch_r2.tar",
    "built_by": "engine/godot/tools/reef/kit/moss.py"
   }
  ]
