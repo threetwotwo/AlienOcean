@@ -39,6 +39,7 @@ What Gary would notice first if it were fake:
 26. A cave that sounds like the open sea. Under rock the reef stays behind at the door, the room answers her, as long as it is wide, and the sea breathes low inside it.
 27. A cave like a church or a horror film: a long bright tail, a drone, drops falling from a roof that is under water. The echo is short, round and dark (under 3.5 kHz), nothing drips where there is no air.
 28. A switch at the cave's mouth. It comes over the metres she swims, and a ledge beside open water is no cave. What she hears of the reef comes from where the open water lies.
+29. A thin whistle that stands in a recording (a boat or a pump far off). `lines` in tools/sound/cuts.json takes it down to the noise beside it; measured by hand over 6 s pieces, no more than about 5 dB may stand out.
 
 | Check | Number | Where |
 |---|---|---|
@@ -104,6 +105,6 @@ The ship's film (2 Jan 2027, 46 s), a third critic beside the picture: spin-up, 
 ## What is in, what waits (29 Dec 2026)
 - In: the second version (card of 05:53Z) and, since the card of 08:37Z "Put the ship's start-up, with its sound, in the main game?", every ship sound that plays in the film shown there (plans/ships/r34/startup_film.mp4): relay, engines, displays, lines, bars, ready, off, the lever, the lid, sitting down, going out, drips, and what goes on in the ship (engines, wash, hull, small motors, cabin).
 - In since 2 Jan 2027 (card of 01:10Z, "Put the ship's thrusters, switches and Atlas's body sounds in the game?" "Yes, put it in", film plans/sound/ship_jan2/ in the project files): boost, sonar, lamps and the other keys, knocks, vents, how the ship greets her, Atlas's dock, ears, lens and push, his voice inside the cabin; engines that settle when the ship cruises and rise in a boost and a dive, a quieter quiet watch, Atlas heard as he flies by out of the picture ("atlas_by"), half the single bubbles when many come at once.
-- Waits ("not_yet" in recipes.json), lot "touch": what she touches, suit and bag, strokes heard a little sooner (AO_SOUND_NEW=touch plays it). Lot "cave": caves, their echo, the reef at the door, her air under the roof (AO_SOUND_NEW=cave).
+- Waits ("not_yet" in recipes.json), lot "touch": what she touches, suit and bag, strokes heard a little sooner (AO_SOUND_NEW=touch plays it). Lot "cave": caves, their echo, the reef at the door, her air under the roof, big animals that pass (AO_SOUND_NEW=cave). The crackle by day and the waves below were cut anew without a whistle in them (sound_r10, 2 Jan): they go in with the cave, not before.
 - In since 2 Jan 2027 (card of 00:47Z, "Put the sound of the rain in the game?" "Yes, put it in"): the rain over and under the sea, on her and on the ship, and the storm's own wind ("gale").
 - After a yes: take "not_yet": true out of that line (or put the lines of "not_yet": {...} in the place of the old ones), nothing else.

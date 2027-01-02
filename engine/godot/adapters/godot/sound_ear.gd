@@ -329,17 +329,17 @@ func _goes_in(_t: float) -> void:
 		if q.quiet > 40: _entry.erase(id)
 
 # ------------------------------------------------------------------ life
-## a shark, a ray, a turtle that swims by: the water it moves, once, so that it is fullest where it is nearest
-##   happens   big one passes {long: m, fast: m/s it swims, gap: m it passes at}
-const BY_NEAR := 5.0; const BY_FAST := 0.22; const BY_AHEAD := 0.7      # m, m/s of its own, s before the nearest point
+## a shark, a ray, a turtle that swims by, or comes to her side: the water it moves, once, so that it is fullest where it is nearest
+##   happens   big one passes {long: m, fast: m/s it swims, gap: m it passes at, seen: 0 to 1, how far it is in the picture}
+const BY_NEAR := 5.0; const BY_FAST := 0.22; const BY_AHEAD := 1.0; const BY_SIDE := 2.2      # m, m/s of its own, s before the nearest point, m from her: at her side
 var _was_at := {}
 func _beasts(t: float, e: Vector3) -> void:
-	var B: Array = beasts_fn.call()
+	var B: Array = beasts_fn.call(); var she: Vector3 = her.her
 	for i in B.size():
-		var at: Vector3 = B[i][0]; var W: Dictionary = _was_at.get_or_add(i, {"at": at, "e": e, "t": t, "told": -99.0}); var dt: float = t - float(W.t); var own: Vector3 = (at - (W.at as Vector3)) / maxf(dt, 1e-3); var rel: Vector3 = own - (e - (W.e as Vector3)) / maxf(dt, 1e-3); W.at = at; W.e = e; W.t = t
-		if dt <= 0.0 or dt > 0.3 or own.length() < BY_FAST or own.length() > 12.0 or rel.length() > 15.0 or t - float(W.told) < 4.0: continue
-		var way := at - e; var to := -way.dot(rel) / maxf(rel.length_squared(), 1e-4); var gap := (way + rel * to).length()
-		if to > 0.0 and to < BY_AHEAD and gap < BY_NEAR: W.told = t; say("big one passes", at, {"long": float(B[i][1]), "fast": own.length(), "gap": gap})
+		var at: Vector3 = B[i][0]; var W: Dictionary = _was_at.get_or_add(i, {"at": at, "e": e, "t": t, "told": -99.0, "side": false}); var dt: float = t - float(W.t); var own: Vector3 = (at - (W.at as Vector3)) / maxf(dt, 1e-3); var rel: Vector3 = own - (e - (W.e as Vector3)) / maxf(dt, 1e-3); W.at = at; W.e = e; W.t = t
+		if dt <= 0.0 or dt > 0.3 or own.length() < BY_FAST or own.length() > 12.0 or rel.length() > 15.0: continue
+		var way := at - e; var to := -way.dot(rel) / maxf(rel.length_squared(), 1e-4); var gap := (way + rel * to).length(); var by_her := at.distance_to(she); var comes: bool = by_her < BY_SIDE and not W.side; W.side = by_her < BY_SIDE * (1.5 if W.side else 1.0)
+		if t - float(W.told) > 4.0 and (comes or (to > 0.0 and to < BY_AHEAD and gap < BY_NEAR)): W.told = t; say("big one passes", at, {"long": float(B[i][1]), "fast": own.length(), "gap": minf(gap, by_her), "seen": inside(eye, at, fov)})
 ## the fish near the ear: how many, how fast, and the ones that dart or turn
 func _life(e: Vector3) -> void:
 	var near := 0.0; var rush := 0.0

@@ -49303,6 +49303,20 @@
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
+   "path": "engine/godot/assets/sound/cave_sea_0.ogg",
+   "md5": "ec6b45dc5fd7da33b63eac10f1d0577b",
+   "bytes": 232589,
+   "store": "project files assets/sound/sound_r10.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/duet_listening_copies_jan1.tar)"
+  },
+  {
+   "path": "engine/godot/assets/sound/cave_sea_1.ogg",
+   "md5": "05137c30adaa59c09f1285caaf91005a",
+   "bytes": 243343,
+   "store": "project files assets/sound/sound_r10.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/duet_listening_copies_jan1.tar)"
+  },
+  {
    "path": "engine/godot/assets/sound/clamp.wav",
    "md5": "dffc46374d2ac1c883d1745fa020d3d9",
    "bytes": 76076,
@@ -49325,23 +49339,23 @@
   },
   {
    "path": "engine/godot/assets/sound/crackle_day_0.ogg",
-   "md5": "1bd5ba45c0efa10771e2dc6e841decd9",
-   "bytes": 496476,
-   "store": "project files assets/sound/sound_r7.tar",
+   "md5": "a150c846db39b901e7aff41bdadf70a4",
+   "bytes": 498913,
+   "store": "project files assets/sound/sound_r10.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/crackle_day_1.ogg",
-   "md5": "714614531facddde4ced91ec0659d377",
-   "bytes": 496229,
-   "store": "project files assets/sound/sound_r7.tar",
+   "md5": "471a2883d085cf0f859c68b72c828ac5",
+   "bytes": 495238,
+   "store": "project files assets/sound/sound_r10.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
    "path": "engine/godot/assets/sound/crackle_day_2.ogg",
-   "md5": "ef472226706b6f64d7984a6705b459d5",
-   "bytes": 467860,
-   "store": "project files assets/sound/sound_r7.tar",
+   "md5": "370754e5e594f2c7a474489c1d526293",
+   "bytes": 474395,
+   "store": "project files assets/sound/sound_r10.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
@@ -49892,9 +49906,9 @@
   },
   {
    "path": "engine/godot/assets/sound/waves_below_0.ogg",
-   "md5": "a5206bd0afd3075b282fbce8b82ee6cc",
-   "bytes": 188814,
-   "store": "project files assets/sound/sound_r7.tar",
+   "md5": "8614c0213816b51e0464534c23bfd3d2",
+   "bytes": 191024,
+   "store": "project files assets/sound/sound_r10.tar",
    "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar)"
   },
   {
@@ -49927,10 +49941,10 @@
   },
   {
    "path": "engine/godot/assets/sound/grains.json",
-   "md5": "0456029269eb1593a51e150bc92e8650",
-   "bytes": 102043,
-   "store": "project files assets/sound/sound_r9.tar",
-   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar)"
+   "md5": "a10ce106c523e0466d292a5643c5eadc",
+   "bytes": 102223,
+   "store": "project files assets/sound/sound_r10.tar",
+   "built_by": "engine/godot/tools/sound/grains.py (raw recordings: project files assets_src/sound/raw_r6_dec29.tar, the rain's raw_r8_rain_jan2.tar, the caves' project files assets_src/sound/duet_listening_copies_jan1.tar)"
   },
   {
    "path": "engine/godot/assets/sound/rain_drop.wav",

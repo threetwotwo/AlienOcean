@@ -41,6 +41,9 @@ def rounded(x, over):      # water knocking on the microphone sticks out of its 
     return x
 def even(x, db):      # the slow swings of the level (a boat far away, a hand on the cable) held inside db
     e = env(x, 700)[::320]; e = np.repeat(e, 320)[:len(x)]; e = np.pad(e, (0, len(x) - len(e)), 'edge'); m = np.median(e); g = np.clip(e / m, 10 ** (-db / 20), 10 ** (db / 20)) / (e / m); return x * S.sosfiltfilt(S.butter(1, 1.0, fs=SR, output='sos'), g)
+def lines(x):      # a boat's or a pump's whistle far off: what stands still at one pitch, a hair wide, comes down to the noise beside it (single snaps and bubbles are too short to count)
+    F, T, Z = S.stft(x, SR, nperseg=8192, noverlap=6144); P = S.fftconvolve(abs(Z) ** 2, np.ones((1, 9)) / 9, 'same').clip(1e-20); M = S.medfilt2d(P, (41, 1)); G = np.sqrt(np.minimum(1, 1.6 * M / P)); G[F > 6000] = 1
+    G = np.minimum(G, S.fftconvolve(G, np.array([[.25], [.5], [.25]]), 'same').clip(0, 1)); y = S.istft(Z * G, SR, nperseg=8192, noverlap=6144)[1]; return np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
 def hush(x, db):      # the recording's own steady noise, learnt from its quietest moments, is taken down by at most db (never out: what is left hides the seam)
     F, T, Z = S.stft(x, SR, nperseg=1024, noverlap=768); P = abs(Z) ** 2; q = P.sum(0); N = P[:, q <= np.percentile(q, 12)].mean(1, keepdims=True); G = np.sqrt(np.clip(1 - 1.6 * N / (P + 1e-20), 10 ** (-db / 10), 1))
     G = S.fftconvolve(np.pad(G, ((2, 2), (2, 2)), 'edge'), np.outer(np.hanning(5)[1:4] / 2, np.hanning(7)[1:6] / 3), 'same')[2:-2, 2:-2]; y = S.istft(Z * G.clip(0, 1), SR, nperseg=1024, noverlap=768)[1]; return np.pad(y, (0, max(0, len(x) - len(y))))[:len(x)]
@@ -111,7 +114,7 @@ if B: pack('bubble', keep); print('bubble pitches', [b[1]['hz'] for b in keep][:
 for bed, c in CUT['beds'].items():
     rows = []
     for k, ref in enumerate(c['from']):
-        x = load(ref); x = clean(x, c); x = calm(x, c['calm']) if 'calm' in c else x; x = even(x, c['even']) if c['even'] else x
+        x = load(ref); x = clean(lines(x) if c.get('lines') else x, c); x = calm(x, c['calm']) if 'calm' in c else x; x = even(x, c['even']) if c['even'] else x
         x = fade(x, 0.05, 0.05); x *= 10 ** ((c['lufs'] - (-0.691 + 10 * np.log10((weigh(x) ** 2).mean()))) / 20); pk = abs(x).max(); x = np.clip(x, -0.97, 0.97) if pk > 0.97 else x
         f = f'{bed}_{k}.ogg'; p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '4', '-fflags', '+bitexact', '-map_metadata', '-1', f'{OUT}/{f}'], input=x.astype(np.float32).tobytes()); assert p.returncode == 0
         rows.append({'file': f, 's': round(len(x) / SR, 2), 'src': ref, **({'hz': c['hz']} if 'hz' in c else {}), 'peak': round(float(20 * np.log10(pk)), 1)})
