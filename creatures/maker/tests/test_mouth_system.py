@@ -59,6 +59,18 @@ class Heads(unittest.TestCase):
                 self.assertEqual(float(np.abs(M.terms(np.zeros(6)) @ s['table']).max()), 0.0)      # shut = as built
 
 
+class Lead(unittest.TestCase):
+    """a lower jaw longer than the upper one (record mouth.lead; 2 Jan 2027, the bigeye trevally): drawn out from its joint, and only it"""
+    def test_the_lower_jaw_alone_stands_ahead(self):
+        m = mouth('caranx_melampygus'); O = m.C['openings']; r, jr = np.array(O['mouth_rows'][0]), O['jr']; self.assertEqual(float(np.abs(po.jaw_lead(m.C, m.V, m.rec)).max()), 0.0)      # (nobody asked: nothing moves)
+        m.rec['mouth']['lead'] = .007; D = po.jaw_lead(m.C, m.V, m.rec); d = D[:, 0]; self.assertGreaterEqual(d.min(), -.0071); self.assertLess(d.min(), -.005); self.assertLessEqual(d.max(), 0); self.assertGreaterEqual(D[:, 1].min(), 0); self.assertEqual(float(np.abs(D[:, 2]).max()), 0.0)
+        rim = d[r[m.n // 2]] if m.V[r[m.n // 2], 1] < m.V[r[0], 1] else d[r[0]]; self.assertLess(rim, -.001); self.assertGreater(rim, -.004)      # (the lip's own edge stays behind what lies under it: all of the lead there stood out as a sharp shelf)
+        up = (m.V[:, 1] > m.V[r, 1].max() + .002) & (m.V[:, 0] < m.V[r[jr], 0]); self.assertEqual(float(np.abs(d[up]).max()), 0.0)
+        self.assertEqual(float(np.abs(d[m.V[:, 0] > m.J[0]]).max()), 0.0)
+        E = np.array(sorted({tuple(sorted(p)) for f, t in zip(m.C['faces'], m.C['ftag']) if t in ('body', 'cap') for p in zip(f, (*f[1:], f[0])) if min(m.V[list(p), 0]) < .1})); e = m.V[E[:, 0], 0] - m.V[E[:, 1], 0]; n = e + d[E[:, 0]] - d[E[:, 1]]; self.assertEqual(int((np.sign(e) * n < -.0005).sum()), 0)      # no skin turns over
+        ml = np.array(sorted(m.rec['mouth']['line'])); lo = r[(d[r] < -.0003) & (m.V[r, 0] > ml[0, 0] + .1 * (ml[-1, 0] - ml[0, 0]))]; off = lambda P: P[:, 1] - np.interp(P[:, 0], ml[:, 0], ml[:, 1]); a, b = (np.abs(off((m.V + q)[lo]) - off(m.V[lo])).max() for q in (D, D * [1, 0, 0])); self.assertLess(a, .0003); self.assertGreater(b, 2 * a, 'planted: pushed level it opens')      # the lower lip slides along the upper one's edge, no slit opens
+
+
 class Twins(unittest.TestCase):
     """two lips that lie on each other: every point of the file goes with its own (29 Dec: some went with the other lip, slits and loose sheets beside a biting mouth)"""
     def test_a_point_goes_with_the_skin_it_hangs_on(self):

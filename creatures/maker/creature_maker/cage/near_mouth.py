@@ -403,7 +403,7 @@ def _room(V, I, n): x = np.asarray(V, float)[I[0]][:, 0]; back = (x - x.min()) /
 def lip_in(V, grid):
     """how far a point of the skin that turns in round a lip has gone over into the mouth's own tissue: LIP_BLUSH on the seam, 1 where the lining takes over, 0 a little way out on the lip. (The upper lip's inner side wore the snout's skin to the last: a grey rubber
     ring between a pink lip and a red gum, snapper 28 Dec; and begun on the seam itself, the change lay behind the lip's edge: open wide, grey stood hard against pink, 29 Dec.) -> a number a point, to the engine as the body's COLOR.r = 1 - it"""
-    S, I = np.asarray(grid['skin']), np.asarray(grid['inside']); n = min(TURN_IN, len(I) - 1); room = _room(V, I, n); out = np.zeros(len(V)); L = _length(V, S); wide = LIP_BLUSH[1] * L[min(LIP_ROWS[0], len(S) - 1)]
+    S, I = np.asarray(grid['skin']), np.asarray(grid['inside']); n = min(TURN_IN, len(I) - 1); room = _room(V, I, n); out = np.zeros(len(V)); L = _length(V, S); wide = LIP_BLUSH[1] * L[min(LIP_ROWS[0], len(S) - 1)]; wide = np.minimum(wide, np.median(wide))      # (by length, not by rows alone: toward the corner the lower lip's rows lie nearly twice as far apart, bigeye trevally, 2 Jan 2027)
     for r in range(len(S)): out[S[r]] = LIP_BLUSH[0] * np.clip(1 - L[r] / np.maximum(wide, 1e-9), 0, 1)
     for r in range(n + 1): out[I[r]] = LIP_BLUSH[0] + (1 - LIP_BLUSH[0]) * np.clip(r / room, 0, 1)
     return out

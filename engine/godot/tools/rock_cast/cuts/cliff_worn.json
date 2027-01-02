@@ -1,3 +1,87 @@
-{"what": "big cliff on her way out, v8_head_cliff_e7, row 3 of way_out.json: event_grow.py cuts/cliff_event.json --cell .07, then worn_beds.py with this record, then lo -= [66.5, 38, -10] and stone_skin.py with the rougher skin (as the rock arch); sand with sand_near.py 66.5 40.5 14 22",
- "open": [[[66, 41.2, -9.2], [6, 3.3, 2.6], -0.35, 0.25], [[65.5, 38.3, -9.0], [6, 1.9, 1.6], -0.2, -0.3], [[66, 43.6, -9.6], [6, 1.6, 1.1], -0.3, 0.4]],
- "planes": {"size": 3.2, "tilt": 15, "deep": 0.34, "seed": 8}, "beds": {"step": 0.16, "soft": 0.26, "crack": 0.17, "seed": 2}}
+{
+ "what": "big cliff on her way out, v8_head_cliff_e8, row 3 of way_out.json: event_grow.py cuts/cliff_event.json --cell .07, then worn_beds.py with this record, then lo -= [66.5, 38, -10] and stone_skin.py with a calmer skin than the rock arch (rough .5 + .32 n floor .28, grit .55, form .3, mottle .5, silt .7, seam .9); sand with sand_near.py 66.5 40.5 14 22",
+ "open": [
+  [
+   [
+    66,
+    41.2,
+    -9.0
+   ],
+   [
+    16,
+    3.3,
+    3.0
+   ],
+   -0.3,
+   0.18
+  ],
+  [
+   [
+    65.5,
+    38.5,
+    -9.0
+   ],
+   [
+    16,
+    1.9,
+    1.6
+   ],
+   -0.2,
+   -0.3
+  ],
+  [
+   [
+    66,
+    43.6,
+    -8.9
+   ],
+   [
+    16,
+    2.0,
+    2.2
+   ],
+   -0.3,
+   0.25
+  ],
+  [
+   [
+    62,
+    40.6,
+    -8.7
+   ],
+   [
+    9,
+    2.9,
+    3.0
+   ],
+   -0.15,
+   0.2
+  ]
+ ],
+ "planes": {},
+ "beds": {
+  "step": 0.2,
+  "soft": 0.3,
+  "crack": 0.17,
+  "seed": 2,
+  "run": 3.0,
+  "least": 0.3
+ },
+ "clean": 0.35,
+ "trim": [
+  [
+   [
+    74,
+    42.6,
+    -12
+   ],
+   [
+    4.3,
+    7.5,
+    6.5
+   ],
+   0.12,
+   0
+  ]
+ ]
+}
