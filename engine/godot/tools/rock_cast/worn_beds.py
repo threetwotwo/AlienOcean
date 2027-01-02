@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""worn_beds.py 0.3.0 (rock cast, 2 Jan 2027): a grown rock whose layers went soft ("like stacked clay", the big cliff) made firm again, its outline kept. It works on the FIELD event_grow.py wrote, never on the finished mesh, and takes a record (cuts/cliff_worn.json):
+"""worn_beds.py 0.4.0 (rock cast, 2 Jan 2027): a grown rock whose layers went soft ("like stacked clay", the big cliff) made firm again, its outline kept. It works on the FIELD event_grow.py wrote, never on the finished mesh, and takes a record (cuts/cliff_worn.json):
   1 "open"   a gap made larger where she sees it: crooked, unlike ellipsoids [[middle], [half sizes, the first along the way through: longer than the rock is thick, or the far rim is left in tatters], turn, tilt], no two alike, so it never comes out round or mirrored
   2 "planes" broad_planes.py breaks the skin into large faces; here they may only take stone away, never fill, or they plaster the notches between the layers over (that lost the layers in the first try)
     Leave "planes" out where the rock should be calm: seen close they also left small dents and worms (the big cliff has none)
@@ -8,6 +8,7 @@
   5 "trim"   like "open", for a thin foot that would lie on the sand as a sheet
   3b "beds"  each bed stands back its own small step and a thin crack runs between two, both fading in and out along the rock
   6 "slits"  metres: short upright slits up to twice that wide are closed, level by level; the grooves along the beds stay. A short wavy line on a face is not from here: it is the skin's own joint running flat along the face (stone_skin: "joints" 0 in the field file, as the rock arch has)
+  7 "pieces" a rock in several pieces (a wall with its end broken off): every body of at least this share of the largest stays, e.g. .05. Left out, only the largest stays
 usage: worn_beds.py <grown.npz> <record.json> <out.npz>      then stone_skin.py. 90 s for 21 million cells, about 4 GB"""
 import json, os, sys
 import numpy as np
@@ -31,7 +32,10 @@ def wavy(n, h, s, rng): c = rng.normal(size=[int(k * h / s) + 4 for k in n]); re
 def no_stairs(f, s, w): f = np.clip(f, -.6, .6); g = nd.gaussian_filter(f, s); e = f - g; return g + np.sign(e) * np.maximum(np.abs(e) - w, 0)
 
 
-def one(d): l, _ = nd.label(d > 0); c = np.bincount(l.ravel()); c[0] = 0; return np.where((d > 0) & (l != c.argmax()), -.02, d).astype(np.float32)
+MANY = [1.]      # a body smaller than this share of the largest is a crumb and goes
+
+
+def one(d): l, _ = nd.label(d > 0); c = np.bincount(l.ravel()); c[0] = 0; return np.where((d > 0) & (c < MANY[0] * c.max())[l], -.02, d).astype(np.float32)
 
 
 def beds(d, run, soft, thick, h, o, calm):
@@ -49,7 +53,7 @@ def no_slits(d, h, r):      # short upright slits closed: two blocks that stand 
 
 
 def main(src, rec, out):
-    R = json.load(open(rec)); z = dict(np.load(src, allow_pickle=True)); h = float(z['h']); d = z['d'].astype(np.float32); was = (d > 0).sum(); cut = gap(d, z['lo'], h, R['open']) if R.get('open') else None; take = lambda d, g: np.minimum(d, np.clip(-g, -.6, .6)).astype(np.float32); R.setdefault('planes', {})
+    R = json.load(open(rec)); MANY[0] = float(R.get('pieces', 1.)); z = dict(np.load(src, allow_pickle=True)); h = float(z['h']); d = z['d'].astype(np.float32); was = (d > 0).sum(); cut = gap(d, z['lo'], h, R['open']) if R.get('open') else None; take = lambda d, g: np.minimum(d, np.clip(-g, -.6, .6)).astype(np.float32); R.setdefault('planes', {})
     d = d if cut is None else take(d, cut); d = take(d, gap(d, z['lo'], h, R['trim'], 9)) if R.get('trim') else d; o = R['planes']
     calm = np.ones(d.shape, np.float32) if cut is None else np.clip((-cut - .25) / .7, 0, 1).astype(np.float32); p = d
     if o:

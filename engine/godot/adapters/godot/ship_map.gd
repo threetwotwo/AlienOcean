@@ -16,7 +16,7 @@ const WORD := 0.0205      # m: a figure's height
 const INK := Color(1.0, 0.98, 0.92)
 
 var c: SubCockpit; var mat: ShaderMaterial; var half := Vector2(0.205, 0.114); var across := NEAR_M; var trail := PackedVector2Array(); var signs: Array = []      # signs: what stands on it now {kind, at (glass), out, far}
-var _vp: SubViewport; var _pen: ShaderMaterial; var _seen := -1; var _at := Vector2(INF, INF); var _words: Array[Label3D] = []; var _marks := PackedVector4Array(); var _way := PackedVector3Array(); var _on := false
+var _vp: SubViewport; var _pen: ShaderMaterial; var _seen := 0; var _at := Vector2(INF, INF); var _words: Array[Label3D] = []; var _marks := PackedVector4Array(); var _way := PackedVector3Array(); var _on := false
 
 func setup(cockpit: SubCockpit, screen: MeshInstance3D, m: ShaderMaterial) -> void:
 	c = cockpit; mat = m; name = "ShipMap"; half = (screen.mesh as QuadMesh).size * 0.5
@@ -36,8 +36,13 @@ func step(dt: float, on: bool) -> void:
 	across += (lerpf(NEAR_M, FAR_M, smoothstep(0.5, FAST, c.v.sub.vel.length())) - across) * (1.0 - exp(-dt / EASE))
 	var sea = c.v.game.world_root.get("_surface") if c.v.game != null and c.v.game.world_root != null else null; var m: SeaFloorMap = sea.floor_map if is_instance_valid(sea) else null
 	if m == null or m.version == _seen or not m._todo.is_empty(): return
-	_pen.set_shader_parameter("tops", m._vp_h.get_texture()); _pen.set_shader_parameter("org", Vector4(m.org_now.x, m.org_now.y, m.size_m, 1.0)); _pen.set_shader_parameter("all_", 1.0 if _at.distance_to(m.org_now) > 24.0 else 0.0)
-	_seen = m.version; _at = m.org_now; _vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_seen = m.version; _take(m._vp_h.get_texture(), m.org_now, m.size_m)
+
+## the newest look goes into the map, round its middle (x, z). It is laid over what was known, so the first one, and one after a jump, wipes the picture's memory first: what a fresh start leaves in there is not a number, and would stay for ever
+func _take(tops: Texture2D, at: Vector2, size_m: float) -> void:
+	_pen.set_shader_parameter("tops", tops); _pen.set_shader_parameter("org", Vector4(at.x, at.y, size_m, 1.0))
+	_vp.render_target_clear_mode = SubViewport.CLEAR_MODE_ONCE if _at.distance_to(at) > 24.0 else SubViewport.CLEAR_MODE_NEVER
+	_at = at; _vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func scale_() -> float: return across / (half.y * 2.0)
 ## a place of the sea (x, z) on the glass, m from its middle
